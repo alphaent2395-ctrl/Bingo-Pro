@@ -8,345 +8,169 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#050b1c;color:white;
+ margin:0;min-height:100vh;
  font-family:Arial,sans-serif;
+ background:linear-gradient(145deg,#020817,#071d45);
+ color:white;display:flex;
+ align-items:center;justify-content:center;
+ padding:20px
 }
-header{
- padding:20px;text-align:center;
- background:linear-gradient(120deg,#101e46,#32145e);
- border-bottom:1px solid #293b68;
-}
-.logo{font-size:30px;font-weight:900;color:#a78bfa}
-header p{color:#b7c5e8;font-size:13px}
-.container{max-width:850px;margin:auto;padding:18px}
 .card{
- background:#101a33;border:1px solid #27395f;
- border-radius:16px;padding:18px;margin-bottom:18px;
+ width:100%;max-width:390px;
+ background:#0b1d3b;padding:28px;
+ border:1px solid #244778;
+ border-radius:20px;
+ box-shadow:0 15px 45px #0008
 }
-h2{font-size:18px;color:#c4b5fd}
+.logo{text-align:center;margin-bottom:25px}
+.logo h1{color:#38a5ff;font-size:32px;margin:0}
+.logo p{color:#a9bad4}
+.tabs{display:flex;gap:8px;margin-bottom:20px}
+.tabs button{
+ flex:1;padding:12px;border:0;
+ border-radius:9px;background:#18345c;
+ color:white;font-weight:bold
+}
+.tabs button.active{background:#087ee5}
 input{
- width:100%;padding:14px;border-radius:10px;
- background:#071127;border:1px solid #40517a;
- color:white;font-size:16px;margin:10px 0;
+ width:100%;padding:14px;margin:8px 0;
+ border:1px solid #31517c;border-radius:9px;
+ background:#06142c;color:white;font-size:15px
 }
-button{
- border:0;border-radius:10px;padding:13px 18px;
- background:linear-gradient(120deg,#6654e8,#a044e9);
- color:white;font-weight:bold;font-size:14px;
- cursor:pointer;margin:4px;
+.mainbtn{
+ width:100%;padding:14px;margin-top:12px;
+ border:0;border-radius:9px;
+ background:#087ee5;color:white;
+ font-size:16px;font-weight:bold
 }
-button:disabled{opacity:.4}
-.secondary{background:#25375c}
-.danger{background:#a52c53}
-.stats{
- display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
-}
-.stat{
- background:#172544;border-radius:12px;padding:15px;
- text-align:center;
-}
-.stat strong{font-size:23px;color:#bda6ff;display:block}
-.stat small{color:#a9b9da}
-.ball{
- font-size:30px;font-weight:bold;color:#fff;
- text-align:center;padding:20px;
- background:linear-gradient(135deg,#5739d9,#a13be3);
- border-radius:15px;margin:12px auto;max-width:170px;
-}
-.grid{
- display:grid;grid-template-columns:repeat(5,1fr);
- gap:7px;margin-top:15px;
-}
-.cell{
- aspect-ratio:1;background:#1b2b4c;
- border:1px solid #3b4e76;border-radius:9px;
- display:flex;align-items:center;justify-content:center;
- font-size:19px;font-weight:bold;cursor:pointer;
-}
-.cell.head{
- background:#6044c9;color:white;cursor:default;
-}
-.cell.marked{background:#19a879;color:white;border-color:#40e1a5}
-.cell.free{background:#a044e9}
-.history{
- display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;
-}
-.history span{
- background:#25385e;padding:8px 11px;border-radius:50px;
- font-size:13px;
-}
-.message{
- text-align:center;color:#b9a4ff;font-weight:bold;
- padding:12px;
-}
+#message{color:#ffcc66;text-align:center;font-size:14px}
+#recaptcha-container{margin-top:12px}
 .hidden{display:none}
-footer{text-align:center;color:#7182a5;padding:25px;font-size:12px}
-@media(max-width:420px){
- .container{padding:10px}
- .cell{font-size:16px}
- .card{padding:13px}
- button{padding:11px}
-}
 </style>
 </head>
 <body>
-
-<header>
- <div class="logo">🎯 BINGO PRO</div>
- <p>PLAY • WIN • ENJOY</p>
-</header>
-
-<div class="container">
-
-<div class="card" id="welcome">
- <h2>👋 Welcome to Bingo Pro</h2>
- <p>Enter your name to join the game.</p>
- <input id="playerName" placeholder="Enter your name">
- <button onclick="joinGame()">JOIN GAME</button>
-</div>
-
-<div id="game" class="hidden">
-
 <div class="card">
- <h2>👤 Player: <span id="nameDisplay"></span></h2>
- <div class="stats">
-  <div class="stat">
-   <strong id="calledCount">0</strong>
-   <small>Called</small>
-  </div>
-  <div class="stat">
-   <strong id="remaining">75</strong>
-   <small>Remaining</small>
-  </div>
-  <div class="stat">
-   <strong id="status">PLAY</strong>
-   <small>Status</small>
-  </div>
+ <div class="logo">
+  <h1>🎱 BINGO PRO</h1>
+  <p>Play • Enjoy • Win</p>
  </div>
-</div>
 
-<div class="card">
- <h2>🎱 LIVE NUMBER</h2>
- <div class="ball" id="currentBall">--</div>
- <div style="text-align:center">
-  <button onclick="callNumber()" id="callBtn">CALL NUMBER</button>
-  <button class="secondary" onclick="toggleAuto()" id="autoBtn">AUTO PLAY</button>
+ <div class="tabs">
+  <button id="emailTab" class="active" onclick="showEmail()">Email</button>
+  <button id="phoneTab" onclick="showPhone()">Phone</button>
  </div>
- <div class="message" id="message">Game is ready!</div>
-</div>
 
-<div class="card">
- <h2>🎟️ YOUR BINGO CARD</h2>
- <div class="grid" id="bingoCard"></div>
- <div style="text-align:center;margin-top:15px">
-  <button class="secondary" onclick="newCard()">NEW CARD</button>
-  <button onclick="checkBingo()">CHECK BINGO</button>
+ <div id="emailBox">
+  <input id="email" type="email" placeholder="Email address">
+  <input id="password" type="password" placeholder="Password">
+  <button class="mainbtn" onclick="emailLogin()">Sign In</button>
+  <button class="mainbtn" onclick="emailRegister()" style="background:#174c38">Create Account</button>
  </div>
-</div>
 
-<div class="card">
- <h2>📢 CALLED NUMBERS</h2>
- <div class="history" id="history">
-  No numbers called yet.
+ <div id="phoneBox" class="hidden">
+  <input id="phone" type="tel" placeholder="+2519XXXXXXXX">
+  <div id="recaptcha-container"></div>
+  <button class="mainbtn" onclick="sendCode()">Send SMS Code</button>
+  <input id="otp" placeholder="Enter SMS code">
+  <button class="mainbtn" onclick="verifyCode()">Verify & Sign In</button>
  </div>
+
+ <p id="message"></p>
 </div>
 
-<div class="card" style="text-align:center">
- <h2>🏆 WINNER</h2>
- <div id="winner">Waiting for Bingo...</div>
- <button class="danger" onclick="resetGame()">RESET GAME</button>
-</div>
+<script type="module">
+import { initializeApp } from
+ "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
-</div>
-</div>
+import {
+ getAuth, createUserWithEmailAndPassword,
+ signInWithEmailAndPassword, RecaptchaVerifier,
+ signInWithPhoneNumber
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-<footer>
- BINGO PRO © 2026 | Have Fun!
-</footer>
+const firebaseConfig = {
+ apiKey: "AIzaSyAl1Rz2RAjBYfl5E3GwdZV-_nl7ZUxJVJk",
+ authDomain: "bingo-pro-e52a9.firebaseapp.com",
+ databaseURL: "https://bingo-pro-e52a9-default-rtdb.firebaseio.com",
+ projectId: "bingo-pro-e52a9",
+ storageBucket: "bingo-pro-e52a9.firebasestorage.app",
+ messagingSenderId: "986954430530",
+ appId: "1:986954430530:web:3363ddebb851e065a615db",
+ measurementId: "G-X8TJ2LM5XH"
+};
 
-<script>
-let card=[];
-let called=[];
-let marked=[];
-let autoTimer=null;
-let current=null;
-let player="";
-let gameOver=false;
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const message = document.getElementById("message");
 
-function joinGame(){
- const name=document.getElementById("playerName").value.trim();
- if(!name){alert("Please enter your name!");return;}
- player=name;
- document.getElementById("nameDisplay").textContent=name;
- document.getElementById("welcome").classList.add("hidden");
- document.getElementById("game").classList.remove("hidden");
- newCard();
-}
+window.showEmail = () => {
+ document.getElementById("emailBox").classList.remove("hidden");
+ document.getElementById("phoneBox").classList.add("hidden");
+ document.getElementById("emailTab").classList.add("active");
+ document.getElementById("phoneTab").classList.remove("active");
+ message.textContent="";
+};
 
-function makeNumbers(min,max,count){
- let arr=[];
- while(arr.length<count){
-  let n=Math.floor(Math.random()*(max-min+1))+min;
-  if(!arr.includes(n))arr.push(n);
- }
- return arr;
-}
+window.showPhone = () => {
+ document.getElementById("phoneBox").classList.remove("hidden");
+ document.getElementById("emailBox").classList.add("hidden");
+ document.getElementById("phoneTab").classList.add("active");
+ document.getElementById("emailTab").classList.remove("active");
+ message.textContent="";
+};
 
-function newCard(){
- if(gameOver)return;
- card=[];
- marked=[];
- const ranges=[
-  [1,15],[16,30],[31,45],[46,60],[61,75]
- ];
- for(let c=0;c<5;c++){
-  card.push(makeNumbers(ranges[c][0],ranges[c][1],5));
- }
- card[2][2]=0;
- marked.push("2-2");
- renderCard();
-}
+window.emailRegister = async () => {
+ try {
+  await createUserWithEmailAndPassword(
+   auth,
+   document.getElementById("email").value.trim(),
+   document.getElementById("password").value
+  );
+  message.textContent="Account created successfully!";
+ } catch(e) { message.textContent=e.message; }
+};
 
-function renderCard(){
- const board=document.getElementById("bingoCard");
- board.innerHTML="";
- ["B","I","N","G","O"].forEach(letter=>{
-  const el=document.createElement("div");
-  el.className="cell head";
-  el.textContent=letter;
-  board.appendChild(el);
- });
+window.emailLogin = async () => {
+ try {
+  await signInWithEmailAndPassword(
+   auth,
+   document.getElementById("email").value.trim(),
+   document.getElementById("password").value
+  );
+  message.textContent="Signed in successfully!";
+ } catch(e) { message.textContent=e.message; }
+};
 
- for(let r=0;r<5;r++){
-  for(let c=0;c<5;c++){
-   const el=document.createElement("div");
-   const key=r+"-"+c;
-   el.className="cell";
-   el.textContent=card[c][r]===0?"FREE":card[c][r];
-   if(marked.includes(key))el.classList.add("marked");
-   if(card[c][r]===0)el.classList.add("free");
-   el.onclick=()=>markCell(r,c);
-   board.appendChild(el);
+let confirmationResult;
+
+window.sendCode = async () => {
+ try {
+  const phone = document.getElementById("phone").value.trim();
+  if(!window.recaptchaVerifier){
+   window.recaptchaVerifier = new RecaptchaVerifier(
+    auth,"recaptcha-container",{size:"normal"}
+   );
+  }
+  confirmationResult = await signInWithPhoneNumber(
+   auth,phone,window.recaptchaVerifier
+  );
+  message.textContent="SMS code sent!";
+ } catch(e) {
+  message.textContent=e.message;
+  if(window.recaptchaVerifier){
+   window.recaptchaVerifier.clear();
+   window.recaptchaVerifier=null;
   }
  }
-}
+};
 
-function markCell(r,c){
- if(gameOver)return;
- const key=r+"-"+c;
- const number=card[c][r];
- if(number===0)return;
- if(!called.includes(number)){
-  document.getElementById("message").textContent=
-   "This number has not been called yet!";
-  return;
- }
- if(marked.includes(key)){
-  marked=marked.filter(x=>x!==key);
- }else{
-  marked.push(key);
- }
- renderCard();
- checkBingo();
-}
-
-function callNumber(){
- if(gameOver)return;
- if(called.length>=75){
-  stopAuto();
-  document.getElementById("message").textContent="All numbers called!";
-  return;
- }
- let available=[];
- for(let n=1;n<=75;n++){
-  if(!called.includes(n))available.push(n);
- }
- const number=available[Math.floor(Math.random()*available.length)];
- called.push(number);
- current=number;
-
- const letter=number<=15?"B":number<=30?"I":
- number<=45?"N":number<=60?"G":"O";
-
- document.getElementById("currentBall").textContent=letter+" "+number;
- document.getElementById("calledCount").textContent=called.length;
- document.getElementById("remaining").textContent=75-called.length;
- document.getElementById("message").textContent="New number called!";
- renderHistory();
-}
-
-function renderHistory(){
- const box=document.getElementById("history");
- box.innerHTML="";
- [...called].reverse().forEach(n=>{
-  const s=document.createElement("span");
-  const letter=n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";
-  s.textContent=letter+" "+n;
-  box.appendChild(s);
- });
-}
-
-function checkBingo(){
- if(gameOver)return;
- let lines=[];
- for(let r=0;r<5;r++){
-  lines.push(Array.from({length:5},(_,c)=>r+"-"+c));
- }
- for(let c=0;c<5;c++){
-  lines.push(Array.from({length:5},(_,r)=>r+"-"+c));
- }
- lines.push([0,1,2,3,4].map(i=>i+"-"+i));
- lines.push([0,1,2,3,4].map(i=>i+"-"+(4-i)));
-
- const win=lines.some(line=>line.every(x=>marked.includes(x)));
- if(win){
-  gameOver=true;
-  stopAuto();
-  document.getElementById("status").textContent="WIN!";
-  document.getElementById("winner").innerHTML=
-   "🎉 BINGO!<br>"+player+" is the winner!";
-  document.getElementById("message").textContent=
-   "Congratulations! You won!";
-  document.getElementById("callBtn").disabled=true;
- }
-}
-
-function toggleAuto(){
- if(autoTimer){
-  stopAuto();
- }else{
-  document.getElementById("autoBtn").textContent="STOP AUTO";
-  autoTimer=setInterval(()=>{
-   callNumber();
-   if(called.length>=75||gameOver)stopAuto();
-  },5000);
- }
-}
-
-function stopAuto(){
- if(autoTimer){
-  clearInterval(autoTimer);
-  autoTimer=null;
- }
- document.getElementById("autoBtn").textContent="AUTO PLAY";
-}
-
-function resetGame(){
- stopAuto();
- called=[];
- marked=[];
- current=null;
- gameOver=false;
- document.getElementById("currentBall").textContent="--";
- document.getElementById("calledCount").textContent="0";
- document.getElementById("remaining").textContent="75";
- document.getElementById("status").textContent="PLAY";
- document.getElementById("winner").textContent="Waiting for Bingo...";
- document.getElementById("message").textContent="Game is ready!";
- document.getElementById("callBtn").disabled=false;
- document.getElementById("history").textContent="No numbers called yet.";
- newCard();
-}
+window.verifyCode = async () => {
+ try {
+  const code=document.getElementById("otp").value.trim();
+  await confirmationResult.confirm(code);
+  message.textContent="Phone verified successfully!";
+ } catch(e) { message.textContent=e.message; }
+};
 </script>
 </body>
 </html>
