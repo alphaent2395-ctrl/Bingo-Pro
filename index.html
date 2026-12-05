@@ -25,14 +25,14 @@ button.secondary{background:#1c3150;color:#fff;border:1px solid #52627b}button.d
 .bingo-head span{display:flex;align-items:center;justify-content:center;min-height:30px;border-radius:8px;background:linear-gradient(145deg,#f2d58a,#b88b35);color:#172033;font-weight:1000;font-size:17px}
 .bcard .bgrid{gap:4px}.bcard .ball{border-radius:50%;aspect-ratio:1;min-height:0;box-shadow:inset 0 2px 4px #ffffff22,0 2px 5px #0006}
 .bcard .ball:nth-child(-n+5){background:linear-gradient(145deg,#1b304b,#102039);color:#f7f2e5!important;border:1px solid #526987}
-#recentCalls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
-.call-ball{width:48px;height:48px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#fff8d8,#e4bd61 35%,#9a6e20 100%);border:2px solid #f5df9a;color:#172033;font-weight:900;box-shadow:inset 0 2px 6px #fff9,0 4px 10px #0008}
-.call-ball strong{font-size:16px;line-height:17px}.call-ball small{font-size:9px;letter-spacing:1px}
-.call-ball.latest{width:62px;height:62px;background:radial-gradient(circle at 30% 25%,#fff,#f3d78b 35%,#b88b35 100%);border:3px solid #fff0b8}
-.call-ball.latest strong{font-size:21px}
-.recent-label{text-align:center;color:var(--muted);font-size:11px;margin-top:8px}
-#currentNumber{width:76px;height:76px;margin:10px auto 6px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#fff,#f3d78b 35%,#b88b35 100%);border:3px solid #fff0b8;color:#172033;font-size:25px;line-height:1.05;font-weight:1000;box-shadow:inset 0 3px 8px #fff9,0 5px 14px #0009}
-#currentNumber small{font-size:12px;letter-spacing:1px}
+#recentCalls{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap;margin-top:10px}
+.call-ball{width:36px;height:36px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#fff8d8,#e4bd61 35%,#9a6e20 100%);border:2px solid #f5df9a;color:#172033;font-weight:900;box-shadow:inset 0 2px 6px #fff9,0 4px 10px #0008}
+.call-ball strong{font-size:13px;line-height:14px}.call-ball small{font-size:8px;letter-spacing:1px}
+.call-ball.latest{width:44px;height:44px;background:radial-gradient(circle at 30% 25%,#fff,#f3d78b 35%,#b88b35 100%);border:3px solid #fff0b8}
+.call-ball.latest strong{font-size:16px}
+.recent-label{text-align:center;color:var(--muted);font-size:10px;margin-top:4px}\n#playPage .stat.current-stat{padding:7px;margin-top:7px!important}\n.bcard .card-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto}\n.bcard .card-actions button{margin:0;padding:7px 10px;font-size:11px}\n.bcard .card-actions .bingo-check{background:linear-gradient(135deg,#22c55e,#08763e);color:white}
+#currentNumber{width:54px;height:54px;margin:10px auto 6px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#fff,#f3d78b 35%,#b88b35 100%);border:3px solid #fff0b8;color:#172033;font-size:19px;line-height:1.05;font-weight:1000;box-shadow:inset 0 3px 8px #fff9,0 5px 14px #0009}
+#currentNumber small{font-size:10px;letter-spacing:1px}
 label{font-size:13px;color:#cbd5e1}.notice{padding:10px;background:#172b45;border-radius:10px;color:#cbd5e1;font-size:13px}
 @media(max-width:520px){.wrap{padding:10px}.panel{padding:13px}.cell{font-size:9px;padding:7px 0}.nav button{font-size:10px}.brand{font-size:24px}.cards{gap:7px}.bcard{padding:7px}.bcard .ball{font-size:11px}}
 </style>
@@ -85,7 +85,7 @@ label{font-size:13px;color:#cbd5e1}.notice{padding:10px;background:#172b45;borde
       <h2>Bingo Game — Demo</h2>
       <button class="secondary" onclick="autoCall()">Auto call</button><button class="secondary" onclick="stopAuto()">Stop</button><button class="secondary" onclick="resetGame()">Reset demo</button>
       <h3 style="margin-top:18px">Number Board</h3><div id="bingoBoard"></div>
-      <div class="stat" style="margin-top:12px;text-align:center"><div class="muted">CURRENT NUMBER</div><div id="currentNumber">--</div><div class="recent-label">LAST 5 NUMBERS · IN CALLING ORDER</div><div id="recentCalls"></div></div>
+      <div class="stat current-stat" style="text-align:center"><div class="muted">CURRENT NUMBER</div><div id="currentNumber">--</div><div class="recent-label">LAST 5 NUMBERS · IN CALLING ORDER</div><div id="recentCalls"></div></div>
       <h3 style="margin-top:18px">Your Cards</h3><button onclick="addCard()">Add demo card</button><div id="cards" class="cards"></div>
       <div class="notice">Demo only: game state is stored in this browser and is not shared with other players. No real-money wagers or payouts are enabled.</div>
     </section>
@@ -220,25 +220,48 @@ function friendly(e){
 }
 window.showPage = name => {document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));$(name+"Page").classList.remove("hidden");};
 window.saveProfile = async()=>{try{await updateProfile(auth.currentUser,{displayName:$("profileName").value.trim()});$("welcomeName").textContent=auth.currentUser.displayName;$("profileMsg").textContent="Profile updated.";}catch(e){$("profileMsg").textContent=e.message;}};
-let balance = 0, maxCards = 2, called = [], cards = [], autoTimer = null;
+let balance = 0, maxCards = 2, called = [], cards = [], cardIds = [], autoTimer = null;
 function refreshBalance(){$("walletBalance").textContent=balance.toFixed(2)+" ETB";$("homeBalance").textContent=balance.toFixed(2)+" ETB";}
 window.saveMaxCards=()=>{maxCards=Math.max(1,Math.min(10,Number($("maxCards").value)||2));alert("Demo setting saved.");};
 function pickCard(){let nums=[];for(let c=0;c<5;c++){let start=c*15+1,a=[];while(a.length<5){let n=start+Math.floor(Math.random()*15);if(!a.includes(n))a.push(n)}nums.push(a)}nums[2][2]="FREE";return nums;}
-window.addCard=()=>{if(cards.length>=maxCards)return alert("Maximum cards reached.");cards.push(pickCard());renderCards();};
-window.removeCard=i=>{cards.splice(i,1);renderCards();};
+function newCardId(){let id;do{id=1+Math.floor(Math.random()*10000)}while(cardIds.includes(id));return id;}
+window.addCard=()=>{if(cards.length>=maxCards)return alert("Maximum cards reached.");cards.push(pickCard());cardIds.push(newCardId());renderCards();};
+window.removeCard=i=>{cards.splice(i,1);cardIds.splice(i,1);renderCards();};
 window.markBall=(ci,r,c)=>{const key=ci+"-"+r+"-"+c;document.querySelector('[data-key="'+key+'"]').classList.toggle("mark");};
 function renderCards(){
  $("cards").innerHTML="";
  $("cards").classList.toggle("single", cards.length === 1);
  cards.forEach((card,i)=>{
   const d=document.createElement("div");d.className="bcard";
-  let inner='<div class="row"><b>Card #'+(i+1)+'</b><button class="danger" onclick="removeCard('+i+')">Remove</button></div><div class="bingo-head">';
+  let inner='<div class="row"><b>Card #'+cardIds[i]+'</b><div class="card-actions"><button class="bingo-check" onclick="checkBingo('+i+')">BINGO</button><button class="danger" onclick="removeCard('+i+')">Remove</button></div></div><div class="bingo-head">';
   const letters=["B","I","N","G","O"];letters.forEach(x=>inner+='<span>'+x+'</span>');
   inner+='</div><div class="bgrid">';
   for(let r=0;r<5;r++)for(let c=0;c<5;c++){let val=card[c][r];inner+='<div class="ball '+(val==="FREE"?"free":"")+'" data-key="'+i+'-'+r+'-'+c+'" onclick="markBall('+i+','+r+','+c+')">'+val+'</div>';}
   inner+='</div>';d.innerHTML=inner;$("cards").appendChild(d);
  });
+ updateCardMarks();
 }
+function updateCardMarks(){
+ cards.forEach((card,ci)=>{
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+   const el=document.querySelector('[data-key="'+ci+'-'+r+'-'+c+'"]');
+   if(!el)continue;
+   const value=card[c][r];
+   if(value==="FREE"||called.includes(Number(value)))el.classList.add("mark");
+   else el.classList.remove("mark");
+  }
+ });
+}
+window.checkBingo=(ci)=>{
+ const card=cards[ci];if(!card)return;
+ const marked=(r,c)=>card[c][r]==="FREE"||called.includes(Number(card[c][r]));
+ let win=false;
+ for(let r=0;r<5;r++)if(Array.from({length:5},(_,c)=>marked(r,c)).every(Boolean))win=true;
+ for(let c=0;c<5;c++)if(Array.from({length:5},(_,r)=>marked(r,c)).every(Boolean))win=true;
+ if(Array.from({length:5},(_,i)=>marked(i,i)).every(Boolean))win=true;
+ if(Array.from({length:5},(_,i)=>marked(i,4-i)).every(Boolean))win=true;
+ alert(win?"🎉 BINGO! This card has a completed line.":"Not yet — this card does not have a complete line.");
+};
 function renderCallDisplay(){
  const recent=called.slice(-5);
  const label=n=>"BINGO"[Math.floor((n-1)/15)];
@@ -249,13 +272,13 @@ function renderCallDisplay(){
 window.callNumber=()=>{
  if(called.length>=75)return;
  let n;do{n=1+Math.floor(Math.random()*75)}while(called.includes(n));
- called.push(n);renderCallDisplay();
+ called.push(n);renderCallDisplay();updateCardMarks();
 
  document.querySelectorAll("[data-number]").forEach(el=>{if(called.includes(Number(el.dataset.number)))el.classList.add("called")});
 };
 window.autoCall=()=>{if(autoTimer)return;autoTimer=setInterval(()=>{if(called.length>=75)stopAuto();else callNumber()},6000)};
 window.stopAuto=()=>{if(autoTimer)clearInterval(autoTimer);autoTimer=null;};
-window.resetGame=()=>{stopAuto();called=[];renderCallDisplay();renderBoard();};
+window.resetGame=()=>{stopAuto();called=[];renderCallDisplay();renderBoard();updateCardMarks();};
 function renderBoard(){
  const board=$("bingoBoard");board.innerHTML="";
  for(let r=0;r<5;r++){
