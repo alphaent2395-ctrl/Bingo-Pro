@@ -6,352 +6,601 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BINGO PRO</title>
 <style>
+:root{
+  --bg:#050914;
+  --panel:#101a2c;
+  --panel2:#17243a;
+  --gold:#d8b45b;
+  --gold2:#f4d98a;
+  --white:#f7f7f5;
+  --muted:#aab4c5;
+  --green:#20b982;
+  --red:#e45c67;
+}
 *{box-sizing:border-box}
 body{
- margin:0;padding:18px;min-height:100vh;
- font-family:Arial,sans-serif;color:white;
- background:linear-gradient(145deg,#020817,#092653)
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:radial-gradient(circle at top,#182945 0,#080f1d 42%,#040711 100%);
+  color:var(--white);
+  min-height:100vh;
 }
-.container{max-width:480px;margin:25px auto}
-.card{
- background:#0b1d3b;border:1px solid #244778;
- border-radius:18px;padding:22px;
- box-shadow:0 12px 35px #0006
+header{
+  padding:22px 16px;
+  text-align:center;
+  border-bottom:1px solid #b9964b55;
+  background:#080f1ddd;
 }
-.logo{text-align:center;margin-bottom:22px}
-.logo h1{font-size:32px;color:#38a5ff;margin:0}
-.logo p{color:#a9bad4}
-.tabs{display:flex;gap:8px;margin-bottom:16px}
+.logo{
+  font-size:30px;
+  font-weight:900;
+  letter-spacing:3px;
+  color:var(--gold2);
+  text-shadow:0 0 20px #d8b45b55;
+}
+.logo span{color:white}
+.subtitle{
+  color:var(--muted);
+  font-size:11px;
+  letter-spacing:4px;
+  margin-top:7px;
+}
+.container{width:min(100% - 28px,650px);margin:25px auto}
+.panel{
+  background:linear-gradient(145deg,#14223a,#0b1425);
+  border:1px solid #d8b45b55;
+  border-radius:18px;
+  padding:20px;
+  box-shadow:0 15px 40px #0007;
+  margin-bottom:18px;
+}
+h2{color:var(--gold2);margin-top:0}
+input,select{
+  width:100%;
+  padding:14px;
+  margin:8px 0;
+  border-radius:10px;
+  border:1px solid #52627a;
+  background:#071020;
+  color:white;
+  font-size:15px;
+}
 button{
- cursor:pointer;border:0;border-radius:9px;
- padding:13px;color:white;font-weight:bold;
- background:#087ee5
+  border:0;
+  border-radius:10px;
+  padding:13px 16px;
+  font-size:14px;
+  font-weight:bold;
+  cursor:pointer;
+  margin:5px 2px;
 }
-.tabs button{flex:1;background:#18345c}
-.tabs button.active{background:#087ee5}
-input{
- display:block;width:100%;padding:14px;
- margin:9px 0;border:1px solid #31517c;
- border-radius:9px;background:#06142c;
- color:white;font-size:15px
+.gold{
+  background:linear-gradient(135deg,#f4d98a,#bd9140);
+  color:#101522;
 }
-.action{width:100%;margin-top:10px}
-.green{background:#17613e}
-.secondary{background:#24436d}
+.dark{
+  background:#263750;
+  color:white;
+  border:1px solid #52627a;
+}
+.green{background:var(--green);color:#06170f}
+.red{background:var(--red);color:white}
+button:disabled{opacity:.5;cursor:not-allowed}
+.full{width:100%}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1}
 .hidden{display:none!important}
-#message{text-align:center;color:#ffd166;font-size:14px}
-.user{color:#9ecbff;text-align:center;overflow-wrap:anywhere}
-h2{text-align:center;color:#38a5ff}
-.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.menu button{min-height:55px}
-#board{
- display:grid;grid-template-columns:repeat(5,1fr);
- gap:5px;margin-top:12px
+.small{font-size:12px;color:var(--muted)}
+.status{color:var(--gold2);font-size:13px;margin-top:10px}
+.cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:14px;
+}
+.bingo-card{
+  background:#f8f6ed;
+  color:#17243a;
+  border-radius:14px;
+  padding:12px;
+  border:3px solid var(--gold);
+}
+.card-title{
+  text-align:center;
+  color:#17243a;
+  font-weight:900;
+  margin-bottom:8px;
+}
+.bingo-grid{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:4px;
 }
 .cell{
- min-width:0;aspect-ratio:1;
- display:flex;align-items:center;justify-content:center;
- background:#17365f;border-radius:8px;
- font-size:19px;font-weight:bold;cursor:pointer
+  aspect-ratio:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#e6e8e8;
+  border-radius:5px;
+  font-size:clamp(14px,4vw,20px);
+  font-weight:bold;
+  cursor:pointer;
+  color:#14223a;
 }
-.cell.head{background:#087ee5}
-.cell.marked{background:#15965d}
-.cell.free{background:#b77b19}
-.numbers{
- display:flex;flex-wrap:wrap;gap:6px;
- margin-top:12px
+.cell.head{
+  background:#15243c;
+  color:#f4d98a;
+  cursor:default;
 }
-.number{
- background:#17365f;padding:8px 10px;
- border-radius:7px
+.cell.marked{
+  background:#d8b45b;
+  color:#071020;
 }
-#current{
- text-align:center;font-size:32px;
- color:#ffd166;font-weight:bold;margin:15px
+.cell.free{
+  background:#20b982;
+  color:#06170f;
 }
-.small{font-size:12px;color:#a9bad4;text-align:center}
+.current{
+  text-align:center;
+  font-size:42px;
+  font-weight:900;
+  color:var(--gold2);
+  padding:14px;
+}
+.called-list{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  justify-content:center;
+}
+.called-number{
+  background:#263750;
+  border:1px solid #d8b45b77;
+  padding:6px 9px;
+  border-radius:7px;
+  font-size:12px;
+}
+.section-title{
+  color:var(--gold2);
+  font-weight:bold;
+  margin:18px 0 10px;
+}
+.footer{
+  text-align:center;
+  color:#8794a8;
+  font-size:11px;
+  padding:25px;
+}
 </style>
 </head>
 <body>
+
+<header>
+  <div class="logo">BINGO <span>PRO</span></div>
+  <div class="subtitle">PREMIUM BINGO EXPERIENCE</div>
+</header>
+
 <div class="container">
 
-<!-- LOGIN -->
-<div id="loginPage" class="card">
- <div class="logo">
-  <h1>🎱 BINGO PRO</h1>
-  <p>Play • Enjoy • Win</p>
- </div>
+  <!-- LOGIN -->
+  <section id="loginPage" class="panel">
+    <h2>Welcome to BINGO PRO</h2>
+    <div class="tabs">
+      <button class="gold" onclick="showLoginType('email')">Email</button>
+      <button class="dark" onclick="showLoginType('phone')">Phone</button>
+    </div>
 
- <div class="tabs">
-  <button id="emailTab" class="active" onclick="showEmail()">Email</button>
-  <button id="phoneTab" onclick="showPhone()">Phone</button>
- </div>
+    <div id="emailBox">
+      <input id="email" type="email" placeholder="Email address">
+      <input id="password" type="password" placeholder="Password">
+      <button class="gold full" onclick="emailLogin()">Sign In</button>
+      <button class="dark full" onclick="emailRegister()">Create Account</button>
+    </div>
 
- <div id="emailBox">
-  <input id="email" type="email" placeholder="Email address">
-  <input id="password" type="password" placeholder="Password">
-  <button class="action" onclick="emailLogin()">Sign In</button>
-  <button class="action green" onclick="emailRegister()">Create Account</button>
- </div>
+    <div id="phoneBox" class="hidden">
+      <input id="phone" type="tel" placeholder="+2519XXXXXXXX">
+      <div id="recaptcha-container"></div>
+      <button class="gold full" onclick="sendOTP()">Send Verification Code</button>
+      <input id="otp" placeholder="Enter SMS code">
+      <button class="dark full" onclick="verifyOTP()">Verify & Sign In</button>
+    </div>
+    <div id="loginMessage" class="status"></div>
+  </section>
 
- <div id="phoneBox" class="hidden">
-  <input id="phone" type="tel" placeholder="+2519XXXXXXXX">
-  <div id="recaptcha-container"></div>
-  <button class="action" onclick="sendCode()">Send SMS Code</button>
-  <input id="otp" placeholder="Enter SMS code">
-  <button class="action" onclick="verifyCode()">Verify & Sign In</button>
- </div>
- <p id="message"></p>
- <p class="small">BINGO PRO Account</p>
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="hidden">
+    <div class="panel">
+      <h2>Welcome, Player</h2>
+      <p class="small" id="userEmail"></p>
+      <button class="gold full" onclick="startGame()">🎱 Play Bingo</button>
+      <button class="dark full" onclick="showMyCards()">My Cards</button>
+      <button class="dark full" onclick="showAdmin()">Admin Settings</button>
+      <button class="red full" onclick="logout()">Sign Out</button>
+    </div>
+
+    <div id="myCardsPanel" class="panel hidden">
+      <h2>My Cards</h2>
+      <div id="dashboardCards" class="cards"></div>
+      <button class="dark full" onclick="hideMyCards()">Back</button>
+    </div>
+
+    <div id="adminPanel" class="panel hidden">
+      <h2>Admin Settings</h2>
+      <p class="small">Set the maximum cards allowed per player.</p>
+      <label class="small">Maximum cards per game</label>
+      <input id="maxCardsInput" type="number" min="1" max="50" value="5">
+      <button class="gold full" onclick="saveMaxCards()">Save Setting</button>
+      <div id="adminMessage" class="status"></div>
+      <button class="dark full" onclick="hideAdmin()">Back</button>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="gamePage" class="hidden">
+    <div class="panel">
+      <h2>🎱 Bingo Game</h2>
+      <div class="current" id="current">Ready</div>
+      <div class="small" style="text-align:center">CURRENT NUMBER</div>
+      <div style="text-align:center;margin-top:12px">
+        <button class="gold" onclick="drawNumber()">Call Number</button>
+        <button class="green" id="autoButton" onclick="toggleAutoCall()">▶ Start Auto Call</button>
+      </div>
+      <div class="section-title">Called Numbers</div>
+      <div id="calledList" class="called-list"></div>
+    </div>
+
+    <div class="panel">
+      <h2>My Bingo Cards</h2>
+      <p class="small">Tap a number on your card to mark it.</p>
+      <button class="gold" onclick="addCard()">＋ Add Card</button>
+      <button class="dark" onclick="checkBingo()">Check BINGO</button>
+      <div id="gameMessage" class="status"></div>
+      <div class="section-title">Registered Cards</div>
+      <div id="gameCards" class="cards"></div>
+      <button class="dark full" onclick="backDashboard()">Back to Dashboard</button>
+    </div>
+  </section>
+
 </div>
 
-<!-- DASHBOARD -->
-<div id="dashboard" class="card hidden">
- <div class="logo">
-  <h1>🎱 BINGO PRO</h1>
-  <p>Player Dashboard</p>
- </div>
- <p class="user" id="userInfo"></p>
-
- <div class="menu">
-  <button onclick="startGame()">🎮 Play Bingo</button>
-  <button class="secondary" onclick="showRoomInfo()">🏠 Create / Join Room</button>
- </div>
-
- <p id="dashboardMessage" class="small"></p>
-
- <button class="action secondary" onclick="logout()">Sign Out</button>
-</div>
-
-<!-- GAME -->
-<div id="gamePage" class="card hidden">
- <h2>🎱 BINGO GAME</h2>
- <p class="small">B I N G O</p>
- <div id="board"></div>
- <div id="current">--</div>
- <button class="action" onclick="drawNumber()">Call Number</button>
- <button class="action green" onclick="checkBingo()">Check BINGO</button>
- <button class="action secondary" onclick="backDashboard()">Dashboard</button>
- <p id="gameMessage"></p>
- <div class="numbers" id="calledNumbers"></div>
-</div>
-
-</div>
+<div class="footer">BINGO PRO © 2026 · Premium Experience</div>
 
 <script type="module">
-import {initializeApp} from
-"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
 import {
- getAuth,createUserWithEmailAndPassword,
- signInWithEmailAndPassword,signInWithPhoneNumber,
- RecaptchaVerifier,onAuthStateChanged,signOut
-} from
-"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  getAuth,onAuthStateChanged,createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,signOut,RecaptchaVerifier,
+  signInWithPhoneNumber
+} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 
 const firebaseConfig={
- apiKey:"AIzaSyAl1Rz2RAjBYfl5E3GwdZV-_nl7ZUxJVJk",
- authDomain:"bingo-pro-e52a9.firebaseapp.com",
- databaseURL:"https://bingo-pro-e52a9-default-rtdb.firebaseio.com",
- projectId:"bingo-pro-e52a9",
- storageBucket:"bingo-pro-e52a9.firebasestorage.app",
- messagingSenderId:"986954430530",
- appId:"1:986954430530:web:3363ddebb851e065a615db",
- measurementId:"G-X8TJ2LM5XH"
+  apiKey:"AIzaSyAl1Rz2RAjBYfl5E3GwdZV-_nl7ZUxJVJk",
+  authDomain:"bingo-pro-e52a9.firebaseapp.com",
+  databaseURL:"https://bingo-pro-e52a9-default-rtdb.firebaseio.com",
+  projectId:"bingo-pro-e52a9",
+  storageBucket:"bingo-pro-e52a9.firebasestorage.app",
+  messagingSenderId:"986954430530",
+  appId:"1:986954430530:web:3363ddebb851e065a615db",
+  measurementId:"G-X8TJ2LM5XH"
 };
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
+
+// Change this to your own registered email address.
+// This is only a demo check, not secure admin authorization.
+const SUPER_ADMIN_EMAIL="PUT_YOUR_EMAIL_HERE";
+
 const $=id=>document.getElementById(id);
 let confirmationResult=null;
-let verifier=null;
-let board=[];
+let recaptchaVerifier=null;
+let autoCallTimer=null;
 let called=[];
-let marked=new Set();
+let cards=[];
+let maxCards=5;
 
-function showPage(id){
- ["loginPage","dashboard","gamePage"].forEach(p=>{
-  $(p).classList.toggle("hidden",p!==id);
- });
-}
+function message(id,text){$(id).textContent=text;}
 
-onAuthStateChanged(auth,user=>{
- if(user){
-  $("userInfo").textContent=user.email||user.phoneNumber||"Signed in";
-  showPage("dashboard");
- }else{
-  showPage("loginPage");
- }
-});
-
-window.showEmail=()=>{
- $("emailBox").classList.remove("hidden");
- $("phoneBox").classList.add("hidden");
- $("emailTab").classList.add("active");
- $("phoneTab").classList.remove("active");
- $("message").textContent="";
-};
-
-window.showPhone=()=>{
- $("phoneBox").classList.remove("hidden");
- $("emailBox").classList.add("hidden");
- $("phoneTab").classList.add("active");
- $("emailTab").classList.remove("active");
- $("message").textContent="";
+window.showLoginType=type=>{
+  $("emailBox").classList.toggle("hidden",type!=="email");
+  $("phoneBox").classList.toggle("hidden",type!=="phone");
 };
 
 window.emailRegister=async()=>{
- try{
-  const email=$("email").value.trim();
-  const password=$("password").value;
-  if(!email||!password) throw Error("Enter email and password.");
-  await createUserWithEmailAndPassword(auth,email,password);
-  $("message").textContent="Account created!";
- }catch(e){$("message").textContent=e.message;}
+  try{
+    const email=$("email").value.trim();
+    const password=$("password").value;
+    await createUserWithEmailAndPassword(auth,email,password);
+    message("loginMessage","Account created successfully!");
+  }catch(e){message("loginMessage",e.message);}
 };
 
 window.emailLogin=async()=>{
- try{
-  const email=$("email").value.trim();
-  const password=$("password").value;
-  if(!email||!password) throw Error("Enter email and password.");
-  await signInWithEmailAndPassword(auth,email,password);
-  $("message").textContent="Signed in!";
- }catch(e){$("message").textContent=e.message;}
+  try{
+    const email=$("email").value.trim();
+    const password=$("password").value;
+    await signInWithEmailAndPassword(auth,email,password);
+    message("loginMessage","Signed in successfully!");
+  }catch(e){message("loginMessage",e.message);}
 };
 
-window.sendCode=async()=>{
- try{
-  const phone=$("phone").value.trim();
-  if(!phone.startsWith("+")) throw Error("Use international format, e.g. +2519XXXXXXXX");
-  if(!verifier){
-   verifier=new RecaptchaVerifier(auth,"recaptcha-container",{
-    size:"normal"
-   });
+window.sendOTP=async()=>{
+  try{
+    if(!recaptchaVerifier){
+      recaptchaVerifier=new RecaptchaVerifier(auth,"recaptcha-container",{});
+    }
+    const phone=$("phone").value.trim();
+    confirmationResult=await signInWithPhoneNumber(auth,phone,recaptchaVerifier);
+    message("loginMessage","Verification code sent!");
+  }catch(e){
+    message("loginMessage",e.message);
+    if(recaptchaVerifier){
+      recaptchaVerifier.clear();
+      recaptchaVerifier=null;
+    }
   }
-  confirmationResult=await signInWithPhoneNumber(auth,phone,verifier);
-  $("message").textContent="SMS code sent.";
- }catch(e){
-  $("message").textContent=e.message;
-  if(verifier){verifier.clear();verifier=null;}
- }
 };
 
-window.verifyCode=async()=>{
- try{
-  if(!confirmationResult) throw Error("Send SMS code first.");
-  await confirmationResult.confirm($("otp").value.trim());
-  $("message").textContent="Phone verified!";
- }catch(e){$("message").textContent=e.message;}
+window.verifyOTP=async()=>{
+  try{
+    if(!confirmationResult) throw new Error("First request a verification code.");
+    await confirmationResult.confirm($("otp").value.trim());
+    message("loginMessage","Phone verified!");
+  }catch(e){message("loginMessage",e.message);}
 };
+
+onAuthStateChanged(auth,user=>{
+  $("loginPage").classList.toggle("hidden",!!user);
+  $("dashboard").classList.toggle("hidden",!user);
+  $("gamePage").classList.add("hidden");
+  if(user){
+    $("userEmail").textContent=user.email||user.phoneNumber||"Signed in";
+  }
+});
 
 window.logout=async()=>{
- try{await signOut(auth);}
- catch(e){$("dashboardMessage").textContent=e.message;}
+  stopAutoCall();
+  await signOut(auth);
 };
 
-window.showRoomInfo=()=>{
- $("dashboardMessage").textContent=
- "Online rooms and multiplayer are the next development step. This version is a local demo.";
-};
-
-function randomNumber(min,max){
- return Math.floor(Math.random()*(max-min+1))+min;
-}
-
-function makeBoard(){
- const ranges=[[1,15],[16,30],[31,45],[46,60],[61,75]];
- board=[];
- for(let col=0;col<5;col++){
-  let nums=[];
-  while(nums.length<5){
-   let n=randomNumber(ranges[col][0],ranges[col][1]);
-   if(!nums.includes(n)) nums.push(n);
-  }
-  board.push(nums);
- }
- board[2][2]="FREE";
- marked=new Set(["2-2"]);
- called=[];
- renderBoard();
- renderCalled();
- $("current").textContent="--";
- $("gameMessage").textContent="";
-}
-
-function renderBoard(){
- const root=$("board");
- root.innerHTML="";
- ["B","I","N","G","O"].forEach(letter=>{
-  const el=document.createElement("div");
-  el.className="cell head";
-  el.textContent=letter;
-  root.appendChild(el);
- });
- for(let row=0;row<5;row++){
-  for(let col=0;col<5;col++){
-   const el=document.createElement("div");
-   const key=row+"-"+col;
-   el.className="cell";
-   el.textContent=board[col][row];
-   if(marked.has(key)) el.classList.add("marked");
-   if(key==="2-2") el.classList.add("free");
-   el.onclick=()=>{
-    if(board[col][row]==="FREE") return;
-    if(marked.has(key)) marked.delete(key);
-    else marked.add(key);
-    renderBoard();
-   };
-   root.appendChild(el);
-  }
- }
-}
-
-function renderCalled(){
- $("calledNumbers").innerHTML="";
- called.forEach(n=>{
-  const el=document.createElement("span");
-  el.className="number";
-  el.textContent=n;
-  $("calledNumbers").appendChild(el);
- });
+function showOnly(section){
+  $("loginPage").classList.add("hidden");
+  $("dashboard").classList.add("hidden");
+  $("gamePage").classList.add("hidden");
+  $(section).classList.remove("hidden");
 }
 
 window.startGame=()=>{
- makeBoard();
- showPage("gamePage");
+  called=[];
+  cards=[];
+  stopAutoCall();
+  cards.push(makeCard());
+  showOnly("gamePage");
+  renderCalled();
+  renderCards();
+  $("current").textContent="Ready";
+  message("gameMessage","Your game is ready!");
 };
 
+function randomInt(min,max){
+  return Math.floor(Math.random()*(max-min+1))+min;
+}
+
+function makeCard(){
+  const columns=[
+    [1,15],[16,30],[31,45],[46,60],[61,75]
+  ];
+  const card=[];
+  for(let c=0;c<5;c++){
+    const nums=[];
+    while(nums.length<5){
+      const n=randomInt(columns[c][0],columns[c][1]);
+      if(!nums.includes(n)) nums.push(n);
+    }
+    card.push(nums);
+  }
+  return {columns:card,marked:new Set(["FREE"])};
+}
+
+function cardNumber(card,row,col){
+  return card.columns[col][row];
+}
+
+window.addCard=()=>{
+  if(cards.length>=maxCards){
+    message("gameMessage","Card limit reached. Ask the Admin to increase it.");
+    return;
+  }
+  cards.push(makeCard());
+  renderCards();
+  message("gameMessage","New card added successfully!");
+};
+
+function renderCards(){
+  $("gameCards").innerHTML="";
+  cards.forEach((card,index)=>{
+    const wrap=document.createElement("div");
+    wrap.className="bingo-card";
+    const title=document.createElement("div");
+    title.className="card-title";
+    title.textContent="BINGO CARD "+(index+1);
+    wrap.appendChild(title);
+
+    const grid=document.createElement("div");
+    grid.className="bingo-grid";
+    ["B","I","N","G","O"].forEach(letter=>{
+      const h=document.createElement("div");
+      h.className="cell head";
+      h.textContent=letter;
+      grid.appendChild(h);
+    });
+
+    for(let row=0;row<5;row++){
+      for(let col=0;col<5;col++){
+        const cell=document.createElement("div");
+        const isFree=row===2&&col===2;
+        const n=cardNumber(card,row,col);
+        const key=isFree?"FREE":String(n);
+        cell.className="cell";
+        if(isFree) cell.classList.add("free");
+        else if(card.marked.has(key)) cell.classList.add("marked");
+        cell.textContent=isFree?"FREE":n;
+        cell.onclick=()=>{
+          if(isFree)return;
+          if(card.marked.has(key)) card.marked.delete(key);
+          else card.marked.add(key);
+          renderCards();
+        };
+        grid.appendChild(cell);
+      }
+    }
+    wrap.appendChild(grid);
+    $("gameCards").appendChild(wrap);
+  });
+}
+
 window.drawNumber=()=>{
- if(called.length>=75){
-  $("gameMessage").textContent="All numbers have been called.";
-  return;
- }
- let n;
- do{n=randomNumber(1,75);}while(called.includes(n));
- called.push(n);
- const letter=n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";
- $("current").textContent=letter+"-"+n;
- renderCalled();
+  if(called.length>=75){
+    message("gameMessage","All numbers have been called.");
+    stopAutoCall();
+    return;
+  }
+  let n;
+  do{n=randomInt(1,75);}while(called.includes(n));
+  called.push(n);
+  const letter=n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";
+  $("current").textContent=letter+"-"+n;
+  renderCalled();
+};
+
+function renderCalled(){
+  $("calledList").innerHTML="";
+  called.forEach(n=>{
+    const letter=n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";
+    const item=document.createElement("span");
+    item.className="called-number";
+    item.textContent=letter+"-"+n;
+    $("calledList").appendChild(item);
+  });
+}
+
+function stopAutoCall(){
+  if(autoCallTimer!==null){
+    clearInterval(autoCallTimer);
+    autoCallTimer=null;
+  }
+  if($("autoButton")) $("autoButton").textContent="▶ Start Auto Call";
+}
+
+window.toggleAutoCall=()=>{
+  if(autoCallTimer!==null){
+    stopAutoCall();
+    return;
+  }
+  if(called.length>=75){
+    message("gameMessage","All numbers have been called.");
+    return;
+  }
+  window.drawNumber();
+  if(called.length<75){
+    autoCallTimer=setInterval(()=>window.drawNumber(),6000);
+    $("autoButton").textContent="⏸ Stop Auto Call";
+  }
 };
 
 window.checkBingo=()=>{
- const win=marked;
- let won=false;
- for(let r=0;r<5;r++){
-  if([0,1,2,3,4].every(c=>win.has(r+"-"+c))) won=true;
- }
- for(let c=0;c<5;c++){
-  if([0,1,2,3,4].every(r=>win.has(r+"-"+c))) won=true;
- }
- if([0,1,2,3,4].every(i=>win.has(i+"-"+i))) won=true;
- if([0,1,2,3,4].every(i=>win.has(i+"-"+(4-i)))) won=true;
- $("gameMessage").textContent=won?
-  "🎉 BINGO! You have a winning line!":
-  "Not yet. Keep playing!";
+  for(let i=0;i<cards.length;i++){
+    const card=cards[i];
+    const marked=card.marked;
+
+    for(let r=0;r<5;r++){
+      let rowWin=true;
+      for(let c=0;c<5;c++){
+        const key=(r===2&&c===2)?"FREE":String(cardNumber(card,r,c));
+        if(!marked.has(key)) rowWin=false;
+      }
+      if(rowWin){
+        message("gameMessage","🎉 BINGO! Card "+(i+1)+" has a complete row!");
+        return;
+      }
+    }
+
+    for(let c=0;c<5;c++){
+      let colWin=true;
+      for(let r=0;r<5;r++){
+        const key=(r===2&&c===2)?"FREE":String(cardNumber(card,r,c));
+        if(!marked.has(key)) colWin=false;
+      }
+      if(colWin){
+        message("gameMessage","🎉 BINGO! Card "+(i+1)+" has a complete column!");
+        return;
+      }
+    }
+
+    let d1=true,d2=true;
+    for(let i2=0;i2<5;i2++){
+      const k1=(i2===2)?"FREE":String(cardNumber(card,i2,i2));
+      const k2=(i2===2)?"FREE":String(cardNumber(card,i2,4-i2));
+      if(!marked.has(k1))d1=false;
+      if(!marked.has(k2))d2=false;
+    }
+    if(d1||d2){
+      message("gameMessage","🎉 BINGO! Card "+(i+1)+" has a diagonal!");
+      return;
+    }
+  }
+  message("gameMessage","No Bingo yet. Keep playing!");
 };
 
-window.backDashboard=()=>showPage("dashboard");
+window.backDashboard=()=>{
+  stopAutoCall();
+  showOnly("dashboard");
+};
+
+window.showMyCards=()=>{
+  $("myCardsPanel").classList.remove("hidden");
+  $("adminPanel").classList.add("hidden");
+  $("dashboardCards").innerHTML="";
+  cards.forEach((card,index)=>{
+    const item=document.createElement("div");
+    item.className="panel";
+    item.textContent="BINGO CARD "+(index+1);
+    $("dashboardCards").appendChild(item);
+  });
+};
+
+window.hideMyCards=()=>{
+  $("myCardsPanel").classList.add("hidden");
+};
+
+window.showAdmin=()=>{
+  $("myCardsPanel").classList.add("hidden");
+  if(auth.currentUser?.email!==SUPER_ADMIN_EMAIL){
+    message("adminMessage","Admin access is not configured for this account.");
+    $("adminPanel").classList.remove("hidden");
+    return;
+  }
+  $("adminPanel").classList.remove("hidden");
+  $("maxCardsInput").value=maxCards;
+};
+
+window.hideAdmin=()=>{
+  $("adminPanel").classList.add("hidden");
+};
+
+window.saveMaxCards=()=>{
+  if(auth.currentUser?.email!==SUPER_ADMIN_EMAIL){
+    message("adminMessage","Only Super Admin can change this setting.");
+    return;
+  }
+  const value=Number($("maxCardsInput").value);
+  if(!Number.isInteger(value)||value<1||value>50){
+    message("adminMessage","Enter a number between 1 and 50.");
+    return;
+  }
+  maxCards=value;
+  message("adminMessage","Maximum card limit saved for this session.");
+};
 </script>
 </body>
 </html>
