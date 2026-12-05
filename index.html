@@ -19,18 +19,22 @@ button.secondary{background:#1c3150;color:#fff;border:1px solid #52627b}button.d
 .stat{background:#071426;border:1px solid #263b59;border-radius:13px;padding:14px;margin:5px 0}.money{font-size:28px;color:var(--gold2);font-weight:900}
 #bingoBoard{display:grid;grid-template-columns:25px repeat(15,minmax(22px,1fr));gap:3px;overflow-x:auto}
 .cell{background:#142944;border-radius:5px;text-align:center;padding:8px 1px;font-size:11px}.letter{color:var(--gold2);font-weight:900;display:flex;align-items:center;justify-content:center}.called{background:#15803d;color:#fff;font-weight:900}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cards.single{grid-template-columns:1fr}.bcard{background:linear-gradient(145deg,#111f35,#07111f);border:1px solid #d2aa50;border-radius:16px;padding:12px;box-shadow:0 8px 24px #0008,inset 0 1px 0 #f7df9a22}.bcard .row{align-items:center;margin-bottom:9px}.bcard .row b{color:#f5df9a;letter-spacing:1px}.bcard .ball{aspect-ratio:1;min-width:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#1b304b,#102039);border:1px solid #344b66;border-radius:7px;font-size:clamp(10px,2.8vw,19px);font-weight:800;padding:2px;color:#f7f2e5}.bcard .ball:nth-child(-n+5){background:linear-gradient(145deg,#f2d58a,#b88b35);color:#172033!important;border-color:#f5df9a;font-weight:900}.bcard .ball.mark{background:linear-gradient(145deg,#28b86a,#08763e);border-color:#70e5a1;color:#fff}.bcard .ball.free{background:linear-gradient(145deg,#f5df9a,#c08d2e);color:#172033;border-color:#fff0b8;font-size:clamp(9px,2.3vw,15px)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cards.single{grid-template-columns:1fr}.bcard{background:linear-gradient(145deg,#111f35,#07111f);border:1px solid #d2aa50;border-radius:13px;padding:9px;box-shadow:0 8px 24px #0008,inset 0 1px 0 #f7df9a22}.bcard .row{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:nowrap;margin-bottom:7px}.bcard .row b{color:#f5df9a;letter-spacing:.5px;flex:1;min-width:0;font-size:12px}.bcard .ball{aspect-ratio:1;min-width:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#1b304b,#102039);border:1px solid #344b66;border-radius:7px;font-size:clamp(10px,2.8vw,19px);font-weight:800;padding:2px;color:#f7f2e5}.bcard .ball:nth-child(-n+5){background:linear-gradient(145deg,#f2d58a,#b88b35);color:#172033!important;border-color:#f5df9a;font-weight:900}.bcard .ball.mark{background:linear-gradient(145deg,#28b86a,#08763e);border-color:#70e5a1;color:#fff}.bcard .ball.free{background:linear-gradient(145deg,#f5df9a,#c08d2e);color:#172033;border-color:#fff0b8;font-size:clamp(9px,2.3vw,15px)}
 .bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.ball{padding:9px 1px;text-align:center;background:#1a2c45;border-radius:5px;font-size:12px}.ball.mark{background:#15803d}
 .bingo-head{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:5px}
 .bingo-head span{display:flex;align-items:center;justify-content:center;min-height:30px;border-radius:8px;background:linear-gradient(145deg,#f2d58a,#b88b35);color:#172033;font-weight:1000;font-size:17px}
-.bcard .bgrid{gap:4px}.bcard .ball{border-radius:50%;aspect-ratio:1;min-height:0;box-shadow:inset 0 2px 4px #ffffff22,0 2px 5px #0006}
+.bcard .bgrid{gap:4px}.bcard .ball{border-radius:50%;aspect-ratio:1;min-height:34px;box-shadow:inset 0 2px 4px #ffffff22,0 2px 5px #0006}
 .bcard .ball:nth-child(-n+5){background:linear-gradient(145deg,#1b304b,#102039);color:#f7f2e5!important;border:1px solid #526987}
 #recentCalls{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap;margin-top:10px}
 .call-ball{width:36px;height:36px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#fff8d8,#e4bd61 35%,#9a6e20 100%);border:2px solid #f5df9a;color:#172033;font-weight:900;box-shadow:inset 0 2px 6px #fff9,0 4px 10px #0008}
 .call-ball strong{font-size:13px;line-height:14px}.call-ball small{font-size:8px;letter-spacing:1px}
 .call-ball.latest{width:44px;height:44px;background:radial-gradient(circle at 30% 25%,#fff,#f3d78b 35%,#b88b35 100%);border:3px solid #fff0b8}
 .call-ball.latest strong{font-size:16px}
-.recent-label{text-align:center;color:var(--muted);font-size:10px;margin-top:4px}\n#playPage .stat.current-stat{padding:7px;margin-top:7px!important}\n.bcard .card-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto}\n.bcard .card-actions button{margin:0;padding:7px 10px;font-size:11px}\n.bcard .card-actions .bingo-check{background:linear-gradient(135deg,#22c55e,#08763e);color:white}
+.recent-label{text-align:center;color:var(--muted);font-size:10px;margin-top:4px}
+#playPage .stat.current-stat{padding:7px;margin-top:7px!important}
+.bcard .card-actions{display:flex;align-items:center;justify-content:flex-end;gap:3px;flex:0 0 auto}
+.bcard .card-actions button{margin:0;padding:5px 7px;font-size:10px;line-height:1.1;border-radius:7px;white-space:nowrap}
+.bcard .card-actions .bingo-check{background:linear-gradient(135deg,#22c55e,#08763e);color:white}
 #currentNumber{width:54px;height:54px;margin:10px auto 6px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#fff,#f3d78b 35%,#b88b35 100%);border:3px solid #fff0b8;color:#172033;font-size:19px;line-height:1.05;font-weight:1000;box-shadow:inset 0 3px 8px #fff9,0 5px 14px #0009}
 #currentNumber small{font-size:10px;letter-spacing:1px}
 label{font-size:13px;color:#cbd5e1}.notice{padding:10px;background:#172b45;border-radius:10px;color:#cbd5e1;font-size:13px}
@@ -220,14 +224,14 @@ function friendly(e){
 }
 window.showPage = name => {document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));$(name+"Page").classList.remove("hidden");};
 window.saveProfile = async()=>{try{await updateProfile(auth.currentUser,{displayName:$("profileName").value.trim()});$("welcomeName").textContent=auth.currentUser.displayName;$("profileMsg").textContent="Profile updated.";}catch(e){$("profileMsg").textContent=e.message;}};
-let balance = 0, maxCards = 2, called = [], cards = [], cardIds = [], autoTimer = null;
+let balance = 0, maxCards = 2, called = [], cards = [], cardIds = [], manualMarks = new Set(), autoTimer = null;
 function refreshBalance(){$("walletBalance").textContent=balance.toFixed(2)+" ETB";$("homeBalance").textContent=balance.toFixed(2)+" ETB";}
 window.saveMaxCards=()=>{maxCards=Math.max(1,Math.min(10,Number($("maxCards").value)||2));alert("Demo setting saved.");};
 function pickCard(){let nums=[];for(let c=0;c<5;c++){let start=c*15+1,a=[];while(a.length<5){let n=start+Math.floor(Math.random()*15);if(!a.includes(n))a.push(n)}nums.push(a)}nums[2][2]="FREE";return nums;}
 function newCardId(){let id;do{id=1+Math.floor(Math.random()*10000)}while(cardIds.includes(id));return id;}
 window.addCard=()=>{if(cards.length>=maxCards)return alert("Maximum cards reached.");cards.push(pickCard());cardIds.push(newCardId());renderCards();};
 window.removeCard=i=>{cards.splice(i,1);cardIds.splice(i,1);renderCards();};
-window.markBall=(ci,r,c)=>{const key=ci+"-"+r+"-"+c;document.querySelector('[data-key="'+key+'"]').classList.toggle("mark");};
+window.markBall=(ci,r,c)=>{const key=ci+"-"+r+"-"+c;const el=document.querySelector('[data-key="'+key+'"]');if(!el)return;if(el.classList.contains("mark")){el.classList.remove("mark");manualMarks.delete(key);}else{el.classList.add("mark");manualMarks.add(key);}};
 function renderCards(){
  $("cards").innerHTML="";
  $("cards").classList.toggle("single", cards.length === 1);
@@ -247,20 +251,29 @@ function updateCardMarks(){
    const el=document.querySelector('[data-key="'+ci+'-'+r+'-'+c+'"]');
    if(!el)continue;
    const value=card[c][r];
-   if(value==="FREE"||called.includes(Number(value)))el.classList.add("mark");
+   const key=ci+"-"+r+"-"+c;
+   if(value==="FREE"||called.includes(Number(value))||manualMarks.has(key))el.classList.add("mark");
    else el.classList.remove("mark");
   }
  });
 }
 window.checkBingo=(ci)=>{
  const card=cards[ci];if(!card)return;
- const marked=(r,c)=>card[c][r]==="FREE"||called.includes(Number(card[c][r]));
+ const marked=(r,c)=>card[c][r]==="FREE"||called.includes(Number(card[c][r]))||manualMarks.has(ci+"-"+r+"-"+c);
  let win=false;
  for(let r=0;r<5;r++)if(Array.from({length:5},(_,c)=>marked(r,c)).every(Boolean))win=true;
  for(let c=0;c<5;c++)if(Array.from({length:5},(_,r)=>marked(r,c)).every(Boolean))win=true;
  if(Array.from({length:5},(_,i)=>marked(i,i)).every(Boolean))win=true;
  if(Array.from({length:5},(_,i)=>marked(i,4-i)).every(Boolean))win=true;
- alert(win?"🎉 BINGO! This card has a completed line.":"Not yet — this card does not have a complete line.");
+ if(win){
+  const wonCard=cards.splice(ci,1)[0], wonId=cardIds.splice(ci,1)[0];
+  cards.unshift(wonCard);cardIds.unshift(wonId);
+  const moved=new Set();
+  manualMarks.forEach(k=>{const [oldCi,r,c]=k.split("-").map(Number);let next=oldCi;if(oldCi===ci)next=0;else if(oldCi<ci)next=oldCi+1;moved.add(next+"-"+r+"-"+c);});
+  manualMarks=moved;
+  renderCards();
+  alert("🎉 BINGO! Winning card moved to the front.");
+ }else alert("Not yet — this card does not have a complete line.");
 };
 function renderCallDisplay(){
  const recent=called.slice(-5);
