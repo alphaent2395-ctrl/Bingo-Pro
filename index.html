@@ -5,615 +5,664 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BINGO PRO</title>
+
 <style>
-:root{
-  --bg:#050914;
-  --panel:#101a2c;
-  --gold:#d8b45b;
-  --gold2:#f4d98a;
-  --white:#f7f7f5;
-  --muted:#aab4c5;
-  --green:#20b982;
-  --red:#e45c67;
-}
 *{box-sizing:border-box}
 body{
-  margin:0;
-  font-family:Arial,sans-serif;
-  background:radial-gradient(circle at top,#182945,#080f1d 48%,#040711);
-  color:var(--white);
-  min-height:100vh;
+ margin:0;
+ background:#071225;
+ color:white;
+ font-family:Arial,sans-serif;
 }
 header{
-  padding:22px 12px;
-  text-align:center;
-  border-bottom:1px solid #d8b45b55;
-  background:#080f1ddd;
+ background:#0d1c35;
+ padding:18px;
+ text-align:center;
+ border-bottom:1px solid #263c5d;
 }
 .logo{
-  font-size:30px;
-  font-weight:900;
-  letter-spacing:3px;
-  color:var(--gold2);
-  text-shadow:0 0 20px #d8b45b55;
+ color:#f5c542;
+ font-size:27px;
+ font-weight:900;
+ letter-spacing:3px;
 }
-.logo span{color:white}
-.subtitle{
-  color:var(--muted);
-  font-size:11px;
-  letter-spacing:4px;
-  margin-top:7px;
-}
-.container{width:min(100% - 24px,850px);margin:22px auto}
+.sub{color:#91a6c5;font-size:12px}
+.container{max-width:900px;margin:auto;padding:15px}
 .panel{
-  background:linear-gradient(145deg,#14223a,#0b1425);
-  border:1px solid #d8b45b55;
-  border-radius:18px;
-  padding:18px;
-  box-shadow:0 15px 40px #0007;
-  margin-bottom:16px;
+ background:#10213c;
+ border:1px solid #263d60;
+ border-radius:14px;
+ padding:15px;
+ margin-bottom:15px;
 }
-h2{color:var(--gold2);margin-top:0}
-input{
-  width:100%;
-  padding:14px;
-  margin:8px 0;
-  border-radius:10px;
-  border:1px solid #52627a;
-  background:#071020;
-  color:white;
-  font-size:15px;
+h2{color:#f5c542;font-size:19px}
+input,select{
+ width:100%;
+ padding:13px;
+ margin:7px 0;
+ background:#071225;
+ color:white;
+ border:1px solid #355071;
+ border-radius:8px;
 }
 button{
-  border:0;
-  border-radius:10px;
-  padding:12px 14px;
-  font-size:14px;
-  font-weight:bold;
-  cursor:pointer;
-  margin:4px 2px;
+ padding:12px;
+ border:0;
+ border-radius:8px;
+ font-weight:bold;
+ cursor:pointer;
 }
-.gold{
-  background:linear-gradient(135deg,#f4d98a,#bd9140);
-  color:#101522;
-}
-.dark{background:#263750;color:white;border:1px solid #52627a}
-.green{background:var(--green);color:#06170f}
-.red{background:var(--red);color:white}
-.full{width:100%}
-.hidden{display:none!important}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
+.gold{background:#f5c542;color:#071225}
+.blue{background:#24558c;color:white}
+.green{background:#16834b;color:white}
+.red{background:#a52c42;color:white}
+button:disabled{opacity:.5}
+.tabs{display:flex;gap:8px}
 .tabs button{flex:1}
-.small{font-size:12px;color:var(--muted)}
-.status{color:var(--gold2);font-size:13px;margin-top:10px}
+.hidden{display:none!important}
+.status{
+ color:#9fb4d1;
+ font-size:13px;
+ margin-top:8px;
+}
 .current{
-  text-align:center;
-  font-size:42px;
-  font-weight:900;
-  color:var(--gold2);
-  padding:12px;
+ text-align:center;
+ padding:15px;
 }
-.called-list{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.current small{color:#9fb4d1}
+#current{
+ font-size:48px;
+ color:#f5c542;
+ font-weight:900;
+ margin:8px;
+}
+.actions{
+ display:flex;
+ gap:8px;
+ flex-wrap:wrap;
+}
+.actions button{flex:1}
+.called-board{
+ display:flex;
+ flex-direction:column;
+ gap:5px;
+}
+.called-row{
+ display:grid;
+ grid-template-columns:25px repeat(15,minmax(0,1fr));
+ gap:2px;
+ align-items:center;
+}
+.called-letter{
+ color:#f5c542;
+ font-weight:bold;
+ text-align:center;
+}
 .called-number{
-  background:#263750;
-  border:1px solid #d8b45b77;
-  padding:6px 9px;
-  border-radius:7px;
-  font-size:12px;
+ background:#071225;
+ border-radius:4px;
+ text-align:center;
+ padding:7px 0;
+ font-size:10px;
+ color:#c8d5e7;
 }
-.section-title{color:var(--gold2);font-weight:bold;margin:16px 0 10px}
-
-/* One card = full width; two or more = two columns */
-.cards.one{display:grid;grid-template-columns:1fr;gap:14px}
-.cards.many{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-
+.called-number.active{
+ background:#16834b;
+ color:white;
+ font-weight:bold;
+}
+.cards{
+ display:grid;
+ grid-template-columns:1fr;
+ gap:12px;
+}
+.cards.multiple{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+}
 .bingo-card{
-  min-width:0;
-  background:#f8f6ed;
-  color:#17243a;
-  border-radius:13px;
-  padding:9px;
-  border:3px solid var(--gold);
-  box-shadow:0 8px 20px #0005;
+ background:#0b1930;
+ border:1px solid #405575;
+ border-radius:12px;
+ padding:9px;
+ min-width:0;
 }
-.card-title{
-  text-align:center;
-  color:#17243a;
-  font-size:19px;
-  font-weight:900;
-  margin:2px 0 9px;
+.card-head{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ margin-bottom:8px;
+ color:#f5c542;
+ font-weight:bold;
 }
-.bingo-grid{
-  display:grid;
-  grid-template-columns:repeat(5,minmax(0,1fr));
-  gap:3px;
+.card-grid{
+ display:grid;
+ grid-template-columns:repeat(5,minmax(0,1fr));
+ gap:3px;
+}
+.card-letter{
+ text-align:center;
+ background:#18365c;
+ color:#f5c542;
+ font-weight:bold;
+ padding:7px 0;
+ border-radius:4px;
 }
 .cell{
-  aspect-ratio:1;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:#e6e8e8;
-  border-radius:4px;
-  font-size:clamp(10px,3.5vw,19px);
-  font-weight:bold;
-  cursor:pointer;
-  color:#14223a;
-  min-width:0;
+ background:#172944;
+ min-width:0;
+ aspect-ratio:1;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ border-radius:4px;
+ font-size:14px;
+ font-weight:bold;
+ cursor:pointer;
 }
-.cell.head{background:#15243c;color:#f4d98a;cursor:default}
-.cell.marked{background:#d8b45b;color:#071020}
-.cell.free{background:#20b982;color:#06170f;cursor:default}
-.bingo-button{width:100%;margin:9px 0 2px;padding:12px}
-.footer{text-align:center;color:#8794a8;font-size:11px;padding:25px}
-@media(min-width:650px){
-  .cards.many{gap:16px}
-  .bingo-card{padding:14px}
-  .cell{font-size:20px}
+.cell.marked{
+ background:#16834b;
+ color:white;
+}
+.cell.free{
+ color:#f5c542;
+ font-size:9px;
+}
+.card-actions{
+ display:flex;
+ gap:5px;
+ margin-top:8px;
+}
+.card-actions button{flex:1;padding:9px 3px;font-size:11px}
+#recaptcha-container{margin:8px 0}
+@media(max-width:430px){
+ .cards.multiple{gap:7px}
+ .bingo-card{padding:5px}
+ .cell{font-size:11px}
+ .called-number{font-size:9px}
+ .called-row{grid-template-columns:21px repeat(15,minmax(0,1fr));gap:1px}
 }
 </style>
 </head>
+
 <body>
 
 <header>
-  <div class="logo">BINGO <span>PRO</span></div>
-  <div class="subtitle">PREMIUM BINGO EXPERIENCE</div>
+ <div class="logo">BINGO PRO</div>
+ <div class="sub">PLAY • ENJOY • WIN</div>
 </header>
 
 <div class="container">
 
-  <!-- LOGIN -->
-  <section id="loginPage" class="panel">
-    <h2>Welcome to BINGO PRO</h2>
-    <div class="tabs">
-      <button class="gold" onclick="showLoginType('email')">Email</button>
-      <button class="dark" onclick="showLoginType('phone')">Phone</button>
-    </div>
+<!-- LOGIN -->
+<section id="loginPage" class="panel">
+ <h2>Welcome to BINGO PRO</h2>
 
-    <div id="emailBox">
-      <input id="email" type="email" placeholder="Email address">
-      <input id="password" type="password" placeholder="Password">
-      <button class="gold full" onclick="emailLogin()">Sign In</button>
-      <button class="dark full" onclick="emailRegister()">Create Account</button>
-    </div>
+ <div class="tabs">
+  <button class="gold" onclick="showLogin('email')">Email</button>
+  <button class="blue" onclick="showLogin('phone')">Phone</button>
+ </div>
 
-    <div id="phoneBox" class="hidden">
-      <input id="phone" type="tel" placeholder="+2519XXXXXXXX">
-      <div id="recaptcha-container"></div>
-      <button class="gold full" onclick="sendOTP()">Send Verification Code</button>
-      <input id="otp" placeholder="Enter SMS code">
-      <button class="dark full" onclick="verifyOTP()">Verify & Sign In</button>
-    </div>
-    <div id="loginMessage" class="status"></div>
-  </section>
+ <div id="emailBox">
+  <input id="email" type="email" placeholder="Email address">
+  <input id="password" type="password" placeholder="Password">
+  <div class="actions">
+   <button class="gold" onclick="emailLogin()">Sign In</button>
+   <button class="blue" onclick="emailRegister()">Create Account</button>
+  </div>
+ </div>
 
-  <!-- DASHBOARD -->
-  <section id="dashboard" class="hidden">
-    <div class="panel">
-      <h2>Welcome to BINGO PRO</h2>
-      <p class="small" id="userEmail"></p>
-      <button class="gold full" onclick="startGame()">🎱 Play Bingo</button>
-      <button class="dark full" onclick="showMyCards()">My Cards</button>
-      <button class="dark full" onclick="showAdmin()">Admin Settings</button>
-      <button class="red full" onclick="logout()">Sign Out</button>
-    </div>
+ <div id="phoneBox" class="hidden">
+  <input id="phone" type="tel" placeholder="+2519XXXXXXXX">
+  <button class="gold" onclick="sendOTP()">Send Verification Code</button>
+  <div id="recaptcha-container"></div>
+  <input id="otp" placeholder="Enter SMS verification code">
+  <button class="green" onclick="verifyOTP()">Verify & Sign In</button>
+ </div>
 
-    <div id="myCardsPanel" class="panel hidden">
-      <h2>My Cards</h2>
-      <div id="dashboardCards" class="cards"></div>
-      <button class="dark full" onclick="hideMyCards()">Back</button>
-    </div>
+ <p id="loginMessage" class="status"></p>
+</section>
 
-    <div id="adminPanel" class="panel hidden">
-      <h2>Admin Settings</h2>
-      <p class="small">Maximum cards allowed per player.</p>
-      <input id="maxCardsInput" type="number" min="1" max="50" value="5">
-      <button class="gold full" onclick="saveMaxCards()">Save Setting</button>
-      <div id="adminMessage" class="status"></div>
-      <button class="dark full" onclick="hideAdmin()">Back</button>
-    </div>
-  </section>
+<!-- DASHBOARD -->
+<section id="dashboard" class="hidden">
 
-  <!-- GAME -->
-  <section id="gamePage" class="hidden">
-    <div class="panel">
-      <h2>🎱 Bingo Game</h2>
-      <div class="current" id="current">Ready</div>
-      <div class="small" style="text-align:center">CURRENT NUMBER</div>
-      <div style="text-align:center;margin-top:10px">
-        <button class="gold" onclick="drawNumber()">Call Number</button>
-        <button class="green" id="autoButton" onclick="toggleAutoCall()">▶ Start Auto Call</button>
-      </div>
-      <div class="section-title">Called Numbers</div>
-      <div id="calledList" class="called-list"></div>
-    </div>
+ <div class="panel">
+  <div class="actions">
+   <div style="flex:1">
+    <b id="userEmail">Player</b>
+    <div class="status">BINGO PRO PLAYER</div>
+   </div>
+   <button class="red" onclick="logout()">Logout</button>
+  </div>
+ </div>
 
-    <div class="panel">
-      <h2>My Bingo Cards</h2>
-      <p class="small">Tap the called numbers on your cards to mark them.</p>
-      <button class="gold" onclick="addCard()">＋ Add Card</button>
-      <div id="gameMessage" class="status"></div>
-      <div class="section-title">Registered Cards</div>
-      <div id="gameCards" class="cards one"></div>
-      <button class="dark full" onclick="backDashboard()">Back to Dashboard</button>
-    </div>
-  </section>
+ <!-- ADMIN -->
+ <section id="adminPanel" class="panel hidden">
+  <h2>Admin Settings</h2>
+  <label>Maximum cards per player</label>
+  <input id="maxCardsInput" type="number" min="1" max="20" value="4">
+  <button class="gold" onclick="saveMaxCards()">Save Settings</button>
+  <p class="status">Demo setting. Secure server-side admin permissions are required before public use.</p>
+ </section>
 
+ <!-- GAME -->
+ <section class="panel">
+  <h2>Live Bingo</h2>
+  <div class="current">
+   <small>Current Number</small>
+   <div id="current">---</div>
+   <div id="gameMessage" class="status">Waiting for the first number</div>
+  </div>
+
+  <div class="actions">
+   <button class="gold" onclick="drawNumber()">Call Number</button>
+   <button id="autoButton" class="green" onclick="toggleAutoCall()">▶ Start Auto Call</button>
+  </div>
+ </section>
+
+ <!-- CALLED NUMBERS -->
+ <section class="panel">
+  <h2>Called Numbers</h2>
+  <div id="calledBoard" class="called-board"></div>
+ </section>
+
+ <!-- CARDS -->
+ <section class="panel">
+  <div class="actions" style="align-items:center">
+   <h2 style="flex:1">My Bingo Cards</h2>
+   <button class="gold" onclick="addNewCard()">+ Add Card</button>
+  </div>
+  <div id="cards" class="cards"></div>
+ </section>
+
+</section>
 </div>
 
-<div class="footer">BINGO PRO © 2026 · Premium Experience</div>
-
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+
+import {initializeApp}
+ from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+
 import {
-  getAuth,onAuthStateChanged,createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,signOut,RecaptchaVerifier,
-  signInWithPhoneNumber
+ getAuth,
+ createUserWithEmailAndPassword,
+ signInWithEmailAndPassword,
+ signOut,
+ onAuthStateChanged,
+ RecaptchaVerifier,
+ signInWithPhoneNumber
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 
-const firebaseConfig={
-  apiKey:"AIzaSyAl1Rz2RAjBYfl5E3GwdZV-_nl7ZUxJVJk",
-  authDomain:"bingo-pro-e52a9.firebaseapp.com",
-  databaseURL:"https://bingo-pro-e52a9-default-rtdb.firebaseio.com",
-  projectId:"bingo-pro-e52a9",
-  storageBucket:"bingo-pro-e52a9.firebasestorage.app",
-  messagingSenderId:"986954430530",
-  appId:"1:986954430530:web:3363ddebb851e065a615db",
-  measurementId:"G-X8TJ2LM5XH"
+const firebaseConfig = {
+ apiKey: "AIzaSyAl1Rz2RAjBYfl5E3GwdZV-_nl7ZUxJVJk",
+ authDomain: "bingo-pro-e52a9.firebaseapp.com",
+ databaseURL: "https://bingo-pro-e52a9-default-rtdb.firebaseio.com",
+ projectId: "bingo-pro-e52a9",
+ storageBucket: "bingo-pro-e52a9.firebasestorage.app",
+ messagingSenderId: "986954430530",
+ appId: "1:986954430530:web:3363ddebb851e065a615db",
+ measurementId: "G-X8TJ2LM5XH"
 };
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 
-// Put your registered Firebase email address here.
 const SUPER_ADMIN_EMAIL="PUT_YOUR_EMAIL_HERE";
 
-const $=id=>document.getElementById(id);
+let maxCards=4;
+let nextCardNumber=1;
+let cards=[];
+let called=[];
+let autoCallTimer=null;
 let confirmationResult=null;
 let recaptchaVerifier=null;
-let autoCallTimer=null;
-let called=[];
-let cards=[];
-let maxCards=5;
-let nextCardNumber=1;
 
-function message(id,text){$(id).textContent=text;}
+const $=id=>document.getElementById(id);
 
-window.showLoginType=type=>{
-  $("emailBox").classList.toggle("hidden",type!=="email");
-  $("phoneBox").classList.toggle("hidden",type!=="phone");
+window.showLogin=function(type){
+ $("emailBox").classList.toggle("hidden",type!=="email");
+ $("phoneBox").classList.toggle("hidden",type!=="phone");
+ $("loginMessage").textContent="";
 };
 
-window.emailRegister=async()=>{
-  try{
-    const email=$("email").value.trim();
-    const password=$("password").value;
-    await createUserWithEmailAndPassword(auth,email,password);
-    message("loginMessage","Account created successfully!");
-  }catch(e){message("loginMessage",e.message);}
+window.emailRegister=async function(){
+ try{
+  await createUserWithEmailAndPassword(
+   auth,
+   $("email").value.trim(),
+   $("password").value
+  );
+  $("loginMessage").textContent="Account created successfully!";
+ }catch(e){
+  $("loginMessage").textContent=e.message;
+ }
 };
 
-window.emailLogin=async()=>{
-  try{
-    const email=$("email").value.trim();
-    const password=$("password").value;
-    await signInWithEmailAndPassword(auth,email,password);
-    message("loginMessage","Signed in successfully!");
-  }catch(e){message("loginMessage",e.message);}
+window.emailLogin=async function(){
+ try{
+  await signInWithEmailAndPassword(
+   auth,
+   $("email").value.trim(),
+   $("password").value
+  );
+ }catch(e){
+  $("loginMessage").textContent=e.message;
+ }
 };
 
-window.sendOTP=async()=>{
-  try{
-    if(!recaptchaVerifier){
-      recaptchaVerifier=new RecaptchaVerifier(auth,"recaptcha-container",{});
-    }
-    const phone=$("phone").value.trim();
-    confirmationResult=await signInWithPhoneNumber(auth,phone,recaptchaVerifier);
-    message("loginMessage","Verification code sent!");
-  }catch(e){
-    message("loginMessage",e.message);
-    if(recaptchaVerifier){
-      recaptchaVerifier.clear();
-      recaptchaVerifier=null;
-    }
+window.sendOTP=async function(){
+ try{
+  if(!recaptchaVerifier){
+   recaptchaVerifier=new RecaptchaVerifier(
+    auth,
+    "recaptcha-container",
+    {size:"normal"}
+   );
   }
+  const phone=$("phone").value.trim();
+  confirmationResult=await signInWithPhoneNumber(
+   auth,phone,recaptchaVerifier
+  );
+  $("loginMessage").textContent="Verification code sent!";
+ }catch(e){
+  $("loginMessage").textContent=e.message;
+  if(recaptchaVerifier){
+   recaptchaVerifier.clear();
+   recaptchaVerifier=null;
+  }
+ }
 };
 
-window.verifyOTP=async()=>{
-  try{
-    if(!confirmationResult) throw new Error("First request a verification code.");
-    await confirmationResult.confirm($("otp").value.trim());
-    message("loginMessage","Phone verified!");
-  }catch(e){message("loginMessage",e.message);}
+window.verifyOTP=async function(){
+ try{
+  if(!confirmationResult){
+   throw new Error("Please request a verification code first.");
+  }
+  await confirmationResult.confirm($("otp").value.trim());
+ }catch(e){
+  $("loginMessage").textContent=e.message;
+ }
+};
+
+window.logout=async function(){
+ stopAutoCall();
+ await signOut(auth);
 };
 
 onAuthStateChanged(auth,user=>{
-  $("loginPage").classList.toggle("hidden",!!user);
-  $("dashboard").classList.toggle("hidden",!user);
-  $("gamePage").classList.add("hidden");
-  if(user){
-    $("userEmail").textContent=user.email||user.phoneNumber||"Signed in";
-  }
+ if(user){
+  $("loginPage").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  $("userEmail").textContent=user.email||user.phoneNumber||"Player";
+
+  const isAdmin=
+   user.email?.toLowerCase()===SUPER_ADMIN_EMAIL.toLowerCase();
+
+  $("adminPanel").classList.toggle("hidden",!isAdmin);
+  renderCards();
+  renderCalledBoard();
+ }else{
+  $("loginPage").classList.remove("hidden");
+  $("dashboard").classList.add("hidden");
+ }
 });
 
-window.logout=async()=>{
-  stopAutoCall();
-  await signOut(auth);
-};
-
-function showOnly(section){
-  $("loginPage").classList.add("hidden");
-  $("dashboard").classList.add("hidden");
-  $("gamePage").classList.add("hidden");
-  $(section).classList.remove("hidden");
+function randomNumber(min,max){
+ return Math.floor(Math.random()*(max-min+1))+min;
 }
 
-window.startGame=()=>{
-  stopAutoCall();
-  called=[];
-  cards=[];
-  addNewCard();
-  showOnly("gamePage");
-  renderCalled();
-  renderCards();
-  $("current").textContent="Ready";
-  message("gameMessage","Your game is ready!");
-};
+function createCard(){
+ const columns=[
+  [1,15],[16,30],[31,45],[46,60],[61,75]
+ ];
 
-function randomInt(min,max){
-  return Math.floor(Math.random()*(max-min+1))+min;
+ const values=columns.map(([min,max],col)=>{
+  const nums=[];
+  while(nums.length<5){
+   const n=randomNumber(min,max);
+   if(!nums.includes(n)) nums.push(n);
+  }
+  return nums;
+ });
+
+ values[2][2]="FREE";
+
+ return {
+  id:nextCardNumber++,
+  values,
+  marked:new Set(["FREE"])
+ };
 }
 
-function makeCard(id){
-  const ranges=[[1,15],[16,30],[31,45],[46,60],[61,75]];
-  const columns=[];
-  for(let c=0;c<5;c++){
-    const nums=[];
-    while(nums.length<5){
-      const n=randomInt(ranges[c][0],ranges[c][1]);
-      if(!nums.includes(n)) nums.push(n);
-    }
-    columns.push(nums);
-  }
-  return {id,columns,marked:new Set(["FREE"])};
-}
-
-function addNewCard(){
-  if(nextCardNumber>10000){
-    message("gameMessage","All 10,000 card numbers have been used in this session.");
-    return false;
-  }
-  cards.push(makeCard(nextCardNumber));
-  nextCardNumber++;
-  return true;
-}
-
-window.addCard=()=>{
-  if(cards.length>=maxCards){
-    message("gameMessage","Card limit reached. Ask the Admin to increase it.");
-    return;
-  }
-  if(addNewCard()){
-    renderCards();
-    message("gameMessage","New card added successfully!");
-  }
+window.addNewCard=function(){
+ if(cards.length>=maxCards){
+  alert("You have reached the maximum number of cards.");
+  return;
+ }
+ cards.push(createCard());
+ renderCards();
 };
 
 function cardNumber(card,row,col){
-  return card.columns[col][row];
+ return card.values[col][row];
 }
 
 function renderCards(){
-  const area=$("gameCards");
-  area.innerHTML="";
-  area.className="cards "+(cards.length===1?"one":"many");
+ const holder=$("cards");
+ holder.innerHTML="";
+ holder.classList.toggle("multiple",cards.length>=2);
 
-  cards.forEach(card=>{
-    const wrap=document.createElement("div");
-    wrap.className="bingo-card";
+ cards.forEach(card=>{
+  const box=document.createElement("div");
+  box.className="bingo-card";
 
-    const title=document.createElement("div");
-    title.className="card-title";
-    title.textContent="#"+card.id;
-    wrap.appendChild(title);
+  const head=document.createElement("div");
+  head.className="card-head";
+  head.innerHTML=`<span>Card #${card.id}</span>`;
+  box.appendChild(head);
 
-    const grid=document.createElement("div");
-    grid.className="bingo-grid";
+  const grid=document.createElement("div");
+  grid.className="card-grid";
 
-    ["B","I","N","G","O"].forEach(letter=>{
-      const h=document.createElement("div");
-      h.className="cell head";
-      h.textContent=letter;
-      grid.appendChild(h);
-    });
-
-    for(let row=0;row<5;row++){
-      for(let col=0;col<5;col++){
-        const cell=document.createElement("div");
-        const free=row===2&&col===2;
-        const n=cardNumber(card,row,col);
-        const key=free?"FREE":String(n);
-
-        cell.className="cell";
-        if(free) cell.classList.add("free");
-        else if(card.marked.has(key)) cell.classList.add("marked");
-
-        cell.textContent=free?"FREE":n;
-
-        cell.onclick=()=>{
-          if(free)return;
-          if(card.marked.has(key)) card.marked.delete(key);
-          else card.marked.add(key);
-          renderCards();
-        };
-
-        grid.appendChild(cell);
-      }
-    }
-
-    wrap.appendChild(grid);
-
-    const bingoButton=document.createElement("button");
-    bingoButton.className="green bingo-button";
-    bingoButton.textContent="BINGO!";
-    bingoButton.onclick=()=>checkBingo(card.id);
-    wrap.appendChild(bingoButton);
-
-    area.appendChild(wrap);
+  ["B","I","N","G","O"].forEach(letter=>{
+   const h=document.createElement("div");
+   h.className="card-letter";
+   h.textContent=letter;
+   grid.appendChild(h);
   });
-}
 
-window.drawNumber=()=>{
-  if(called.length>=75){
-    message("gameMessage","All numbers have been called.");
-    stopAutoCall();
-    return;
+  for(let row=0;row<5;row++){
+   for(let col=0;col<5;col++){
+    const free=row===2&&col===2;
+    const n=cardNumber(card,row,col);
+    const key=free?"FREE":String(n);
+
+    const cell=document.createElement("div");
+    cell.className="cell";
+
+    if(free) cell.classList.add("free");
+    else if(card.marked.has(key)) cell.classList.add("marked");
+
+    cell.textContent=free?"Free":n;
+    if(free) cell.style.fontSize="9px";
+
+    cell.onclick=()=>{
+     if(free)return;
+     if(card.marked.has(key)) card.marked.delete(key);
+     else card.marked.add(key);
+     renderCards();
+    };
+
+    grid.appendChild(cell);
+   }
   }
 
-  let n;
-  do{n=randomInt(1,75);}while(called.includes(n));
-  called.push(n);
+  box.appendChild(grid);
 
-  const letter=n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";
-  $("current").textContent=letter+"-"+n;
-  renderCalled();
+  const actions=document.createElement("div");
+  actions.className="card-actions";
+
+  const bingo=document.createElement("button");
+  bingo.className="green";
+  bingo.textContent="BINGO!";
+  bingo.onclick=()=>checkBingo(card);
+
+  const remove=document.createElement("button");
+  remove.className="red";
+  remove.textContent="Remove";
+  remove.onclick=()=>{
+   cards=cards.filter(c=>c.id!==card.id);
+   renderCards();
+  };
+
+  actions.append(bingo,remove);
+  box.appendChild(actions);
+  holder.appendChild(box);
+ });
+}
+
+function checkBingo(card){
+ const patterns=[];
+
+ for(let r=0;r<5;r++){
+  patterns.push(
+   Array.from({length:5},(_,c)=>[r,c])
+  );
+ }
+
+ for(let c=0;c<5;c++){
+  patterns.push(
+   Array.from({length:5},(_,r)=>[r,c])
+  );
+ }
+
+ patterns.push(
+  Array.from({length:5},(_,i)=>[i,i])
+ );
+
+ patterns.push(
+  Array.from({length:5},(_,i)=>[i,4-i])
+ );
+
+ const won=patterns.some(pattern=>
+  pattern.every(([r,c])=>{
+   if(r===2&&c===2)return true;
+   const n=cardNumber(card,r,c);
+   return called.includes(n)&&card.marked.has(String(n));
+  })
+ );
+
+ if(won){
+  alert("BINGO! Your card has a verified winning line!");
+ }else{
+  alert("Not a valid Bingo yet. Check your marked numbers.");
+ }
+}
+
+window.drawNumber=function(){
+ if(called.length>=75){
+  $("gameMessage").textContent="All numbers have been called.";
+  stopAutoCall();
+  return;
+ }
+
+ let n;
+ do{
+  n=randomNumber(1,75);
+ }while(called.includes(n));
+
+ called.push(n);
+
+ const letter=
+  n<=15?"B":
+  n<=30?"I":
+  n<=45?"N":
+  n<=60?"G":"O";
+
+ $("current").textContent=letter+"-"+n;
+ $("gameMessage").textContent="Number called: "+letter+"-"+n;
+
+ renderCalledBoard();
 };
 
-function renderCalled(){
-  $("calledList").innerHTML="";
-  called.forEach(n=>{
-    const letter=n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";
-    const item=document.createElement("span");
-    item.className="called-number";
-    item.textContent=letter+"-"+n;
-    $("calledList").appendChild(item);
-  });
-}
+window.toggleAutoCall=function(){
+ if(autoCallTimer!==null){
+  stopAutoCall();
+  return;
+ }
+
+ if(called.length>=75)return;
+
+ window.drawNumber();
+
+ if(called.length<75){
+  autoCallTimer=setInterval(()=>{
+   window.drawNumber();
+  },6000);
+
+  $("autoButton").textContent="⏸ Stop Auto Call";
+ }
+};
 
 function stopAutoCall(){
-  if(autoCallTimer!==null){
-    clearInterval(autoCallTimer);
-    autoCallTimer=null;
-  }
-  if($("autoButton")) $("autoButton").textContent="▶ Start Auto Call";
+ if(autoCallTimer!==null){
+  clearInterval(autoCallTimer);
+  autoCallTimer=null;
+ }
+ $("autoButton").textContent="▶ Start Auto Call";
 }
 
-window.toggleAutoCall=()=>{
-  if(autoCallTimer!==null){
-    stopAutoCall();
-    return;
-  }
-  if(called.length>=75){
-    message("gameMessage","All numbers have been called.");
-    return;
-  }
-  window.drawNumber();
-  if(called.length<75){
-    autoCallTimer=setInterval(()=>window.drawNumber(),6000);
-    $("autoButton").textContent="⏸ Stop Auto Call";
-  }
-};
+function renderCalledBoard(){
+ const board=$("calledBoard");
+ board.innerHTML="";
 
-function isCellComplete(card,row,col){
-  if(row===2&&col===2)return true;
-  const n=cardNumber(card,row,col);
-  return card.marked.has(String(n))&&called.includes(n);
+ const groups=[
+  {letter:"B",start:1},
+  {letter:"I",start:16},
+  {letter:"N",start:31},
+  {letter:"G",start:46},
+  {letter:"O",start:61}
+ ];
+
+ groups.forEach(group=>{
+  const row=document.createElement("div");
+  row.className="called-row";
+
+  const letter=document.createElement("div");
+  letter.className="called-letter";
+  letter.textContent=group.letter;
+  row.appendChild(letter);
+
+  for(let i=0;i<15;i++){
+   const number=group.start+i;
+   const cell=document.createElement("div");
+   cell.className="called-number";
+   cell.textContent=number;
+
+   if(called.includes(number)){
+    cell.classList.add("active");
+   }
+
+   row.appendChild(cell);
+  }
+
+  board.appendChild(row);
+ });
 }
 
-function hasWinningLine(card){
-  for(let r=0;r<5;r++){
-    let win=true;
-    for(let c=0;c<5;c++){
-      if(!isCellComplete(card,r,c))win=false;
-    }
-    if(win)return true;
-  }
+window.saveMaxCards=function(){
+ const value=Number($("maxCardsInput").value);
 
-  for(let c=0;c<5;c++){
-    let win=true;
-    for(let r=0;r<5;r++){
-      if(!isCellComplete(card,r,c))win=false;
-    }
-    if(win)return true;
-  }
+ if(!Number.isInteger(value)||value<1||value>20){
+  alert("Enter a number between 1 and 20.");
+  return;
+ }
 
-  let diagonal1=true;
-  let diagonal2=true;
-  for(let i=0;i<5;i++){
-    if(!isCellComplete(card,i,i))diagonal1=false;
-    if(!isCellComplete(card,i,4-i))diagonal2=false;
-  }
-  return diagonal1||diagonal2;
-}
-
-window.checkBingo=(cardId)=>{
-  const card=cards.find(c=>c.id===cardId);
-  if(!card)return;
-
-  if(hasWinningLine(card)){
-    message("gameMessage","🎉 BINGO! Card #"+card.id+" has a winning line!");
-  }else{
-    message("gameMessage","Card #"+card.id+": No Bingo yet. Keep playing!");
-  }
+ maxCards=value;
+ alert("Maximum cards updated for this session.");
 };
 
-window.backDashboard=()=>{
-  stopAutoCall();
-  showOnly("dashboard");
-};
+renderCalledBoard();
 
-window.showMyCards=()=>{
-  $("myCardsPanel").classList.remove("hidden");
-  $("adminPanel").classList.add("hidden");
-  $("dashboardCards").innerHTML="";
-  $("dashboardCards").className="cards "+(cards.length===1?"one":"many");
-
-  cards.forEach(card=>{
-    const item=document.createElement("div");
-    item.className="panel";
-    item.textContent="BINGO CARD #"+card.id;
-    $("dashboardCards").appendChild(item);
-  });
-};
-
-window.hideMyCards=()=>{
-  $("myCardsPanel").classList.add("hidden");
-};
-
-window.showAdmin=()=>{
-  $("myCardsPanel").classList.add("hidden");
-  $("adminPanel").classList.remove("hidden");
-
-  if(auth.currentUser?.email!==SUPER_ADMIN_EMAIL){
-    message("adminMessage","Only the configured Super Admin can change this setting.");
-    $("maxCardsInput").disabled=true;
-    return;
-  }
-
-  $("maxCardsInput").disabled=false;
-  $("maxCardsInput").value=maxCards;
-  message("adminMessage","");
-};
-
-window.hideAdmin=()=>{
-  $("adminPanel").classList.add("hidden");
-};
-
-window.saveMaxCards=()=>{
-  if(auth.currentUser?.email!==SUPER_ADMIN_EMAIL){
-    message("adminMessage","Only Super Admin can change this setting.");
-    return;
-  }
-
-  const value=Number($("maxCardsInput").value);
-  if(!Number.isInteger(value)||value<1||value>50){
-    message("adminMessage","Enter a number between 1 and 50.");
-    return;
-  }
-
-  maxCards=value;
-  message("adminMessage","Maximum card limit saved for this session.");
-};
 </script>
 </body>
 </html>
