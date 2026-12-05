@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#071426">
 <style>
 :root{--bg:#050b16;--panel:#0b1930;--panel2:#10213b;--gold:#d9b45b;--gold2:#f5df9a;--white:#f5f7fb;--muted:#9ba9bd;--green:#22c55e;--red:#ef4444}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#122747 0,#050b16 55%);color:var(--white);font-family:Arial,sans-serif;min-height:100vh}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#122747 0,#050b16 55%);color:var(--white);font-family:Arial,sans-serif;min-height:100vh;padding-bottom:90px}
 .wrap{max-width:1050px;margin:auto;padding:16px}.brand{font-size:28px;font-weight:900;letter-spacing:2px;color:var(--gold2);text-align:center;margin:12px 0}.sub{text-align:center;color:var(--muted);margin-bottom:20px}
 .panel{background:linear-gradient(145deg,#10213b,#081426);border:1px solid #80652d;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 12px 35px #0006}
 h2,h3{color:var(--gold2);margin:4px 0 14px}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
@@ -15,15 +15,15 @@ input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #34445d
 button{border:0;border-radius:10px;padding:12px 15px;background:linear-gradient(135deg,#f3d78b,#b88b35);color:#111827;font-weight:800;cursor:pointer;margin:5px 3px}
 button.secondary{background:#1c3150;color:#fff;border:1px solid #52627b}button.danger{background:#7f1d1d;color:#fff}button:disabled{opacity:.5}
 .hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.tabs button{flex:1}
-.nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.nav button{padding:10px 4px;font-size:12px}
+.nav{position:fixed;z-index:50;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,1050px);display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:rgba(5,11,22,.97);border-top:1px solid #80652d;box-shadow:0 -8px 25px #0008}.nav button{padding:11px 4px;font-size:12px;margin:0;border:1px solid #6e572e}
 .stat{background:#071426;border:1px solid #263b59;border-radius:13px;padding:14px;margin:5px 0}.money{font-size:28px;color:var(--gold2);font-weight:900}
 #bingoBoard{display:grid;grid-template-columns:25px repeat(15,minmax(22px,1fr));gap:3px;overflow-x:auto}
 .cell{background:#142944;border-radius:5px;text-align:center;padding:8px 1px;font-size:11px}.letter{color:var(--gold2);font-weight:900;display:flex;align-items:center;justify-content:center}.called{background:#15803d;color:#fff;font-weight:900}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cards.single{grid-template-columns:1fr}.bcard{background:#071426;border:1px solid #8b6d32;border-radius:12px;padding:10px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cards.single{grid-template-columns:1fr}.bcard{background:linear-gradient(145deg,#101a33,#0b1429);border:1px solid #6550a5;border-radius:14px;padding:11px}.bcard .ball{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#18213b;border:1px solid #303b5c;border-radius:7px;font-size:clamp(11px,2.8vw,19px);font-weight:800;padding:3px}.bcard .ball:first-child,.bcard .ball:nth-child(2),.bcard .ball:nth-child(3),.bcard .ball:nth-child(4),.bcard .ball:nth-child(5){background:#38266a;color:#e9ddff!important;border-color:#8065c7}.bcard .ball.mark{background:#15803d;border-color:#22c55e;color:white}.bcard .ball.free{background:#6d4ac1;color:#fff;border-color:#b49aff}
 .bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.ball{padding:9px 1px;text-align:center;background:#1a2c45;border-radius:5px;font-size:12px}.ball.mark{background:#15803d}
 #calledList{display:flex;flex-wrap:wrap;gap:5px}.pill{background:#173253;border:1px solid #536987;padding:6px 9px;border-radius:20px;font-size:12px}
 label{font-size:13px;color:#cbd5e1}.notice{padding:10px;background:#172b45;border-radius:10px;color:#cbd5e1;font-size:13px}
-@media(max-width:520px){.wrap{padding:10px}.panel{padding:13px}.cell{font-size:9px;padding:7px 0}.nav button{font-size:10px}.brand{font-size:24px}}
+@media(max-width:520px){.wrap{padding:10px}.panel{padding:13px}.cell{font-size:9px;padding:7px 0}.nav button{font-size:10px}.brand{font-size:24px}.cards{gap:7px}.bcard{padding:7px}.bcard .ball{font-size:11px}}
 </style>
 </head>
 <body>
@@ -217,7 +217,7 @@ function renderCards(){
   const d=document.createElement("div");d.className="bcard";
   let inner='<div class="row"><b>Card #'+(i+1)+'</b><button class="danger" onclick="removeCard('+i+')">Remove</button></div><div class="bgrid">';
   const letters=["B","I","N","G","O"];letters.forEach(x=>inner+='<div class="ball" style="color:#f5df9a;font-weight:bold">'+x+'</div>');
-  for(let r=0;r<5;r++)for(let c=0;c<5;c++){let val=card[c][r];inner+='<div class="ball" data-key="'+i+'-'+r+'-'+c+'" onclick="markBall('+i+','+r+','+c+')">'+val+'</div>';}
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++){let val=card[c][r];inner+='<div class="ball '+(val==="FREE"?"free":"")+'" data-key="'+i+'-'+r+'-'+c+'" onclick="markBall('+i+','+r+','+c+')">'+val+'</div>';}
   inner+='</div>';d.innerHTML=inner;$("cards").appendChild(d);
  });
 }
