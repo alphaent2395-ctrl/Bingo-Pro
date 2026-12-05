@@ -15,7 +15,7 @@ input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #34445d
 button{border:0;border-radius:10px;padding:12px 15px;background:linear-gradient(135deg,#f3d78b,#b88b35);color:#111827;font-weight:800;cursor:pointer;margin:5px 3px}
 button.secondary{background:#1c3150;color:#fff;border:1px solid #52627b}button.danger{background:#7f1d1d;color:#fff}button:disabled{opacity:.5}
 .hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.tabs button{flex:1}
-.nav{position:fixed;z-index:50;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,1050px);display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:rgba(5,11,22,.97);border-top:1px solid #80652d;box-shadow:0 -8px 25px #0008}.nav button{padding:11px 4px;font-size:12px;margin:0;border:1px solid #6e572e}
+.nav{position:fixed;z-index:50;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,1050px);display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:rgba(5,11,22,.97);border-top:1px solid #80652d;box-shadow:0 -8px 25px #0008}.nav button{padding:11px 4px;font-size:12px;margin:0;border:1px solid #6e572e}
 .stat{background:#071426;border:1px solid #263b59;border-radius:13px;padding:14px;margin:5px 0}.money{font-size:28px;color:var(--gold2);font-weight:900}
 #bingoBoard{display:grid;grid-template-columns:25px repeat(15,minmax(22px,1fr));gap:3px;overflow-x:auto}
 .cell{background:#142944;border-radius:5px;text-align:center;padding:8px 1px;font-size:11px}.letter{color:var(--gold2);font-weight:900;display:flex;align-items:center;justify-content:center}.called{background:#15803d;color:#fff;font-weight:900}
@@ -53,7 +53,7 @@ label{font-size:13px;color:#cbd5e1}.notice{padding:10px;background:#172b45;borde
   <section id="appView" class="hidden">
     <div class="panel">
       <div class="nav">
-        <button onclick="showPage('home')">Home</button><button onclick="showPage('play')">Play</button><button onclick="showPage('wallet')">Wallet</button><button onclick="showPage('profile')">Profile</button><button onclick="showPage('admin')">Admin</button>
+        <button onclick="showPage('home')">Home</button><button onclick="showPage('wallet')">Wallet</button><button onclick="showPage('profile')">Profile</button><button onclick="showPage('admin')">Admin</button>
       </div>
     </div>
 
@@ -73,10 +73,11 @@ label{font-size:13px;color:#cbd5e1}.notice{padding:10px;background:#172b45;borde
 
     <section id="playPage" class="panel page hidden">
       <h2>Bingo Game — Demo</h2>
-      <div class="row"><div class="stat"><div class="muted">CURRENT NUMBER</div><div class="money" id="currentNumber">--</div></div><div class="stat"><div class="muted">CALLED</div><div class="money" id="calledCount">0 / 75</div></div></div>
-      <button onclick="callNumber()">Call Number</button><button class="secondary" onclick="autoCall()">Auto call</button><button class="secondary" onclick="stopAuto()">Stop</button><button class="secondary" onclick="resetGame()">Reset demo</button>
+      <div class="row"><div class="stat"><div class="muted">CALLED</div><div class="money" id="calledCount">0 / 75</div></div></div>
+      <button class="secondary" onclick="autoCall()">Auto call</button><button class="secondary" onclick="stopAuto()">Stop</button><button class="secondary" onclick="resetGame()">Reset demo</button>
       <h3>Called Numbers</h3><div id="calledList"></div>
       <h3 style="margin-top:18px">Number Board</h3><div id="bingoBoard"></div>
+      <div class="stat" style="margin-top:12px;text-align:center"><div class="muted">CURRENT NUMBER</div><div class="money" id="currentNumber">--</div></div>
       <h3 style="margin-top:18px">Your Cards</h3><button onclick="addCard()">Add demo card</button><div id="cards" class="cards"></div>
       <div class="notice">Demo only: game state is stored in this browser and is not shared with other players. No real-money wagers or payouts are enabled.</div>
     </section>
