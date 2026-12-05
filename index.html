@@ -19,7 +19,7 @@ button.secondary{background:#1c3150;color:#fff;border:1px solid #52627b}button.d
 .stat{background:#071426;border:1px solid #263b59;border-radius:13px;padding:14px;margin:5px 0}.money{font-size:28px;color:var(--gold2);font-weight:900}
 #bingoBoard{display:grid;grid-template-columns:25px repeat(15,minmax(22px,1fr));gap:3px;overflow-x:auto}
 .cell{background:#142944;border-radius:5px;text-align:center;padding:8px 1px;font-size:11px}.letter{color:var(--gold2);font-weight:900;display:flex;align-items:center;justify-content:center}.called{background:#15803d;color:#fff;font-weight:900}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.bcard{background:#071426;border:1px solid #8b6d32;border-radius:12px;padding:10px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cards.single{grid-template-columns:1fr}.bcard{background:#071426;border:1px solid #8b6d32;border-radius:12px;padding:10px}
 .bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.ball{padding:9px 1px;text-align:center;background:#1a2c45;border-radius:5px;font-size:12px}.ball.mark{background:#15803d}
 #calledList{display:flex;flex-wrap:wrap;gap:5px}.pill{background:#173253;border:1px solid #536987;padding:6px 9px;border-radius:20px;font-size:12px}
 label{font-size:13px;color:#cbd5e1}.notice{padding:10px;background:#172b45;border-radius:10px;color:#cbd5e1;font-size:13px}
@@ -212,6 +212,7 @@ window.removeCard=i=>{cards.splice(i,1);renderCards();};
 window.markBall=(ci,r,c)=>{const key=ci+"-"+r+"-"+c;document.querySelector('[data-key="'+key+'"]').classList.toggle("mark");};
 function renderCards(){
  $("cards").innerHTML="";
+ $("cards").classList.toggle("single", cards.length === 1);
  cards.forEach((card,i)=>{
   const d=document.createElement("div");d.className="bcard";
   let inner='<div class="row"><b>Card #'+(i+1)+'</b><button class="danger" onclick="removeCard('+i+')">Remove</button></div><div class="bgrid">';
