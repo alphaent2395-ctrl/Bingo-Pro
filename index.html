@@ -19,7 +19,7 @@ button.secondary{background:#1c3150;color:#fff;border:1px solid #52627b}button.d
 .stat{background:#071426;border:1px solid #263b59;border-radius:13px;padding:14px;margin:5px 0}.money{font-size:28px;color:var(--gold2);font-weight:900}
 #bingoBoard{display:grid;grid-template-columns:25px repeat(15,minmax(22px,1fr));gap:3px;overflow-x:auto}
 .cell{background:#142944;border-radius:5px;text-align:center;padding:8px 1px;font-size:11px}.letter{color:var(--gold2);font-weight:900;display:flex;align-items:center;justify-content:center}.called{background:#15803d;color:#fff;font-weight:900}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cards.single{grid-template-columns:1fr}.bcard{background:linear-gradient(145deg,#101a33,#0b1429);border:1px solid #6550a5;border-radius:14px;padding:11px}.bcard .ball{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#18213b;border:1px solid #303b5c;border-radius:7px;font-size:clamp(11px,2.8vw,19px);font-weight:800;padding:3px}.bcard .ball:first-child,.bcard .ball:nth-child(2),.bcard .ball:nth-child(3),.bcard .ball:nth-child(4),.bcard .ball:nth-child(5){background:#38266a;color:#e9ddff!important;border-color:#8065c7}.bcard .ball.mark{background:#15803d;border-color:#22c55e;color:white}.bcard .ball.free{background:#6d4ac1;color:#fff;border-color:#b49aff}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cards.single{grid-template-columns:1fr}.bcard{background:linear-gradient(145deg,#111f35,#07111f);border:1px solid #d2aa50;border-radius:16px;padding:12px;box-shadow:0 8px 24px #0008,inset 0 1px 0 #f7df9a22}.bcard .row{align-items:center;margin-bottom:9px}.bcard .row b{color:#f5df9a;letter-spacing:1px}.bcard .ball{aspect-ratio:1;min-width:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#1b304b,#102039);border:1px solid #344b66;border-radius:7px;font-size:clamp(10px,2.8vw,19px);font-weight:800;padding:2px;color:#f7f2e5}.bcard .ball:nth-child(-n+5){background:linear-gradient(145deg,#f2d58a,#b88b35);color:#172033!important;border-color:#f5df9a;font-weight:900}.bcard .ball.mark{background:linear-gradient(145deg,#28b86a,#08763e);border-color:#70e5a1;color:#fff}.bcard .ball.free{background:linear-gradient(145deg,#f5df9a,#c08d2e);color:#172033;border-color:#fff0b8;font-size:clamp(9px,2.3vw,15px)}
 .bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.ball{padding:9px 1px;text-align:center;background:#1a2c45;border-radius:5px;font-size:12px}.ball.mark{background:#15803d}
 #calledList{display:flex;flex-wrap:wrap;gap:5px}.pill{background:#173253;border:1px solid #536987;padding:6px 9px;border-radius:20px;font-size:12px}
 label{font-size:13px;color:#cbd5e1}.notice{padding:10px;background:#172b45;border-radius:10px;color:#cbd5e1;font-size:13px}
@@ -52,19 +52,20 @@ label{font-size:13px;color:#cbd5e1}.notice{padding:10px;background:#172b45;borde
 
   <section id="appView" class="hidden">
     <div class="panel">
-      <div class="row" style="align-items:center"><div><div class="muted">WELCOME</div><h2 id="welcomeName">Player</h2></div><div style="text-align:right"><button class="secondary" onclick="signOutNow()">Sign Out</button></div></div>
       <div class="nav">
         <button onclick="showPage('home')">Home</button><button onclick="showPage('play')">Play</button><button onclick="showPage('wallet')">Wallet</button><button onclick="showPage('profile')">Profile</button><button onclick="showPage('admin')">Admin</button>
       </div>
     </div>
 
     <section id="homePage" class="panel page">
-      <h2>Dashboard</h2>
-      <div class="row">
-        <div class="stat"><div class="muted">WALLET BALANCE</div><div class="money" id="homeBalance">0.00 ETB</div></div>
-        <div class="stat"><div class="muted">CALLED NUMBERS</div><div class="money" id="homeCalled">0</div></div>
+      <div class="row" style="align-items:center;justify-content:space-between">
+        <h2 style="margin:0">HOME</h2>
+        <div class="stat" style="margin:0;padding:8px 12px;text-align:right;flex:0 0 auto">
+          <div class="muted" style="font-size:10px">BALANCE</div>
+          <div id="homeBalance" style="font-size:17px;font-weight:900;color:var(--gold2)">0.00 ETB</div>
+        </div>
       </div>
-      <p class="muted">Welcome to BINGO PRO. Start a free demo game.</p><button onclick="showPage('play')">Play Bingo</button>
+      <div class="stat"><div class="muted">CALLED NUMBERS</div><div class="money" id="homeCalled">0</div></div>
     </section>
 
     <section id="playPage" class="panel page hidden">
@@ -84,6 +85,10 @@ label{font-size:13px;color:#cbd5e1}.notice{padding:10px;background:#172b45;borde
     </section>
 
     <section id="profilePage" class="panel page hidden">
+      <div class="row" style="align-items:center;justify-content:space-between">
+        <div><div class="muted">WELCOME</div><h2 id="welcomeName">Player</h2></div>
+        <button class="secondary" onclick="signOutNow()">Sign Out</button>
+      </div>
       <h2>My Profile</h2>
       <label>Full name</label><input id="profileName">
       <label>Email</label><input id="profileEmail" disabled>
