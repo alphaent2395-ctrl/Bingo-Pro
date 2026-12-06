@@ -1,378 +1,492 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="am">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#071426">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07152f">
 <title>BINGO PRO</title>
 <style>
-:root{--bg:#050b16;--panel:#0b1930;--panel2:#10213b;--gold:#d9b45b;--gold2:#f5df9a;--white:#f5f7fb;--muted:#9ba9bd;--green:#15803d}
+:root{
+ --bg:#061126;--panel:#102548;--gold:#e8bd58;
+ --gold2:#ffdf8a;--text:#f4f6fb;--muted:#aab8d0;
+ --line:#29466d;--green:#24b987;
+}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(circle at top,#122747,#050b16 55%);color:var(--white);font-family:Arial,sans-serif;min-height:100vh;padding-bottom:85px}
-.wrap{max-width:850px;margin:auto;padding:12px}
-.brand{text-align:center;font-size:27px;font-weight:900;letter-spacing:2px;color:var(--gold2);margin:15px 0 5px}
-.sub{text-align:center;color:var(--muted);margin-bottom:18px}
-.panel{background:linear-gradient(145deg,#10213b,#081426);border:1px solid #80652d;border-radius:17px;padding:15px;margin:12px 0;box-shadow:0 10px 30px #0005}
-h2,h3{color:var(--gold2);margin:5px 0 14px}
-label{font-size:13px;color:#cbd5e1}
-input{width:100%;padding:13px;border-radius:10px;border:1px solid #34445d;background:#071426;color:white;margin:6px 0 12px;font-size:15px}
-button{border:0;border-radius:10px;padding:12px 15px;background:linear-gradient(135deg,#f3d78b,#b88b35);color:#111827;font-weight:800;cursor:pointer;margin:4px}
-button.secondary{background:#1c3150;color:white;border:1px solid #52627b}
-button:disabled{opacity:.45}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.row>*{flex:1;min-width:100px}
+body{
+ margin:0;color:var(--text);
+ font-family:Arial,"Noto Sans Ethiopic",sans-serif;
+ background:radial-gradient(circle at top,#15345d,#061126 55%,#030916);
+ min-height:100vh
+}
+header{
+ text-align:center;padding:18px;
+ background:#07152f;border-bottom:1px solid var(--line)
+}
+.brand{font-size:25px;font-weight:900;color:var(--gold2);letter-spacing:2px}
+.tag{font-size:11px;color:var(--muted);letter-spacing:2px}
+main{max-width:760px;margin:auto;padding:12px 12px 90px}
+.panel{
+ background:linear-gradient(145deg,#102548,#0a1a34);
+ border:1px solid var(--line);border-radius:15px;
+ padding:14px;margin:12px 0
+}
+h2{font-size:17px;color:var(--gold2);margin:0 0 12px}
+h3{font-size:13px;margin:0 0 8px}
+button{
+ border:0;border-radius:9px;padding:11px 14px;
+ background:linear-gradient(135deg,#f2d17b,#c99431);
+ color:#17233a;font-weight:bold;cursor:pointer
+}
+.secondary{background:#19365f;color:white;border:1px solid #34547f}
+button:disabled{opacity:.5}
+input{
+ width:100%;padding:11px;margin:6px 0;
+ background:#07152d;color:white;border:1px solid #345078;
+ border-radius:9px
+}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+.muted{font-size:12px;color:var(--muted)}
+.notice{
+ padding:10px;border-radius:9px;background:#102e50;
+ border:1px solid #31557b;font-size:13px
+}
 .hidden{display:none!important}
-.muted{color:var(--muted);font-size:13px}
-.notice{background:#172b45;border-radius:10px;padding:11px;color:#cbd5e1;font-size:13px;line-height:1.5;margin-top:12px}
-.page{display:none}.page.active{display:block}
-.nav{position:fixed;z-index:20;bottom:0;left:0;width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:9px 5px calc(9px + env(safe-area-inset-bottom));background:#06170f;border-top:1px solid #80652d}
-.nav button{margin:0;padding:9px 2px;background:transparent;border:0;color:#94a99d;font-size:11px}
-.nav button.active{color:#f5df9a}
-.nav .navicon{display:block;font-size:20px;margin-bottom:4px}
-.stat{background:#071426;border:1px solid #263b59;border-radius:12px;padding:12px;text-align:center}
-.money{font-size:23px;font-weight:900;color:var(--gold2)}
-.topstats{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:6px}
-.topstats .stat{padding:9px 3px;font-size:12px}
-#cardGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-height:55vh;overflow:auto;padding:3px}
-.cardpick{background:#092719;border:1px solid #24563a;color:white;border-radius:9px;padding:12px 2px;margin:0;font-size:14px}
-.cardpick.selected{background:#aab5b8;color:#15202a;text-decoration:line-through}
-.cardpick.taken{opacity:.3}
-#bingoBoard{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:2px}
-.cell{background:#102a20;text-align:center;border:1px solid #244c35;border-radius:4px;padding:7px 0;font-size:clamp(7px,2vw,11px)}
-.cell.called{background:#e7bf35;color:#111;font-weight:900}
-#currentNumber{width:82px;height:82px;margin:auto;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff4aa,#e3b900 60%,#8a6500);color:#101827;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:1000;border:3px solid #f9e58b}
-#recentCalls{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
-.callball{background:#e4bd20;color:#172033;border-radius:50%;width:34px;height:34px;display:grid;place-items:center;font-weight:900;font-size:12px}
-.bcard{border:1px solid #d2aa50;border-radius:13px;padding:9px;background:#071a12;margin:8px 0}
-.bhead,.bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-.bhead span{background:#d9b45b;color:#172033;text-align:center;padding:7px;font-weight:900;border-radius:6px}
-.ball{aspect-ratio:1;border-radius:50%;background:#173b29;display:grid;place-items:center;font-weight:800;font-size:clamp(11px,3vw,17px);cursor:pointer}
-.ball.mark{background:#15803d}.ball.free{background:#d9b45b;color:#172033}
-.wallet-hero{background:linear-gradient(145deg,#102849,#071629);border:1px solid #c49a45;border-radius:15px;padding:17px;margin:12px 0}
-.wallet-action{width:100%;text-align:left;background:#102541;color:white;border:1px solid #455b78;padding:15px;border-radius:12px;margin:5px 0}
-.profile-avatar{width:75px;height:75px;border-radius:50%;background:#d9b45b;color:#10213b;display:grid;place-items:center;font-size:32px;font-weight:900;margin:auto}
-@media(max-width:450px){#cardGrid{grid-template-columns:repeat(7,1fr);gap:4px}.cardpick{padding:10px 1px;font-size:12px}.panel{padding:12px}}
+.pill{color:var(--gold2);border:1px solid #49648a;padding:5px 9px;border-radius:20px;font-size:12px}
+.board{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px
+}
+.board div{
+ aspect-ratio:1;display:grid;place-items:center;
+ background:#10294b;border:1px solid #29466d;
+ border-radius:5px;font-weight:bold;font-size:clamp(10px,3vw,15px)
+}
+.board .head{background:#d8ad4f;color:#17233a;font-size:14px}
+.board .called{background:var(--gold);color:#17233a}
+.board .last{outline:2px solid white}
+.cards{display:grid;grid-template-columns:1fr;gap:8px}
+.cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bcard{background:#09182f;border:1px solid #38547a;border-radius:10px;padding:7px;min-width:0}
+.bcard h3{text-align:center;color:var(--gold2)}
+.bcard .board div{font-size:clamp(9px,2.5vw,13px)}
+.bcard .hit{background:#1c9d74;color:white}
+.bcard .free{background:#d8ad4f;color:#17233a}
+.big-number{text-align:center;font-size:36px;font-weight:900;color:var(--gold2);padding:8px}
+.history{display:flex;gap:5px;flex-wrap:wrap}
+.history span{background:#1a355b;border-radius:6px;padding:5px 8px;font-size:12px}
+.stat{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #263e63}
+.nav{
+ position:fixed;bottom:0;left:0;right:0;z-index:5;
+ display:grid;grid-template-columns:repeat(4,1fr);
+ background:#07152f;border-top:1px solid var(--line);
+ padding:7px 5px
+}
+.nav button{background:transparent;color:var(--muted);font-size:12px;padding:7px 2px}
+.nav button.active{color:var(--gold2);background:#173052}
 </style>
 </head>
 <body>
-<div class="wrap">
-<div class="brand">✦ BINGO PRO ✦</div>
-<div class="sub">PREMIUM BINGO EXPERIENCE</div>
 
-<section id="authView" class="panel">
-<h2 id="authTitle">Create your account</h2>
-<div id="signupFields">
-<label>Full name</label><input id="fullName" placeholder="Your full name">
-<label>Phone number</label><input id="phone" placeholder="+2519XXXXXXXX">
-</div>
-<label>Email</label><input id="email" type="email" placeholder="name@example.com">
-<label>Password</label><input id="password" type="password" placeholder="Password">
-<div id="otpArea" class="hidden">
-<label>SMS verification code</label>
-<input id="otp" inputmode="numeric" placeholder="Enter code">
-<button id="verifyBtn" onclick="verifyOtp()">Verify</button>
-</div>
-<div id="recaptcha-container"></div>
-<div class="row">
-<button id="mainBtn" onclick="mainAuth()">Create account</button>
-<button class="secondary" id="switchBtn" onclick="switchAuth()">Sign in</button>
-</div>
-<div class="row" id="loginExtras">
-<button class="secondary" onclick="phoneLogin()">Sign in with phone OTP</button>
-<button class="secondary" onclick="resetPassword()">Forgot password?</button>
-</div>
-<div id="authMsg" class="muted"></div>
-<div class="notice">Email login uses email and password. Phone login uses SMS verification.</div>
+<header>
+ <div class="brand">✦ BINGO PRO ✦</div>
+ <div class="tag">PLAY • ENJOY • WIN</div>
+</header>
+
+<main>
+<section id="page-bingo">
+ <div class="panel">
+  <div class="row">
+   <div>
+    <h2>🎮 BINGO GAME</h2>
+    <div class="muted">ካርቴላ ምረጥ። 30 ሰከንድ ሲያበቃ ጨዋታው በራሱ ይጀምራል።</div>
+   </div>
+   <span class="pill" id="gameStatus">Waiting</span>
+  </div>
+
+  <div class="row" style="margin-top:12px">
+   <div>
+    <label class="muted">የካርቴላ ቁጥር (1–600)</label>
+    <input id="cardInput" type="number" min="1" max="600" value="1">
+   </div>
+   <div style="flex:0 0 auto;padding-top:17px">
+    <button id="addCard">Add Card</button>
+   </div>
+  </div>
+
+  <div class="row">
+   <div class="notice">የተመረጡ ካርቴላዎች፦ <b id="selectedCount">0</b>/2</div>
+   <div class="notice">የቀረው ጊዜ፦ <b id="countdown">--</b></div>
+  </div>
+
+  <div id="selectedCards" class="cards" style="margin-top:12px">
+   <div class="notice">እባክህ ካርቴላ ምረጥ።</div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h2>🔢 NUMBER BOARD</h2>
+  <div id="numberBoard" class="board"></div>
+
+  <div style="margin-top:12px">
+   <div class="muted">CURRENT NUMBER</div>
+   <div class="big-number" id="currentNumber">--</div>
+   <div class="muted">የተጠሩ ቁጥሮች፦ <b id="calledCount">0</b>/75</div>
+  </div>
+
+  <div style="margin-top:10px">
+   <div class="muted">RECENT NUMBERS</div>
+   <div id="recentNumbers" class="history"></div>
+  </div>
+
+  <div class="row" style="margin-top:12px">
+   <button class="secondary" id="soundButton">🔊 Sound ON</button>
+   <span class="muted">ቁጥሮች በየ6 ሰከንዱ ይጠራሉ።</span>
+  </div>
+  <div id="roundMessage" class="notice hidden" style="margin-top:12px"></div>
+ </div>
 </section>
 
-<section id="appView" class="hidden">
-<section id="bingoPage" class="page active">
-<div class="topstats">
-<div class="stat">🎮 PLAY<br><b id="playBalance">0.00</b></div>
-<div class="stat">🏆 PRIZE<br><b id="prizeAmount">0.00</b><br><small>PLAYERS: 0</small></div>
-<div class="stat">🏆 WIN<br><b id="winBalance">0.00</b></div>
-</div>
-
-<div id="selectionPanel" class="panel">
-<h2>Choose Your Bingo Card</h2>
-<div class="row">
-<div class="stat">TIME LEFT<br><b id="timer">30</b></div>
-<div class="stat">SELECTED<br><b id="selectedCount">0</b></div>
-</div>
-<p class="muted">Select a card from 1 to 600. Demo mode only.</p>
-<div id="cardGrid"></div>
-<button onclick="startGame()">▶ START GAME</button>
-<button class="secondary" onclick="clearSelection()">Clear</button>
-</div>
-
-<div id="gamePanel" class="hidden">
-<div class="row">
-<button class="secondary" onclick="backToCards()">← Cards</button>
-<button class="secondary" onclick="autoCall()">Auto Call</button>
-<button class="secondary" onclick="stopAuto()">Stop</button>
-</div>
-<div class="stat">
-<div class="muted">CURRENT NUMBER</div>
-<div id="currentNumber">--</div>
-<div style="margin:10px">GAME #<b id="gameId">10001</b> · <b id="callCount">0/75</b></div>
-<div id="recentCalls"></div>
-<button class="secondary" onclick="toggleSound()" id="soundBtn">🔊 SOUND ON</button>
-</div>
-<h3>Number Board</h3>
-<div id="bingoBoard"></div>
-<h3>Your Cards</h3>
-<div id="myCards"></div>
-<div class="notice">This is a local demo. Called numbers and game results are not shared with other players.</div>
-</div>
+<section id="page-wallet" class="hidden">
+ <div class="panel">
+  <h2>👛 WALLET</h2>
+  <div class="stat"><span>Play Wallet</span><b>0.00 ETB</b></div>
+  <div class="stat"><span>Win Wallet</span><b>0.00 ETB</b></div>
+  <div class="notice">ይህ የማሳያ ቦርሳ ነው። Deposit እና Withdraw ገና ከክፍያ ስርዓት ጋር አልተገናኙም።</div>
+ </div>
 </section>
 
-<section id="walletPage" class="page">
-<div class="panel">
-<h2>MY WALLET</h2>
-<div class="wallet-hero">
-<div class="muted">MAIN BALANCE</div>
-<div class="money">0.00 ETB</div>
-<div class="row"><div>PLAY WALLET<br><b>0.00 ETB</b></div><div>WIN WALLET<br><b>0.00 ETB</b></div></div>
-</div>
-<button class="wallet-action">＋ Deposit <span style="float:right">›</span></button>
-<button class="wallet-action">↗ Withdraw <span style="float:right">›</span></button>
-<button class="wallet-action">Deposit History</button>
-<button class="wallet-action">Withdrawal History</button>
-<div class="notice">Demo wallet only. No money is accepted or paid out.</div>
-</div>
+<section id="page-rank" class="hidden">
+ <div class="panel">
+  <h2>🏆 RANK & WINNERS</h2>
+  <div class="notice">የደረጃ ዝርዝር ከጋራ የጨዋታ ሰርቨር ጋር ሲገናኝ ይሰራል።</div>
+ </div>
 </section>
 
-<section id="rankPage" class="page">
-<div class="panel">
-<h2>🏆 RANK</h2>
-<div class="stat">Your rank<br><div class="money">—</div></div>
-<p class="muted">Rankings will appear when connected to the secure game server.</p>
-</div>
+<section id="page-profile" class="hidden">
+ <div class="panel">
+  <h2>👤 PROFILE</h2>
+  <div class="stat"><span>Player</span><b>Guest</b></div>
+  <div class="stat"><span>Selected Cards</span><b id="profileCards">0</b></div>
+  <div class="stat"><span>Rounds Played</span><b id="roundsPlayed">0</b></div>
+  <button class="secondary" id="resetGame">Reset Demo</button>
+ </div>
 </section>
+</main>
 
-<section id="profilePage" class="page">
-<div class="panel">
-<h2>MY PROFILE</h2>
-<div class="profile-avatar" id="avatar">P</div>
-<h2 id="profileName" style="text-align:center">Player</h2>
-<div class="stat">USER ID<br><b id="userId">DEMO-0001</b></div>
-<label>Email</label><input id="profileEmail" disabled>
-<label>Phone Number</label><input id="profilePhone" disabled>
-<label>Full Name</label><input id="editName">
-<button onclick="saveName()">Save Profile</button>
-<h3>My Activity</h3>
-<div class="row">
-<div class="stat">Games<br><b id="gamesPlayed">0</b></div>
-<div class="stat">Wins<br><b id="gamesWon">0</b></div>
-</div>
-<div class="stat" style="margin-top:10px">Referral ID<br><b id="referralId">DEMO-0001</b></div>
-<button class="secondary" onclick="copyReferral()">Copy Referral ID</button>
-<button class="secondary" onclick="signOutNow()">Sign Out</button>
-<div id="profileMsg" class="muted"></div>
-</div>
-</section>
-</section>
-</div>
-
-<nav id="bottomNav" class="nav hidden">
-<button class="active" onclick="showPage('bingo')"><span class="navicon">▦</span>BINGO</button>
-<button onclick="showPage('wallet')"><span class="navicon">▣</span>WALLET</button>
-<button onclick="showPage('rank')"><span class="navicon">🏆</span>RANK</button>
-<button onclick="showPage('profile')"><span class="navicon">👤</span>PROFILE</button>
+<nav class="nav">
+ <button class="active" data-page="bingo">🎮<br>BINGO</button>
+ <button data-page="wallet">👛<br>WALLET</button>
+ <button data-page="rank">🏆<br>RANK</button>
+ <button data-page="profile">👤<br>PROFILE</button>
 </nav>
 
-<script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,RecaptchaVerifier,signInWithPhoneNumber,updateProfile,onAuthStateChanged,setPersistence,browserLocalPersistence,signOut}from"https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-
-const firebaseConfig={
-apiKey:"AIzaSyAl1Rz2RAjBYfl5E3GwdZV-_nl7ZUxJVJk",
-authDomain:"bingo-pro-e52a9.firebaseapp.com",
-databaseURL:"https://bingo-pro-e52a9-default-rtdb.firebaseio.com",
-projectId:"bingo-pro-e52a9",
-storageBucket:"bingo-pro-e52a9.firebasestorage.app",
-messagingSenderId:"986954430530",
-appId:"1:986954430530:web:3363ddebb851e065a615db",
-measurementId:"G-X8TJ2LM5XH"
-};
-const app=initializeApp(firebaseConfig),auth=getAuth(app);
-await setPersistence(auth,browserLocalPersistence);
-const $=id=>document.getElementById(id);
-let mode="signup",confirmation=null,verifier=null,currentUser=null;
-
-function msg(s){$("authMsg").textContent=s}
-function friendly(e){
-const m={
-"auth/email-already-in-use":"Email already registered.",
-"auth/invalid-credential":"Incorrect email or password.",
-"auth/weak-password":"Password must have at least 6 characters.",
-"auth/invalid-phone-number":"Invalid phone number.",
-"auth/invalid-verification-code":"Incorrect SMS code.",
-"auth/too-many-requests":"Too many attempts. Try later.",
-"auth/operation-not-allowed":"Enable this method in Firebase.",
-"auth/billing-not-enabled":"Phone authentication needs billing setup."
-};return m[e.code]||e.message;
-}
-function makeVerifier(){
-if(verifier){try{verifier.clear()}catch(e){}}
-verifier=new RecaptchaVerifier(auth,"recaptcha-container",{size:"invisible"});
-return verifier;
-}
-window.switchAuth=()=>{
-mode=mode==="signup"?"login":"signup";
-$("authTitle").textContent=mode==="signup"?"Create your account":"Sign in";
-$("signupFields").classList.toggle("hidden",mode==="login");
-$("mainBtn").textContent=mode==="signup"?"Create account":"Sign in";
-$("switchBtn").textContent=mode==="signup"?"Sign in":"Create new account";
-$("loginExtras").classList.toggle("hidden",mode==="signup");
-$("otpArea").classList.add("hidden");msg("");
-};
-window.mainAuth=async()=>{
-try{
-const email=$("email").value.trim(),password=$("password").value;
-if(!email||!password)return msg("Enter email and password.");
-if(mode==="login"){await signInWithEmailAndPassword(auth,email,password);return;}
-const name=$("fullName").value.trim(),phone=$("phone").value.trim();
-if(!name||!phone.startsWith("+"))return msg("Enter name and phone with country code.");
-const result=await createUserWithEmailAndPassword(auth,email,password);
-await updateProfile(result.user,{displayName:name});
-window.pendingPhone=phone;
-confirmation=await signInWithPhoneNumber(auth,phone,makeVerifier());
-$("otpArea").classList.remove("hidden");
-msg("SMS code sent. Enter the code to verify your phone.");
-}catch(e){msg(friendly(e))}
-};
-window.verifyOtp=async()=>{
-try{
-if(!confirmation)return msg("Request an SMS code first.");
-await confirmation.confirm($("otp").value.trim());
-msg("Phone verified successfully.");
-}catch(e){msg(friendly(e))}
-};
-window.phoneLogin=async()=>{
-try{
-const phone=$("phone").value.trim();
-if(!phone.startsWith("+"))return msg("Enter phone number with country code in the phone field.");
-confirmation=await signInWithPhoneNumber(auth,phone,makeVerifier());
-$("otpArea").classList.remove("hidden");
-$("verifyBtn").onclick=async()=>{try{await confirmation.confirm($("otp").value.trim())}catch(e){msg(friendly(e))}};
-msg("SMS code sent.");
-}catch(e){msg(friendly(e))}
-};
-window.resetPassword=async()=>{
-try{await sendPasswordResetEmail(auth,$("email").value.trim());msg("Reset email sent.")}catch(e){msg(friendly(e))}
-};
-window.signOutNow=()=>signOut(auth);
-onAuthStateChanged(auth,user=>{
-currentUser=user;
-$("authView").classList.toggle("hidden",!!user);
-$("appView").classList.toggle("hidden",!user);
-$("bottomNav").classList.toggle("hidden",!user);
-if(user){
-const name=user.displayName||"Player";
-$("profileName").textContent=name;
-$("editName").value=name;
-$("avatar").textContent=name.charAt(0).toUpperCase();
-$("profileEmail").value=user.email||"";
-$("profilePhone").value=user.phoneNumber||window.pendingPhone||"Not verified";
-$("userId").textContent=user.uid.slice(0,12);
-$("referralId").textContent=user.uid.slice(0,10);
-}
-});
-window.saveName=async()=>{
-try{const n=$("editName").value.trim();if(!n)return;
-await updateProfile(auth.currentUser,{displayName:n});
-$("profileName").textContent=n;$("avatar").textContent=n[0].toUpperCase();
-$("profileMsg").textContent="Profile updated.";
-}catch(e){$("profileMsg").textContent=friendly(e)}
-};
-window.copyReferral=async()=>{
-try{await navigator.clipboard.writeText($("referralId").textContent);$("profileMsg").textContent="Referral ID copied."}
-catch(e){$("profileMsg").textContent="Copy not supported in this browser."}
-};
-window.showPage=name=>{
-document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
-$(name+"Page").classList.add("active");
-document.querySelectorAll(".nav button").forEach((b,i)=>b.classList.toggle("active",["bingo","wallet","rank","profile"][i]===name));
-};
-</script>
-
 <script>
-const $=id=>document.getElementById(id);
-let selected=[],cards=[],called=[],timer=null,seconds=30,autoTimer=null,sound=true,games=0,wins=0;
-function renderPicker(){
-const grid=$("cardGrid");grid.innerHTML="";
-for(let n=1;n<=600;n++){
-const b=document.createElement("button");b.className="cardpick";b.textContent=n;
-if(selected.includes(n))b.classList.add("selected");
-b.onclick=()=>{if(selected.includes(n))selected=selected.filter(x=>x!==n);else if(selected.length<2)selected.push(n);else alert("Maximum 2 cards in this demo.");renderPicker()};
-grid.appendChild(b);
+const $ = id => document.getElementById(id);
+
+let selectedCards=[];
+let called=[];
+let current=null;
+let phase="select";
+let countdownTimer=null;
+let callTimer=null;
+let nextRoundTimer=null;
+let secondsLeft=30;
+let soundOn=true;
+let rounds=0;
+let gameId=1;
+
+const letters=["B","I","N","G","O"];
+
+function showPage(name){
+ document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+ $("page-"+name).classList.remove("hidden");
+ document.querySelectorAll(".nav button").forEach(b=>{
+  b.classList.toggle("active",b.dataset.page===name);
+ });
 }
-$("selectedCount").textContent=selected.length;
-}
-function startTimer(){
-clearInterval(timer);seconds=30;$("timer").textContent=seconds;
-timer=setInterval(()=>{seconds--;$("timer").textContent=seconds;if(seconds<=0){clearInterval(timer);if(selected.length)startGame();else alert("Time expired. Select a card to continue.")}},1000);
-}
-window.clearSelection=()=>{selected=[];renderPicker()};
-window.startGame=()=>{
-if(!selected.length)return alert("Select at least one card.");
-clearInterval(timer);cards=selected.map(id=>({id,nums:makeCard()}));
-called=[];games++;$("gamesPlayed").textContent=games;
-$("selectionPanel").classList.add("hidden");$("gamePanel").classList.remove("hidden");
-$("gameId").textContent=10000+Math.floor(Math.random()*89999);
-renderBoard();renderGameCards();renderCalls();
-};
-function makeCard(){
-let a=[];for(let c=0;c<5;c++){let col=[],start=c*15+1;while(col.length<5){let n=start+Math.floor(Math.random()*15);if(!col.includes(n))col.push(n)}a.push(col)}
-a[2][2]="FREE";return a;
-}
-function renderBoard(){
-const board=$("bingoBoard");board.innerHTML="";
-for(let n=1;n<=75;n++){const x=document.createElement("div");x.className="cell"+(called.includes(n)?" called":"");x.textContent=n;x.id="num"+n;board.appendChild(x)}
-}
-function renderCalls(){
-const n=called.at(-1);$("currentNumber").textContent=n||"--";
-$("callCount").textContent=called.length+"/75";
-$("recentCalls").innerHTML=called.slice(-9).reverse().map(x=>'<div class="callball">'+x+'</div>').join("");
-}
-window.callNumber=()=>{
-if(called.length>=75)return;
-let n;do{n=1+Math.floor(Math.random()*75)}while(called.includes(n));
-called.push(n);$("num"+n)?.classList.add("called");renderCalls();renderGameCards();
-if(sound&&"speechSynthesis"in window){const u=new SpeechSynthesisUtterance("Number "+n);speechSynthesis.speak(u)}
-};
-window.autoCall=()=>{if(autoTimer)return;autoTimer=setInterval(()=>{if(called.length>=75)stopAuto();else callNumber()},6000)};
-window.stopAuto=()=>{clearInterval(autoTimer);autoTimer=null};
-window.toggleSound=()=>{sound=!sound;$("soundBtn").textContent=sound?"🔊 SOUND ON":"🔇 SOUND OFF"};
-function renderGameCards(){
-$("myCards").innerHTML="";
-cards.forEach((card,i)=>{
-let html='<div class="bcard"><b>Card #'+card.id+'</b><div class="bhead">';
-["B","I","N","G","O"].forEach(x=>html+="<span>"+x+"</span>");
-html+='</div><div class="bgrid">';
-for(let r=0;r<5;r++)for(let c=0;c<5;c++){
-const v=card.nums[c][r],marked=v==="FREE"||called.includes(v);
-html+='<div class="ball '+(v==="FREE"?"free ":"")+(marked?"mark":"")+'">'+v+'</div>';
-}
-html+='</div><button onclick="checkBingo('+i+')">BINGO</button></div>';
-$("myCards").innerHTML+=html;
+document.querySelectorAll(".nav button").forEach(b=>{
+ b.addEventListener("click",()=>showPage(b.dataset.page));
 });
+
+function seeded(seed){
+ let x=Math.sin(seed*999.91)*10000;
+ return x-Math.floor(x);
 }
-window.checkBingo=i=>{
-const a=cards[i].nums;
-const mark=(r,c)=>a[c][r]==="FREE"||called.includes(a[c][r]);
-let win=false;
-for(let r=0;r<5;r++)if([0,1,2,3,4].every(c=>mark(r,c)))win=true;
-for(let c=0;c<5;c++)if([0,1,2,3,4].every(r=>mark(r,c)))win=true;
-if([0,1,2,3,4].every(i=>mark(i,i)))win=true;
-if([0,1,2,3,4].every(i=>mark(i,4-i)))win=true;
-if(win){wins++;$("gamesWon").textContent=wins;alert("BINGO! Demo card verified.");}
-else alert("No complete line yet.");
-};
-window.backToCards=()=>{stopAuto();$("gamePanel").classList.add("hidden");$("selectionPanel").classList.remove("hidden");renderPicker();startTimer()};
-renderPicker();startTimer();
+
+function makeCard(id){
+ let cols=[];
+ for(let c=0;c<5;c++){
+  let start=c*15+1;
+  let nums=[];
+  for(let k=0;k<5;k++){
+   let n=start+Math.floor(seeded(id*37+c*11+k*19+k*k)*15);
+   while(nums.includes(n)) n=start+(n-start+1)%15;
+   nums.push(n);
+  }
+  cols.push(nums);
+ }
+ let grid=[];
+ for(let r=0;r<5;r++){
+  grid[r]=[];
+  for(let c=0;c<5;c++) grid[r][c]=cols[c][r];
+ }
+ grid[2][2]="FREE";
+ return grid;
+}
+
+function cardHTML(id){
+ let grid=makeCard(id);
+ let html=`<div class="bcard"><h3>🎟 CARD #${id}</h3><div class="board">`;
+ for(let c=0;c<5;c++) html+=`<div class="head">${letters[c]}</div>`;
+ for(let r=0;r<5;r++){
+  for(let c=0;c<5;c++){
+   let n=grid[r][c];
+   let hit=n==="FREE"||called.includes(n);
+   let cls=n==="FREE"?"free":hit?"hit":"";
+   html+=`<div class="${cls}">${n}</div>`;
+  }
+ }
+ return html+"</div></div>";
+}
+
+function renderCards(){
+ $("selectedCount").textContent=selectedCards.length;
+ $("profileCards").textContent=selectedCards.length;
+ $("selectedCards").className="cards"+(selectedCards.length===2?" two":"");
+ $("selectedCards").innerHTML=selectedCards.length
+  ?selectedCards.map(cardHTML).join("")
+  :'<div class="notice">እባክህ ካርቴላ ምረጥ።</div>';
+}
+
+function renderBoard(){
+ let html="";
+ for(let c=0;c<5;c++){
+  for(let n=c*15+1;n<=c*15+15;n++){
+   let cls=called.includes(n)?"called":"";
+   if(n===current) cls+=" last";
+   html+=`<div class="${cls}">${letters[c]}-${n}</div>`;
+  }
+ }
+ $("numberBoard").innerHTML=html;
+ $("calledCount").textContent=called.length;
+ $("currentNumber").textContent=current
+  ?`${letters[Math.floor((current-1)/15)]}-${current}`:"--";
+ $("recentNumbers").innerHTML=called.slice(-8).reverse()
+  .map(n=>`<span>${letters[Math.floor((n-1)/15)]}-${n}</span>`).join("");
+ renderCards();
+}
+
+function toAmharic(n){
+ const ones=["","አንድ","ሁለት","ሶስት","አራት","አምስት","ስድስት","ሰባት","ስምንት","ዘጠኝ"];
+ const teens={
+  10:"አስር",11:"አስራ አንድ",12:"አስራ ሁለት",
+  13:"አስራ ሶስት",14:"አስራ አራት",15:"አስራ አምስት",
+  16:"አስራ ስድስት",17:"አስራ ሰባት",
+  18:"አስራ ስምንት",19:"አስራ ዘጠኝ"
+ };
+ const tens=["","","ሃያ","ሰላሳ","አርባ","ሃምሳ","ስልሳ","ሰባ"];
+ if(n<10)return ones[n];
+ if(n<20)return teens[n];
+ let t=Math.floor(n/10),r=n%10;
+ return tens[t]+(r?" "+ones[r]:"");
+}
+
+function speak(text){
+ if(!soundOn||!("speechSynthesis" in window))return;
+ let u=new SpeechSynthesisUtterance(text);
+ u.lang="am-ET";
+ u.rate=.85;
+ let voices=speechSynthesis.getVoices();
+ let voice=voices.find(v=>v.lang.toLowerCase().startsWith("am"));
+ if(voice)u.voice=voice;
+ speechSynthesis.cancel();
+ speechSynthesis.speak(u);
+}
+
+function speakNumber(n){
+ let col=letters[Math.floor((n-1)/15)];
+ let amLetters={B:"ቢ",I:"ኣይ",N:"ኤን",G:"ጂ",O:"ኦ"};
+ speak(amLetters[col]+" "+toAmharic(n));
+}
+
+function hasLine(cardId){
+ let g=makeCard(cardId);
+
+ for(let r=0;r<5;r++){
+  if(g[r].every(v=>v==="FREE"||called.includes(v)))return true;
+ }
+ for(let c=0;c<5;c++){
+  let ok=true;
+  for(let r=0;r<5;r++){
+   if(g[r][c]!=="FREE"&&!called.includes(g[r][c]))ok=false;
+  }
+  if(ok)return true;
+ }
+ let d1=true,d2=true;
+ for(let i=0;i<5;i++){
+  if(g[i][i]!=="FREE"&&!called.includes(g[i][i]))d1=false;
+  if(g[i][4-i]!=="FREE"&&!called.includes(g[i][4-i]))d2=false;
+ }
+ return d1||d2;
+}
+
+function addCard(){
+ if(phase!=="select"){
+  alert("በዚህ ዙር ካርቴላ መጨመር አይቻልም።");
+  return;
+ }
+ let id=Number($("cardInput").value);
+ if(!Number.isInteger(id)||id<1||id>600){
+  alert("ከ1 እስከ 600 ያለ ቁጥር አስገባ።");
+  return;
+ }
+ if(selectedCards.includes(id)){
+  alert("ይህ ካርቴላ ተመርጧል።");
+  return;
+ }
+ if(selectedCards.length>=2){
+  alert("ከፍተኛው ሁለት ካርቴላዎች ብቻ ናቸው።");
+  return;
+ }
+
+ selectedCards.push(id);
+ renderCards();
+
+ if(!countdownTimer){
+  secondsLeft=30;
+  phase="select";
+  $("gameStatus").textContent="Selecting";
+  $("countdown").textContent=secondsLeft;
+
+  countdownTimer=setInterval(()=>{
+   secondsLeft--;
+   $("countdown").textContent=secondsLeft;
+   if(secondsLeft<=0){
+    clearInterval(countdownTimer);
+    countdownTimer=null;
+    startRound();
+   }
+  },1000);
+ }
+}
+
+function startRound(){
+ if(!selectedCards.length){
+  phase="select";
+  $("gameStatus").textContent="Waiting";
+  $("countdown").textContent="--";
+  return;
+ }
+ phase="playing";
+ called=[];
+ current=null;
+ $("roundMessage").classList.add("hidden");
+ $("gameStatus").textContent="Playing";
+ $("countdown").textContent="Started";
+ renderBoard();
+ callNext();
+ callTimer=setInterval(callNext,6000);
+}
+
+function callNext(){
+ if(phase!=="playing")return;
+
+ let remaining=[];
+ for(let n=1;n<=75;n++){
+  if(!called.includes(n))remaining.push(n);
+ }
+ if(!remaining.length){
+  finishRound("75 ቁጥሮች ተጠርተዋል።");
+  return;
+ }
+
+ current=remaining[Math.floor(Math.random()*remaining.length)];
+ called.push(current);
+ renderBoard();
+ speakNumber(current);
+
+ let winner=selectedCards.find(hasLine);
+ if(winner){
+  finishRound(`🎉 BINGO! ካርቴላ #${winner} አንድ መስመር ሰርቷል!`);
+ }
+}
+
+function finishRound(message){
+ if(phase!=="playing")return;
+
+ phase="won";
+ clearInterval(callTimer);
+ callTimer=null;
+
+ $("gameStatus").textContent="BINGO!";
+ $("roundMessage").textContent=
+  message+" 10 ሰከንድ በኋላ አዲስ ዙር ይጀምራል።";
+ $("roundMessage").classList.remove("hidden");
+
+ rounds++;
+ $("roundsPlayed").textContent=rounds;
+ speak("ቢንጎ");
+
+ nextRoundTimer=setTimeout(startNewRound,10000);
+}
+
+function startNewRound(){
+ clearTimeout(nextRoundTimer);
+ nextRoundTimer=null;
+
+ gameId++;
+ phase="select";
+ called=[];
+ current=null;
+ secondsLeft=30;
+
+ renderBoard();
+ $("gameStatus").textContent="Selecting";
+ $("countdown").textContent="30";
+ $("roundMessage").textContent=
+  "አዲስ ዙር #"+gameId+"። ካርቴላ ለመቀየር 30 ሰከንድ አለህ።";
+ $("roundMessage").classList.remove("hidden");
+
+ countdownTimer=setInterval(()=>{
+  secondsLeft--;
+  $("countdown").textContent=secondsLeft;
+  if(secondsLeft<=0){
+   clearInterval(countdownTimer);
+   countdownTimer=null;
+   startRound();
+  }
+ },1000);
+}
+
+$("addCard").addEventListener("click",addCard);
+
+$("soundButton").addEventListener("click",()=>{
+ soundOn=!soundOn;
+ $("soundButton").textContent=soundOn?"🔊 Sound ON":"🔇 Sound OFF";
+ if(!soundOn&&"speechSynthesis" in window){
+  speechSynthesis.cancel();
+ }
+});
+
+$("resetGame").addEventListener("click",()=>{
+ clearInterval(countdownTimer);
+ clearInterval(callTimer);
+ clearTimeout(nextRoundTimer);
+ selectedCards=[];
+ called=[];
+ current=null;
+ phase="select";
+ rounds=0;
+ secondsLeft=30;
+ $("roundsPlayed").textContent="0";
+ $("countdown").textContent="--";
+ $("gameStatus").textContent="Waiting";
+ $("roundMessage").classList.add("hidden");
+ renderBoard();
+});
+
+renderBoard();
 </script>
 </body>
 </html>
