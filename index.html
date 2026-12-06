@@ -40,6 +40,26 @@ button.secondary{background:#1c3150;color:#fff;border:1px solid #52627b}button.d
 label{font-size:13px;color:#cbd5e1}.notice{padding:10px;background:#172b45;border-radius:10px;color:#cbd5e1;font-size:13px}
 @media(max-width:520px){#bingoBoard{grid-template-columns:16px repeat(15,minmax(0,1fr));gap:1px}.cell{padding:5px 0;font-size:8px}.bcard .bgrid .ball{min-height:0}}@media(max-width:520px){.wrap{padding:10px}.panel{padding:13px}.cell{font-size:9px;padding:7px 0}.nav button{font-size:10px}.brand{font-size:24px}.cards{gap:7px}.bcard{padding:7px}.bcard .ball{font-size:11px}}
 </style>
+
+<style>
+/* BINGO PRO wallet refresh — original navy, blue and gold identity */
+.wallet-hero{background:linear-gradient(145deg,#102849,#071629);border:1px solid #c49a45;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 10px 24px #0004}
+.wallet-hero .wallet-main{font-size:30px;font-weight:950;color:#f2cf78;margin:5px 0 14px}
+.wallet-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #52647b;padding-top:13px}
+.wallet-stats small{display:block;color:#aebbd0;margin-bottom:4px}
+.wallet-stats strong{font-size:17px;color:#f4f6fb}
+.wallet-action{width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(110deg,#102541,#0a1729);border:1px solid #455b78;color:#f5f7fb;border-radius:13px;padding:15px;margin:9px 0;font-size:16px;font-weight:800}
+.wallet-action:active{transform:scale(.99)}
+.wallet-action span:last-child{color:#e8c36e;font-size:20px}
+.wallet-detail{display:none;background:#0a1728;border:1px solid #344a66;border-radius:12px;padding:13px;margin:-3px 0 10px}
+.wallet-detail.open{display:block}
+.wallet-detail p{color:#bac6d8;font-size:13px;line-height:1.5}
+.wallet-chip{display:inline-block;background:#1b3554;border:1px solid #516783;border-radius:20px;padding:5px 9px;color:#e6c578;font-size:11px}
+.wallet-ledger{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #263a53;font-size:13px}
+.wallet-ledger:last-child{border:0}
+.wallet-locked{font-size:12px;color:#d9c28e;background:#2b2518;border:1px solid #66532e;border-radius:10px;padding:10px;margin-top:12px}
+@media(max-width:420px){.wallet-hero .wallet-main{font-size:26px}.wallet-action{padding:13px;font-size:14px}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -95,9 +115,32 @@ label{font-size:13px;color:#cbd5e1}.notice{padding:10px;background:#172b45;borde
     </section>
 
     <section id="walletPage" class="panel page hidden">
-      <h2>My Wallet</h2><div class="stat"><div class="muted">AVAILABLE BALANCE</div><div class="money" id="walletBalance">0.00 ETB</div></div>
-      <div class="notice">This is a demo wallet. Deposits, withdrawals, transfers and real-money bingo payments are disabled until legal approval and secure payment integration are completed.</div>
-      <h3>Transaction History</h3><p class="muted">No transactions yet.</p>
+      <div class="row" style="align-items:center;justify-content:space-between"><h2 style="margin:0">MY WALLET</h2><span class="wallet-chip">DEMO WALLET</span></div>
+      <div class="wallet-hero">
+        <div class="muted">MAIN BALANCE</div>
+        <div class="wallet-main" id="walletBalance">0.00 ETB</div>
+        <div class="wallet-stats">
+          <div><small>Available rewards</small><strong id="walletRewards">0.00 ETB</strong></div>
+          <div><small>Pending withdrawals</small><strong id="walletPending">0.00 ETB</strong></div>
+        </div>
+      </div>
+      <button class="wallet-action" onclick="toggleWalletDetail('depositDetail')"><span>＋ Deposit</span><span>›</span></button>
+      <div id="depositDetail" class="wallet-detail"><b>Deposit funds</b><p>Telebirr and bank deposit options can be connected after legal approval and authorization from the payment provider.</p><div class="wallet-locked">Unavailable in demo mode — no money will be collected.</div></div>
+      <button class="wallet-action" onclick="toggleWalletDetail('withdrawDetail')"><span>↗ Withdraw</span><span>›</span></button>
+      <div id="withdrawDetail" class="wallet-detail"><b>Withdrawal request</b><p>Withdrawal requests require a verified payment partner, identity checks and approved operating permissions.</p><div class="wallet-locked">Unavailable in demo mode.</div></div>
+      <button class="wallet-action" onclick="toggleWalletDetail('sendDetail')"><span>⇄ Send to player</span><span>›</span></button>
+      <div id="sendDetail" class="wallet-detail"><b>Player transfer</b><p>Player-to-player transfers are not active. A secure server-side ledger and fraud controls are required before enabling this feature.</p><div class="wallet-locked">Unavailable in demo mode.</div></div>
+      <button class="wallet-action" onclick="toggleWalletDetail('depositHistory')"><span>Deposit transactions</span><span>⌄</span></button>
+      <div id="depositHistory" class="wallet-detail"><p>No deposit transactions yet.</p></div>
+      <button class="wallet-action" onclick="toggleWalletDetail('withdrawHistory')"><span>Withdrawal requests</span><span>⌄</span></button>
+      <div id="withdrawHistory" class="wallet-detail"><p>No withdrawal requests yet.</p></div>
+      <button class="wallet-action" onclick="toggleWalletDetail('stakeHistory')"><span>Game entry history</span><span>⌄</span></button>
+      <div id="stakeHistory" class="wallet-detail"><p>No game entry transactions. Real-money entry is not enabled.</p></div>
+      <button class="wallet-action" onclick="toggleWalletDetail('prizeHistory')"><span>Prize history</span><span>⌄</span></button>
+      <div id="prizeHistory" class="wallet-detail"><p>No prizes recorded yet.</p></div>
+      <button class="wallet-action" onclick="toggleWalletDetail('transferHistory')"><span>Transfer history</span><span>⌄</span></button>
+      <div id="transferHistory" class="wallet-detail"><p>No player transfers yet.</p></div>
+      <div class="notice">Wallet is a visual demo only. No deposits, withdrawals, transfers, paid tickets or payouts are processed.</div>
     </section>
 
     <section id="profilePage" class="panel page hidden">
@@ -139,7 +182,7 @@ await setPersistence(auth, browserLocalPersistence);
 
 let mode = "signup", confirmation = null, verifier = null, pendingUser = null;
 let phoneLogin = false;
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id);\nwindow.toggleWalletDetail=(id)=>{const el=$(id);if(el)el.classList.toggle("open");};
 const say = msg => $("authMsg").textContent = msg;
 
 window.togglePassword = () => {
