@@ -1,0 +1,19 @@
+{
+  "name": "alpha-bingo-server",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-10",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BINGO_ROOM",
+        "class_name": "BingoRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["BingoRoom"]
+    }
+  ]
+}
