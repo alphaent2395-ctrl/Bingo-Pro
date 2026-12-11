@@ -1,8 +1,7 @@
-
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type"
+  "Access-Control-Allow-Headers": "Content-Type, X-Admin-Secret"
 };
 
 function json(data, status = 200) {
@@ -21,6 +20,18 @@ export default {
       return new Response(null, { headers: cors });
     }
 
+    const url = new URL(request.url);
+
+    // Protect reset at the Worker entry point.
+    // The secret must be configured as a Cloudflare Worker Secret named ADMIN_SECRET.
+    if (request.method === "POST" && url.pathname === "/reset") {
+      const suppliedSecret = request.headers.get("X-Admin-Secret");
+
+      if (!env.ADMIN_SECRET || suppliedSecret !== env.ADMIN_SECRET) {
+        return json({ error: "Unauthorized: Admin only" }, 401);
+      }
+    }
+
     const id = env.BINGO_ROOM.idFromName("alpha-bingo-main");
     return env.BINGO_ROOM.get(id).fetch(request);
   }
@@ -36,6 +47,20 @@ export class BingoRoom {
 
     if (request.method === "GET" && url.pathname === "/state") {
       return json(await this.readGame());
+    }
+
+    // Reset is authorized by the Worker entry point above.
+    if (request.method === "POST" && url.pathname === "/reset") {
+      await this.state.storage.deleteAlarm();
+
+      const game = this.newGame();
+      await this.state.storage.put("game", game);
+
+      return json({
+        ok: true,
+        message: "New round started",
+        game
+      });
     }
 
     if (request.method === "POST" && url.pathname === "/join") {
@@ -163,7 +188,9 @@ export class BingoRoom {
       return json(result);
     }
 
-    // Server-side BINGO validation
+    // Server-side BINGO validation.
+    // Note: the card values are currently supplied by the client; production
+    // use should generate/verify card values on the server instead.
     if (request.method === "POST" && url.pathname === "/bingo") {
       let body;
 
@@ -199,8 +226,6 @@ export class BingoRoom {
         }
 
         const called = new Set(game.calledNumbers);
-
-        // Center cell is FREE.
         const card = numbers.slice();
         card[12] = 0;
 
@@ -218,28 +243,19 @@ export class BingoRoom {
 
         const lines = [];
 
-        // Five horizontal lines
         for (let r = 0; r < 5; r++) {
-          lines.push(
-            [0, 1, 2, 3, 4].map(c => r * 5 + c)
-          );
+          lines.push([0, 1, 2, 3, 4].map(c => r * 5 + c));
         }
 
-        // Five vertical lines
         for (let c = 0; c < 5; c++) {
-          lines.push(
-            [0, 1, 2, 3, 4].map(r => r * 5 + c)
-          );
+          lines.push([0, 1, 2, 3, 4].map(r => r * 5 + c));
         }
 
-        // Two diagonals
         lines.push([0, 6, 12, 18, 24]);
         lines.push([4, 8, 12, 16, 20]);
 
         const hasBingo = lines.some(line =>
-          line.every(i =>
-            i === 12 || called.has(card[i])
-          )
+          line.every(i => i === 12 || called.has(card[i]))
         );
 
         if (!hasBingo) {
