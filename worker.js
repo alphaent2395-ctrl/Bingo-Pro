@@ -1,3 +1,4 @@
+// ALPHA BINGO PRO - Build trigger
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
