@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="am">
 <head>
@@ -8,582 +7,76 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <title>BINGO PRO</title>
 <style>
-:root{--bg:#061126;--p:#102548;--g:#e8bd58;--g2:#ffdf8a;--t:#f4f6fb;--m:#aab8d0;--l:#29466d}
-*{box-sizing:border-box}
-body{margin:0;color:var(--t);font-family:Arial,"Noto Sans Ethiopic",sans-serif;background:radial-gradient(circle at top,#15345d,#061126 55%,#030916);min-height:100vh}
-header{text-align:center;padding:18px;background:#07152f;border-bottom:1px solid var(--l)}
-.brand{font-size:25px;font-weight:900;color:var(--g2);letter-spacing:2px}
-.tag,.muted{font-size:12px;color:var(--m)}
-main{max-width:760px;margin:auto;padding:12px 12px 90px}
-.panel{background:linear-gradient(145deg,#102548,#0a1a34);border:1px solid var(--l);border-radius:15px;padding:14px;margin:12px 0}
-h2{font-size:17px;color:var(--g2);margin:0 0 12px}
-h3{font-size:13px;margin:0;color:var(--g2)}
-button{border:0;border-radius:9px;padding:11px 14px;background:linear-gradient(135deg,#f2d17b,#c99431);color:#17233a;font-weight:bold}
-.secondary{background:#19365f;color:white;border:1px solid #34547f}
-.danger{background:#6e2938;color:white}
-input,select{width:100%;padding:11px;margin:6px 0;background:#07152d;color:white;border:1px solid #345078;border-radius:9px}
-.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
-.row>*{flex:1}
+:root{--bg:#061126;--panel:#102548;--gold:#e8bd58;--text:#f4f6fb;--muted:#aab8d0;--line:#29466d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#15345d,#061126 58%,#030916);color:var(--text);font-family:Arial,sans-serif}
+header{text-align:center;padding:16px;background:#07152f;border-bottom:1px solid var(--line)}
+.brand{font-size:24px;font-weight:900;color:#ffdf8a;letter-spacing:2px}.tag,.muted{font-size:12px;color:var(--muted)}
+main{max-width:760px;margin:auto;padding:12px 12px 90px}.panel{background:linear-gradient(145deg,#102548,#0a1a34);border:1px solid var(--line);border-radius:15px;padding:14px;margin:12px 0}
+h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}h3{font-size:13px;color:#ffdf8a;margin:0}
+button{border:0;border-radius:9px;padding:10px 12px;background:linear-gradient(135deg,#f2d17b,#c99431);color:#17233a;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#19365f;color:white;border:1px solid #34547f}.danger{background:#6e2938;color:white}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
 .notice{padding:10px;border-radius:9px;background:#102e50;border:1px solid #31557b;font-size:13px}
-.hidden{display:none!important}
-.pill{color:var(--g2);border:1px solid #49648a;padding:5px 9px;border-radius:20px;font-size:12px}
-.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.number-board{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px;width:100%;max-width:100%}
-.number-board .number-cell{min-width:0;width:100%;min-height:20px;aspect-ratio:1;display:grid;place-items:center;font-size:clamp(6px,2.05vw,10px);line-height:1;padding:0;border-radius:3px;overflow:hidden}
-.number-board .letter-cell{background:#d8ad4f;color:#17233a;font-weight:900;font-size:clamp(9px,2.7vw,13px)}
-.number-board-wrap{width:100%;overflow:hidden}
-.number-board-labels{display:none}
-.board div{aspect-ratio:1;display:grid;place-items:center;background:#10294b;border:1px solid #29466d;border-radius:5px;font-weight:bold;font-size:clamp(10px,3vw,15px)}
-.board .head{background:#d8ad4f;color:#17233a;font-size:14px}
-.board .called{background:var(--g);color:#17233a}
-.board .last{outline:2px solid white}
-.card-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-height:340px;overflow-y:auto;padding:6px;background:#07152d;border:1px solid var(--l);border-radius:10px}
-.card-tile{padding:9px 2px!important;font-size:12px!important;background:#17365e!important;color:#f4f6fb!important;border:1px solid #3a5a82!important}
-.card-tile.selected{background:#d8ad4f!important;color:#17233a!important;border-color:#ffe29a!important}
-.card-tile.claimed{background:#555d6a!important;color:#d5d9df!important;opacity:.65}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;align-items:start}
-.cards.two{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
-.bcard{background:#09182f;border:1px solid #38547a;border-radius:10px;padding:7px;min-width:0}
-.bcard .board div{font-size:clamp(9px,2.5vw,13px)}
-.hit{background:#1c9d74!important;color:white}
-.free{background:#d8ad4f!important;color:#17233a}
-.cardtop,.stat{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #263e63}
-.cardtop button{padding:6px 8px;font-size:11px}
-.big{text-align:center;font-size:36px;font-weight:900;color:var(--g2);padding:8px}
-.history{display:flex;gap:5px;flex-wrap:wrap}
-.history span{background:#1a355b;border-radius:6px;padding:5px 8px;font-size:12px}
-.nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);background:#07152f;border-top:1px solid var(--l);padding:7px 5px}
-.nav button{background:transparent;color:var(--m);font-size:12px;padding:7px 2px}
-.nav button.active{color:var(--g2);background:#173052}
+.hidden{display:none!important}.pill{color:#ffdf8a;border:1px solid #49648a;padding:5px 9px;border-radius:20px;font-size:12px}
+.card-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;max-height:230px;overflow:auto;padding:6px;background:#07152d;border:1px solid var(--line);border-radius:10px}
+.card-tile{padding:8px 1px;font-size:12px;background:#17365e;color:white;border:1px solid #3a5a82}.card-tile.selected{background:#d8ad4f;color:#17233a}.card-tile.claimed{background:#555d6a;color:#ddd}
+.number-board{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}.number-cell{aspect-ratio:1;min-width:0;display:grid;place-items:center;font-size:clamp(6px,2vw,11px);background:#10294b;border-radius:3px}
+.letter-cell,.head{background:#d8ad4f!important;color:#17233a!important;font-weight:900}.cards{display:grid;grid-template-columns:1fr;gap:9px}.cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bcard{background:#09182f;border:1px solid #38547a;border-radius:10px;padding:7px;min-width:0}.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.board div{aspect-ratio:1;display:grid;place-items:center;background:#10294b;border:1px solid #29466d;border-radius:5px;font-weight:bold;font-size:clamp(9px,2.5vw,14px);min-width:0}
+.board .called{background:#1c9d74;color:white}.board .free{background:#d8ad4f;color:#17233a}.cardtop{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:5px 0 8px}.cardtop button{padding:5px 7px;font-size:10px}
+.big{text-align:center;font-size:34px;font-weight:900;color:#ffdf8a;padding:8px}.history{display:flex;gap:5px;flex-wrap:wrap}.history span{background:#1a355b;border-radius:6px;padding:5px 8px;font-size:12px}
+.nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);background:#07152f;border-top:1px solid var(--line);padding:7px}
+.nav button{background:transparent;color:var(--muted)}.nav button.active{color:#ffdf8a;background:#173052}
 </style>
 </head>
 <body>
-
-<div id="tgGate" style="position:fixed;inset:0;z-index:99;background:#061126;display:grid;place-items:center;padding:22px;text-align:center">
- <div class="panel" style="max-width:420px;width:100%">
-  <div class="brand">✦ BINGO PRO ✦</div>
-  <h2 style="margin-top:18px">Telegram Login</h2>
-  <p id="tgMessage" class="muted">BINGO PROን ከTelegram ውስጥ ይክፈቱ።</p>
-  <button id="tgContinue" class="hidden">Continue</button>
-  <div class="muted" style="margin-top:12px">Telegram አካውንትዎ ይጠቀማል።</div>
- </div>
+<div id="gate" style="position:fixed;inset:0;z-index:9;background:#061126;display:grid;place-items:center;padding:20px;text-align:center">
+ <div class="panel" style="max-width:420px;width:100%"><div class="brand">✦ BINGO PRO ✦</div><h2 style="margin-top:18px">Telegram Login</h2><p id="gateMsg" class="muted">Telegram ውስጥ ይክፈቱ።</p><button id="continueBtn">Continue / Preview</button></div>
 </div>
-
-<header>
- <div class="brand">✦ BINGO PRO ✦</div>
- <div class="tag">PLAY • ENJOY • WIN</div>
-</header>
-
+<header><div class="brand">✦ BINGO PRO ✦</div><div class="tag">PLAY • ENJOY • WIN</div></header>
 <main>
 <section id="page-home">
- <div class="panel" style="text-align:center;padding:22px 14px">
-  <div class="brand">BINGO PRO</div>
-  <h2 style="margin-top:16px">Welcome to the Game</h2>
-  <p class="muted">ከታች ካሉት 1–600 ቁጥሮች የምትፈልገውን ካርድ ምረጥ። 30 ሰከንድ ሲሞላ ጨዋታው በራሱ ይጀምራል።</p>
- </div>
- <div class="panel">
-  <div class="row">
-   <h2>🎟 SELECT YOUR CARD (1–600)</h2>
-   <span class="pill">UNLIMITED CARDS</span>
-  </div>
-  <div class="row">
-   <div class="notice">የመረጥካቸው፦ <b id="homeSelectedCount">0</b></div>
-   <div class="notice">ቀሪ ጊዜ፦ <b id="homeCountdown">--</b> sec</div>
-  </div>
-  <p class="muted">ቁጥሩን በቀጥታ ንካ። ካርድ ከተያዘ ሌላ ተጫዋች መምረጥ አይችልም።</p>
-  <div id="cardGrid" class="card-grid" aria-label="Cards 1 to 600"></div>
- </div>
+ <div class="panel"><h2>🎟 SELECT YOUR CARDS (1–600)</h2><div class="row"><div class="notice">የመረጥካቸው፦ <b id="homeCount">0</b></div><div class="notice">ቀሪ ጊዜ፦ <b id="homeTime">--</b></div></div><p class="muted">ከ1–600 ያሉትን ካርዶች በተከታታይ ምረጥ። 30 ሰከንድ ምርጫ አለ።</p><div id="homeGrid" class="card-grid"></div></div>
 </section>
-
 <section id="page-bingo" class="hidden">
- <div class="panel">
-  <div class="row">
-   <div>
-    <h2>🎮 BINGO GAME</h2>
-    <div class="muted">የጋራ የጨዋታ ሁኔታ</div>
-   </div>
-   <span class="pill" id="gameStatus">Waiting</span>
-  </div>
-  <div class="row">
-   <div class="notice">የመረጥካቸው፦ <b id="selectedCount">0</b></div>
-   <div class="notice">የተያዙ ካርዶች፦ <b id="claimedCount">0</b>/600</div>
-   <div class="notice">ቀሪ ጊዜ፦ <b id="countdown">--</b></div>
-  </div>
-  <p class="muted">ቁጥሮችና የካርድ ምደባ ከጋራ Server ይመጣሉ።</p>
-  <div id="connectionStatus" class="notice">Server ጋር በመገናኘት ላይ...</div>
- </div>
-
- <div class="panel">
-  <h2>🔢 NUMBER BOARD</h2>
-  <div class="number-board-wrap">
-   <div id="numberBoard" class="board number-board"></div>
-   <div id="numberBoardLabels" class="number-board-labels"></div>
-  </div>
-  <div style="margin-top:12px">
-   <div class="muted">CURRENT NUMBER</div>
-   <div class="big" id="currentNumber">--</div>
-   <div class="muted">የተጠሩ ቁጥሮች፦ <b id="calledCount">0</b>/75</div>
-  </div>
-  <div style="margin-top:10px">
-   <div class="muted">RECENT NUMBERS</div>
-   <div id="recentNumbers" class="history"></div>
-  </div>
-  <div class="row" style="margin-top:12px">
-   <button class="secondary" id="soundButton">🔊 Sound ON</button>
-   <span class="muted">ቁጥሮች በየ3 ሰከንዱ ይጠራሉ።</span>
-  </div>
-  <div id="roundMessage" class="notice hidden" style="margin-top:12px"></div>
- </div>
-
- <div class="panel">
-  <h2>🎟 SELECTED CARDS</h2>
-  <div id="selectedCards" class="cards" style="margin-top:12px">
-   <div class="notice">ካርድ ምረጥ።</div>
-  </div>
- </div>
+ <div class="panel"><div class="row"><h2>🎮 LIVE BINGO</h2><span class="pill" id="status">Waiting</span></div><div class="row"><div class="notice">የእኔ ካርዶች፦ <b id="myCount">0</b></div><div class="notice">የተያዙ፦ <b id="claimedCount">0</b></div><div class="notice">ቀሪ ጊዜ፦ <b id="timeLeft">--</b></div></div><div id="connection" class="notice">Server...</div><button class="secondary" id="backSelect">＋ Add another card</button></div>
+ <div class="panel"><h2>🔢 NUMBER BOARD</h2><div id="numberBoard" class="number-board"></div><div class="muted" style="margin-top:10px">CURRENT NUMBER</div><div id="current" class="big">--</div><div class="muted">የተጠሩ፦ <b id="calledCount">0</b>/75</div><div class="muted" style="margin-top:10px">RECENT NUMBERS</div><div id="recent" class="history"></div><div id="roundMessage" class="notice hidden" style="margin-top:10px"></div></div>
+ <div class="panel"><h2>🎟 MY SELECTED CARDS</h2><div id="myCards" class="cards"></div></div>
+ <div class="panel"><h2>ADD MORE CARDS</h2><p class="muted">ጨዋታው ከመጀመሩ በፊት ተጨማሪ ካርድ ምረጥ።</p><div id="gameGrid" class="card-grid"></div></div>
 </section>
-
-<section id="page-wallet" class="hidden">
- <div class="panel">
-  <h2>👛 WALLET</h2>
-  <div class="stat"><span>Play Wallet</span><b>0.00 ETB</b></div>
-  <div class="stat"><span>Win Wallet</span><b>0.00 ETB</b></div>
-  <div class="row" style="margin-top:12px">
-   <button id="depositToggle">Deposit</button>
-   <button class="secondary" id="withdrawToggle">Withdraw</button>
-  </div>
-  <div id="depositForm" class="hidden">
-   <h3 style="margin-top:14px">Deposit Request</h3>
-   <input id="depositAmount" type="number" min="1" placeholder="መጠን (ETB)">
-   <select id="depositMethod"><option>Telebirr</option><option>CBE Birr</option><option>Bank Transfer</option></select>
-   <input id="depositRef" placeholder="የክፍያ Reference Number">
-   <button id="submitDeposit">Send Deposit Request</button>
-  </div>
-  <div id="withdrawForm" class="hidden">
-   <h3 style="margin-top:14px">Withdraw Request</h3>
-   <input id="withdrawAmount" type="number" min="1" placeholder="መጠን (ETB)">
-   <select id="withdrawMethod"><option>Telebirr</option><option>Bank Transfer</option></select>
-   <input id="withdrawAccount" placeholder="ስልክ ቁጥር / የባንክ መለያ">
-   <button id="submitWithdraw">Send Withdraw Request</button>
-  </div>
-  <h3 style="margin-top:16px">Recent History</h3>
-  <div id="walletHistory" class="muted">ምንም ጥያቄ የለም።</div>
-  <div class="notice" style="margin-top:12px">Deposit/Withdraw የሙከራ ጥያቄ ብቻ ነው፤ እውነተኛ ክፍያ አይፈጽምም።</div>
- </div>
-</section>
-
-<section id="page-rank" class="hidden">
- <div class="panel">
-  <h2>🏆 RANK & WINNERS</h2>
-  <div class="notice">የአሸናፊ ማረጋገጫ በServer ላይ ገና አልተጨመረም።</div>
- </div>
-</section>
-
-<section id="page-profile" class="hidden">
- <div class="panel">
-  <h2>👤 PROFILE</h2>
-  <div class="stat"><span>Player</span><b id="profileName">Guest</b></div>
-  <div class="stat"><span>Selected Cards</span><b id="profileCards">0</b></div>
-  <div class="stat"><span>Rounds Played</span><b id="roundsPlayed">0</b></div>
-  <button class="secondary" id="resetGame">Reset Demo</button>
- </div>
-</section>
+<section id="page-wallet" class="hidden"><div class="panel"><h2>👛 WALLET</h2><div class="notice">Wallet የሙከራ ማሳያ ብቻ ነው። እውነተኛ ክፍያ አይፈጽምም።</div><p>Play Wallet: 0.00 ETB</p><p>Win Wallet: 0.00 ETB</p></div></section>
+<section id="page-rank" class="hidden"><div class="panel"><h2>🏆 RANK & WINNERS</h2><div id="winnerInfo" class="notice">እስካሁን አሸናፊ የለም።</div></div></section>
 </main>
-
-<nav class="nav">
- <button class="active" data-page="home">🏠<br>HOME</button>
- <button data-page="wallet">👛<br>WALLET</button>
- <button data-page="rank">🏆<br>RANK</button>
-</nav>
-
+<nav class="nav"><button class="active" data-page="home">🏠<br>HOME</button><button data-page="wallet">👛<br>WALLET</button><button data-page="rank">🏆<br>RANK</button></nav>
 <script>
-const $ = id => document.getElementById(id);
-
-/* Cloudflare Worker address */
-const API = "https://alpha-bingo-server.alphaent2395.workers.dev";
-
-const letters = ["B","I","N","G","O"];
-const tg = window.Telegram?.WebApp;
-const telegramUser = tg?.initDataUnsafe?.user;
-
-let playerId = telegramUser?.id
- ? String(telegramUser.id)
- : localStorage.getItem("bp_demo_player") || ("demo-" + Math.random().toString(36).slice(2));
-
-if (!telegramUser) localStorage.setItem("bp_demo_player", playerId);
-
-let playerName = telegramUser?.first_name || "Player";
-let selected = [];
-let claimed = [];
-let called = [];
-let current = null;
-let phase = "waiting";
-let countdownEndsAt = null;
-let sound = true;
-let history = JSON.parse(localStorage.getItem("bp_history") || "[]");
-let rounds = 0;
-let lastCalled = "";
-let polling = false;
-let audioCtx = null;
-
-function page(n) {
- document.querySelectorAll("main section").forEach(s => s.classList.add("hidden"));
- $("page-" + n).classList.remove("hidden");
- document.querySelectorAll(".nav button").forEach(b =>
-  b.classList.toggle("active", b.dataset.page === n)
- );
-}
-
-document.querySelectorAll(".nav button").forEach(b => {
- b.onclick = () => page(b.dataset.page);
-});
-
-function rand(seed) {
- let x = Math.sin(seed * 999.91) * 10000;
- return x - Math.floor(x);
-}
-
-function card(id) {
- let a = [];
- for (let c = 0; c < 5; c++) {
-  let start = c * 15 + 1;
-  let v = [];
-  for (let k = 0; k < 5; k++) {
-   let n = start + Math.floor(rand(id * 37 + c * 11 + k * 19 + k * k) * 15);
-   while (v.includes(n)) n = start + (n - start + 1) % 15;
-   v.push(n);
-  }
-  a.push(v);
- }
- let g = Array.from({length:5}, (_,r) => a.map(col => col[r]));
- g[2][2] = "FREE";
- return g;
-}
-
-function renderCardGrid() {
- const grid = $("cardGrid");
- let html = "";
-
- for (let id = 1; id <= 600; id++) {
-  const isSelected = selected.includes(id);
-  const isClaimed = claimed.includes(id) && !isSelected;
-  html += `<button type="button" class="card-tile ${isSelected?"selected":isClaimed?"claimed":""}" data-card="${id}" ${isClaimed?"disabled":""}>${id}</button>`;
- }
-
- grid.innerHTML = html;
- $("homeSelectedCount").textContent = selected.length;
-}
-
-function cardsUI() {
- $("selectedCount").textContent = selected.length;
- $("profileCards").textContent = selected.length;
- $("profileName").textContent = playerName;
- $("claimedCount").textContent = claimed.length;
-
- $("selectedCards").className = "cards" + (selected.length > 1 ? " two" : "");
-
- $("selectedCards").innerHTML = selected.length
- ? selected.map(id => {
-  let g = card(id);
-  let s = `<div class="bcard"><div class="cardtop"><h3>🎟 CARD #${id}</h3><button class="danger remove" data-id="${id}">Remove</button></div><div class="board">`;
-
-  for (let c = 0; c < 5; c++) s += `<div class="head">${letters[c]}</div>`;
-
-  g.forEach(row => row.forEach(n => {
-   const hit = n !== "FREE" && called.includes(n);
-   s += `<div class="${n==="FREE"?"free":hit?"hit":""}">${n}</div>`;
-  }));
-
-  return s + "</div></div>";
- }).join("")
- : '<div class="notice">ካርድ ምረጥ።</div>';
-}
-
-$("selectedCards").onclick = async e => {
- const b = e.target.closest(".remove");
- if (b) await removeCard(Number(b.dataset.id));
-};
-
-function boardUI() {
- let s = "";
-
- for (let r = 0; r < 5; r++) {
-  s += `<div class="number-cell letter-cell">${letters[r]}</div>`;
-  for (let c = 0; c < 15; c++) {
-   let n = r * 15 + c + 1;
-   s += `<div class="number-cell ${called.includes(n)?"called":""} ${current===n?"last":""}">${n}</div>`;
-  }
- }
-
- $("numberBoard").innerHTML = s;
- $("calledCount").textContent = called.length;
- $("currentNumber").textContent = current
-  ? letters[Math.floor((current-1)/15)] + "-" + current
-  : "--";
-
- $("recentNumbers").innerHTML = called.slice(-8).reverse().map(n =>
-  `<span>${letters[Math.floor((n-1)/15)]}-${n}</span>`
- ).join("");
-
- cardsUI();
-}
-
-function updateCountdown() {
- if (!countdownEndsAt) {
-  $("countdown").textContent = "--";
-  $("homeCountdown").textContent = "--";
-  return;
- }
-
- const remaining = Math.max(0, Math.ceil((countdownEndsAt-Date.now())/1000));
- $("countdown").textContent = remaining;
- $("homeCountdown").textContent = remaining;
-}
-
-function updateStatus() {
- const labels = {
-  waiting:"Waiting",
-  countdown:"Selecting",
-  playing:"Playing",
-  finished:"Finished"
- };
-
- $("gameStatus").textContent = labels[phase] || phase;
-
- if (phase === "finished") {
-  $("roundMessage").textContent = "ይህ ዙር ተጠናቋል። ለአዲስ ዙር የServer ማስጀመሪያ ያስፈልጋል።";
-  $("roundMessage").classList.remove("hidden");
- } else {
-  $("roundMessage").classList.add("hidden");
- }
-}
-
-async function api(path, body) {
- const options = {
-  method: body ? "POST" : "GET",
-  headers: {"Content-Type":"application/json"}
- };
-
- if (body) options.body = JSON.stringify(body);
-
- const response = await fetch(API + path, options);
- const data = await response.json();
-
- if (!response.ok) throw new Error(data.error || "Server error");
- return data;
-}
-
-async function refreshGame() {
- if (polling) return;
- polling = true;
-
- try {
-  const data = await api("/state");
-
-  phase = data.phase || "waiting";
-  called = data.calledNumbers || [];
-  current = data.currentNumber ?? null;
-  countdownEndsAt = data.countdownEndsAt || null;
-
-  const owned = data.players?.[playerId]?.cards || [];
-  selected = owned.map(Number);
-  claimed = Object.keys(data.cards || {}).map(Number);
-
-  $("connectionStatus").textContent = "✓ Server connected";
-  $("connectionStatus").style.borderColor = "#1c9d74";
-
-  updateCountdown();
-  updateStatus();
-  renderCardGrid();
-  boardUI();
-
-  if (phase === "countdown" || phase === "playing" || phase === "finished") {
-   page("bingo");
-  }
-
-  if (phase === "playing" && current !== null) {
-   const key = called.join(",");
-   if (key !== lastCalled) {
-    lastCalled = key;
-    sayNumber(current);
-   }
-  }
-
- } catch (error) {
-  $("connectionStatus").textContent = "Server connection failed: " + error.message;
-  $("connectionStatus").style.borderColor = "#b94b57";
-  $("gameStatus").textContent = "Connection error";
- } finally {
-  polling = false;
- }
-}
-
-async function chooseCard(id) {
- if (phase === "playing" || phase === "finished") {
-  return alert("ጨዋታው ከጀመረ በኋላ ካርድ መምረጥ አይቻልም።");
- }
-
- if (selected.includes(id)) return removeCard(id);
- if (claimed.includes(id)) return alert("ይህ ካርድ ተይዟል። ሌላ ቁጥር ምረጥ።");
-
- try {
-  await api("/join", {
-   playerId,
-   name: playerName,
-   cardIds: [id]
-  });
-
-  await refreshGame();
-  page("bingo");
-
- } catch (error) {
-  alert(error.message);
-  await refreshGame();
- }
-}
-
-async function removeCard(id) {
- if (phase !== "waiting" && phase !== "countdown") {
-  return alert("ጨዋታው ከጀመረ በኋላ ካርድ ማስወገድ አይቻልም።");
- }
-
- try {
-  await api("/leave", {
-   playerId,
-   cardIds:[id]
-  });
-
-  await refreshGame();
- } catch (error) {
-  alert(error.message);
- }
-}
-
-$("cardGrid").addEventListener("click", e => {
- const b = e.target.closest("[data-card]");
- if (b) chooseCard(Number(b.dataset.card));
-});
-
-function beep() {
- try {
-  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === "suspended") audioCtx.resume();
-
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-
-  osc.type = "sine";
-  osc.frequency.value = 740;
-  gain.gain.setValueAtTime(.0001,audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(.12,audioCtx.currentTime+.025);
-  gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.32);
-
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start();
-  osc.stop(audioCtx.currentTime+.34);
- } catch(e) {}
-}
-
-function sayNumber(n) {
- if (!sound) return;
- beep();
-
- if (!("speechSynthesis" in window)) return;
-
- const col = letters[Math.floor((n-1)/15)];
- const u = new SpeechSynthesisUtterance(col+" "+n);
- u.lang = "en-US";
- u.rate = .85;
-
- speechSynthesis.cancel();
- speechSynthesis.speak(u);
-}
-
-$("soundButton").onclick = () => {
- sound = !sound;
- $("soundButton").textContent = sound ? "🔊 Sound ON" : "🔇 Sound OFF";
- if (!sound && "speechSynthesis" in window) speechSynthesis.cancel();
-};
-
-function historyUI() {
- $("walletHistory").innerHTML = history.length
- ? history.map(x => `<div class="stat"><span>${x.type} · ${x.method} · ${x.amount} ETB</span><b>Pending</b></div>`).join("")
- : "ምንም ጥያቄ የለም።";
-}
-
-$("depositToggle").onclick = () => {
- $("depositForm").classList.toggle("hidden");
- $("withdrawForm").classList.add("hidden");
-};
-
-$("withdrawToggle").onclick = () => {
- $("withdrawForm").classList.toggle("hidden");
- $("depositForm").classList.add("hidden");
-};
-
-$("submitDeposit").onclick = () => {
- const amount = +$("depositAmount").value;
- const ref = $("depositRef").value.trim();
-
- if (!(amount>0) || !ref) return alert("መጠንና Reference አስገባ።");
-
- history.unshift({type:"Deposit",method:$("depositMethod").value,amount});
- localStorage.setItem("bp_history",JSON.stringify(history));
- historyUI();
- alert("የDeposit ሙከራ ጥያቄ ተመዝግቧል።");
-};
-
-$("submitWithdraw").onclick = () => {
- const amount = +$("withdrawAmount").value;
- const account = $("withdrawAccount").value.trim();
-
- if (!(amount>0) || !account) return alert("መጠንና የመለያ መረጃ አስገባ።");
-
- history.unshift({type:"Withdraw",method:$("withdrawMethod").value,amount});
- localStorage.setItem("bp_history",JSON.stringify(history));
- historyUI();
- alert("የWithdraw ሙከራ ጥያቄ ተመዝግቧል።");
-};
-
-$("resetGame").onclick = () => {
- alert("የServer ጨዋታ ዳግም ማስጀመሪያ ገና አልተጨመረም።");
-};
-
-function telegramStart() {
- const gate = $("tgGate");
- const msg = $("tgMessage");
- const btn = $("tgContinue");
-
- if (tg) {
-  tg.ready();
-  tg.expand();
- }
-
- if (telegramUser) {
-  msg.textContent = "Welcome, "+playerName+"! Telegram account detected.";
- } else {
-  msg.textContent = "Telegram መረጃ አልተገኘም። Preview ብቻ ነው።";
-  btn.textContent = "Preview (demo)";
- }
-
- btn.classList.remove("hidden");
-
- btn.onclick = async () => {
-  gate.style.display = "none";
-  page("home");
-  await refreshGame();
- };
-}
-
-telegramStart();
-historyUI();
-refreshGame();
-
-setInterval(() => {
- refreshGame();
- updateCountdown();
-},1000);
+const $=id=>document.getElementById(id);
+const API="https://alpha-bingo-server.alphaent2395.workers.dev";
+const tg=window.Telegram?.WebApp, tgUser=tg?.initDataUnsafe?.user;
+const playerId=tgUser?.id?String(tgUser.id):(localStorage.getItem("bp_demo_player")||("demo-"+Math.random().toString(36).slice(2)));
+if(!tgUser)localStorage.setItem("bp_demo_player",playerId);
+const playerName=tgUser?.first_name||"Player";
+const letters=["B","I","N","G","O"];
+let phase="waiting",selected=[],claimed=[],called=[],current=null,countdownEndsAt=null,polling=false,lastCall="",sound=true;
+function page(name){document.querySelectorAll("main section").forEach(x=>x.classList.add("hidden"));$("page-"+name).classList.remove("hidden");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));}
+document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>page(b.dataset.page));
+function seeded(seed){let x=Math.sin(seed*999.91)*10000;return x-Math.floor(x);}
+function makeCard(id){let cols=[];for(let c=0;c<5;c++){let start=c*15+1,v=[];for(let k=0;k<5;k++){let n=start+Math.floor(seeded(id*37+c*11+k*19+k*k)*15);while(v.includes(n))n=start+(n-start+1)%15;v.push(n);}cols.push(v);}let g=Array.from({length:5},(_,r)=>cols.map(col=>col[r]));g[2][2]="FREE";return g;}
+async function api(path,body){const opt={method:body?"POST":"GET",headers:{"Content-Type":"application/json"}};if(body)opt.body=JSON.stringify(body);const res=await fetch(API+path,opt);let data=await res.json();if(!res.ok)throw Error(data.error||"Server error");return data;}
+function renderGrid(target){let html="";for(let id=1;id<=600;id++){let own=selected.includes(id),taken=claimed.includes(id)&&!own;html+=`<button class="card-tile ${own?"selected":taken?"claimed":""}" data-card="${id}" ${taken||phase==="playing"||phase==="finished"?"disabled":""}>${id}</button>`;}$ (target).innerHTML=html;}
+function renderCards(){$("myCount").textContent=selected.length;$("homeCount").textContent=selected.length;$("claimedCount").textContent=claimed.length;$("myCards").className="cards"+(selected.length>1?" two":"");$("myCards").innerHTML=selected.length?selected.map(id=>{let g=makeCard(id),s=`<div class="bcard"><div class="cardtop"><h3>🎟 CARD #${id}</h3><button class="danger bingoBtn" data-id="${id}" ${phase!=="playing"?"disabled":""}>BINGO!</button></div><div class="board">`;for(let c=0;c<5;c++)s+=`<div class="head">${letters[c]}</div>`;g.forEach(row=>row.forEach(n=>{let hit=n==="FREE"||called.includes(n);s+=`<div class="${n==="FREE"?"free":hit?"called":""}">${n}</div>`;}));return s+"</div></div>";}).join(""):'<div class="notice">ካርድ አልመረጥክም።</div>';}
+function renderBoard(){let s="";for(let r=0;r<5;r++){s+=`<div class="number-cell letter-cell">${letters[r]}</div>`;for(let c=0;c<15;c++){let n=r*15+c+1;s+=`<div class="number-cell" style="${called.includes(n)?"background:#d8ad4f;color:#17233a":""}">${n}</div>`;}}$("numberBoard").innerHTML=s;$("current").textContent=current?letters[Math.floor((current-1)/15)]+"-"+current:"--";$("calledCount").textContent=called.length;$("recent").innerHTML=called.slice(-8).reverse().map(n=>`<span>${letters[Math.floor((n-1)/15)]}-${n}</span>`).join("");}
+function render(){let labels={waiting:"Waiting",countdown:"Selecting",playing:"Playing",finished:"Finished"};$("status").textContent=labels[phase]||phase;renderGrid("homeGrid");renderGrid("gameGrid");renderCards();renderBoard();if(phase==="finished"){$("roundMessage").classList.remove("hidden");$("roundMessage").textContent="ዙሩ ተጠናቋል። ለአዲስ ዙር Admin reset ያስፈልጋልፐ";}else $("roundMessage").classList.add("hidden");if(phase==="countdown"||phase==="playing"||phase==="finished")page("bingo");if(phase==="finished"&&window.lastWinner){$("winnerInfo").textContent="Winner: "+window.lastWinner.name+" · Card #"+window.lastWinner.cardId;}}
+function countdown(){let n=countdownEndsAt?Math.max(0,Math.ceil((countdownEndsAt-Date.now())/1000)):"--";$("timeLeft").textContent=n;$("homeTime").textContent=n;}
+async function refresh(){if(polling)return;polling=true;try{let d=await api("/state");phase=d.phase||"waiting";called=d.calledNumbers||[];current=d.currentNumber??null;countdownEndsAt=d.countdownEndsAt||null;selected=(d.players?.[playerId]?.cards||[]).map(Number);claimed=Object.keys(d.cards||{}).map(Number);window.lastWinner=d.winner||null;$("connection").textContent="✓ Server connected";render();if(phase==="playing"&&called.join(",")!==lastCall){lastCall=called.join(",");if(sound&&"speechSynthesis"in window&&current){let u=new SpeechSynthesisUtterance(letters[Math.floor((current-1)/15)]+" "+current);u.lang="en-US";speechSynthesis.cancel();speechSynthesis.speak(u);}}}catch(e){$("connection").textContent="Server connection failed: "+e.message;}finally{polling=false;}}
+async function choose(id){if(phase==="playing"||phase==="finished")return alert("ጨዋታው ጀምሯል። ካርድ መጨመር አይቻልም።");if(selected.includes(id))return alert("ይህ ካርድ አስቀድሞ ተመርጧል።");if(claimed.includes(id))return alert("ይህ ካርድ ተይዟል።");try{await api("/join",{playerId,name:playerName,cardIds:[id]});await refresh();page("bingo");}catch(e){alert(e.message);await refresh();}}
+document.body.addEventListener("click",e=>{let b=e.target.closest("[data-card]");if(b)choose(Number(b.dataset.card));let bingo=e.target.closest(".bingoBtn");if(bingo)claimBingo(Number(bingo.dataset.id));});
+function flattenCard(id){return makeCard(id).flat().map(n=>n==="FREE"?0:n);}
+async function claimBingo(id){try{let result=await api("/bingo",{playerId,cardId:id,numbers:flattenCard(id)});alert("🎉 BINGO VERIFIED! Winner: "+result.winner.name);window.lastWinner=result.winner;await refresh();page("rank");}catch(e){alert(e.message);}}
+$("backSelect").onclick=()=>{page("bingo");$("gameGrid").scrollIntoView({behavior:"smooth",block:"center"});};
+$("continueBtn").onclick=async()=>{$("gate").style.display="none";tg?.ready();tg?.expand();await refresh();};
+if(tgUser)$("gateMsg").textContent="Welcome "+playerName+"!";else $("gateMsg").textContent="Telegram ውስጥ ይክፈቱ። እዚህ Preview ለሙከራ ነው።";
+refresh();setInterval(()=>{refresh();countdown();},1000);
 </script>
 </body>
 </html>
