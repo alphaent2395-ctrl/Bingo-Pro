@@ -139,7 +139,7 @@ export class BingoRoom {
           .filter(card => game.cards[card] === playerId)
           .map(Number);
 
-        if (remaining.length) {
+        if (remaining.length && game.players[playerId]) {
           game.players[playerId].cards = remaining;
         } else {
           delete game.players[playerId];
@@ -163,6 +163,112 @@ export class BingoRoom {
       return json(result);
     }
 
+    // Server-side BINGO validation
+    if (request.method === "POST" && url.pathname === "/bingo") {
+      let body;
+
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "Invalid JSON" }, 400);
+      }
+
+      const playerId = String(body.playerId || "").trim();
+      const cardId = Number(body.cardId);
+      const numbers = Array.isArray(body.numbers)
+        ? body.numbers.flat().map(Number)
+        : [];
+
+      if (
+        !playerId ||
+        !Number.isInteger(cardId) ||
+        numbers.length !== 25
+      ) {
+        return json({ error: "Invalid player or card data" }, 400);
+      }
+
+      const result = await this.state.storage.transaction(async txn => {
+        const game = await txn.get("game") || this.newGame();
+
+        if (game.phase !== "playing") {
+          return { error: "Game is not playing" };
+        }
+
+        if (game.cards[String(cardId)] !== playerId) {
+          return { error: "This card does not belong to you" };
+        }
+
+        const called = new Set(game.calledNumbers);
+
+        // Center cell is FREE.
+        const card = numbers.slice();
+        card[12] = 0;
+
+        const validNumbers = card.every((n, i) =>
+          i === 12 || (
+            Number.isInteger(n) &&
+            n >= 1 &&
+            n <= 75
+          )
+        );
+
+        if (!validNumbers) {
+          return { error: "Invalid card numbers" };
+        }
+
+        const lines = [];
+
+        // Five horizontal lines
+        for (let r = 0; r < 5; r++) {
+          lines.push(
+            [0, 1, 2, 3, 4].map(c => r * 5 + c)
+          );
+        }
+
+        // Five vertical lines
+        for (let c = 0; c < 5; c++) {
+          lines.push(
+            [0, 1, 2, 3, 4].map(r => r * 5 + c)
+          );
+        }
+
+        // Two diagonals
+        lines.push([0, 6, 12, 18, 24]);
+        lines.push([4, 8, 12, 16, 20]);
+
+        const hasBingo = lines.some(line =>
+          line.every(i =>
+            i === 12 || called.has(card[i])
+          )
+        );
+
+        if (!hasBingo) {
+          return { error: "BINGO not verified" };
+        }
+
+        game.phase = "finished";
+        game.winner = {
+          playerId,
+          name: game.players[playerId]?.name || "Player",
+          cardId,
+          verifiedAt: Date.now()
+        };
+
+        await txn.put("game", game);
+
+        return {
+          ok: true,
+          winner: game.winner,
+          game
+        };
+      });
+
+      if (result.error) return json(result, 409);
+      await this.state.storage.deleteAlarm();
+
+      return json(result);
+    }
+
     return json({ error: "Not found" }, 404);
   }
 
@@ -174,6 +280,7 @@ export class BingoRoom {
       calledNumbers: [],
       currentNumber: null,
       countdownEndsAt: null,
+      winner: null,
       createdAt: Date.now()
     };
   }
