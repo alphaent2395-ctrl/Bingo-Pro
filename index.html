@@ -1,72 +1,46 @@
 <!doctype html>
 <html lang="am">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07152f">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<title>BINGO PRO</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07152f">
+<script src="https://telegram.org/js/telegram-web-app.js"></script><title>BINGO PRO</title>
 <style>
 :root{--bg:#061126;--panel:#102548;--gold:#e8bd58;--text:#f4f6fb;--muted:#aab8d0;--line:#29466d}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#15345d,#061126 58%,#030916);color:var(--text);font-family:Arial,sans-serif}
-header{text-align:center;padding:16px;background:#07152f;border-bottom:1px solid var(--line)}
-.brand{font-size:24px;font-weight:900;color:#ffdf8a;letter-spacing:2px}.tag,.muted{font-size:12px;color:var(--muted)}
+header{text-align:center;padding:16px;background:#07152f;border-bottom:1px solid var(--line)}.brand{font-size:24px;font-weight:900;color:#ffdf8a;letter-spacing:2px}.tag,.muted{font-size:12px;color:var(--muted)}
 main{max-width:760px;margin:auto;padding:12px 12px 90px}.panel{background:linear-gradient(145deg,#102548,#0a1a34);border:1px solid var(--line);border-radius:15px;padding:14px;margin:12px 0}
-h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}h3{font-size:13px;color:#ffdf8a;margin:0}
-button{border:0;border-radius:9px;padding:10px 12px;background:linear-gradient(135deg,#f2d17b,#c99431);color:#17233a;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#19365f;color:white;border:1px solid #34547f}.danger{background:#6e2938;color:white}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
-.notice{padding:10px;border-radius:9px;background:#102e50;border:1px solid #31557b;font-size:13px}
-.hidden{display:none!important}.pill{color:#ffdf8a;border:1px solid #49648a;padding:5px 9px;border-radius:20px;font-size:12px}
-.card-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;max-height:230px;overflow:auto;padding:6px;background:#07152d;border:1px solid var(--line);border-radius:10px}
-.card-tile{padding:8px 1px;font-size:12px;background:#17365e;color:white;border:1px solid #3a5a82}.card-tile.selected{background:#d8ad4f;color:#17233a}.card-tile.claimed{background:#555d6a;color:#ddd}
-.number-board{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}.number-cell{aspect-ratio:1;min-width:0;display:grid;place-items:center;font-size:clamp(6px,2vw,11px);background:#10294b;border-radius:3px}
-.letter-cell,.head{background:#d8ad4f!important;color:#17233a!important;font-weight:900}.cards{display:grid;grid-template-columns:1fr;gap:9px}.cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.bcard{background:#09182f;border:1px solid #38547a;border-radius:10px;padding:7px;min-width:0}.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
-.board div{aspect-ratio:1;display:grid;place-items:center;background:#10294b;border:1px solid #29466d;border-radius:5px;font-weight:bold;font-size:clamp(9px,2.5vw,14px);min-width:0}
-.board .called{background:#1c9d74;color:white}.board .free{background:#d8ad4f;color:#17233a}.cardtop{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:5px 0 8px}.cardtop button{padding:5px 7px;font-size:10px}
+h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}h3{font-size:13px;color:#ffdf8a;margin:0}button{border:0;border-radius:9px;padding:10px 12px;background:linear-gradient(135deg,#f2d17b,#c99431);color:#17233a;font-weight:bold;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#19365f;color:white;border:1px solid #34547f}.danger{background:#6e2938;color:white}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.notice{padding:10px;border-radius:9px;background:#102e50;border:1px solid #31557b;font-size:13px}.hidden{display:none!important}.pill{color:#ffdf8a;border:1px solid #49648a;padding:5px 9px;border-radius:20px;font-size:12px}
+.card-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;max-height:230px;overflow:auto;padding:6px;background:#07152d;border:1px solid var(--line);border-radius:10px}.card-tile{padding:8px 1px;font-size:12px;background:#17365e;color:white;border:1px solid #3a5a82}.card-tile.selected{background:#d8ad4f;color:#17233a}.card-tile.claimed{background:#555d6a;color:#ddd}
+.number-board{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}.number-cell{aspect-ratio:1;min-width:0;display:grid;place-items:center;font-size:clamp(6px,2vw,11px);background:#10294b;border-radius:3px}.letter-cell,.head{background:#d8ad4f!important;color:#17233a!important;font-weight:900}
+.cards{display:grid;grid-template-columns:1fr;gap:9px}.cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}.bcard{background:#09182f;border:1px solid #38547a;border-radius:10px;padding:7px;min-width:0}.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.board div{aspect-ratio:1;display:grid;place-items:center;background:#10294b;border:1px solid #29466d;border-radius:5px;font-weight:bold;font-size:clamp(9px,2.5vw,14px);min-width:0}.board .called{background:#1c9d74;color:white}.board .free{background:#d8ad4f;color:#17233a}.cardtop{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:5px 0 8px}.cardtop button{padding:5px 7px;font-size:10px}
 .big{text-align:center;font-size:34px;font-weight:900;color:#ffdf8a;padding:8px}.history{display:flex;gap:5px;flex-wrap:wrap}.history span{background:#1a355b;border-radius:6px;padding:5px 8px;font-size:12px}
-.nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);background:#07152f;border-top:1px solid var(--line);padding:7px}
-.nav button{background:transparent;color:var(--muted)}.nav button.active{color:#ffdf8a;background:#173052}
-</style>
-</head>
-<body>
-<div id="gate" style="position:fixed;inset:0;z-index:9;background:#061126;display:grid;place-items:center;padding:20px;text-align:center">
- <div class="panel" style="max-width:420px;width:100%"><div class="brand">✦ BINGO PRO ✦</div><h2 style="margin-top:18px">Telegram Login</h2><p id="gateMsg" class="muted">Telegram ውስጥ ይክፈቱ።</p><button id="continueBtn">Continue / Preview</button></div>
-</div>
-<header><div class="brand">✦ BINGO PRO ✦</div><div class="tag">PLAY • ENJOY • WIN</div></header>
-<main>
-<section id="page-home">
- <div class="panel"><h2>🎟 SELECT YOUR CARDS (1–600)</h2><div class="row"><div class="notice">የመረጥካቸው፦ <b id="homeCount">0</b></div><div class="notice">ቀሪ ጊዜ፦ <b id="homeTime">--</b></div></div><p class="muted">ከ1–600 ያሉትን ካርዶች በተከታታይ ምረጥ። 30 ሰከንድ ምርጫ አለ።</p><div id="homeGrid" class="card-grid"></div></div>
-</section>
-<section id="page-bingo" class="hidden">
- <div class="panel"><div class="row"><h2>🎮 LIVE BINGO</h2><span class="pill" id="status">Waiting</span></div><div class="row"><div class="notice">የእኔ ካርዶች፦ <b id="myCount">0</b></div><div class="notice">የተያዙ፦ <b id="claimedCount">0</b></div><div class="notice">ቀሪ ጊዜ፦ <b id="timeLeft">--</b></div></div><div id="connection" class="notice">Server...</div><button class="secondary" id="backSelect">＋ Add another card</button></div>
- <div class="panel"><h2>🔢 NUMBER BOARD</h2><div id="numberBoard" class="number-board"></div><div class="muted" style="margin-top:10px">CURRENT NUMBER</div><div id="current" class="big">--</div><div class="muted">የተጠሩ፦ <b id="calledCount">0</b>/75</div><div class="muted" style="margin-top:10px">RECENT NUMBERS</div><div id="recent" class="history"></div><div id="roundMessage" class="notice hidden" style="margin-top:10px"></div></div>
- <div class="panel"><h2>🎟 MY SELECTED CARDS</h2><div id="myCards" class="cards"></div></div>
- <div class="panel"><h2>ADD MORE CARDS</h2><p class="muted">ጨዋታው ከመጀመሩ በፊት ተጨማሪ ካርድ ምረጥ።</p><div id="gameGrid" class="card-grid"></div></div>
-</section>
+.nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:#07152f;border-top:1px solid var(--line);padding:7px}.nav button{background:transparent;color:var(--muted)}.nav button.active{color:#ffdf8a;background:#173052}
+input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;background:#07152d;color:white;margin:7px 0}
+</style></head><body>
+<div id="gate" style="position:fixed;inset:0;z-index:9;background:#061126;display:grid;place-items:center;padding:20px;text-align:center"><div class="panel" style="max-width:420px;width:100%"><div class="brand">✦ BINGO PRO ✦</div><h2 style="margin-top:18px">Telegram Login</h2><p id="gateMsg" class="muted">Telegram ውስጥ ይክፈቱ።</p><button id="continueBtn">Continue / Preview</button></div></div>
+<header><div class="brand">✦ BINGO PRO ✦</div><div class="tag">PLAY • ENJOY • WIN</div></header><main>
+<section id="page-home"><div class="panel"><h2>🎟 SELECT YOUR CARDS (1–600)</h2><div class="row"><div class="notice">የመረጥካቸው፦ <b id="homeCount">0</b></div><div class="notice">ቀሪ ጊዜ፦ <b id="homeTime">--</b></div></div><p class="muted">ከ1–600 ያሉትን ካርዶች ምረጥ። 30 ሰከንድ ምርጫ አለ።</p><div id="homeGrid" class="card-grid"></div></div></section>
+<section id="page-bingo" class="hidden"><div class="panel"><div class="row"><h2>🎮 LIVE BINGO</h2><span class="pill" id="status">Waiting</span></div><div class="row"><div class="notice">የእኔ ካርዶች፦ <b id="myCount">0</b></div><div class="notice">የተያዙ፦ <b id="claimedCount">0</b></div><div class="notice">ቀሪ ጊዜ፦ <b id="timeLeft">--</b></div></div><div id="connection" class="notice">Server...</div><button class="secondary" id="backSelect">＋ Add another card</button></div>
+<div class="panel"><h2>🔢 NUMBER BOARD</h2><div id="numberBoard" class="number-board"></div><div class="muted" style="margin-top:10px">CURRENT NUMBER</div><div id="current" class="big">--</div><div class="muted">የተጠሩ፦ <b id="calledCount">0</b>/75</div><div class="muted" style="margin-top:10px">RECENT NUMBERS</div><div id="recent" class="history"></div><div id="roundMessage" class="notice hidden" style="margin-top:10px"></div></div>
+<div class="panel"><h2>🎟 MY SELECTED CARDS</h2><div id="myCards" class="cards"></div></div><div class="panel"><h2>ADD MORE CARDS</h2><p class="muted">ጨዋታው ከመጀመሩ በፊት ተጨማሪ ካርድ ምረጥ።</p><div id="gameGrid" class="card-grid"></div></div></section>
 <section id="page-wallet" class="hidden"><div class="panel"><h2>👛 WALLET</h2><div class="notice">Wallet የሙከራ ማሳያ ብቻ ነው። እውነተኛ ክፍያ አይፈጽምም።</div><p>Play Wallet: 0.00 ETB</p><p>Win Wallet: 0.00 ETB</p></div></section>
 <section id="page-rank" class="hidden"><div class="panel"><h2>🏆 RANK & WINNERS</h2><div id="winnerInfo" class="notice">እስካሁን አሸናፊ የለም።</div></div></section>
-</main>
-<nav class="nav"><button class="active" data-page="home">🏠<br>HOME</button><button data-page="wallet">👛<br>WALLET</button><button data-page="rank">🏆<br>RANK</button></nav>
+<section id="page-admin" class="hidden"><div class="panel"><h2>🔐 ADMIN CONTROL</h2><p class="muted">Admin Secret አስገብተህ አዲስ ዙር ጀምር። Secret በዚህ ገጽ አይቀመጥም።</p><input id="adminSecret" type="password" autocomplete="off" placeholder="Admin Secret"><button class="danger" id="resetBtn">RESET / START NEW ROUND</button><div id="adminMessage" class="notice hidden" style="margin-top:10px"></div></div></section>
+</main><nav class="nav"><button class="active" data-page="home">🏠<br>HOME</button><button data-page="wallet">👛<br>WALLET</button><button data-page="rank">🏆<br>RANK</button><button data-page="admin">🔐<br>ADMIN</button></nav>
 <script>
-const $=id=>document.getElementById(id);
-const API="https://alpha-bingo-server.alphaent2395.workers.dev";
-const tg=window.Telegram?.WebApp, tgUser=tg?.initDataUnsafe?.user;
-const playerId=tgUser?.id?String(tgUser.id):(localStorage.getItem("bp_demo_player")||("demo-"+Math.random().toString(36).slice(2)));
-if(!tgUser)localStorage.setItem("bp_demo_player",playerId);
-const playerName=tgUser?.first_name||"Player";
-const letters=["B","I","N","G","O"];
+const $=id=>document.getElementById(id),API="https://alpha-bingo-server.alphaent2395.workers.dev",tg=window.Telegram?.WebApp,tgUser=tg?.initDataUnsafe?.user;
+const playerId=tgUser?.id?String(tgUser.id):(localStorage.getItem("bp_demo_player")||("demo-"+Math.random().toString(36).slice(2)));if(!tgUser)localStorage.setItem("bp_demo_player",playerId);
+const playerName=tgUser?.first_name||"Player",letters=["B","I","N","G","O"];
 let phase="waiting",selected=[],claimed=[],called=[],current=null,countdownEndsAt=null,polling=false,lastCall="",sound=true;
 function page(name){document.querySelectorAll("main section").forEach(x=>x.classList.add("hidden"));$("page-"+name).classList.remove("hidden");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));}
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>page(b.dataset.page));
 function seeded(seed){let x=Math.sin(seed*999.91)*10000;return x-Math.floor(x);}
 function makeCard(id){let cols=[];for(let c=0;c<5;c++){let start=c*15+1,v=[];for(let k=0;k<5;k++){let n=start+Math.floor(seeded(id*37+c*11+k*19+k*k)*15);while(v.includes(n))n=start+(n-start+1)%15;v.push(n);}cols.push(v);}let g=Array.from({length:5},(_,r)=>cols.map(col=>col[r]));g[2][2]="FREE";return g;}
-async function api(path,body){const opt={method:body?"POST":"GET",headers:{"Content-Type":"application/json"}};if(body)opt.body=JSON.stringify(body);const res=await fetch(API+path,opt);let data=await res.json();if(!res.ok)throw Error(data.error||"Server error");return data;}
-function renderGrid(target){let html="";for(let id=1;id<=600;id++){let own=selected.includes(id),taken=claimed.includes(id)&&!own;html+=`<button class="card-tile ${own?"selected":taken?"claimed":""}" data-card="${id}" ${taken||phase==="playing"||phase==="finished"?"disabled":""}>${id}</button>`;}$ (target).innerHTML=html;}
+async function api(path,body,headers={}){const opt={method:body?"POST":"GET",headers:{"Content-Type":"application/json",...headers}};if(body)opt.body=JSON.stringify(body);const res=await fetch(API+path,opt);let data=await res.json();if(!res.ok)throw Error(data.error||"Server error");return data;}
+function renderGrid(target){let html="";for(let id=1;id<=600;id++){let own=selected.includes(id),taken=claimed.includes(id)&&!own;html+=`<button class="card-tile ${own?"selected":taken?"claimed":""}" data-card="${id}" ${taken||phase==="playing"||phase==="finished"?"disabled":""}>${id}</button>`;}$(target).innerHTML=html;}
 function renderCards(){$("myCount").textContent=selected.length;$("homeCount").textContent=selected.length;$("claimedCount").textContent=claimed.length;$("myCards").className="cards"+(selected.length>1?" two":"");$("myCards").innerHTML=selected.length?selected.map(id=>{let g=makeCard(id),s=`<div class="bcard"><div class="cardtop"><h3>🎟 CARD #${id}</h3><button class="danger bingoBtn" data-id="${id}" ${phase!=="playing"?"disabled":""}>BINGO!</button></div><div class="board">`;for(let c=0;c<5;c++)s+=`<div class="head">${letters[c]}</div>`;g.forEach(row=>row.forEach(n=>{let hit=n==="FREE"||called.includes(n);s+=`<div class="${n==="FREE"?"free":hit?"called":""}">${n}</div>`;}));return s+"</div></div>";}).join(""):'<div class="notice">ካርድ አልመረጥክም።</div>';}
 function renderBoard(){let s="";for(let r=0;r<5;r++){s+=`<div class="number-cell letter-cell">${letters[r]}</div>`;for(let c=0;c<15;c++){let n=r*15+c+1;s+=`<div class="number-cell" style="${called.includes(n)?"background:#d8ad4f;color:#17233a":""}">${n}</div>`;}}$("numberBoard").innerHTML=s;$("current").textContent=current?letters[Math.floor((current-1)/15)]+"-"+current:"--";$("calledCount").textContent=called.length;$("recent").innerHTML=called.slice(-8).reverse().map(n=>`<span>${letters[Math.floor((n-1)/15)]}-${n}</span>`).join("");}
-function render(){let labels={waiting:"Waiting",countdown:"Selecting",playing:"Playing",finished:"Finished"};$("status").textContent=labels[phase]||phase;renderGrid("homeGrid");renderGrid("gameGrid");renderCards();renderBoard();if(phase==="finished"){$("roundMessage").classList.remove("hidden");$("roundMessage").textContent="ዙሩ ተጠናቋል። ለአዲስ ዙር Admin reset ያስፈልጋልፐ";}else $("roundMessage").classList.add("hidden");if(phase==="countdown"||phase==="playing"||phase==="finished")page("bingo");if(phase==="finished"&&window.lastWinner){$("winnerInfo").textContent="Winner: "+window.lastWinner.name+" · Card #"+window.lastWinner.cardId;}}
+function render(){let labels={waiting:"Waiting",countdown:"Selecting",playing:"Playing",finished:"Finished"};$("status").textContent=labels[phase]||phase;renderGrid("homeGrid");renderGrid("gameGrid");renderCards();renderBoard();if(phase==="finished"){$("roundMessage").classList.remove("hidden");$("roundMessage").textContent="ዙሩ ተጠናቋል። ለአዲስ ዙር Admin Reset ያስፈልጋል።";}else $("roundMessage").classList.add("hidden");if(phase==="countdown"||phase==="playing"||phase==="finished")page("bingo");if(phase==="finished"&&window.lastWinner)$("winnerInfo").textContent="Winner: "+window.lastWinner.name+" · Card #"+window.lastWinner.cardId;}
 function countdown(){let n=countdownEndsAt?Math.max(0,Math.ceil((countdownEndsAt-Date.now())/1000)):"--";$("timeLeft").textContent=n;$("homeTime").textContent=n;}
 async function refresh(){if(polling)return;polling=true;try{let d=await api("/state");phase=d.phase||"waiting";called=d.calledNumbers||[];current=d.currentNumber??null;countdownEndsAt=d.countdownEndsAt||null;selected=(d.players?.[playerId]?.cards||[]).map(Number);claimed=Object.keys(d.cards||{}).map(Number);window.lastWinner=d.winner||null;$("connection").textContent="✓ Server connected";render();if(phase==="playing"&&called.join(",")!==lastCall){lastCall=called.join(",");if(sound&&"speechSynthesis"in window&&current){let u=new SpeechSynthesisUtterance(letters[Math.floor((current-1)/15)]+" "+current);u.lang="en-US";speechSynthesis.cancel();speechSynthesis.speak(u);}}}catch(e){$("connection").textContent="Server connection failed: "+e.message;}finally{polling=false;}}
 async function choose(id){if(phase==="playing"||phase==="finished")return alert("ጨዋታው ጀምሯል። ካርድ መጨመር አይቻልም።");if(selected.includes(id))return alert("ይህ ካርድ አስቀድሞ ተመርጧል።");if(claimed.includes(id))return alert("ይህ ካርድ ተይዟል።");try{await api("/join",{playerId,name:playerName,cardIds:[id]});await refresh();page("bingo");}catch(e){alert(e.message);await refresh();}}
@@ -74,9 +48,8 @@ document.body.addEventListener("click",e=>{let b=e.target.closest("[data-card]")
 function flattenCard(id){return makeCard(id).flat().map(n=>n==="FREE"?0:n);}
 async function claimBingo(id){try{let result=await api("/bingo",{playerId,cardId:id,numbers:flattenCard(id)});alert("🎉 BINGO VERIFIED! Winner: "+result.winner.name);window.lastWinner=result.winner;await refresh();page("rank");}catch(e){alert(e.message);}}
 $("backSelect").onclick=()=>{page("bingo");$("gameGrid").scrollIntoView({behavior:"smooth",block:"center"});};
+$("resetBtn").onclick=async()=>{const secret=$("adminSecret").value.trim(),msg=$("adminMessage");if(!secret){msg.textContent="Admin Secret አስገባ።";msg.classList.remove("hidden");return;}if(!confirm("ያለው ዙር፣ ካርዶችና ቁጥሮች ሁሉ ይጠፋሉ። አዲስ ዙር ጀምር?"))return;const btn=$("resetBtn");btn.disabled=true;btn.textContent="Resetting...";try{await api("/reset",{},{"X-Admin-Secret":secret});$("adminSecret").value="";msg.textContent="✓ አዲስ ዙር ተጀምሯል።";msg.classList.remove("hidden");lastCall="";window.lastWinner=null;await refresh();page("home");}catch(e){msg.textContent="Reset failed: "+e.message;msg.classList.remove("hidden");}finally{btn.disabled=false;btn.textContent="RESET / START NEW ROUND";}};
 $("continueBtn").onclick=async()=>{$("gate").style.display="none";tg?.ready();tg?.expand();await refresh();};
 if(tgUser)$("gateMsg").textContent="Welcome "+playerName+"!";else $("gateMsg").textContent="Telegram ውስጥ ይክፈቱ። እዚህ Preview ለሙከራ ነው።";
 refresh();setInterval(()=>{refresh();countdown();},1000);
-</script>
-</body>
-</html>
+</script></body></html>
