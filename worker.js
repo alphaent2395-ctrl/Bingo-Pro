@@ -1,4 +1,4 @@
-// ALPHA BINGO PRO - Build trigger
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -8,7 +8,10 @@ const cors = {
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...cors, "Content-Type": "application/json" }
+    headers: {
+      ...cors,
+      "Content-Type": "application/json"
+    }
   });
 }
 
@@ -37,6 +40,7 @@ export class BingoRoom {
 
     if (request.method === "POST" && url.pathname === "/join") {
       let body;
+
       try {
         body = await request.json();
       } catch {
@@ -44,12 +48,15 @@ export class BingoRoom {
       }
 
       const playerId = String(body.playerId || "").trim();
-      const name = String(body.name || "Player").slice(0, 40);
+      const name = String(body.name || "Player").trim().slice(0, 40);
       const requested = Array.isArray(body.cardIds) ? body.cardIds : [];
       const cardIds = [...new Set(requested.map(Number))];
 
-      if (!playerId || !cardIds.length ||
-          cardIds.some(n => !Number.isInteger(n) || n < 1 || n > 600)) {
+      if (
+        !playerId ||
+        !cardIds.length ||
+        cardIds.some(n => !Number.isInteger(n) || n < 1 || n > 600)
+      ) {
         return json({ error: "Invalid player or card numbers" }, 400);
       }
 
@@ -62,6 +69,7 @@ export class BingoRoom {
 
         for (const card of cardIds) {
           const owner = game.cards[String(card)];
+
           if (owner && owner !== playerId) {
             return { error: `Card ${card} is already taken` };
           }
@@ -96,6 +104,65 @@ export class BingoRoom {
       return json(result);
     }
 
+    if (request.method === "POST" && url.pathname === "/leave") {
+      let body;
+
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "Invalid JSON" }, 400);
+      }
+
+      const playerId = String(body.playerId || "").trim();
+      const cardIds = Array.isArray(body.cardIds)
+        ? [...new Set(body.cardIds.map(Number))]
+        : [];
+
+      if (!playerId || !cardIds.length) {
+        return json({ error: "Player and cards required" }, 400);
+      }
+
+      const result = await this.state.storage.transaction(async txn => {
+        const game = await txn.get("game") || this.newGame();
+
+        if (game.phase === "playing" || game.phase === "finished") {
+          return { error: "Cannot remove cards after game starts" };
+        }
+
+        for (const card of cardIds) {
+          if (game.cards[String(card)] === playerId) {
+            delete game.cards[String(card)];
+          }
+        }
+
+        const remaining = Object.keys(game.cards)
+          .filter(card => game.cards[card] === playerId)
+          .map(Number);
+
+        if (remaining.length) {
+          game.players[playerId].cards = remaining;
+        } else {
+          delete game.players[playerId];
+        }
+
+        if (Object.keys(game.cards).length === 0) {
+          game.phase = "waiting";
+          game.countdownEndsAt = null;
+        }
+
+        await txn.put("game", game);
+        return { ok: true, game };
+      });
+
+      if (result.error) return json(result, 409);
+
+      if (result.game.phase === "waiting") {
+        await this.state.storage.deleteAlarm();
+      }
+
+      return json(result);
+    }
+
     return json({ error: "Not found" }, 404);
   }
 
@@ -121,6 +188,7 @@ export class BingoRoom {
     if (game.phase === "countdown") {
       game.phase = "playing";
       game.countdownEndsAt = null;
+
       await this.state.storage.put("game", game);
       await this.state.storage.setAlarm(Date.now() + 3000);
       return;
@@ -129,8 +197,11 @@ export class BingoRoom {
     if (game.phase !== "playing") return;
 
     const remaining = [];
+
     for (let n = 1; n <= 75; n++) {
-      if (!game.calledNumbers.includes(n)) remaining.push(n);
+      if (!game.calledNumbers.includes(n)) {
+        remaining.push(n);
+      }
     }
 
     if (!remaining.length) {
@@ -139,7 +210,10 @@ export class BingoRoom {
       return;
     }
 
-    const next = remaining[Math.floor(Math.random() * remaining.length)];
+    const next = remaining[
+      Math.floor(Math.random() * remaining.length)
+    ];
+
     game.calledNumbers.push(next);
     game.currentNumber = next;
 
