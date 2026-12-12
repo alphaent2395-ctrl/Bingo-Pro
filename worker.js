@@ -32,11 +32,7 @@ function makeCardGrid(id) {
   return g;
 }
 
-function hasWinningLine(cardId, calledNumbers) {
-  const g = makeCardGrid(cardId);
-  const calledSet = new Set(calledNumbers);
-  const hit = (r, c) => g[r][c] === "FREE" || calledSet.has(g[r][c]);
-
+function isLineWin(g, hit) {
   for (let i = 0; i < 5; i++) {
     if ([0, 1, 2, 3, 4].every(c => hit(i, c))) return true;
     if ([0, 1, 2, 3, 4].every(r => hit(r, i))) return true;
@@ -44,6 +40,35 @@ function hasWinningLine(cardId, calledNumbers) {
   if ([0, 1, 2, 3, 4].every(i => hit(i, i))) return true;
   if ([0, 1, 2, 3, 4].every(i => hit(i, 4 - i))) return true;
   return false;
+}
+
+function isFourCornersWin(hit) {
+  return hit(0, 0) && hit(0, 4) && hit(4, 0) && hit(4, 4);
+}
+
+function isFullHouseWin(hit) {
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      if (!hit(r, c)) return false;
+    }
+  }
+  return true;
+}
+
+function checkWinPattern(cardId, calledNumbers, mode = "any") {
+  const g = makeCardGrid(cardId);
+  const calledSet = new Set(calledNumbers);
+  const hit = (r, c) => g[r][c] === "FREE" || calledSet.has(g[r][c]);
+
+  if (mode === "line") return isLineWin(g, hit) ? "Line" : null;
+  if (mode === "corners") return isFourCornersWin(hit) ? "Four Corners" : null;
+  if (mode === "full_house") return isFullHouseWin(hit) ? "Full House" : null;
+
+  // "any": ማንኛውንም ቅርጽ ይቀበላል (ለምሳሌ Full House ወይም Four Corners ወይም Line)
+  if (isFullHouseWin(hit)) return "Full House";
+  if (isFourCornersWin(hit)) return "Four Corners";
+  if (isLineWin(g, hit)) return "Line";
+  return null;
 }
 
 export default {
@@ -82,6 +107,11 @@ export class BingoRoom {
     const raw = Number(this.env?.DRAW_INTERVAL_MS);
     if (!Number.isFinite(raw) || raw <= 0) return 3000;
     return Math.min(Math.max(Math.round(raw), 1000), 60000);
+  }
+
+  getWinMode() {
+    const mode = String(this.env?.WIN_MODE || "any").toLowerCase();
+    return ["any", "line", "corners", "full_house"].includes(mode) ? mode : "any";
   }
 
   async fetch(request) {
@@ -166,6 +196,8 @@ export class BingoRoom {
         return json({ error: "Invalid bingo claim" }, 400);
       }
 
+      const winMode = this.getWinMode();
+
       const result = await this.state.storage.transaction(async txn => {
         const game = await txn.get("game") || this.newGame();
         if (game.phase === "finished" && game.winner) {
@@ -174,14 +206,17 @@ export class BingoRoom {
         if (game.cards[String(cardId)] !== playerId) {
           return { error: "This card does not belong to you" };
         }
-        if (!hasWinningLine(cardId, game.calledNumbers)) {
-          return { error: "Not a valid winning line yet" };
+
+        const pattern = checkWinPattern(cardId, game.calledNumbers, winMode);
+        if (!pattern) {
+          return { error: `Not a valid winning pattern yet (${winMode})` };
         }
 
         const winner = {
           playerId,
           name: game.players[playerId]?.name || "Player",
           cardId,
+          pattern,
           wonAt: Date.now()
         };
         game.winner = winner;
