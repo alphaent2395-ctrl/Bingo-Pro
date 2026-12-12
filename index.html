@@ -94,6 +94,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .nav button{background:transparent;color:var(--muted)}
 .nav button.active{color:#ffdf8a;background:#173052}
 input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;background:#07152d;color:white;margin:7px 0}
+
+.winner-card{border:3px solid #25e0a0!important;box-shadow:0 0 24px rgba(37,224,160,.45)}
+.winner-banner{background:linear-gradient(90deg,#087a56,#25c28f,#087a56);color:#fff;text-align:center;font-size:clamp(20px,5vw,30px);font-weight:1000;letter-spacing:2px;padding:14px 6px;text-shadow:0 2px 4px #064b37;animation:winnerPulse 1s ease-in-out infinite alternate}
+.round-ended-banner{background:#704d16;color:#ffdf8a;text-align:center;font-weight:900;padding:9px;font-size:15px}
+@keyframes winnerPulse{from{filter:brightness(.9)}to{filter:brightness(1.25)}}
+
 </style>
 </head>
 <body>
@@ -109,20 +115,22 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
 
 <header>
   <div class="brand">✦ BINGO PRO ✦</div>
-  <div class="tag">PLAY • ENJOY • WIN</div>
+  <div class="tag">FREE DEMO • NO REAL MONEY</div>
 </header>
 
 <main>
+  <div class="notice" style="text-align:center;border-color:#c99431;color:#ffdf8a">🧪 DEMO MODE · ነፃ ሙከራ ብቻ · REAL MONEY / PAYOUT DISABLED</div>
   <section id="page-home">
     <div class="panel">
-      <h2>🎟 SELECT YOUR CARDS (1–600)</h2>
+      <h2>🎟 SELECT YOUR CARDS (UNLIMITED)</h2>
       <div class="row" style="margin-bottom:8px">
         <div class="notice">የመረጥካቸው፦ <b id="homeCount">0</b></div>
-        <div class="notice">ቀሪ ጊዜ፦ <b id="homeTime">--</b></div>
+        <div class="notice">ጨዋታው የሚጀምርበት፦ <b id="homeTime">--</b> ሰከንድ</div>
       </div>
-      <p class="muted">ከ1–600 ያሉትን ካርዶች ምረጥ። ካርድ እንደመረጥክ ወደ ጨዋታው ይወስድሃል።</p>
+      <p class="muted">የመጀመሪያውን ካርድ ስትመርጥ 30 ሰከንድ ቆጠራ ይጀምራል። በዚህ ጊዜ ተጨማሪ ካርዶችን ምረጥ፤ 30 ሰከንድ ሲያበቃ ጨዋታው በራስ-ሰር ይጀምራል።</p>
       <div id="cardStatusMsg" class="notice hidden" style="margin-bottom:8px"></div>
       <div id="homeGrid" class="card-grid"></div>
+      <button type="button" class="secondary" id="loadMoreHome" style="width:100%;margin-top:8px">＋ Load More Cards</button>
     </div>
   </section>
 
@@ -169,13 +177,14 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
       <h2>ADD MORE CARDS</h2>
       <p class="muted">ጨዋታው ከመጀመሩ በፊት ተጨማሪ ካርድ ምረጥ።</p>
       <div id="gameGrid" class="card-grid"></div>
+      <button type="button" class="secondary" id="loadMoreGame" style="width:100%;margin-top:8px">＋ Load More Cards</button>
     </div>
   </section>
 
   <section id="page-wallet" class="hidden">
     <div class="panel">
       <h2>👛 WALLET</h2>
-      <div class="notice">Wallet የሙከራ ማሳያ ብቻ ነው። እውነተኛ ክፍያ አይፈጽምም።</div>
+      <div class="notice">DEMO ONLY፦ ይህ Wallet ማሳያ ብቻ ነው። እውነተኛ ገንዘብ አይቀበልም፣ አይከፍልም።</div>
       <p>Play Wallet: 0.00 ETB</p>
       <p>Win Wallet: 0.00 ETB</p>
     </div>
@@ -195,9 +204,9 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
   <section id="page-admin" class="hidden">
     <div class="panel">
       <h2>🔐 ADMIN CONTROL</h2>
-      <p class="muted">Admin Secret አስገብተህ አዲስ ዙር ጀምር። Secret በዚህ ገጽ አይቀመጥም።</p>
+      <p class="muted">DEMO MODE፦ በዚህ መሣሪያ ላይ ያለውን የሙከራ ዙር ብቻ ዳግም ለመጀመር DEMO ብለህ አስገባ።</p>
       <input id="adminSecret" type="password" autocomplete="off" placeholder="Admin Secret">
-      <button type="button" class="danger" id="resetBtn" style="width:100%">RESET / START NEW ROUND</button>
+      <button type="button" class="danger" id="resetBtn" style="width:100%">RESET / START NEW DEMO ROUND</button>
       <div id="adminMessage" class="notice hidden" style="margin-top:10px"></div>
     </div>
   </section>
@@ -212,7 +221,9 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
 
 <script>
 const $ = id => document.getElementById(id);
-const API = "https://alpha-bingo-server.alphaent2395.workers.dev";
+// SAFE DEMO MODE: all game state stays in this browser; no production API or payments.
+const DEMO_MODE = true;
+const DEMO_STORAGE_KEY = "bingo_pro_demo_state_v1";
 const tg = window.Telegram?.WebApp;
 const tgUser = tg?.initDataUnsafe?.user;
 const playerId = tgUser?.id ? String(tgUser.id) : (localStorage.getItem("bp_demo_player") || ("demo-" + Math.random().toString(36).slice(2)));
@@ -222,9 +233,12 @@ const letters = ["B", "I", "N", "G", "O"];
 
 let phase = "waiting", selected = [], claimed = [], called = [], current = null;
 let countdownEndsAt = null, polling = false, lastCall = "", sound = true, activePage = "home";
+let autoStartPending = false;
 let autoMark = true;
 let manualMarks = {};
 let winnersHistory = [];
+let cardsRenderedThrough = 0;
+const CARD_BATCH_SIZE = 600;
 let lastRenderedSignature = "";
 let audioCtx = null;
 
@@ -300,6 +314,20 @@ function playChime() {
   } catch {}
 }
 
+function speakPhrase(phrase) {
+  if (!sound || !("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(phrase);
+    u.lang = "am-ET";
+    u.rate = 0.88;
+    u.pitch = 1.08;
+    const voice = speechSynthesis.getVoices().find(v => /^am([_-]|$)/i.test(v.lang));
+    if (voice) u.voice = voice;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+
 function speakNumber(num) {
   if (!sound || !num) return;
   playChime();
@@ -309,16 +337,25 @@ function speakNumber(num) {
     speechSynthesis.resume();
     speechSynthesis.cancel();
 
-    const letter = letters[Math.floor((num - 1) / 15)];
-    const u = new SpeechSynthesisUtterance(`${letter}, ${num}`);
-    u.lang = "en-US";
-    u.rate = 0.95;
-    u.pitch = 1.05;
+    const letterAm = ["ቢ", "አይ", "ጂ", "ኤን", "ኦ"][Math.floor((num - 1) / 15)];
+    const amharicTens = ["", "አስር", "ሃያ", "ሰላሳ", "አርባ", "ሃምሳ", "ስልሳ", "ሰባ"];
+    const amharicOnes = ["", "አንድ", "ሁለት", "ሶስት", "አራት", "አምስት", "ስድስት", "ሰባት", "ስምንት", "ዘጠኝ"];
+    function amharicNumber(n) {
+      if (n < 10) return amharicOnes[n];
+      if (n === 10) return "አስር";
+      if (n < 20) return "አስራ " + amharicOnes[n - 10];
+      const t = Math.floor(n / 10), o = n % 10;
+      return amharicTens[t] + (o ? " " + amharicOnes[o] : "");
+    }
+    const u = new SpeechSynthesisUtterance(`${letterAm}, ${amharicNumber(num)}`);
+    u.lang = "am-ET";
+    u.rate = 0.88;
+    u.pitch = 1.08;
     u.volume = 1.0;
 
     const voices = speechSynthesis.getVoices();
-    const enVoice = voices.find(v => /en/i.test(v.lang));
-    if (enVoice) u.voice = enVoice;
+    const amVoice = voices.find(v => /^am([_-]|$)/i.test(v.lang));
+    if (amVoice) u.voice = amVoice;
 
     setTimeout(() => {
       try {
@@ -377,22 +414,105 @@ function makeCard(id) {
   return g;
 }
 
+function freshDemoState() {
+  return { phase: "waiting", cards: {}, players: {}, calledNumbers: [], currentNumber: null,
+    countdownEndsAt: null, winner: null, winnersHistory: [], lastCallAt: 0 };
+}
+function readDemoState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DEMO_STORAGE_KEY) || "null");
+    return saved && saved.cards && saved.players ? saved : freshDemoState();
+  } catch { return freshDemoState(); }
+}
+let demoState = readDemoState();
+function saveDemoState() {
+  localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(demoState));
+}
+function demoCallNextNumber() {
+  if (demoState.phase !== "playing" || demoState.calledNumbers.length >= 75) return;
+  const remaining = Array.from({length:75}, (_,i)=>i+1).filter(n=>!demoState.calledNumbers.includes(n));
+  if (!remaining.length) { demoState.phase = "finished"; saveDemoState(); return; }
+  const next = remaining[Math.floor(Math.random() * remaining.length)];
+  demoState.calledNumbers.push(next);
+  demoState.currentNumber = next;
+  demoState.lastCallAt = Date.now();
+  if (demoState.calledNumbers.length >= 75) demoState.phase = "finished";
+  saveDemoState();
+}
+function demoCheckBingo(cardId, markedNumbers) {
+  const grid = makeCard(cardId);
+  const calledSet = new Set(demoState.calledNumbers);
+  const markedSet = new Set(markedNumbers || []);
+  const isHit = n => n === "FREE" || (autoMark ? calledSet.has(n) : markedSet.has(n));
+  const rows = grid.map(row => row.every(isHit));
+  const cols = Array.from({length:5}, (_,c)=>grid.every(row=>isHit(row[c])));
+  const diag1 = grid.every((row,i)=>isHit(row[i]));
+  const diag2 = grid.every((row,i)=>isHit(row[4-i]));
+  if (rows.some(Boolean)) return "Row";
+  if (cols.some(Boolean)) return "Column";
+  if (diag1 || diag2) return "Diagonal";
+  return null;
+}
 async function api(path, body, headers = {}) {
-  const opt = { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", ...headers } };
-  if (body) opt.body = JSON.stringify(body);
-  const res = await fetch(API + path, opt);
-  const text = await res.text();
-  let data;
-  try { data = JSON.parse(text); } catch { throw Error("Invalid server response"); }
-  if (!res.ok) throw Error(data.error || "Server error");
-  return data;
+  if (!DEMO_MODE) throw Error("Demo mode is disabled.");
+  if (path === "/state") return JSON.parse(JSON.stringify(demoState));
+  if (path === "/join") {
+    if (!["waiting", "countdown"].includes(demoState.phase)) throw Error("ዙሩ ከተጀመረ በኋላ ካርድ መያዝ አይቻልም።");
+    const ids = (body.cardIds || []).map(Number);
+    for (const id of ids) {
+      if (!Number.isSafeInteger(id) || id < 1 || demoState.cards[id]) throw Error("ይህ ካርድ ተይዟል ወይም ቁጥሩ ትክክል አይደለም።");
+    }
+    if (!demoState.players[body.playerId]) demoState.players[body.playerId] = { name: body.name || "Player", cards: [] };
+    for (const id of ids) {
+      demoState.cards[id] = body.playerId;
+      if (!demoState.players[body.playerId].cards.includes(id)) demoState.players[body.playerId].cards.push(id);
+    }
+    if (demoState.phase === "waiting") {
+      demoState.phase = "countdown";
+      demoState.countdownEndsAt = Date.now() + 30000;
+    }
+    saveDemoState();
+    return { ok: true };
+  }
+  if (path === "/start") {
+    if (!demoState.players[body.playerId]?.cards?.length) throw Error("መጀመሪያ ካርድ ምረጥ።");
+    if (["waiting", "countdown"].includes(demoState.phase)) {
+      demoState.phase = "playing";
+      demoState.countdownEndsAt = null;
+      demoState.lastCallAt = 0;
+      saveDemoState();
+    }
+    return { ok: true };
+  }
+  if (path === "/bingo") {
+    if (demoState.phase !== "playing") throw Error("አሁን Bingo ማረጋገጥ አይቻልም።");
+    if (demoState.cards[body.cardId] !== body.playerId) throw Error("ይህ ካርድ የአንተ አይደለም።");
+    const pattern = demoCheckBingo(Number(body.cardId), body.markedNumbers || []);
+    if (!pattern) throw Error("ገና Bingo አልሞላም። የተጠሩትን ቁጥሮች አረጋግጥ።");
+    const player = demoState.players[body.playerId];
+    const winner = { name: player.name || "Player", cardId: Number(body.cardId), pattern, callsCount: demoState.calledNumbers.length, wonAt: Date.now() };
+    demoState.winner = winner;
+    demoState.winnersHistory.unshift(winner);
+    demoState.phase = "finished";
+    saveDemoState();
+    return { winner, winnersHistory: demoState.winnersHistory };
+  }
+  if (path === "/reset") {
+    if ((headers["X-Admin-Secret"] || "") !== "DEMO") throw Error("ለDemo reset DEMO ብለህ አስገባ።");
+    demoState = freshDemoState();
+    saveDemoState();
+    return { ok: true };
+  }
+  throw Error("ያልታወቀ Demo ትእዛዝ።");
 }
 
-function initGrids() {
+function appendCardBatch() {
+  const start = cardsRenderedThrough + 1;
+  const end = cardsRenderedThrough + CARD_BATCH_SIZE;
   ["homeGrid", "gameGrid"].forEach(target => {
-    let frag = document.createDocumentFragment();
-    for (let id = 1; id <= 600; id++) {
-      let btn = document.createElement("button");
+    const frag = document.createDocumentFragment();
+    for (let id = start; id <= end; id++) {
+      const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "card-tile";
       btn.dataset.card = id;
@@ -401,7 +521,12 @@ function initGrids() {
     }
     $(target).appendChild(frag);
   });
+  cardsRenderedThrough = end;
+  updateGrids();
 }
+function initGrids() { appendCardBatch(); }
+$("loadMoreHome").onclick = appendCardBatch;
+$("loadMoreGame").onclick = appendCardBatch;
 
 function initBoard() {
   let frag = document.createDocumentFragment();
@@ -429,8 +554,8 @@ function updateGrids() {
   ["homeGrid", "gameGrid"].forEach(target => {
     const buttons = $(target).children;
     for (let i = 0; i < buttons.length; i++) {
-      const id = i + 1;
       const btn = buttons[i];
+      const id = Number(btn.dataset.card);
       const own = selectedSet.has(id);
       const taken = claimedSet.has(id) && !own;
       const cls = "card-tile" + (own ? " selected" : taken ? " claimed" : "");
@@ -452,7 +577,8 @@ function renderCards() {
     const g = makeCard(id);
     const mSet = getManualSet(id);
 
-    let s = `<div class="bcard"><div class="cardtop"><h3>🎟 CARD #${id}</h3><button type="button" class="danger bingoBtn" data-id="${id}" ${phase !== "playing" ? "disabled" : ""}>BINGO!</button></div><div class="board">`;
+    const isWinnerCard = phase === "finished" && window.lastWinner && Number(window.lastWinner.cardId) === Number(id);
+    let s = `<div class="bcard ${isWinnerCard ? "winner-card" : ""}" style="position:relative;overflow:hidden">${isWinnerCard ? '<div class="winner-banner">🏆 BINGO! WINNER 🏆</div>' : phase === "finished" ? '<div class="round-ended-banner">ROUND FINISHED</div>' : ""}<div class="cardtop"><h3>🎟 CARD #${id}</h3><button type="button" class="danger bingoBtn" data-id="${id}" ${phase !== "playing" ? "disabled" : ""}>BINGO!</button></div><div class="board">`;
     for (let c = 0; c < 5; c++) s += `<div class="head">${letters[c]}</div>`;
 
     g.forEach(row => row.forEach(n => {
@@ -525,10 +651,10 @@ function renderWinnersHistory() {
 }
 
 function render() {
-  let labels = { waiting: "Waiting", countdown: "Selecting", playing: "Playing", finished: "Finished" };
+  let labels = { waiting: "Waiting", countdown: "30 ሰከንድ ቆጠራ", playing: "Playing", finished: "Finished" };
   $("status").textContent = labels[phase] || phase;
 
-  const showStart = selected.length > 0 && (phase === "waiting" || phase === "countdown");
+  const showStart = selected.length > 0 && phase === "waiting";
   $("startNowBtn").classList.toggle("hidden", !showStart);
 
   const manualSnap = Object.fromEntries(
@@ -557,16 +683,33 @@ function render() {
   }
 }
 
-function countdown() {
-  let n = countdownEndsAt ? Math.max(0, Math.ceil((countdownEndsAt - Date.now()) / 1000)) : "--";
+async function countdown() {
+  const activeCountdown = phase === "countdown" && countdownEndsAt;
+  let n = activeCountdown ? Math.max(0, Math.ceil((countdownEndsAt - Date.now()) / 1000)) : "--";
   $("timeLeft").textContent = n;
   $("homeTime").textContent = n;
+  if (activeCountdown && n === 0 && !autoStartPending) {
+    autoStartPending = true;
+    try {
+      await api("/start", { playerId });
+      await refresh();
+      showBingoMsg("⏰ 30 ሰከንድ አልቋል። ጨዋታው ተጀምሯል!");
+      speakPhrase("ጨዋታው ተጀምሯል። መልካም ጨዋታ!");
+    } catch (e) {
+      showBingoMsg("ጨዋታውን በራስ-ሰር ማስጀመር አልተቻለም። " + e.message);
+    } finally {
+      autoStartPending = false;
+    }
+  }
 }
 
 async function refresh() {
   if (polling) return;
   polling = true;
   try {
+    if (DEMO_MODE && demoState.phase === "playing" && Date.now() - (demoState.lastCallAt || 0) >= 4000) {
+      demoCallNextNumber();
+    }
     let d = await api("/state");
     phase = d.phase || "waiting";
     called = d.calledNumbers || [];
@@ -576,7 +719,7 @@ async function refresh() {
     claimed = Object.keys(d.cards || {}).map(Number);
     window.lastWinner = d.winner || null;
     winnersHistory = Array.isArray(d.winnersHistory) ? d.winnersHistory : [];
-    $("connection").textContent = "✓ Server connected";
+    $("connection").textContent = "✓ Demo Mode ተገናኝቷል · በዚህ መሣሪያ ላይ ብቻ";
     render();
 
     const callKey = called.join(",");
@@ -585,7 +728,7 @@ async function refresh() {
       if (current) speakNumber(current);
     }
   } catch (e) {
-    $("connection").textContent = "Server connection failed: " + e.message;
+    $("connection").textContent = "Demo error: " + e.message;
   } finally {
     polling = false;
   }
@@ -633,11 +776,11 @@ async function choose(id) {
   }
   try {
     await api("/join", { playerId, name: playerName, cardIds: [id] });
-    showCardMsg(`✓ ካርድ #${id} ተመርጧል! ወደ ጨዋታው በመግባት ላይ...`);
+    showCardMsg(`✓ ካርድ #${id} ተመርጧል! ቀሪ ጊዜ፦ 30 ሰከንድ ቆጠራ እየተካሄደ ነው።`);
     await refresh();
     page("bingo");
-    if (phase === "waiting") {
-      await tryStartGame();
+    if (phase === "countdown") {
+      showBingoMsg("✓ ካርዱ ተጨምሯል። 30 ሰከንድ ሲያበቃ ጨዋታው በራስ-ሰር ይጀምራል።");
     }
   } catch (e) {
     showCardMsg(`❌ ስህተት: ${e.message}`);
@@ -668,10 +811,15 @@ async function claimBingo(id) {
     const markedNums = [...getManualSet(id)];
     let result = await api("/bingo", { playerId, cardId: id, numbers: flattenCard(id), markedNumbers: markedNums });
     if (Array.isArray(result.winnersHistory)) winnersHistory = result.winnersHistory;
-    showBingoMsg("🎉 BINGO VERIFIED! Winner: " + result.winner.name);
+    showBingoMsg("🎉 ቢንጎ! አሸናፊው ካርድ #" + result.winner.cardId + " ነው።");
     window.lastWinner = result.winner;
     await refresh();
-    page("rank");
+    page("bingo");
+    requestAnimationFrame(() => {
+      const winnerCard = document.querySelector(".winner-card");
+      if (winnerCard) winnerCard.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    speakPhrase("ቢንጎ! አሸናፊ ተገኝቷል!");
   } catch (e) {
     showBingoMsg("❌ " + e.message);
   }
@@ -700,7 +848,7 @@ $("resetBtn").onclick = async () => {
     msg.textContent = "Reset failed: " + e.message;
     msg.classList.remove("hidden");
   } finally {
-    btn.disabled = false; btn.textContent = "RESET / START NEW ROUND";
+    btn.disabled = false; btn.textContent = "RESET / START NEW DEMO ROUND";
   }
 };
 
