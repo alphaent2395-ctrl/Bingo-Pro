@@ -38,11 +38,11 @@ function hasWinningLine(cardId, calledNumbers) {
   const hit = (r, c) => g[r][c] === "FREE" || calledSet.has(g[r][c]);
 
   for (let i = 0; i < 5; i++) {
-    if ([0, 1, 2, 3, 4].every(c => hit(i, c))) return true; // Row
-    if ([0, 1, 2, 3, 4].every(r => hit(r, i))) return true; // Column
+    if ([0, 1, 2, 3, 4].every(c => hit(i, c))) return true;
+    if ([0, 1, 2, 3, 4].every(r => hit(r, i))) return true;
   }
-  if ([0, 1, 2, 3, 4].every(i => hit(i, i))) return true;       // Main diagonal
-  if ([0, 1, 2, 3, 4].every(i => hit(i, 4 - i))) return true;   // Anti-diagonal
+  if ([0, 1, 2, 3, 4].every(i => hit(i, i))) return true;
+  if ([0, 1, 2, 3, 4].every(i => hit(i, 4 - i))) return true;
   return false;
 }
 
@@ -73,8 +73,15 @@ export default {
 };
 
 export class BingoRoom {
-  constructor(state) {
+  constructor(state, env) {
     this.state = state;
+    this.env = env;
+  }
+
+  getIntervalMs() {
+    const raw = Number(this.env?.DRAW_INTERVAL_MS);
+    if (!Number.isFinite(raw) || raw <= 0) return 3000;
+    return Math.min(Math.max(Math.round(raw), 1000), 60000);
   }
 
   async fetch(request) {
@@ -128,7 +135,6 @@ export class BingoRoom {
           cards: Object.keys(game.cards).filter(card => game.cards[card] === playerId).map(Number)
         };
 
-        // ካርድ እንደተመረጠ ወዲያውኑ ጨዋታውን ("playing") ጀምር
         if (game.phase === "waiting" || game.phase === "countdown") {
           game.phase = "playing";
           game.countdownEndsAt = null;
@@ -140,7 +146,6 @@ export class BingoRoom {
 
       if (result.error) return json(result, 409);
 
-      // በ1 ሰከንድ ውስጥ ቁጥር መጥራት እንዲጀምር Alarm አዘጋጅ
       if (result.game.phase === "playing") {
         await this.state.storage.setAlarm(Date.now() + 1000);
       }
@@ -257,12 +262,13 @@ export class BingoRoom {
 
   async alarm() {
     const game = await this.readGame();
+    const intervalMs = this.getIntervalMs();
 
     if (game.phase === "countdown") {
       game.phase = "playing";
       game.countdownEndsAt = null;
       await this.state.storage.put("game", game);
-      await this.state.storage.setAlarm(Date.now() + 3000);
+      await this.state.storage.setAlarm(Date.now() + intervalMs);
       return;
     }
 
@@ -286,6 +292,6 @@ export class BingoRoom {
     if (game.calledNumbers.length === 75) game.phase = "finished";
 
     await this.state.storage.put("game", game);
-    if (game.phase === "playing") await this.state.storage.setAlarm(Date.now() + 3000);
+    if (game.phase === "playing") await this.state.storage.setAlarm(Date.now() + intervalMs);
   }
 }
