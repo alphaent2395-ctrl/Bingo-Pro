@@ -100,6 +100,18 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
 .round-ended-banner{background:#704d16;color:#ffdf8a;text-align:center;font-weight:900;padding:9px;font-size:15px}
 @keyframes winnerPulse{from{filter:brightness(.9)}to{filter:brightness(1.25)}}
 
+
+#winnerFullscreen{position:fixed;inset:0;z-index:30;background:#010712;display:none;overflow:auto;padding:0;align-items:stretch;justify-content:center}
+#winnerFullscreen.show{display:flex}
+#winnerFullscreen .winner-stage{width:100vw;height:100vh;height:100dvh;max-height:none;overflow:auto;background:#09182f;border:0;border-radius:0;padding:clamp(8px,2vw,22px);box-shadow:none;display:flex;flex-direction:column;justify-content:center}
+#winnerFullscreenCard{width:100%;max-width:1000px;margin:0 auto}
+#winnerFullscreen .bcard{width:100%;padding:clamp(8px,2vw,20px);border:3px solid #25e0a0;border-radius:14px}
+#winnerFullscreen .board{gap:clamp(5px,1.5vw,14px)}
+#winnerFullscreen .cell-btn{font-size:clamp(24px,8vw,76px);border-radius:10px;min-height:clamp(54px,14vh,120px)}
+#winnerFullscreen .cardtop h3{font-size:clamp(22px,5vw,38px)}
+#winnerFullscreen .winner-banner{font-size:clamp(30px,8vw,64px);padding:clamp(16px,4vh,30px) 8px}
+#winnerFullscreen .winner-close{width:100%;max-width:1000px;margin:clamp(8px,2vh,18px) auto 0;font-size:clamp(16px,3vw,22px);padding:14px;flex:0 0 auto}
+@media(max-width:520px){#winnerFullscreen .winner-stage{padding:6px}#winnerFullscreen .bcard{padding:6px}#winnerFullscreen .cell-btn{min-height:clamp(48px,12vh,88px)}}
 </style>
 </head>
 <body>
@@ -117,6 +129,13 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
   <div class="brand">✦ BINGO PRO ✦</div>
   <div class="tag">FREE DEMO • NO REAL MONEY</div>
 </header>
+
+<div id="winnerFullscreen" role="dialog" aria-modal="true" aria-label="የBingo አሸናፊ ካርድ">
+  <div class="winner-stage">
+    <div id="winnerFullscreenCard"></div>
+    <button type="button" class="success winner-close" id="winnerClose">ወደ ጨዋታው ተመለስ</button>
+  </div>
+</div>
 
 <main>
   <div class="notice" style="text-align:center;border-color:#c99431;color:#ffdf8a">🧪 DEMO MODE · ነፃ ሙከራ ብቻ · REAL MONEY / PAYOUT DISABLED</div>
@@ -140,7 +159,7 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
         <h2 style="margin:0">🎮 LIVE BINGO</h2>
         <button type="button" class="secondary" id="markModeBtn" style="flex:0 0 auto;padding:5px 10px;font-size:12px">⚡ ሁነታ: Auto</button>
         <button type="button" class="secondary" id="soundBtn" style="flex:0 0 auto;padding:5px 10px;font-size:12px">🔊 ድምፅ: በርቷል</button>
-        <button type="button" class="secondary" id="testSoundBtn" style="flex:0 0 auto;padding:5px 10px;font-size:12px">🔔 ሞክር</button>
+        <button type="button" class="secondary" id="testSoundBtn" style="flex:0 0 auto;padding:5px 10px;font-size:12px">🔔 ድምፅ ሞክር</button>
         <span class="pill" id="status">Waiting</span>
       </div>
       <div class="row" style="margin-bottom:8px">
@@ -149,36 +168,33 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
         <div class="notice">ቀሪ ጊዜ፦ <b id="timeLeft">--</b></div>
       </div>
       <div id="markHint" class="notice" style="margin-bottom:8px">Auto ሁነታ፡ የተጠሩ ቁጥሮች በካርድዎ ላይ በራስ-ሰር ይደምቃሉ።</div>
-      <div id="connection" class="notice" style="margin-bottom:8px">Server...</div>
+      <div id="connection" class="notice" style="margin-bottom:8px">Demo...</div>
+      <div class="muted" style="margin-bottom:8px">የተጠራ ቁጥር በአማርኛ ይነገራል። ድምፅ ካልተሰማ በመሣሪያው Amharic TTS ድምፅ መኖሩን ያረጋግጡ።</div>
+      <div class="muted" style="margin-bottom:8px">አንድ ሙሉ መስመር (አግድም፣ ቁመታዊ፣ ሰያፍ) ወይም አራቱ ማዕዘኖች ሲሞሉ ቢንጎ በራሱ ይጠራል።</div>
       <div id="bingoActionMsg" class="notice hidden" style="margin-bottom:8px"></div>
       <div class="row">
-        <button type="button" class="secondary" id="backSelect">＋ Add another card</button>
+        <button type="button" class="secondary hidden" id="backSelect">＋ ተጨማሪ ካርድ</button>
         <button type="button" class="success hidden" id="startNowBtn">▶ ጨዋታውን አሁን ጀምር</button>
       </div>
     </div>
 
     <div class="panel">
-      <h2>🔢 NUMBER BOARD</h2>
+      <h2>🔢 የቁጥር ሰሌዳ</h2>
       <div id="numberBoard" class="number-board"></div>
-      <div class="muted" style="margin-top:10px">CURRENT NUMBER</div>
+      <div class="muted" style="margin-top:10px">አሁን የተጠራ ቁጥር</div>
       <div id="current" class="big">--</div>
       <div class="muted">የተጠሩ፦ <b id="calledCount">0</b>/75</div>
-      <div class="muted" style="margin-top:10px">RECENT NUMBERS</div>
+      <div class="muted" style="margin-top:10px">በቅርብ የተጠሩ ቁጥሮች</div>
       <div id="recent" class="history"></div>
       <div id="roundMessage" class="notice hidden" style="margin-top:10px"></div>
     </div>
 
     <div class="panel">
-      <h2>🎟 MY SELECTED CARDS</h2>
+      <h2>🎟 የመረጥኳቸው ካርዶች</h2>
       <div id="myCards" class="cards"></div>
     </div>
 
-    <div class="panel">
-      <h2>ADD MORE CARDS</h2>
-      <p class="muted">ጨዋታው ከመጀመሩ በፊት ተጨማሪ ካርድ ምረጥ።</p>
-      <div id="gameGrid" class="card-grid"></div>
-      <button type="button" class="secondary" id="loadMoreGame" style="width:100%;margin-top:8px">＋ Load More Cards</button>
-    </div>
+
   </section>
 
   <section id="page-wallet" class="hidden">
@@ -241,6 +257,7 @@ let cardsRenderedThrough = 0;
 const CARD_BATCH_SIZE = 600;
 let lastRenderedSignature = "";
 let audioCtx = null;
+let winnerOverlayShown = false;
 
 function showCardMsg(text) {
   const el = $("cardStatusMsg");
@@ -314,55 +331,57 @@ function playChime() {
   } catch {}
 }
 
+function getAmharicVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  const voices = speechSynthesis.getVoices();
+  return voices.find(v => /^am([_-]|$)/i.test(v.lang) || /amharic/i.test(v.name)) || null;
+}
+const amharicLatinNumbers = [
+  "", "and", "hulet", "sost", "arat", "amist", "sidist", "sebat", "simint", "zetegn",
+  "asr", "asra and", "asra hulet", "asra sost", "asra arat", "asra amist", "asra sidist", "asra sebat", "asra simint", "asra zetegn",
+  "hay", "hay and", "hay hulet", "hay sost", "hay arat", "hay amist", "hay sidist", "hay simint", "hay zetegn",
+  "selasa", "selasa and", "selasa hulet", "selasa sost", "selasa arat", "selasa amist", "selasa sidist", "selasa simint", "selasa zetegn",
+  "arba", "arba and", "arba hulet", "arba sost", "arba arat", "arba amist", "arba sidist", "arba simint", "arba zetegn",
+  "hamisa", "hamisa and", "hamisa hulet", "hamisa sost", "hamisa arat", "hamisa amist", "hamisa sidist", "hamisa simint", "hamisa zetegn",
+  "silt", "silt and", "silt hulet", "silt sost", "silt arat", "silt amist", "silt sidist", "silt simint", "silt zetegn",
+  "seba", "seba and", "seba hulet", "seba sost", "seba arat", "seba amist"
+];
 function speakPhrase(phrase) {
-  if (!sound || !("speechSynthesis" in window)) return;
+  if (!sound) return;
+  if (!("speechSynthesis" in window)) {
+    showBingoMsg("ይህ ብራውዘር የድምፅ ንባብን አይደግፍም። Chrome ይጠቀሙ።");
+    return;
+  }
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(phrase);
-    u.lang = "am-ET";
-    u.rate = 0.88;
-    u.pitch = 1.08;
-    const voice = speechSynthesis.getVoices().find(v => /^am([_-]|$)/i.test(v.lang));
+    const voice = getAmharicVoice();
+    // Keep the utterance tagged as Amharic even when the device has no dedicated Amharic voice.
+    u.lang = voice ? voice.lang : "am-ET";
     if (voice) u.voice = voice;
+    u.rate = 0.82; u.pitch = 1.05; u.volume = 1;
+    u.onerror = () => showBingoMsg("የአማርኛ ድምፅ በመሣሪያው ላይ አልተገኘም። በChrome/Windows የቋንቋ ድምፅ ቅንብር ውስጥ Amharic TTS ያክሉ።");
     speechSynthesis.speak(u);
-  } catch {}
+  } catch (e) {
+    showBingoMsg("የድምፅ ስህተት፦ " + e.message);
+  }
 }
-
 function speakNumber(num) {
   if (!sound || !num) return;
   playChime();
-
   if (!("speechSynthesis" in window)) return;
   try {
-    speechSynthesis.resume();
     speechSynthesis.cancel();
-
     const letterAm = ["ቢ", "አይ", "ጂ", "ኤን", "ኦ"][Math.floor((num - 1) / 15)];
-    const amharicTens = ["", "አስር", "ሃያ", "ሰላሳ", "አርባ", "ሃምሳ", "ስልሳ", "ሰባ"];
-    const amharicOnes = ["", "አንድ", "ሁለት", "ሶስት", "አራት", "አምስት", "ስድስት", "ሰባት", "ስምንት", "ዘጠኝ"];
-    function amharicNumber(n) {
-      if (n < 10) return amharicOnes[n];
-      if (n === 10) return "አስር";
-      if (n < 20) return "አስራ " + amharicOnes[n - 10];
-      const t = Math.floor(n / 10), o = n % 10;
-      return amharicTens[t] + (o ? " " + amharicOnes[o] : "");
-    }
-    const u = new SpeechSynthesisUtterance(`${letterAm}, ${amharicNumber(num)}`);
-    u.lang = "am-ET";
-    u.rate = 0.88;
-    u.pitch = 1.08;
-    u.volume = 1.0;
-
-    const voices = speechSynthesis.getVoices();
-    const amVoice = voices.find(v => /^am([_-]|$)/i.test(v.lang));
-    if (amVoice) u.voice = amVoice;
-
-    setTimeout(() => {
-      try {
-        speechSynthesis.resume();
-        speechSynthesis.speak(u);
-      } catch {}
-    }, 80);
+    const letterLatin = ["Bee", "Eye", "Gee", "En", "Oh"][Math.floor((num - 1) / 15)];
+    const amharicWords = ["", "አንድ", "ሁለት", "ሶስት", "አራት", "አምስት", "ስድስት", "ሰባት", "ስምንት", "ዘጠኝ", "አስር", "አስራ አንድ", "አስራ ሁለት", "አስራ ሶስት", "አስራ አራት", "አስራ አምስት", "አስራ ስድስት", "አስራ ሰባት", "አስራ ስምንት", "አስራ ዘጠኝ", "ሃያ", "ሃያ አንድ", "ሃያ ሁለት", "ሃያ ሶስት", "ሃያ አራት", "ሃያ አምስት", "ሃያ ስድስት", "ሃያ ሰባት", "ሃያ ስምንት", "ሃያ ዘጠኝ", "ሰላሳ", "ሰላሳ አንድ", "ሰላሳ ሁለት", "ሰላሳ ሶስት", "ሰላሳ አራት", "ሰላሳ አምስት", "ሰላሳ ስድስት", "ሰላሳ ሰባት", "ሰላሳ ስምንት", "ሰላሳ ዘጠኝ", "አርባ", "አርባ አንድ", "አርባ ሁለት", "አርባ ሶስት", "አርባ አራት", "አርባ አምስት", "አርባ ስድስት", "አርባ ሰባት", "አርባ ስምንት", "አርባ ዘጠኝ", "ሃምሳ", "ሃምሳ አንድ", "ሃምሳ ሁለት", "ሃምሳ ሶስት", "ሃምሳ አራት", "ሃምሳ አምስት", "ሃምሳ ስድስት", "ሃምሳ ሰባት", "ሃምሳ ስምንት", "ሃምሳ ዘጠኝ", "ስልሳ", "ስልሳ አንድ", "ስልሳ ሁለት", "ስልሳ ሶስት", "ስልሳ አራት", "ስልሳ አምስት", "ስልሳ ስድስት", "ስልሳ ሰባት", "ስልሳ ስምንት", "ስልሳ ዘጠኝ", "ሰባ", "ሰባ አንድ", "ሰባ ሁለት", "ሰባ ሶስት", "ሰባ አራት", "ሰባ አምስት"];
+    const voice = getAmharicVoice();
+    const u = new SpeechSynthesisUtterance(`${letterAm}, ${amharicWords[num]}`);
+    u.lang = voice ? voice.lang : "am-ET";
+    if (voice) u.voice = voice;
+    u.rate = 0.82; u.pitch = 1.05; u.volume = 1;
+    u.onerror = () => showBingoMsg("የአማርኛ ድምፅ አልተሰራም። መሣሪያው Amharic TTS ድምፅ ሊፈልግ ይችላል።");
+    speechSynthesis.speak(u);
   } catch {}
 }
 
@@ -382,7 +401,7 @@ $("soundBtn").onclick = () => {
 
 $("testSoundBtn").onclick = () => {
   unlockAudio();
-  speakNumber(current || 27);
+  speakPhrase("ይህ የቢንጎ ድምፅ ሙከራ ነው። ቢ ሃያ ሰባት።");
 };
 
 function page(name) {
@@ -448,11 +467,31 @@ function demoCheckBingo(cardId, markedNumbers) {
   const cols = Array.from({length:5}, (_,c)=>grid.every(row=>isHit(row[c])));
   const diag1 = grid.every((row,i)=>isHit(row[i]));
   const diag2 = grid.every((row,i)=>isHit(row[4-i]));
-  if (rows.some(Boolean)) return "Row";
-  if (cols.some(Boolean)) return "Column";
-  if (diag1 || diag2) return "Diagonal";
+  const fourCorners = isHit(grid[0][0]) && isHit(grid[0][4]) && isHit(grid[4][0]) && isHit(grid[4][4]);
+  if (rows.some(Boolean)) return "አግድም መስመር";
+  if (cols.some(Boolean)) return "ቁመታዊ መስመር";
+  if (diag1 || diag2) return "ሰያፍ መስመር";
+  if (fourCorners) return "አራቱ ማዕዘኖች (እንደ አንድ መስመር)";
   return null;
 }
+function demoAutoCheckWinners() {
+  if (demoState.phase !== "playing" || demoState.winner) return false;
+  for (const [pid, player] of Object.entries(demoState.players || {})) {
+    for (const cardId of player.cards || []) {
+      const manual = manualMarks[cardId] ? [...manualMarks[cardId]] : [];
+      const pattern = demoCheckBingo(Number(cardId), manual);
+      if (!pattern) continue;
+      const winner = { name: player.name || "Player", cardId: Number(cardId), pattern, callsCount: demoState.calledNumbers.length, wonAt: Date.now() };
+      demoState.winner = winner;
+      demoState.winnersHistory.unshift(winner);
+      demoState.phase = "finished";
+      saveDemoState();
+      return true;
+    }
+  }
+  return false;
+}
+
 async function api(path, body, headers = {}) {
   if (!DEMO_MODE) throw Error("Demo mode is disabled.");
   if (path === "/state") return JSON.parse(JSON.stringify(demoState));
@@ -609,7 +648,11 @@ function toggleManualCell(cardId, num) {
   else mSet.add(num);
 
   lastRenderedSignature = "";
+  const won = demoAutoCheckWinners();
   render();
+  if (won) {
+    refresh();
+  }
 }
 
 function updateBoard() {
@@ -654,8 +697,10 @@ function render() {
   let labels = { waiting: "Waiting", countdown: "30 ሰከንድ ቆጠራ", playing: "Playing", finished: "Finished" };
   $("status").textContent = labels[phase] || phase;
 
-  const showStart = selected.length > 0 && phase === "waiting";
+  const showStart = false;
   $("startNowBtn").classList.toggle("hidden", !showStart);
+  $("loadMoreHome").classList.toggle("hidden", !(phase === "waiting" || phase === "countdown"));
+  $("backSelect").classList.add("hidden");
 
   const manualSnap = Object.fromEntries(
     Object.entries(manualMarks).map(([k, v]) => [k, [...v].sort((a, b) => a - b)])
@@ -693,6 +738,8 @@ async function countdown() {
     try {
       await api("/start", { playerId });
       await refresh();
+      page("bingo");
+      $("loadMoreHome").classList.add("hidden");
       showBingoMsg("⏰ 30 ሰከንድ አልቋል። ጨዋታው ተጀምሯል!");
       speakPhrase("ጨዋታው ተጀምሯል። መልካም ጨዋታ!");
     } catch (e) {
@@ -709,9 +756,15 @@ async function refresh() {
   try {
     if (DEMO_MODE && demoState.phase === "playing" && Date.now() - (demoState.lastCallAt || 0) >= 4000) {
       demoCallNextNumber();
+      demoAutoCheckWinners();
     }
     let d = await api("/state");
+    const oldPhase = phase;
     phase = d.phase || "waiting";
+    if (phase === "playing" && oldPhase === "countdown") {
+      page("bingo");
+      $("loadMoreHome").classList.add("hidden");
+    }
     called = d.calledNumbers || [];
     current = d.currentNumber ?? null;
     countdownEndsAt = d.countdownEndsAt || null;
@@ -721,6 +774,10 @@ async function refresh() {
     winnersHistory = Array.isArray(d.winnersHistory) ? d.winnersHistory : [];
     $("connection").textContent = "✓ Demo Mode ተገናኝቷል · በዚህ መሣሪያ ላይ ብቻ";
     render();
+    if (phase === "finished" && window.lastWinner && !winnerOverlayShown) {
+      setTimeout(showWinnerFullscreen, 100);
+      speakPhrase("ቢንጎ! አሸናፊ ተገኝቷል!");
+    }
 
     const callKey = called.join(",");
     if (phase === "playing" && callKey !== lastCall) {
@@ -778,9 +835,11 @@ async function choose(id) {
     await api("/join", { playerId, name: playerName, cardIds: [id] });
     showCardMsg(`✓ ካርድ #${id} ተመርጧል! ቀሪ ጊዜ፦ 30 ሰከንድ ቆጠራ እየተካሄደ ነው።`);
     await refresh();
-    page("bingo");
+    // Stay on the card selection page for the entire 30-second countdown.
+    page("home");
     if (phase === "countdown") {
-      showBingoMsg("✓ ካርዱ ተጨምሯል። 30 ሰከንድ ሲያበቃ ጨዋታው በራስ-ሰር ይጀምራል።");
+      $("loadMoreHome").classList.remove("hidden");
+      showCardMsg("✓ ካርዱ ተጨምሯል። ቆጠራው እስኪያበቃ ድረስ ተጨማሪ ካርዶችን ምረጥ።");
     }
   } catch (e) {
     showCardMsg(`❌ ስህተት: ${e.message}`);
@@ -805,6 +864,24 @@ function flattenCard(id) {
   return makeCard(id).flat().map(n => n === "FREE" ? 0 : n);
 }
 
+function showWinnerFullscreen() {
+  if (!window.lastWinner) return;
+  const source = [...document.querySelectorAll(".bcard")].find(card => card.querySelector(".cardtop h3")?.textContent.includes(`#${window.lastWinner.cardId}`));
+  if (!source) return;
+  const overlay = $("winnerFullscreen");
+  const target = $("winnerFullscreenCard");
+  target.innerHTML = "";
+  const clone = source.cloneNode(true);
+  clone.classList.add("winner-card");
+  const banner = clone.querySelector(".winner-banner");
+  if (banner) banner.textContent = "🏆 ቢንጎ! አሸናፊ! 🏆";
+  clone.querySelectorAll("button").forEach(b => b.disabled = true);
+  target.appendChild(clone);
+  overlay.classList.add("show");
+  winnerOverlayShown = true;
+}
+$("winnerClose").onclick = () => $("winnerFullscreen").classList.remove("show");
+
 async function claimBingo(id) {
   unlockAudio();
   try {
@@ -820,6 +897,7 @@ async function claimBingo(id) {
       if (winnerCard) winnerCard.scrollIntoView({ behavior: "smooth", block: "center" });
     });
     speakPhrase("ቢንጎ! አሸናፊ ተገኝቷል!");
+    setTimeout(showWinnerFullscreen, 100);
   } catch (e) {
     showBingoMsg("❌ " + e.message);
   }
@@ -841,7 +919,7 @@ $("resetBtn").onclick = async () => {
     msg.textContent = "✓ አዲስ ዙር ተጀምሯል።";
     msg.classList.remove("hidden");
     manualMarks = {};
-    lastCall = ""; window.lastWinner = null; lastRenderedSignature = "";
+    lastCall = ""; window.lastWinner = null; winnerOverlayShown = false; $("winnerFullscreen").classList.remove("show"); lastRenderedSignature = "";
     await refresh();
     page("home");
   } catch (e) {
