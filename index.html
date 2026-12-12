@@ -86,6 +86,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .big{text-align:center;font-size:34px;font-weight:900;color:#ffdf8a;padding:8px}
 .history{display:flex;gap:5px;flex-wrap:wrap}
 .history span{background:#1a355b;border-radius:6px;padding:5px 8px;font-size:12px}
+.rank-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rank-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:#09182f;border:1px solid #31507a}
+.rank-item b{color:#ffdf8a}
+.rank-meta{font-size:11px;color:var(--muted);text-align:right}
 .nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:#07152f;border-top:1px solid var(--line);padding:7px}
 .nav button{background:transparent;color:var(--muted)}
 .nav button.active{color:#ffdf8a;background:#173052}
@@ -179,6 +183,10 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
     <div class="panel">
       <h2>🏆 RANK & WINNERS</h2>
       <div id="winnerInfo" class="notice">እስካሁን አሸናፊ የለም።</div>
+      <h3 style="margin-top:14px">📜 የቀደሙ አሸናፊዎች ታሪክ</h3>
+      <div id="winnersHistoryList" class="rank-list">
+        <div class="notice">የተመዘገበ አሸናፊ የለም።</div>
+      </div>
     </div>
   </section>
 
@@ -212,8 +220,9 @@ const letters = ["B", "I", "N", "G", "O"];
 
 let phase = "waiting", selected = [], claimed = [], called = [], current = null;
 let countdownEndsAt = null, polling = false, lastCall = "", sound = true, activePage = "home";
-let autoMark = true; // true = በራስ-ሰር ይደምቃል, false = በእጅ ይመረጣል
-let manualMarks = {}; // { [cardId]: Set<number> }
+let autoMark = true;
+let manualMarks = {};
+let winnersHistory = [];
 let lastRenderedSignature = "";
 let audioCtx = null;
 
@@ -471,6 +480,33 @@ function updateBoard() {
   $("recent").innerHTML = called.slice(-8).reverse().map(n => `<span>${letters[Math.floor((n - 1) / 15)]}-${n}</span>`).join("");
 }
 
+function formatTime(ts) {
+  if (!ts) return "";
+  try {
+    return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
+  }
+}
+
+function renderWinnersHistory() {
+  const box = $("winnersHistoryList");
+  if (!winnersHistory.length) {
+    box.innerHTML = '<div class="notice">የተመዘገበ አሸናፊ የለም።</div>';
+    return;
+  }
+  box.innerHTML = winnersHistory.map((w, idx) => {
+    const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+    const pat = w.pattern ? ` · ${w.pattern}` : "";
+    const calls = typeof w.callsCount === "number" ? ` · ${w.callsCount} calls` : "";
+    const t = formatTime(w.wonAt);
+    return `<div class="rank-item">
+      <div><b>${medal} ${w.name || "Player"}</b><div class="muted">Card #${w.cardId}${pat}${calls}</div></div>
+      <div class="rank-meta">${t}</div>
+    </div>`;
+  }).join("");
+}
+
 function render() {
   let labels = { waiting: "Waiting", countdown: "Selecting", playing: "Playing", finished: "Finished" };
   $("status").textContent = labels[phase] || phase;
@@ -481,13 +517,14 @@ function render() {
   const manualSnap = Object.fromEntries(
     Object.entries(manualMarks).map(([k, v]) => [k, [...v].sort((a, b) => a - b)])
   );
-  const sig = JSON.stringify({ phase, selected, claimed, called, current, autoMark, manualSnap, w: window.lastWinner });
+  const sig = JSON.stringify({ phase, selected, claimed, called, current, autoMark, manualSnap, w: window.lastWinner, winnersHistory });
   if (sig === lastRenderedSignature) return;
   lastRenderedSignature = sig;
 
   updateGrids();
   renderCards();
   updateBoard();
+  renderWinnersHistory();
 
   if (phase === "finished") {
     $("roundMessage").classList.remove("hidden");
@@ -521,6 +558,7 @@ async function refresh() {
     selected = (d.players?.[playerId]?.cards || []).map(Number);
     claimed = Object.keys(d.cards || {}).map(Number);
     window.lastWinner = d.winner || null;
+    winnersHistory = Array.isArray(d.winnersHistory) ? d.winnersHistory : [];
     $("connection").textContent = "✓ Server connected";
     render();
 
@@ -599,6 +637,7 @@ async function claimBingo(id) {
   try {
     const markedNums = [...getManualSet(id)];
     let result = await api("/bingo", { playerId, cardId: id, numbers: flattenCard(id), markedNumbers: markedNums });
+    if (Array.isArray(result.winnersHistory)) winnersHistory = result.winnersHistory;
     alert("🎉 BINGO VERIFIED! Winner: " + result.winner.name);
     window.lastWinner = result.winner;
     await refresh();
