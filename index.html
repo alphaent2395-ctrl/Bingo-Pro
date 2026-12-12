@@ -21,6 +21,7 @@ button{border:0;border-radius:9px;padding:10px 12px;background:linear-gradient(1
 button:disabled{opacity:.45;cursor:not-allowed}
 .secondary{background:#19365f;color:white;border:1px solid #34547f}
 .danger{background:#6e2938;color:white}
+.success{background:linear-gradient(135deg,#25c28f,#148a63);color:white}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .row>*{flex:1}
 .notice{padding:10px;border-radius:9px;background:#102e50;border:1px solid #31557b;font-size:13px}
@@ -98,11 +99,11 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
   <section id="page-home">
     <div class="panel">
       <h2>🎟 SELECT YOUR CARDS (1–600)</h2>
-      <div class="row">
+      <div class="row" style="margin-bottom:8px">
         <div class="notice">የመረጥካቸው፦ <b id="homeCount">0</b></div>
         <div class="notice">ቀሪ ጊዜ፦ <b id="homeTime">--</b></div>
       </div>
-      <p class="muted">ከ1–600 ያሉትን ካርዶች ምረጥ። 30 ሰከንድ ምርጫ አለ።</p>
+      <p class="muted">ከ1–600 ያሉትን ካርዶች ምረጥ። ካርድ እንደመረጥክ ወደ ጨዋታው ይወስድሃል።</p>
       <div id="homeGrid" class="card-grid"></div>
     </div>
   </section>
@@ -120,7 +121,10 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
         <div class="notice">ቀሪ ጊዜ፦ <b id="timeLeft">--</b></div>
       </div>
       <div id="connection" class="notice" style="margin-bottom:8px">Server...</div>
-      <button class="secondary" id="backSelect" style="width:100%">＋ Add another card</button>
+      <div class="row">
+        <button class="secondary" id="backSelect">＋ Add another card</button>
+        <button class="success hidden" id="startNowBtn">▶ ጨዋታውን አሁን ጀምር</button>
+      </div>
     </div>
 
     <div class="panel">
@@ -239,7 +243,6 @@ async function api(path, body, headers = {}) {
   return data;
 }
 
-// --- አንድ ጊዜ ብቻ 600 ቁልፎችን መፍጠር (Smart Initialization) ---
 function initGrids() {
   ["homeGrid", "gameGrid"].forEach(target => {
     let frag = document.createDocumentFragment();
@@ -254,7 +257,6 @@ function initGrids() {
   });
 }
 
-// --- አንድ ጊዜ ብቻ የ75ቱን ቁጥሮች ሰሌዳ መፍጠር ---
 function initBoard() {
   let frag = document.createDocumentFragment();
   for (let r = 0; r < 5; r++) {
@@ -274,7 +276,6 @@ function initBoard() {
   $("numberBoard").appendChild(frag);
 }
 
-// --- ሁኔታውን ብቻ ማዘመን (Zero Lag Update) ---
 function updateGrids() {
   const locked = phase === "playing" || phase === "finished";
   const selectedSet = new Set(selected);
@@ -325,6 +326,10 @@ function updateBoard() {
 function render() {
   let labels = { waiting: "Waiting", countdown: "Selecting", playing: "Playing", finished: "Finished" };
   $("status").textContent = labels[phase] || phase;
+
+  // ካርድ ከተመረጠና ጨዋታው ገና ካልተጀመረ "ጨዋታውን አሁን ጀምር" የሚለውን ቁልፍ አሳይ
+  const showStart = selected.length > 0 && (phase === "waiting" || phase === "countdown");
+  $("startNowBtn").classList.toggle("hidden", !showStart);
 
   const sig = JSON.stringify({ phase, selected, claimed, called, current, w: window.lastWinner });
   if (sig === lastRenderedSignature) return;
@@ -384,14 +389,45 @@ async function refresh() {
   }
 }
 
+// ጨዋታውን በሰርቨር ላይ ለማስጀመር
+async function tryStartGame() {
+  try {
+    await api("/start", { playerId });
+    await refresh();
+  } catch (e) {
+    // ሰርቨሩ /start ከሌለው ወይም ቀድሞ ከጀመረ ዝም ብሎ ይቀጥላል
+  }
+}
+
+$("startNowBtn").onclick = async () => {
+  const btn = $("startNowBtn");
+  btn.disabled = true;
+  btn.textContent = "በመጀመር ላይ...";
+  try {
+    await api("/start", { playerId });
+    await refresh();
+  } catch (e) {
+    alert("ጨዋታውን ማስጀመር አልተቻለም: " + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "▶ ጨዋታውን አሁን ጀምር";
+  }
+};
+
 async function choose(id) {
   if (phase === "playing" || phase === "finished") return alert("ጨዋታው ጀምሯል። ካርድ መጨመር አይቻልም።");
   if (selected.includes(id)) return alert("ይህ ካርድ አስቀድሞ ተመርጧል።");
   if (claimed.includes(id)) return alert("ይህ ካርድ ተይዟል።");
   try {
+    // 1. ካርዱን መመዝገብ
     await api("/join", { playerId, name: playerName, cardIds: [id] });
+    // 2. ሁኔታውን ማደስ እና ወደ ጨዋታ ገጹ መውሰድ
     await refresh();
     page("bingo");
+    // 3. ጨዋታው waiting ከሆነ በራስ-ሰር ለማስጀመር መሞከር
+    if (phase === "waiting") {
+      await tryStartGame();
+    }
   } catch (e) {
     alert(e.message);
     await refresh();
