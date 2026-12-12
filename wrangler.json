@@ -5,6 +5,9 @@
   "observability": {
     "enabled": true
   },
+  "vars": {
+    "DRAW_INTERVAL_MS": "4000"
+  },
   "durable_objects": {
     "bindings": [
       {
