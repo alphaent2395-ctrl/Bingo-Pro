@@ -64,7 +64,6 @@ function checkWinPattern(cardId, calledNumbers, mode = "any") {
   if (mode === "corners") return isFourCornersWin(hit) ? "Four Corners" : null;
   if (mode === "full_house") return isFullHouseWin(hit) ? "Full House" : null;
 
-  // "any": ማንኛውንም ቅርጽ ይቀበላል (ለምሳሌ Full House ወይም Four Corners ወይም Line)
   if (isFullHouseWin(hit)) return "Full House";
   if (isFourCornersWin(hit)) return "Four Corners";
   if (isLineWin(g, hit)) return "Line";
@@ -114,18 +113,38 @@ export class BingoRoom {
     return ["any", "line", "corners", "full_house"].includes(mode) ? mode : "any";
   }
 
+  async readWinnersHistory() {
+    const list = await this.state.storage.get("winnersHistory");
+    return Array.isArray(list) ? list : [];
+  }
+
+  async appendWinnerHistory(entry) {
+    const currentList = await this.readWinnersHistory();
+    const updated = [entry, ...currentList].slice(0, 50);
+    await this.state.storage.put("winnersHistory", updated);
+    return updated;
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/state") {
-      return json(await this.readGame());
+      const game = await this.readGame();
+      const winnersHistory = await this.readWinnersHistory();
+      return json({ ...game, winnersHistory });
+    }
+
+    if (request.method === "GET" && url.pathname === "/winners") {
+      const winnersHistory = await this.readWinnersHistory();
+      return json({ ok: true, winnersHistory });
     }
 
     if (request.method === "POST" && url.pathname === "/reset") {
       await this.state.storage.deleteAlarm();
       const game = this.newGame();
       await this.state.storage.put("game", game);
-      return json({ ok: true, game });
+      const winnersHistory = await this.readWinnersHistory();
+      return json({ ok: true, game, winnersHistory });
     }
 
     if (request.method === "POST" && url.pathname === "/join") {
@@ -179,7 +198,8 @@ export class BingoRoom {
       if (result.game.phase === "playing") {
         await this.state.storage.setAlarm(Date.now() + 1000);
       }
-      return json(result);
+      const winnersHistory = await this.readWinnersHistory();
+      return json({ ...result, winnersHistory });
     }
 
     if (request.method === "POST" && url.pathname === "/bingo") {
@@ -213,10 +233,12 @@ export class BingoRoom {
         }
 
         const winner = {
+          id: `${Date.now()}-${playerId}-${cardId}`,
           playerId,
           name: game.players[playerId]?.name || "Player",
           cardId,
           pattern,
+          callsCount: game.calledNumbers.length,
           wonAt: Date.now()
         };
         game.winner = winner;
@@ -227,7 +249,8 @@ export class BingoRoom {
 
       if (result.error) return json(result, 409);
       await this.state.storage.deleteAlarm();
-      return json(result);
+      const winnersHistory = await this.appendWinnerHistory(result.winner);
+      return json({ ...result, winnersHistory });
     }
 
     if (request.method === "POST" && url.pathname === "/leave") {
@@ -272,7 +295,8 @@ export class BingoRoom {
 
       if (result.error) return json(result, 409);
       if (result.game.phase === "waiting") await this.state.storage.deleteAlarm();
-      return json(result);
+      const winnersHistory = await this.readWinnersHistory();
+      return json({ ...result, winnersHistory });
     }
 
     return json({ error: "Not found" }, 404);
