@@ -17,7 +17,7 @@ main{max-width:760px;margin:auto;padding:12px 12px 90px}
 .panel{background:linear-gradient(145deg,#102548,#0a1a34);border:1px solid var(--line);border-radius:15px;padding:14px;margin:12px 0}
 h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}
 h3{font-size:13px;color:#ffdf8a;margin:0}
-button{border:0;border-radius:9px;padding:10px 12px;background:linear-gradient(135deg,#f2d17b,#c99431);color:#17233a;font-weight:bold;cursor:pointer}
+button{border:0;border-radius:9px;padding:10px 12px;background:linear-gradient(135deg,#f2d17b,#c99431);color:#17233a;font-weight:bold;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.45;cursor:not-allowed}
 .secondary{background:#19365f;color:white;border:1px solid #34547f}
 .danger{background:#6e2938;color:white}
@@ -90,7 +90,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .rank-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:#09182f;border:1px solid #31507a}
 .rank-item b{color:#ffdf8a}
 .rank-meta{font-size:11px;color:var(--muted);text-align:right}
-.nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:#07152f;border-top:1px solid var(--line);padding:7px}
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:#07152f;border-top:1px solid var(--line);padding:7px}
 .nav button{background:transparent;color:var(--muted)}
 .nav button.active{color:#ffdf8a;background:#173052}
 input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;background:#07152d;color:white;margin:7px 0}
@@ -103,7 +103,7 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
     <div class="brand">✦ BINGO PRO ✦</div>
     <h2 style="margin-top:18px">Telegram Login</h2>
     <p id="gateMsg" class="muted">Telegram ውስጥ ይክፈቱ።</p>
-    <button id="continueBtn">Continue / Preview</button>
+    <button id="continueBtn" type="button">Continue / Preview</button>
   </div>
 </div>
 
@@ -121,6 +121,7 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
         <div class="notice">ቀሪ ጊዜ፦ <b id="homeTime">--</b></div>
       </div>
       <p class="muted">ከ1–600 ያሉትን ካርዶች ምረጥ። ካርድ እንደመረጥክ ወደ ጨዋታው ይወስድሃል።</p>
+      <div id="cardStatusMsg" class="notice hidden" style="margin-bottom:8px"></div>
       <div id="homeGrid" class="card-grid"></div>
     </div>
   </section>
@@ -129,9 +130,9 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
     <div class="panel">
       <div class="row" style="margin-bottom:8px">
         <h2 style="margin:0">🎮 LIVE BINGO</h2>
-        <button class="secondary" id="markModeBtn" style="flex:0 0 auto;padding:5px 10px;font-size:12px">⚡ ሁነታ: Auto</button>
-        <button class="secondary" id="soundBtn" style="flex:0 0 auto;padding:5px 10px;font-size:12px">🔊 ድምፅ: በርቷል</button>
-        <button class="secondary" id="testSoundBtn" style="flex:0 0 auto;padding:5px 10px;font-size:12px">🔔 ሞክር</button>
+        <button type="button" class="secondary" id="markModeBtn" style="flex:0 0 auto;padding:5px 10px;font-size:12px">⚡ ሁነታ: Auto</button>
+        <button type="button" class="secondary" id="soundBtn" style="flex:0 0 auto;padding:5px 10px;font-size:12px">🔊 ድምፅ: በርቷል</button>
+        <button type="button" class="secondary" id="testSoundBtn" style="flex:0 0 auto;padding:5px 10px;font-size:12px">🔔 ሞክር</button>
         <span class="pill" id="status">Waiting</span>
       </div>
       <div class="row" style="margin-bottom:8px">
@@ -141,9 +142,10 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
       </div>
       <div id="markHint" class="notice" style="margin-bottom:8px">Auto ሁነታ፡ የተጠሩ ቁጥሮች በካርድዎ ላይ በራስ-ሰር ይደምቃሉ።</div>
       <div id="connection" class="notice" style="margin-bottom:8px">Server...</div>
+      <div id="bingoActionMsg" class="notice hidden" style="margin-bottom:8px"></div>
       <div class="row">
-        <button class="secondary" id="backSelect">＋ Add another card</button>
-        <button class="success hidden" id="startNowBtn">▶ ጨዋታውን አሁን ጀምር</button>
+        <button type="button" class="secondary" id="backSelect">＋ Add another card</button>
+        <button type="button" class="success hidden" id="startNowBtn">▶ ጨዋታውን አሁን ጀምር</button>
       </div>
     </div>
 
@@ -195,17 +197,17 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
       <h2>🔐 ADMIN CONTROL</h2>
       <p class="muted">Admin Secret አስገብተህ አዲስ ዙር ጀምር። Secret በዚህ ገጽ አይቀመጥም።</p>
       <input id="adminSecret" type="password" autocomplete="off" placeholder="Admin Secret">
-      <button class="danger" id="resetBtn" style="width:100%">RESET / START NEW ROUND</button>
+      <button type="button" class="danger" id="resetBtn" style="width:100%">RESET / START NEW ROUND</button>
       <div id="adminMessage" class="notice hidden" style="margin-top:10px"></div>
     </div>
   </section>
 </main>
 
 <nav class="nav">
-  <button class="active" data-page="home">🏠<br>HOME</button>
-  <button data-page="wallet">👛<br>WALLET</button>
-  <button data-page="rank">🏆<br>RANK</button>
-  <button data-page="admin">🔐<br>ADMIN</button>
+  <button type="button" class="active" data-page="home">🏠<br>HOME</button>
+  <button type="button" data-page="wallet">👛<br>WALLET</button>
+  <button type="button" data-page="rank">🏆<br>RANK</button>
+  <button type="button" data-page="admin">🔐<br>ADMIN</button>
 </nav>
 
 <script>
@@ -225,6 +227,20 @@ let manualMarks = {};
 let winnersHistory = [];
 let lastRenderedSignature = "";
 let audioCtx = null;
+
+function showCardMsg(text) {
+  const el = $("cardStatusMsg");
+  if (!el) return;
+  el.textContent = text;
+  el.classList.remove("hidden");
+}
+
+function showBingoMsg(text) {
+  const el = $("bingoActionMsg");
+  if (!el) return;
+  el.textContent = text;
+  el.classList.remove("hidden");
+}
 
 function getManualSet(cardId) {
   if (!manualMarks[cardId]) manualMarks[cardId] = new Set();
@@ -377,6 +393,7 @@ function initGrids() {
     let frag = document.createDocumentFragment();
     for (let id = 1; id <= 600; id++) {
       let btn = document.createElement("button");
+      btn.type = "button";
       btn.className = "card-tile";
       btn.dataset.card = id;
       btn.textContent = id;
@@ -435,7 +452,7 @@ function renderCards() {
     const g = makeCard(id);
     const mSet = getManualSet(id);
 
-    let s = `<div class="bcard"><div class="cardtop"><h3>🎟 CARD #${id}</h3><button class="danger bingoBtn" data-id="${id}" ${phase !== "playing" ? "disabled" : ""}>BINGO!</button></div><div class="board">`;
+    let s = `<div class="bcard"><div class="cardtop"><h3>🎟 CARD #${id}</h3><button type="button" class="danger bingoBtn" data-id="${id}" ${phase !== "playing" ? "disabled" : ""}>BINGO!</button></div><div class="board">`;
     for (let c = 0; c < 5; c++) s += `<div class="head">${letters[c]}</div>`;
 
     g.forEach(row => row.forEach(n => {
@@ -458,7 +475,7 @@ function toggleManualCell(cardId, num) {
   if (autoMark) return;
   const calledSet = new Set(called);
   if (!calledSet.has(num)) {
-    alert(`${num} ገና አልተጠራም!`);
+    showBingoMsg(`${num} ገና አልተጠራም!`);
     return;
   }
   const mSet = getManualSet(cardId);
@@ -589,8 +606,9 @@ $("startNowBtn").onclick = async () => {
   try {
     await api("/start", { playerId });
     await refresh();
+    showBingoMsg("✓ ጨዋታው ተጀምሯል!");
   } catch (e) {
-    alert("ጨዋታውን ማስጀመር አልተቻለም: " + e.message);
+    showBingoMsg("❌ ጨዋታውን ማስጀመር አልተቻለም: " + e.message);
   } finally {
     btn.disabled = false;
     btn.textContent = "▶ ጨዋታውን አሁን ጀምር";
@@ -599,18 +617,30 @@ $("startNowBtn").onclick = async () => {
 
 async function choose(id) {
   unlockAudio();
-  if (phase === "playing" || phase === "finished") return alert("ጨዋታው ጀምሯል። ካርድ መጨመር አይቻልም።");
-  if (selected.includes(id)) return alert("ይህ ካርድ አስቀድሞ ተመርጧል።");
-  if (claimed.includes(id)) return alert("ይህ ካርድ ተይዟል።");
+  showCardMsg(`ካርድ #${id} በመመዝገብ ላይ...`);
+
+  if (phase === "playing" || phase === "finished") {
+    showCardMsg("ጨዋታው ጀምሯል። ካርድ መጨመር አይቻልም።");
+    return;
+  }
+  if (selected.includes(id)) {
+    showCardMsg(`ካርድ #${id} አስቀድሞ ተመርጧል።`);
+    return;
+  }
+  if (claimed.includes(id)) {
+    showCardMsg(`ካርድ #${id} ተይዟል።`);
+    return;
+  }
   try {
     await api("/join", { playerId, name: playerName, cardIds: [id] });
+    showCardMsg(`✓ ካርድ #${id} ተመርጧል! ወደ ጨዋታው በመግባት ላይ...`);
     await refresh();
     page("bingo");
     if (phase === "waiting") {
       await tryStartGame();
     }
   } catch (e) {
-    alert(e.message);
+    showCardMsg(`❌ ስህተት: ${e.message}`);
     await refresh();
   }
 }
@@ -638,12 +668,12 @@ async function claimBingo(id) {
     const markedNums = [...getManualSet(id)];
     let result = await api("/bingo", { playerId, cardId: id, numbers: flattenCard(id), markedNumbers: markedNums });
     if (Array.isArray(result.winnersHistory)) winnersHistory = result.winnersHistory;
-    alert("🎉 BINGO VERIFIED! Winner: " + result.winner.name);
+    showBingoMsg("🎉 BINGO VERIFIED! Winner: " + result.winner.name);
     window.lastWinner = result.winner;
     await refresh();
     page("rank");
   } catch (e) {
-    alert(e.message);
+    showBingoMsg("❌ " + e.message);
   }
 }
 
@@ -656,7 +686,6 @@ $("resetBtn").onclick = async () => {
   unlockAudio();
   const secret = $("adminSecret").value.trim(), msg = $("adminMessage");
   if (!secret) { msg.textContent = "Admin Secret አስገባ።"; msg.classList.remove("hidden"); return; }
-  if (!confirm("ያለው ዙር፣ ካርዶችና ቁጥሮች ሁሉ ይጠፋሉ። አዲስ ዙር ጀምር?")) return;
   const btn = $("resetBtn"); btn.disabled = true; btn.textContent = "Resetting...";
   try {
     await api("/reset", {}, { "X-Admin-Secret": secret });
