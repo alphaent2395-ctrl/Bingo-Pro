@@ -147,6 +147,27 @@ export class BingoRoom {
       return json({ ok: true, game, winnersHistory });
     }
 
+    if (request.method === "POST" && url.pathname === "/start") {
+      const result = await this.state.storage.transaction(async txn => {
+        const game = await txn.get("game") || this.newGame();
+        if (game.phase === "finished") {
+          return { error: "Round is finished. Reset required." };
+        }
+        if (Object.keys(game.cards || {}).length === 0) {
+          return { error: "Select at least one card first." };
+        }
+        game.phase = "playing";
+        game.countdownEndsAt = null;
+        await txn.put("game", game);
+        return { ok: true, game };
+      });
+
+      if (result.error) return json(result, 409);
+      await this.state.storage.setAlarm(Date.now() + 800);
+      const winnersHistory = await this.readWinnersHistory();
+      return json({ ...result, winnersHistory });
+    }
+
     if (request.method === "POST" && url.pathname === "/join") {
       let body;
       try {
@@ -196,7 +217,7 @@ export class BingoRoom {
       if (result.error) return json(result, 409);
 
       if (result.game.phase === "playing") {
-        await this.state.storage.setAlarm(Date.now() + 1000);
+        await this.state.storage.setAlarm(Date.now() + 800);
       }
       const winnersHistory = await this.readWinnersHistory();
       return json({ ...result, winnersHistory });
