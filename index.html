@@ -169,7 +169,7 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
       </div>
       <div id="markHint" class="notice" style="margin-bottom:8px">Auto ሁነታ፡ የተጠሩ ቁጥሮች በካርድዎ ላይ በራስ-ሰር ይደምቃሉ።</div>
       <div id="connection" class="notice" style="margin-bottom:8px">Demo...</div>
-      <div class="muted" style="margin-bottom:8px">የተጠራ ቁጥር በአማርኛ ይነገራል። ድምፅ ካልተሰማ በመሣሪያው Amharic TTS ድምፅ መኖሩን ያረጋግጡ።</div>
+      <div class="muted" style="margin-bottom:8px">የአማርኛ ድምፅ ካለ በአማርኛ ይነበባል፤ ከሌለ በእንግሊዝኛ ድምፅ የአማርኛ ቃላትን በድምፅ ቅርብ አጠራር ይነበባል።</div>
       <div class="muted" style="margin-bottom:8px">አንድ ሙሉ መስመር (አግድም፣ ቁመታዊ፣ ሰያፍ) ወይም አራቱ ማዕዘኖች ሲሞሉ ቢንጎ በራሱ ይጠራል።</div>
       <div id="bingoActionMsg" class="notice hidden" style="margin-bottom:8px"></div>
       <div class="row">
@@ -354,12 +354,14 @@ function speakPhrase(phrase) {
   }
   try {
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(phrase);
     const voice = getAmharicVoice();
-    // Keep the utterance tagged as Amharic even when the device has no dedicated Amharic voice.
-    u.lang = voice ? voice.lang : "am-ET";
+    const fallbackVoice = speechSynthesis.getVoices().find(v => /^en[-_]/i.test(v.lang));
+    const fallbackPhrase = phrase.includes("ቢንጎ") ? "Bingo! Asheñafi tegeñale!" : "Ye bingo dewus mejemeriya new. Melkam dewus!";
+    const u = new SpeechSynthesisUtterance(voice ? phrase : fallbackPhrase);
+    u.lang = voice ? voice.lang : "en-US";
     if (voice) u.voice = voice;
-    u.rate = 0.82; u.pitch = 1.05; u.volume = 1;
+    else if (fallbackVoice) u.voice = fallbackVoice;
+    u.rate = 0.78; u.pitch = 1.05; u.volume = 1;
     u.onerror = () => showBingoMsg("የአማርኛ ድምፅ በመሣሪያው ላይ አልተገኘም። በChrome/Windows የቋንቋ ድምፅ ቅንብር ውስጥ Amharic TTS ያክሉ።");
     speechSynthesis.speak(u);
   } catch (e) {
@@ -373,14 +375,20 @@ function speakNumber(num) {
   try {
     speechSynthesis.cancel();
     const letterAm = ["ቢ", "አይ", "ጂ", "ኤን", "ኦ"][Math.floor((num - 1) / 15)];
-    const letterLatin = ["Bee", "Eye", "Gee", "En", "Oh"][Math.floor((num - 1) / 15)];
     const amharicWords = ["", "አንድ", "ሁለት", "ሶስት", "አራት", "አምስት", "ስድስት", "ሰባት", "ስምንት", "ዘጠኝ", "አስር", "አስራ አንድ", "አስራ ሁለት", "አስራ ሶስት", "አስራ አራት", "አስራ አምስት", "አስራ ስድስት", "አስራ ሰባት", "አስራ ስምንት", "አስራ ዘጠኝ", "ሃያ", "ሃያ አንድ", "ሃያ ሁለት", "ሃያ ሶስት", "ሃያ አራት", "ሃያ አምስት", "ሃያ ስድስት", "ሃያ ሰባት", "ሃያ ስምንት", "ሃያ ዘጠኝ", "ሰላሳ", "ሰላሳ አንድ", "ሰላሳ ሁለት", "ሰላሳ ሶስት", "ሰላሳ አራት", "ሰላሳ አምስት", "ሰላሳ ስድስት", "ሰላሳ ሰባት", "ሰላሳ ስምንት", "ሰላሳ ዘጠኝ", "አርባ", "አርባ አንድ", "አርባ ሁለት", "አርባ ሶስት", "አርባ አራት", "አርባ አምስት", "አርባ ስድስት", "አርባ ሰባት", "አርባ ስምንት", "አርባ ዘጠኝ", "ሃምሳ", "ሃምሳ አንድ", "ሃምሳ ሁለት", "ሃምሳ ሶስት", "ሃምሳ አራት", "ሃምሳ አምስት", "ሃምሳ ስድስት", "ሃምሳ ሰባት", "ሃምሳ ስምንት", "ሃምሳ ዘጠኝ", "ስልሳ", "ስልሳ አንድ", "ስልሳ ሁለት", "ስልሳ ሶስት", "ስልሳ አራት", "ስልሳ አምስት", "ስልሳ ስድስት", "ስልሳ ሰባት", "ስልሳ ስምንት", "ስልሳ ዘጠኝ", "ሰባ", "ሰባ አንድ", "ሰባ ሁለት", "ሰባ ሶስት", "ሰባ አራት", "ሰባ አምስት"];
     const voice = getAmharicVoice();
-    const u = new SpeechSynthesisUtterance(`${letterAm}, ${amharicWords[num]}`);
-    u.lang = voice ? voice.lang : "am-ET";
+    const latinWords = ["", "ande", "hulet", "sost", "arat", "amist", "sidist", "sebat", "simint", "zetegn", "asr", "asra ande", "asra hulet", "asra sost", "asra arat", "asra amist", "asra sidist", "asra sebat", "asra simint", "asra zetegn", "hay", "hay ande", "hay hulet", "hay sost", "hay arat", "hay amist", "hay sidist", "hay sebat", "hay simint", "hay zetegn", "selasa", "selasa ande", "selasa hulet", "selasa sost", "selasa arat", "selasa amist", "selasa sidist", "selasa sebat", "selasa simint", "selasa zetegn", "arba", "arba ande", "arba hulet", "arba sost", "arba arat", "arba amist", "arba sidist", "arba sebat", "arba simint", "arba zetegn", "hamisa", "hamisa ande", "hamisa hulet", "hamisa sost", "hamisa arat", "hamisa amist", "hamisa sidist", "hamisa sebat", "hamisa simint", "hamisa zetegn", "silsa", "silsa ande", "silsa hulet", "silsa sost", "silsa arat", "silsa amist", "silsa sidist", "silsa sebat", "silsa simint", "silsa zetegn", "seba", "seba ande", "seba hulet", "seba sost", "seba arat"];
+    const letterLatin = ["Bee", "Eye", "Gee", "En", "Oh"][Math.floor((num - 1) / 15)];
+    const textToSpeak = voice ? `${letterAm}, ${amharicWords[num]}` : `${letterLatin}, ${latinWords[num]}`;
+    const u = new SpeechSynthesisUtterance(textToSpeak);
+    u.lang = voice ? voice.lang : "en-US";
     if (voice) u.voice = voice;
-    u.rate = 0.82; u.pitch = 1.05; u.volume = 1;
-    u.onerror = () => showBingoMsg("የአማርኛ ድምፅ አልተሰራም። መሣሪያው Amharic TTS ድምፅ ሊፈልግ ይችላል።");
+    else {
+      const fallbackVoice = speechSynthesis.getVoices().find(v => /^en[-_]/i.test(v.lang));
+      if (fallbackVoice) u.voice = fallbackVoice;
+    }
+    u.rate = 0.78; u.pitch = 1.05; u.volume = 1;
+    u.onerror = () => showBingoMsg("ድምፅ ማሰማት አልተቻለም። በChrome የድምፅ ቅንብርን ያረጋግጡ።");
     speechSynthesis.speak(u);
   } catch {}
 }
@@ -549,6 +557,8 @@ function appendCardBatch() {
   const start = cardsRenderedThrough + 1;
   const end = cardsRenderedThrough + CARD_BATCH_SIZE;
   ["homeGrid", "gameGrid"].forEach(target => {
+    const grid = $(target);
+    if (!grid) return; // Some layouts do not include a separate gameGrid.
     const frag = document.createDocumentFragment();
     for (let id = start; id <= end; id++) {
       const btn = document.createElement("button");
@@ -558,14 +568,14 @@ function appendCardBatch() {
       btn.textContent = id;
       frag.appendChild(btn);
     }
-    $(target).appendChild(frag);
+    grid.appendChild(frag);
   });
   cardsRenderedThrough = end;
   updateGrids();
 }
 function initGrids() { appendCardBatch(); }
-$("loadMoreHome").onclick = appendCardBatch;
-$("loadMoreGame").onclick = appendCardBatch;
+if ($("loadMoreHome")) $("loadMoreHome").onclick = appendCardBatch;
+if ($("loadMoreGame")) $("loadMoreGame").onclick = appendCardBatch;
 
 function initBoard() {
   let frag = document.createDocumentFragment();
@@ -591,7 +601,9 @@ function updateGrids() {
   const selectedSet = new Set(selected);
   const claimedSet = new Set(claimed);
   ["homeGrid", "gameGrid"].forEach(target => {
-    const buttons = $(target).children;
+    const grid = $(target);
+    if (!grid) return;
+    const buttons = grid.children;
     for (let i = 0; i < buttons.length; i++) {
       const btn = buttons[i];
       const id = Number(btn.dataset.card);
@@ -903,9 +915,9 @@ async function claimBingo(id) {
   }
 }
 
-$("backSelect").onclick = () => {
+if ($("backSelect")) $("backSelect").onclick = () => {
   page("bingo");
-  $("gameGrid").scrollIntoView({ behavior: "smooth", block: "center" });
+  if ($("gameGrid")) $("gameGrid").scrollIntoView({ behavior: "smooth", block: "center" });
 };
 
 $("resetBtn").onclick = async () => {
