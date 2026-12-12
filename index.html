@@ -200,9 +200,65 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
   <section id="page-wallet" class="hidden">
     <div class="panel">
       <h2>👛 WALLET</h2>
-      <div class="notice">DEMO ONLY፦ ይህ Wallet ማሳያ ብቻ ነው። እውነተኛ ገንዘብ አይቀበልም፣ አይከፍልም።</div>
-      <p>Play Wallet: 0.00 ETB</p>
-      <p>Win Wallet: 0.00 ETB</p>
+      <div class="notice">DEMO MODE፦ ይህ የገቢ/ወጪ ጥያቄ ማሳያ ነው። ክፍያ አይፈጽምም፣ ባላንስም አይጨምርም/አይቀንስም። ፈቃድ እና የክፍያ ማረጋገጫ ከተገኘ በኋላ ብቻ በቀጥታ ክፍያ ይገናኛል።</div>
+      <p>Play Wallet: <b>0.00 ETB</b></p>
+      <p>Win Wallet: <b>0.00 ETB</b></p>
+      <div class="row" style="margin:14px 0">
+        <button type="button" id="walletDepositTab">⬇ Deposit (ገቢ)</button>
+        <button type="button" class="secondary" id="walletWithdrawTab">⬆ Withdraw (ወጪ)</button>
+      </div>
+    </div>
+
+    <div class="panel" id="depositPanel">
+      <h2>⬇ Deposit (ገቢ ማድረግ)</h2>
+      <label for="depositMethod">የክፍያ ዘዴ ይምረጡ</label>
+      <select id="depositMethod" style="width:100%;padding:11px;border-radius:8px;background:#07152d;color:white;border:1px solid #49648a;margin:7px 0">
+        <option value="">-- ይምረጡ --</option>
+        <option value="Telebirr">Telebirr</option>
+        <option value="CBE">CBE</option>
+        <option value="CBE Birr">CBE Birr</option>
+      </select>
+      <div id="telebirrDetails" class="notice hidden" style="margin:10px 0">
+        <b>Telebirr የክፍያ መረጃ</b>
+        <p>የአካውንቱ ባለቤት፦ <b>Alfa Tewele Tesfay</b></p>
+        <div class="row"><p style="margin:6px 0">Telebirr: <b id="telebirrNumber">0936402055</b></p><button type="button" class="secondary" id="copyTelebirr">Copy Number</button></div>
+      </div>
+      <div id="cbebirrDetails" class="notice hidden" style="margin:10px 0">
+        <b>CBE Birr የክፍያ መረጃ</b>
+        <p>የአካውንቱ ባለቤት፦ <b>Alfa Tewele Tesfay</b></p>
+        <div class="row"><p style="margin:6px 0">CBE Birr: <b id="cbebirrNumber">0936402055</b></p><button type="button" class="secondary" id="copyCbeBirr">Copy Number</button></div>
+      </div>
+      <div id="cbeDetails" class="notice hidden" style="margin:10px 0">
+        <b>CBE የባንክ አካውንት መረጃ</b>
+        <p>የአካውንቱ ባለቤት፦ <b>Alfa Tewele Tesfay</b></p>
+        <div class="row"><p style="margin:6px 0">CBE Account: <b id="cbeNumber">1000600593718</b></p><button type="button" class="secondary" id="copyCbe">Copy Number</button></div>
+      </div>
+      <label for="depositAmount">የክፍያ መጠን (ETB)</label>
+      <input id="depositAmount" type="number" min="1" step="0.01" placeholder="ለምሳሌ 100">
+      <label for="depositReference">የላኩት ትራንዛክሽን ቁጥር</label>
+      <input id="depositReference" type="text" maxlength="80" placeholder="Transaction ID / Reference">
+      <button type="button" class="success" id="submitDeposit" style="width:100%">Submit Deposit (ገቢ አረጋግጥ)</button>
+      <div id="depositMessage" class="notice hidden" style="margin-top:10px"></div>
+    </div>
+
+    <div class="panel hidden" id="withdrawPanel">
+      <h2>⬆ Withdraw (ወጪ ማድረግ)</h2>
+      <label for="withdrawAmount">የሚወጣው መጠን (ETB)</label>
+      <input id="withdrawAmount" type="number" min="1" step="0.01" placeholder="መጠን በETB">
+      <label for="withdrawMethod">የመቀበያ ዘዴ</label>
+      <select id="withdrawMethod" style="width:100%;padding:11px;border-radius:8px;background:#07152d;color:white;border:1px solid #49648a;margin:7px 0">
+        <option value="Telebirr">Telebirr</option><option value="CBE">CBE</option><option value="CBE Birr">CBE Birr</option>
+      </select>
+      <label for="withdrawAccount">የመቀበያ ስልክ/አካውንት ቁጥር</label>
+      <input id="withdrawAccount" type="text" maxlength="40" placeholder="የእርስዎ ቁጥር">
+      <label for="withdrawName">የአካውንት ባለቤት ስም</label>
+      <input id="withdrawName" type="text" maxlength="80" placeholder="ሙሉ ስም">
+      <button type="button" class="success" id="submitWithdraw" style="width:100%">Submit Withdraw (ወጪ ጥያቄ ላክ)</button>
+      <div id="withdrawMessage" class="notice hidden" style="margin-top:10px"></div>
+    </div>
+    <div class="panel">
+      <h2>📋 የጥያቄዎቼ ታሪክ</h2>
+      <div id="walletRequestHistory" class="muted">ገና ጥያቄ አልተላከም።</div>
     </div>
   </section>
 
@@ -949,6 +1005,59 @@ $("continueBtn").onclick = async () => {
   tg?.ready(); tg?.expand();
   await refresh();
 };
+
+
+const WALLET_REQUESTS_KEY = "bingo_pro_wallet_requests_demo_v1";
+function walletRequests(){ try{return JSON.parse(localStorage.getItem(WALLET_REQUESTS_KEY)||"[]")}catch{return []} }
+function renderWalletRequests(){
+  const host=$("walletRequestHistory"); if(!host)return;
+  const items=walletRequests();
+  host.innerHTML=items.length?items.slice().reverse().map(x=>`<div class="rank-item"><div><b>${x.type}</b><div class="rank-meta">${x.method} · ${x.date}</div></div><div style="text-align:right"><b>${Number(x.amount).toFixed(2)} ETB</b><div class="rank-meta">DEMO · Pending</div></div></div>`).join(""):"ገና ጥያቄ አልተላከም።";
+}
+function saveWalletRequest(item){
+  const items=walletRequests(); items.push({...item,date:new Date().toLocaleString()});
+  localStorage.setItem(WALLET_REQUESTS_KEY,JSON.stringify(items)); renderWalletRequests();
+}
+$("walletDepositTab").onclick=()=>{$("depositPanel").classList.remove("hidden");$("withdrawPanel").classList.add("hidden");$("walletDepositTab").classList.remove("secondary");$("walletWithdrawTab").classList.add("secondary")};
+$("walletWithdrawTab").onclick=()=>{$("withdrawPanel").classList.remove("hidden");$("depositPanel").classList.add("hidden");$("walletWithdrawTab").classList.remove("secondary");$("walletDepositTab").classList.add("secondary")};
+$("depositMethod").onchange=()=>{
+  const method=$("depositMethod").value;
+  $("telebirrDetails").classList.toggle("hidden",method!=="Telebirr");
+  $("cbebirrDetails").classList.toggle("hidden",method!=="CBE Birr");
+  $("cbeDetails").classList.toggle("hidden",method!=="CBE");
+};
+async function copyWalletNumber(numberId,buttonId){
+  const number=$(numberId).textContent.trim(), button=$(buttonId), original=button.textContent;
+  try{
+    if(navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(number);
+    else {
+      const temp=document.createElement("textarea"); temp.value=number; temp.style.position="fixed"; temp.style.opacity="0";
+      document.body.appendChild(temp); temp.select(); const ok=document.execCommand("copy"); temp.remove(); if(!ok) throw new Error("Copy failed");
+    }
+    button.textContent="✓ Copied";
+  }catch{button.textContent="Copy failed";}
+  setTimeout(()=>{button.textContent=original;},1800);
+}
+$("copyTelebirr").onclick=()=>copyWalletNumber("telebirrNumber","copyTelebirr");
+$("copyCbeBirr").onclick=()=>copyWalletNumber("cbebirrNumber","copyCbeBirr");
+$("copyCbe").onclick=()=>copyWalletNumber("cbeNumber","copyCbe");
+$("submitDeposit").onclick=()=>{
+  const method=$("depositMethod").value, amount=Number($("depositAmount").value), ref=$("depositReference").value.trim(), msg=$("depositMessage");
+  msg.classList.remove("hidden");
+  if(!method||!Number.isFinite(amount)||amount<=0||!ref){msg.textContent="እባክዎ የክፍያ ዘዴ፣ ትክክለኛ መጠን እና Transaction ID ያስገቡ።";return;}
+  saveWalletRequest({type:"DEPOSIT",method,amount,reference:ref});
+  msg.textContent="✓ የDEMO ገቢ ጥያቄዎ ተመዝግቧል። ይህ እውነተኛ ክፍያ አይደለም፤ ባላንስ አይጨምርም።";
+  $("depositAmount").value="";$("depositReference").value="";
+};
+$("submitWithdraw").onclick=()=>{
+  const amount=Number($("withdrawAmount").value), method=$("withdrawMethod").value, account=$("withdrawAccount").value.trim(), name=$("withdrawName").value.trim(), msg=$("withdrawMessage");
+  msg.classList.remove("hidden");
+  if(!Number.isFinite(amount)||amount<=0||!account||!name){msg.textContent="እባክዎ መጠን፣ የመቀበያ ቁጥር እና ስም ያስገቡ።";return;}
+  saveWalletRequest({type:"WITHDRAW",method,amount,account,name});
+  msg.textContent="✓ የDEMO ወጪ ጥያቄዎ ተመዝግቧል። ክፍያ አልተፈጸመም፣ ባላንስም አልተቀነሰም።";
+  $("withdrawAmount").value="";$("withdrawAccount").value="";$("withdrawName").value="";
+};
+renderWalletRequests();
 
 if (tgUser) $("gateMsg").textContent = "Welcome " + playerName + "!";
 else $("gateMsg").textContent = "Telegram ውስጥ ይክፈቱ። እዚህ Preview ለሙከራ ነው።";
