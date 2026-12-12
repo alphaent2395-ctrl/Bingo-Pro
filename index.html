@@ -65,9 +65,22 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .bcard{background:#09182f;border:1px solid #38547a;border-radius:10px;padding:7px;min-width:0}
 .board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
-.board div{aspect-ratio:1;display:grid;place-items:center;background:#10294b;border:1px solid #29466d;border-radius:5px;font-weight:bold;font-size:clamp(9px,2.5vw,14px);min-width:0}
-.board .called{background:#1c9d74;color:white}
-.board .free{background:#d8ad4f;color:#17233a}
+.cell-btn{
+  aspect-ratio:1;
+  display:grid;
+  place-items:center;
+  background:#10294b;
+  color:#f4f6fb;
+  border:1px solid #29466d;
+  border-radius:5px;
+  font-weight:bold;
+  font-size:clamp(9px,2.5vw,14px);
+  min-width:0;
+  padding:0;
+}
+.cell-btn.called{background:#1c9d74;color:white;border-color:#2ee0a7}
+.cell-btn.free{background:#d8ad4f;color:#17233a;border-color:#ffdf8a}
+.cell-btn.pending-called{outline:2px dashed #ffdf8a}
 .cardtop{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:5px 0 8px}
 .cardtop button{padding:5px 7px;font-size:10px}
 .big{text-align:center;font-size:34px;font-weight:900;color:#ffdf8a;padding:8px}
@@ -112,7 +125,9 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
     <div class="panel">
       <div class="row" style="margin-bottom:8px">
         <h2 style="margin:0">🎮 LIVE BINGO</h2>
+        <button class="secondary" id="markModeBtn" style="flex:0 0 auto;padding:5px 10px;font-size:12px">⚡ ሁነታ: Auto</button>
         <button class="secondary" id="soundBtn" style="flex:0 0 auto;padding:5px 10px;font-size:12px">🔊 ድምፅ: በርቷል</button>
+        <button class="secondary" id="testSoundBtn" style="flex:0 0 auto;padding:5px 10px;font-size:12px">🔔 ሞክር</button>
         <span class="pill" id="status">Waiting</span>
       </div>
       <div class="row" style="margin-bottom:8px">
@@ -120,6 +135,7 @@ input{width:100%;padding:11px;border-radius:8px;border:1px solid #49648a;backgro
         <div class="notice">የተያዙ፦ <b id="claimedCount">0</b></div>
         <div class="notice">ቀሪ ጊዜ፦ <b id="timeLeft">--</b></div>
       </div>
+      <div id="markHint" class="notice" style="margin-bottom:8px">Auto ሁነታ፡ የተጠሩ ቁጥሮች በካርድዎ ላይ በራስ-ሰር ይደምቃሉ።</div>
       <div id="connection" class="notice" style="margin-bottom:8px">Server...</div>
       <div class="row">
         <button class="secondary" id="backSelect">＋ Add another card</button>
@@ -196,7 +212,116 @@ const letters = ["B", "I", "N", "G", "O"];
 
 let phase = "waiting", selected = [], claimed = [], called = [], current = null;
 let countdownEndsAt = null, polling = false, lastCall = "", sound = true, activePage = "home";
+let autoMark = true; // true = በራስ-ሰር ይደምቃል, false = በእጅ ይመረጣል
+let manualMarks = {}; // { [cardId]: Set<number> }
 let lastRenderedSignature = "";
+let audioCtx = null;
+
+function getManualSet(cardId) {
+  if (!manualMarks[cardId]) manualMarks[cardId] = new Set();
+  return manualMarks[cardId];
+}
+
+function updateMarkModeUI() {
+  $("markModeBtn").textContent = autoMark ? "⚡ ሁነታ: Auto" : "✋ ሁነታ: Manual";
+  $("markHint").textContent = autoMark
+    ? "Auto ሁነታ፡ የተጠሩ ቁጥሮች በካርድዎ ላይ በራስ-ሰር ይደምቃሉ።"
+    : "Manual ሁነታ፡ የተጠሩ ቁጥሮችን በካርድዎ ላይ በእጅ ይንኩና ያድምቁ (የተሰመረባቸው ቁጥሮች ተጠርተዋል)።";
+}
+
+$("markModeBtn").onclick = () => {
+  autoMark = !autoMark;
+  updateMarkModeUI();
+  lastRenderedSignature = "";
+  render();
+};
+
+function unlockAudio() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) {
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+    if ("speechSynthesis" in window) {
+      speechSynthesis.resume();
+    }
+  } catch {}
+}
+
+function playChime() {
+  if (!sound) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(660, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.24);
+  } catch {}
+}
+
+function speakNumber(num) {
+  if (!sound || !num) return;
+  playChime();
+
+  if (!("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.resume();
+    speechSynthesis.cancel();
+
+    const letter = letters[Math.floor((num - 1) / 15)];
+    const u = new SpeechSynthesisUtterance(`${letter}, ${num}`);
+    u.lang = "en-US";
+    u.rate = 0.95;
+    u.pitch = 1.05;
+    u.volume = 1.0;
+
+    const voices = speechSynthesis.getVoices();
+    const enVoice = voices.find(v => /en/i.test(v.lang));
+    if (enVoice) u.voice = enVoice;
+
+    setTimeout(() => {
+      try {
+        speechSynthesis.resume();
+        speechSynthesis.speak(u);
+      } catch {}
+    }, 80);
+  } catch {}
+}
+
+document.addEventListener("pointerdown", unlockAudio, { passive: true });
+if ("speechSynthesis" in window) {
+  speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+}
+
+$("soundBtn").onclick = () => {
+  sound = !sound;
+  $("soundBtn").textContent = sound ? "🔊 ድምፅ: በርቷል" : "🔇 ድምፅ: ጠፍቷል";
+  if (sound) {
+    unlockAudio();
+    playChime();
+  }
+};
+
+$("testSoundBtn").onclick = () => {
+  unlockAudio();
+  speakNumber(current || 27);
+};
 
 function page(name) {
   activePage = name;
@@ -205,11 +330,6 @@ function page(name) {
   document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.page === name));
 }
 document.querySelectorAll(".nav button").forEach(b => b.onclick = () => page(b.dataset.page));
-
-$("soundBtn").onclick = () => {
-  sound = !sound;
-  $("soundBtn").textContent = sound ? "🔊 ድምፅ: በርቷል" : "🔇 ድምፅ: ጠፍቷል";
-};
 
 function seeded(seed) {
   let x = Math.sin(seed * 999.91) * 10000;
@@ -300,16 +420,44 @@ function renderCards() {
   $("homeCount").textContent = selected.length;
   $("claimedCount").textContent = claimed.length;
   $("myCards").className = "cards" + (selected.length > 1 ? " two" : "");
+
+  const calledSet = new Set(called);
   $("myCards").innerHTML = selected.length ? selected.map(id => {
-    let g = makeCard(id);
+    const g = makeCard(id);
+    const mSet = getManualSet(id);
+
     let s = `<div class="bcard"><div class="cardtop"><h3>🎟 CARD #${id}</h3><button class="danger bingoBtn" data-id="${id}" ${phase !== "playing" ? "disabled" : ""}>BINGO!</button></div><div class="board">`;
     for (let c = 0; c < 5; c++) s += `<div class="head">${letters[c]}</div>`;
+
     g.forEach(row => row.forEach(n => {
-      let hit = n === "FREE" || called.includes(n);
-      s += `<div class="${n === "FREE" ? "free" : hit ? "called" : ""}">${n}</div>`;
+      if (n === "FREE") {
+        s += `<button type="button" class="cell-btn free" disabled>FREE</button>`;
+        return;
+      }
+      const isCalled = calledSet.has(n);
+      const isMarked = autoMark ? isCalled : mSet.has(n);
+      const pendingHint = !autoMark && isCalled && !mSet.has(n) ? " pending-called" : "";
+      const cls = "cell-btn" + (isMarked ? " called" : "") + pendingHint;
+      s += `<button type="button" class="${cls}" data-mark-card="${id}" data-num="${n}">${n}</button>`;
     }));
+
     return s + "</div></div>";
   }).join("") : '<div class="notice">ካርድ አልመረጥክም።</div>';
+}
+
+function toggleManualCell(cardId, num) {
+  if (autoMark) return;
+  const calledSet = new Set(called);
+  if (!calledSet.has(num)) {
+    alert(`${num} ገና አልተጠራም!`);
+    return;
+  }
+  const mSet = getManualSet(cardId);
+  if (mSet.has(num)) mSet.delete(num);
+  else mSet.add(num);
+
+  lastRenderedSignature = "";
+  render();
 }
 
 function updateBoard() {
@@ -327,11 +475,13 @@ function render() {
   let labels = { waiting: "Waiting", countdown: "Selecting", playing: "Playing", finished: "Finished" };
   $("status").textContent = labels[phase] || phase;
 
-  // ካርድ ከተመረጠና ጨዋታው ገና ካልተጀመረ "ጨዋታውን አሁን ጀምር" የሚለውን ቁልፍ አሳይ
   const showStart = selected.length > 0 && (phase === "waiting" || phase === "countdown");
   $("startNowBtn").classList.toggle("hidden", !showStart);
 
-  const sig = JSON.stringify({ phase, selected, claimed, called, current, w: window.lastWinner });
+  const manualSnap = Object.fromEntries(
+    Object.entries(manualMarks).map(([k, v]) => [k, [...v].sort((a, b) => a - b)])
+  );
+  const sig = JSON.stringify({ phase, selected, claimed, called, current, autoMark, manualSnap, w: window.lastWinner });
   if (sig === lastRenderedSignature) return;
   lastRenderedSignature = sig;
 
@@ -347,7 +497,7 @@ function render() {
   }
 
   if (phase === "finished" && window.lastWinner) {
-    $("winnerInfo").textContent = "Winner: " + window.lastWinner.name + " · Card #" + window.lastWinner.cardId;
+    $("winnerInfo").textContent = "Winner: " + window.lastWinner.name + " · Card #" + window.lastWinner.cardId + (window.lastWinner.pattern ? " (" + window.lastWinner.pattern + ")" : "");
   } else if (phase === "waiting") {
     $("winnerInfo").textContent = "እስካሁን አሸናፊ የለም።";
   }
@@ -373,14 +523,11 @@ async function refresh() {
     window.lastWinner = d.winner || null;
     $("connection").textContent = "✓ Server connected";
     render();
-    if (phase === "playing" && called.join(",") !== lastCall) {
-      lastCall = called.join(",");
-      if (sound && "speechSynthesis" in window && current) {
-        let u = new SpeechSynthesisUtterance(letters[Math.floor((current - 1) / 15)] + " " + current);
-        u.lang = "en-US";
-        speechSynthesis.cancel();
-        speechSynthesis.speak(u);
-      }
+
+    const callKey = called.join(",");
+    if (phase === "playing" && callKey !== lastCall) {
+      lastCall = callKey;
+      if (current) speakNumber(current);
     }
   } catch (e) {
     $("connection").textContent = "Server connection failed: " + e.message;
@@ -389,17 +536,15 @@ async function refresh() {
   }
 }
 
-// ጨዋታውን በሰርቨር ላይ ለማስጀመር
 async function tryStartGame() {
   try {
     await api("/start", { playerId });
     await refresh();
-  } catch (e) {
-    // ሰርቨሩ /start ከሌለው ወይም ቀድሞ ከጀመረ ዝም ብሎ ይቀጥላል
-  }
+  } catch {}
 }
 
 $("startNowBtn").onclick = async () => {
+  unlockAudio();
   const btn = $("startNowBtn");
   btn.disabled = true;
   btn.textContent = "በመጀመር ላይ...";
@@ -415,16 +560,14 @@ $("startNowBtn").onclick = async () => {
 };
 
 async function choose(id) {
+  unlockAudio();
   if (phase === "playing" || phase === "finished") return alert("ጨዋታው ጀምሯል። ካርድ መጨመር አይቻልም።");
   if (selected.includes(id)) return alert("ይህ ካርድ አስቀድሞ ተመርጧል።");
   if (claimed.includes(id)) return alert("ይህ ካርድ ተይዟል።");
   try {
-    // 1. ካርዱን መመዝገብ
     await api("/join", { playerId, name: playerName, cardIds: [id] });
-    // 2. ሁኔታውን ማደስ እና ወደ ጨዋታ ገጹ መውሰድ
     await refresh();
     page("bingo");
-    // 3. ጨዋታው waiting ከሆነ በራስ-ሰር ለማስጀመር መሞከር
     if (phase === "waiting") {
       await tryStartGame();
     }
@@ -435,9 +578,15 @@ async function choose(id) {
 }
 
 document.body.addEventListener("click", e => {
-  let b = e.target.closest("[data-card]");
+  const markCell = e.target.closest("[data-mark-card]");
+  if (markCell) {
+    unlockAudio();
+    toggleManualCell(Number(markCell.dataset.markCard), Number(markCell.dataset.num));
+    return;
+  }
+  const b = e.target.closest("[data-card]");
   if (b && !b.disabled) choose(Number(b.dataset.card));
-  let bingo = e.target.closest(".bingoBtn");
+  const bingo = e.target.closest(".bingoBtn");
   if (bingo && !bingo.disabled) claimBingo(Number(bingo.dataset.id));
 });
 
@@ -446,8 +595,10 @@ function flattenCard(id) {
 }
 
 async function claimBingo(id) {
+  unlockAudio();
   try {
-    let result = await api("/bingo", { playerId, cardId: id, numbers: flattenCard(id) });
+    const markedNums = [...getManualSet(id)];
+    let result = await api("/bingo", { playerId, cardId: id, numbers: flattenCard(id), markedNumbers: markedNums });
     alert("🎉 BINGO VERIFIED! Winner: " + result.winner.name);
     window.lastWinner = result.winner;
     await refresh();
@@ -463,6 +614,7 @@ $("backSelect").onclick = () => {
 };
 
 $("resetBtn").onclick = async () => {
+  unlockAudio();
   const secret = $("adminSecret").value.trim(), msg = $("adminMessage");
   if (!secret) { msg.textContent = "Admin Secret አስገባ።"; msg.classList.remove("hidden"); return; }
   if (!confirm("ያለው ዙር፣ ካርዶችና ቁጥሮች ሁሉ ይጠፋሉ። አዲስ ዙር ጀምር?")) return;
@@ -472,6 +624,7 @@ $("resetBtn").onclick = async () => {
     $("adminSecret").value = "";
     msg.textContent = "✓ አዲስ ዙር ተጀምሯል።";
     msg.classList.remove("hidden");
+    manualMarks = {};
     lastCall = ""; window.lastWinner = null; lastRenderedSignature = "";
     await refresh();
     page("home");
@@ -484,6 +637,8 @@ $("resetBtn").onclick = async () => {
 };
 
 $("continueBtn").onclick = async () => {
+  unlockAudio();
+  playChime();
   $("gate").style.display = "none";
   tg?.ready(); tg?.expand();
   await refresh();
@@ -492,6 +647,7 @@ $("continueBtn").onclick = async () => {
 if (tgUser) $("gateMsg").textContent = "Welcome " + playerName + "!";
 else $("gateMsg").textContent = "Telegram ውስጥ ይክፈቱ። እዚህ Preview ለሙከራ ነው።";
 
+updateMarkModeUI();
 initGrids();
 initBoard();
 refresh();
