@@ -1,377 +1,220 @@
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, X-Admin-Secret"
-};
+const CORS = { “Access-Control-Allow-Origin”:
+“*“,”Access-Control-Allow-Methods”: “GET, POST, OPTIONS”,
+“Access-Control-Allow-Headers”: “Content-Type, X-Telegram-Init-Data”,
+“Access-Control-Max-Age”: “86400” };
 
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { ...cors, "Content-Type": "application/json" }
-  });
-}
+function json(data, status = 200) { return new
+Response(JSON.stringify(data), { status, headers: { …CORS,
+“Content-Type”: “application/json; charset=utf-8” } }); }
 
-function seeded(seed) {
-  let x = Math.sin(seed * 999.91) * 10000;
-  return x - Math.floor(x);
-}
+async function hmac(keyBytes, message) { const key = await
+crypto.subtle.importKey( “raw”, keyBytes, { name: “HMAC”, hash:
+“SHA-256” }, false, [“sign”] ); return new Uint8Array(await
+crypto.subtle.sign(“HMAC”, key, new TextEncoder().encode(message))); }
+function hex(bytes) { return […bytes].map(b =>
+b.toString(16).padStart(2, “0”)).join(““); } function safeEqual(a, b) {
+if (a.length !== b.length) return false; let out = 0; for (let i = 0; i
+< a.length; i++) out |= a.charCodeAt(i) ^ b.charCodeAt(i); return out
+=== 0; }
 
-function makeCardGrid(id) {
-  let cols = [];
-  for (let c = 0; c < 5; c++) {
-    let start = c * 15 + 1, v = [];
-    for (let k = 0; k < 5; k++) {
-      let n = start + Math.floor(seeded(id * 37 + c * 11 + k * 19 + k * k) * 15);
-      while (v.includes(n)) n = start + (n - start + 1) % 15;
-      v.push(n);
-    }
-    cols.push(v);
-  }
-  let g = Array.from({ length: 5 }, (_, r) => cols.map(col => col[r]));
-  g[2][2] = "FREE";
-  return g;
-}
+async function authenticate(request, env) { const token =
+env.TELEGRAM_BOT_TOKEN; if (!token) throw new Error(“Telegram
+authentication is not configured on this Worker.”); const initData =
+request.headers.get(“X-Telegram-Init-Data”) || ““; if (!initData) throw
+new Error(”Open BINGO PRO from the Telegram bot.”); const params = new
+URLSearchParams(initData); const receivedHash = params.get(“hash”) ||
+““; const authDate = Number(params.get(”auth_date”) || 0); if
+(!receivedHash || !authDate) throw new Error(“Invalid Telegram login
+data.”); const now = Math.floor(Date.now() / 1000); if (authDate > now +
+60 || now - authDate > 86400) throw new Error(“Telegram login expired.
+Close and reopen the Mini App.”); params.delete(“hash”);
+params.delete(“signature”); const checkString = […params.entries()]
+.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0) .map(([k, v]) =>
+${k}=${v}) .join(“”); const secretKey = await hmac(new
+TextEncoder().encode(“WebAppData”), token); const calculatedHash =
+hex(await hmac(secretKey, checkString)); if (!safeEqual(calculatedHash,
+receivedHash.toLowerCase())) throw new Error(“Telegram login
+verification failed.”); let user; try { user =
+JSON.parse(params.get(“user”) || “null”); } catch {} if (!user ||
+!user.id) throw new Error(“Telegram user information is missing.”);
+return { id: String(user.id), name: String(user.first_name ||
+“Player”).slice(0, 40) }; }
 
-function isLineWin(g, hit) {
-  for (let i = 0; i < 5; i++) {
-    if ([0, 1, 2, 3, 4].every(c => hit(i, c))) return true;
-    if ([0, 1, 2, 3, 4].every(r => hit(r, i))) return true;
-  }
-  if ([0, 1, 2, 3, 4].every(i => hit(i, i))) return true;
-  if ([0, 1, 2, 3, 4].every(i => hit(i, 4 - i))) return true;
-  return false;
-}
+function seeded(seed) { const x = Math.sin(seed * 999.91) * 10000;
+return x - Math.floor(x); } function makeCardGrid(id) { const cols = [];
+for (let c = 0; c < 5; c++) { const start = c * 15 + 1, values = []; for
+(let k = 0; k < 5; k++) { let n = start + Math.floor(seeded(id * 37 +
+c * 11 + k * 19 + k * k) * 15); while (values.includes(n)) n = start +
+(n - start + 1) % 15; values.push(n); } cols.push(values); } const grid
+= Array.from({ length: 5 }, (, r) => cols.map(col => col[r]));
+grid[2][2] = “FREE”; return grid; } function checkWin(cardId,
+calledNumbers, mode = “any”) { const grid = makeCardGrid(cardId); const
+called = new Set(calledNumbers); const hit = (r, c) => grid[r][c] ===
+“FREE” || called.has(grid[r][c]); const line = Array.from({length:5},
+(,i) => [0,1,2,3,4].every(c => hit(i,c)) || [0,1,2,3,4].every(r =>
+hit(r,i)) ).some(Boolean) || [0,1,2,3,4].every(i => hit(i,i)) ||
+[0,1,2,3,4].every(i => hit(i,4-i)); const corners = hit(0,0) && hit(0,4)
+&& hit(4,0) && hit(4,4); const full = grid.every((row,r) =>
+row.every((_,c) => hit(r,c))); if (mode === “line”) return line ? “Line”
+: null; if (mode === “corners”) return corners ? “Four Corners” : null;
+if (mode === “full_house”) return full ? “Full House” : null; return
+full ? “Full House” : corners ? “Four Corners” : line ? “Line” : null; }
 
-function isFourCornersWin(hit) {
-  return hit(0, 0) && hit(0, 4) && hit(4, 0) && hit(4, 4);
-}
+export default { async fetch(request, env) { if (request.method ===
+“OPTIONS”) return new Response(null, { status: 204, headers: CORS });
+const url = new URL(request.url); if (![“/state”, “/winners”, “/join”,
+“/start”, “/bingo”, “/leave”, “/reset”].includes(url.pathname)) { return
+json({ error: “Not found” }, 404); } try { const user = await
+authenticate(request, env); if (url.pathname === “/reset” && user.id !==
+String(env.ADMIN_TELEGRAM_ID || ““)) { return json({ error:”Admin only.”
+}, 403); } const headers = new Headers(request.headers);
+headers.set(“X-Verified-Telegram-Id”, user.id);
+headers.set(“X-Verified-Telegram-Name”, user.name); const forwarded =
+new Request(request, { headers }); const id =
+env.BINGO_ROOM.idFromName(“bingo-pro-demo-room”); return
+env.BINGO_ROOM.get(id).fetch(forwarded); } catch (e) { return json({
+error: e.message || “Authentication failed.” }, 401); } } };
 
-function isFullHouseWin(hit) {
-  for (let r = 0; r < 5; r++) {
-    for (let c = 0; c < 5; c++) {
-      if (!hit(r, c)) return false;
-    }
-  }
-  return true;
-}
+export class BingoRoom { constructor(state, env) { this.state = state;
+this.env = env; } interval() { const n =
+Number(this.env.DRAW_INTERVAL_MS); return Number.isFinite(n) && n >=
+1000 ? Math.min(n, 60000) : 4000; } winMode() { const m =
+String(this.env.WIN_MODE || “any”).toLowerCase(); return [“any”, “line”,
+“corners”, “full_house”].includes(m) ? m : “any”; } newGame() { return {
+phase: “waiting”, cards: {}, players: {}, calledNumbers: [],
+currentNumber: null, countdownEndsAt: null, winner: null, createdAt:
+Date.now() }; } async game() { return (await
+this.state.storage.get(“game”)) || this.newGame(); } async history() {
+const h = await this.state.storage.get(“winnersHistory”); return
+Array.isArray(h) ? h : []; } async fetch(request) { const url = new
+URL(request.url); const userId =
+request.headers.get(“X-Verified-Telegram-Id”) || ““; const userName =
+request.headers.get(”X-Verified-Telegram-Name”) || “Player”; const
+method = request.method; if (method === “GET” && url.pathname ===
+“/state”) { const game = await this.game(); return json({ …game,
+winnersHistory: await this.history() }); } if (method === “GET” &&
+url.pathname === “/winners”) { return json({ ok: true, winnersHistory:
+await this.history() }); } if (method !== “POST”) return json({ error:
+“Method not allowed” }, 405); let body = {}; try { body = await
+request.json(); } catch { return json({ error: “Invalid JSON” }, 400); }
 
-function checkWinPattern(cardId, calledNumbers, mode = "any") {
-  const g = makeCardGrid(cardId);
-  const calledSet = new Set(calledNumbers);
-  const hit = (r, c) => g[r][c] === "FREE" || calledSet.has(g[r][c]);
-
-  if (mode === "line") return isLineWin(g, hit) ? "Line" : null;
-  if (mode === "corners") return isFourCornersWin(hit) ? "Four Corners" : null;
-  if (mode === "full_house") return isFullHouseWin(hit) ? "Full House" : null;
-
-  if (isFullHouseWin(hit)) return "Full House";
-  if (isFourCornersWin(hit)) return "Four Corners";
-  if (isLineWin(g, hit)) return "Line";
-  return null;
-}
-
-export default {
-  async fetch(request, env) {
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: cors });
-    }
-
-    const url = new URL(request.url);
-
-    if (url.pathname === "/reset") {
-      if (request.method !== "POST") {
-        return json({ error: "Method not allowed" }, 405);
+    if (url.pathname === "/join") {
+      const ids = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(Number))] : [];
+      if (!ids.length || ids.some(n => !Number.isInteger(n) || n < 1 || n > 600)) {
+        return json({ error: "Choose one or more valid cards (1–600)." }, 400);
       }
-      if (!env.ADMIN_SECRET) {
-        return json({ error: "ADMIN_SECRET is not configured on this Worker" }, 500);
-      }
-      const suppliedSecret = request.headers.get("X-Admin-Secret") || "";
-      if (suppliedSecret !== env.ADMIN_SECRET) {
-        return json({ error: "Unauthorized: Admin only" }, 401);
-      }
-    }
-
-    const id = env.BINGO_ROOM.idFromName("alpha-bingo-main");
-    return env.BINGO_ROOM.get(id).fetch(request);
-  }
-};
-
-export class BingoRoom {
-  constructor(state, env) {
-    this.state = state;
-    this.env = env;
-  }
-
-  getIntervalMs() {
-    const raw = Number(this.env?.DRAW_INTERVAL_MS);
-    if (!Number.isFinite(raw) || raw <= 0) return 3000;
-    return Math.min(Math.max(Math.round(raw), 1000), 60000);
-  }
-
-  getWinMode() {
-    const mode = String(this.env?.WIN_MODE || "any").toLowerCase();
-    return ["any", "line", "corners", "full_house"].includes(mode) ? mode : "any";
-  }
-
-  async readWinnersHistory() {
-    const list = await this.state.storage.get("winnersHistory");
-    return Array.isArray(list) ? list : [];
-  }
-
-  async appendWinnerHistory(entry) {
-    const currentList = await this.readWinnersHistory();
-    const updated = [entry, ...currentList].slice(0, 50);
-    await this.state.storage.put("winnersHistory", updated);
-    return updated;
-  }
-
-  async fetch(request) {
-    const url = new URL(request.url);
-
-    if (request.method === "GET" && url.pathname === "/state") {
-      const game = await this.readGame();
-      const winnersHistory = await this.readWinnersHistory();
-      return json({ ...game, winnersHistory });
-    }
-
-    if (request.method === "GET" && url.pathname === "/winners") {
-      const winnersHistory = await this.readWinnersHistory();
-      return json({ ok: true, winnersHistory });
-    }
-
-    if (request.method === "POST" && url.pathname === "/reset") {
-      await this.state.storage.deleteAlarm();
-      const game = this.newGame();
-      await this.state.storage.put("game", game);
-      const winnersHistory = await this.readWinnersHistory();
-      return json({ ok: true, game, winnersHistory });
-    }
-
-    if (request.method === "POST" && url.pathname === "/start") {
       const result = await this.state.storage.transaction(async txn => {
-        const game = await txn.get("game") || this.newGame();
-        if (game.phase === "finished") {
-          return { error: "Round is finished. Reset required." };
+        const g = await txn.get("game") || this.newGame();
+        if (!["waiting", "countdown"].includes(g.phase)) return { error: "The round has already started." };
+        for (const card of ids) {
+          const owner = g.cards[String(card)];
+          if (owner && owner !== userId) return { error: `Card ${card} is already taken.` };
         }
-        if (Object.keys(game.cards || {}).length === 0) {
-          return { error: "Select at least one card first." };
-        }
-        game.phase = "playing";
-        game.countdownEndsAt = null;
-        await txn.put("game", game);
-        return { ok: true, game };
-      });
-
-      if (result.error) return json(result, 409);
-      await this.state.storage.setAlarm(Date.now() + 800);
-      const winnersHistory = await this.readWinnersHistory();
-      return json({ ...result, winnersHistory });
-    }
-
-    if (request.method === "POST" && url.pathname === "/join") {
-      let body;
-      try {
-        body = await request.json();
-      } catch {
-        return json({ error: "Invalid JSON" }, 400);
-      }
-
-      const playerId = String(body.playerId || "").trim();
-      const name = String(body.name || "Player").trim().slice(0, 40);
-      const requested = Array.isArray(body.cardIds) ? body.cardIds : [];
-      const cardIds = [...new Set(requested.map(Number))];
-
-      if (!playerId || !cardIds.length || cardIds.some(n => !Number.isInteger(n) || n < 1 || n > 600)) {
-        return json({ error: "Invalid player or card numbers" }, 400);
-      }
-
-      const result = await this.state.storage.transaction(async txn => {
-        const game = await txn.get("game") || this.newGame();
-        if (game.phase === "playing" || game.phase === "finished") {
-          return { error: "Round is not accepting cards" };
-        }
-
-        for (const card of cardIds) {
-          const owner = game.cards[String(card)];
-          if (owner && owner !== playerId) {
-            return { error: `Card ${card} is already taken` };
-          }
-        }
-
-        for (const card of cardIds) game.cards[String(card)] = playerId;
-
-        game.players[playerId] = {
-          name,
-          cards: Object.keys(game.cards).filter(card => game.cards[card] === playerId).map(Number)
+        for (const card of ids) g.cards[String(card)] = userId;
+        g.players[userId] = {
+          name: userName,
+          cards: Object.keys(g.cards).filter(k => g.cards[k] === userId).map(Number)
         };
-
-        if (game.phase === "waiting" || game.phase === "countdown") {
-          game.phase = "playing";
-          game.countdownEndsAt = null;
+        if (g.phase === "waiting") {
+          g.phase = "countdown";
+          g.countdownEndsAt = Date.now() + 30000;
         }
-
-        await txn.put("game", game);
-        return { ok: true, game };
+        await txn.put("game", g);
+        return { ok: true, game: g };
       });
-
       if (result.error) return json(result, 409);
-
-      if (result.game.phase === "playing") {
-        await this.state.storage.setAlarm(Date.now() + 800);
-      }
-      const winnersHistory = await this.readWinnersHistory();
-      return json({ ...result, winnersHistory });
+      if (result.game.phase === "countdown") await this.state.storage.setAlarm(result.game.countdownEndsAt);
+      return json({ ...result, winnersHistory: await this.history() });
     }
 
-    if (request.method === "POST" && url.pathname === "/bingo") {
-      let body;
-      try {
-        body = await request.json();
-      } catch {
-        return json({ error: "Invalid JSON" }, 400);
-      }
+    if (url.pathname === "/start") {
+      const result = await this.state.storage.transaction(async txn => {
+        const g = await txn.get("game") || this.newGame();
+        if (g.phase === "playing") return { ok: true, game: g };
+        if (g.phase !== "countdown" || !g.countdownEndsAt || Date.now() < g.countdownEndsAt) {
+          return { error: "The 30-second card selection countdown is still running." };
+        }
+        g.phase = "playing";
+        g.countdownEndsAt = null;
+        await txn.put("game", g);
+        return { ok: true, game: g };
+      });
+      if (result.error) return json(result, 409);
+      await this.state.storage.setAlarm(Date.now() + this.interval());
+      return json({ ...result, winnersHistory: await this.history() });
+    }
 
-      const playerId = String(body.playerId || "").trim();
+    if (url.pathname === "/bingo") {
       const cardId = Number(body.cardId);
-      if (!playerId || !Number.isInteger(cardId) || cardId < 1 || cardId > 600) {
-        return json({ error: "Invalid bingo claim" }, 400);
-      }
-
-      const winMode = this.getWinMode();
-
+      if (!Number.isInteger(cardId) || cardId < 1 || cardId > 600) return json({ error: "Invalid card." }, 400);
       const result = await this.state.storage.transaction(async txn => {
-        const game = await txn.get("game") || this.newGame();
-        if (game.phase === "finished" && game.winner) {
-          return { error: `Round already won by ${game.winner.name}` };
-        }
-        if (game.cards[String(cardId)] !== playerId) {
-          return { error: "This card does not belong to you" };
-        }
-
-        const pattern = checkWinPattern(cardId, game.calledNumbers, winMode);
-        if (!pattern) {
-          return { error: `Not a valid winning pattern yet (${winMode})` };
-        }
-
+        const g = await txn.get("game") || this.newGame();
+        if (g.phase !== "playing") return { error: "The round is not playing." };
+        if (g.cards[String(cardId)] !== userId) return { error: "This card is not yours." };
+        if (g.winner) return { error: "A winner has already been declared." };
+        const pattern = checkWin(cardId, g.calledNumbers, this.winMode());
+        if (!pattern) return { error: "Bingo pattern is not complete yet." };
         const winner = {
-          id: `${Date.now()}-${playerId}-${cardId}`,
-          playerId,
-          name: game.players[playerId]?.name || "Player",
-          cardId,
-          pattern,
-          callsCount: game.calledNumbers.length,
-          wonAt: Date.now()
+          id: `${Date.now()}-${userId}-${cardId}`, playerId: userId,
+          name: g.players[userId]?.name || userName, cardId, pattern,
+          callsCount: g.calledNumbers.length, wonAt: Date.now()
         };
-        game.winner = winner;
-        game.phase = "finished";
-        await txn.put("game", game);
-        return { ok: true, winner, game };
+        g.winner = winner;
+        g.phase = "finished";
+        await txn.put("game", g);
+        return { ok: true, winner, game: g };
       });
-
       if (result.error) return json(result, 409);
       await this.state.storage.deleteAlarm();
-      const winnersHistory = await this.appendWinnerHistory(result.winner);
-      return json({ ...result, winnersHistory });
+      const history = [result.winner, ...(await this.history())].slice(0, 50);
+      await this.state.storage.put("winnersHistory", history);
+      return json({ ...result, winnersHistory: history });
     }
 
-    if (request.method === "POST" && url.pathname === "/leave") {
-      let body;
-      try {
-        body = await request.json();
-      } catch {
-        return json({ error: "Invalid JSON" }, 400);
-      }
-
-      const playerId = String(body.playerId || "").trim();
-      const cardIds = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(Number))] : [];
-      if (!playerId || !cardIds.length) {
-        return json({ error: "Player and cards required" }, 400);
-      }
-
+    if (url.pathname === "/leave") {
+      const ids = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(Number))] : [];
       const result = await this.state.storage.transaction(async txn => {
-        const game = await txn.get("game") || this.newGame();
-        if (game.phase === "playing" || game.phase === "finished") {
-          return { error: "Cannot remove cards after game starts" };
+        const g = await txn.get("game") || this.newGame();
+        if (!["waiting", "countdown"].includes(g.phase)) return { error: "Cards cannot be removed after the game starts." };
+        for (const card of ids) if (g.cards[String(card)] === userId) delete g.cards[String(card)];
+        const remaining = Object.keys(g.cards).filter(k => g.cards[k] === userId).map(Number);
+        if (remaining.length) g.players[userId] = { ...(g.players[userId] || {}), name: userName, cards: remaining };
+        else delete g.players[userId];
+        if (!Object.keys(g.cards).length) {
+          g.phase = "waiting";
+          g.countdownEndsAt = null;
         }
-
-        for (const card of cardIds) {
-          if (game.cards[String(card)] === playerId) delete game.cards[String(card)];
-        }
-
-        const remaining = Object.keys(game.cards).filter(card => game.cards[card] === playerId).map(Number);
-        if (remaining.length) {
-          game.players[playerId].cards = remaining;
-        } else {
-          delete game.players[playerId];
-        }
-
-        if (Object.keys(game.cards).length === 0) {
-          game.phase = "waiting";
-          game.countdownEndsAt = null;
-        }
-
-        await txn.put("game", game);
-        return { ok: true, game };
+        await txn.put("game", g);
+        return { ok: true, game: g };
       });
-
       if (result.error) return json(result, 409);
       if (result.game.phase === "waiting") await this.state.storage.deleteAlarm();
-      const winnersHistory = await this.readWinnersHistory();
-      return json({ ...result, winnersHistory });
+      return json({ ...result, winnersHistory: await this.history() });
     }
 
+    if (url.pathname === "/reset") {
+      await this.state.storage.deleteAlarm();
+      const g = this.newGame();
+      await this.state.storage.put("game", g);
+      return json({ ok: true, game: g, winnersHistory: await this.history() });
+    }
     return json({ error: "Not found" }, 404);
-  }
 
-  newGame() {
-    return {
-      phase: "waiting",
-      cards: {},
-      players: {},
-      calledNumbers: [],
-      currentNumber: null,
-      countdownEndsAt: null,
-      winner: null,
-      createdAt: Date.now()
-    };
-  }
-
-  async readGame() {
-    return (await this.state.storage.get("game")) || this.newGame();
-  }
-
-  async alarm() {
-    const game = await this.readGame();
-    const intervalMs = this.getIntervalMs();
-
-    if (game.phase === "countdown") {
-      game.phase = "playing";
-      game.countdownEndsAt = null;
-      await this.state.storage.put("game", game);
-      await this.state.storage.setAlarm(Date.now() + intervalMs);
-      return;
-    }
-
-    if (game.phase !== "playing") return;
-
-    const remaining = [];
-    for (let n = 1; n <= 75; n++) {
-      if (!game.calledNumbers.includes(n)) remaining.push(n);
-    }
-
-    if (!remaining.length) {
-      game.phase = "finished";
-      await this.state.storage.put("game", game);
-      return;
-    }
-
-    const next = remaining[Math.floor(Math.random() * remaining.length)];
-    game.calledNumbers.push(next);
-    game.currentNumber = next;
-
-    if (game.calledNumbers.length === 75) game.phase = "finished";
-
-    await this.state.storage.put("game", game);
-    if (game.phase === "playing") await this.state.storage.setAlarm(Date.now() + intervalMs);
-  }
 }
+
+async alarm() { const g = await this.game(); if (g.phase ===
+“countdown”) { const remaining = Number(g.countdownEndsAt) - Date.now();
+if (remaining > 0) { await
+this.state.storage.setAlarm(g.countdownEndsAt); return; } g.phase =
+“playing”; g.countdownEndsAt = null; await
+this.state.storage.put(“game”, g); await
+this.state.storage.setAlarm(Date.now() + this.interval()); return; } if
+(g.phase !== “playing” || g.winner) return; const remaining =
+Array.from({length:75}, (_,i) => i + 1).filter(n =>
+!g.calledNumbers.includes(n)); if (!remaining.length) { g.phase =
+“finished”; await this.state.storage.put(“game”, g); return; } const
+next = remaining[Math.floor(Math.random() * remaining.length)];
+g.calledNumbers.push(next); g.currentNumber = next; if
+(g.calledNumbers.length >= 75) g.phase = “finished”; await
+this.state.storage.put(“game”, g); if (g.phase === “playing”) await
+this.state.storage.setAlarm(Date.now() + this.interval()); } }
