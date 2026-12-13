@@ -434,8 +434,9 @@ export class BingoRoom {
           wonAt: Date.now()
         };
 
-        g.winner = winner;
-        g.phase = "finished";
+       g.winner = winner;
+       g.phase = "finished";
+       g.restartAt = Date.now() + 10000;
 
         await txn.put("game", g);
 
@@ -444,8 +445,8 @@ export class BingoRoom {
 
       if (result.error) return json(result, 409);
 
-      await this.state.storage.deleteAlarm();
-
+await this.state.storage.setAlarm(result.game.restartAt);
+      
       const history = [
         result.winner,
         ...(await this.history())
@@ -504,7 +505,7 @@ export class BingoRoom {
       });
 
       if (result.error) return json(result, 409);
-
+        
       if (result.game.phase === "waiting") {
         await this.state.storage.deleteAlarm();
       }
@@ -516,7 +517,6 @@ export class BingoRoom {
     }
 
     if (url.pathname === "/reset") {
-      await this.state.storage.deleteAlarm();
 
       const g = this.newGame();
 
@@ -534,7 +534,30 @@ export class BingoRoom {
 
   async alarm() {
     const g = await this.game();
+if (g.phase === "finished" && g.winner && g.restartAt) {
+  const remaining = Number(g.restartAt) - Date.now();
 
+  if (remaining > 0) {
+    await this.state.storage.setAlarm(g.restartAt);
+    return;
+  }
+
+  const next = this.newGame();
+
+  next.cards = g.cards || {};
+  next.players = g.players || {};
+
+  if (Object.keys(next.cards).length > 0) {
+    next.phase = "countdown";
+    next.countdownEndsAt = Date.now() + 30000;
+    await this.state.storage.put("game", next);
+    await this.state.storage.setAlarm(next.countdownEndsAt);
+  } else {
+    await this.state.storage.put("game", next);
+  }
+
+  return;
+}
     if (g.phase === "countdown") {
       const remaining = Number(g.countdownEndsAt) - Date.now();
 
