@@ -67,10 +67,10 @@ async function authenticate(request, env) {
     .map(([k, v]) => `${k}=${v}`)
     .join("\n");
 
-  const secretKey = await hmac(
-    new TextEncoder().encode(token),
-    "WebAppData"
-  );
+ const secretKey = await hmac(
+  new TextEncoder().encode("WebAppData"),
+  token
+);
 
   const calculatedHash = hex(await hmac(secretKey, checkString));
 
