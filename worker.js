@@ -58,20 +58,18 @@ async function authenticate(request, env) {
   if (authDate > now + 60 || now - authDate > 86400) {
     throw new Error("Telegram login expired. Close and reopen the Mini App.");
   }
+  
+params.delete("hash");
 
-  params.delete("hash");
-  params.delete("signature");
-
-  const checkString = [...params.entries()]
-    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
-    .map(([k, v]) => `${k}=${v}`)
-    .join("\n");
-
+const checkString = [...params.entries()]
+  .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+  .map(([k, v]) => `${k}=${v}`)
+  .join("\n");
+  
 const secretKey = await hmac(
-  new TextEncoder().encode(token),
-  "WebAppData"
+  new TextEncoder().encode("WebAppData"),
+  token
 );
-
   const calculatedHash = hex(await hmac(secretKey, checkString));
 
   if (!safeEqual(calculatedHash, receivedHash.toLowerCase())) {
