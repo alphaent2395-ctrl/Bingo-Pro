@@ -516,19 +516,19 @@ await this.state.storage.setAlarm(result.game.restartAt);
       });
     }
 
-    if (url.pathname === "/reset") {
+  if (url.pathname === "/reset") {
+  await this.state.storage.deleteAlarm();
 
-      const g = this.newGame();
+  const g = this.newGame();
 
-      await this.state.storage.put("game", g);
+  await this.state.storage.put("game", g);
 
-      return json({
-        ok: true,
-        game: g,
-        winnersHistory: await this.history()
-      });
-    }
-
+  return json({
+    ok: true,
+    game: g,
+    winnersHistory: await this.history()
+  });
+}
     return json({ error: "Not found" }, 404);
   }
 
@@ -586,10 +586,13 @@ if (g.phase === "finished" && g.winner && g.restartAt) {
     ).filter(n => !g.calledNumbers.includes(n));
 
     if (!remaining.length) {
-      g.phase = "finished";
-      await this.state.storage.put("game", g);
-      return;
-    }
+  g.phase = "finished";
+  g.restartAt = Date.now() + 10000;
+
+  await this.state.storage.put("game", g);
+  await this.state.storage.setAlarm(g.restartAt);
+  return;
+}
 
     const next = remaining[
       Math.floor(Math.random() * remaining.length)
@@ -599,15 +602,18 @@ if (g.phase === "finished" && g.winner && g.restartAt) {
     g.currentNumber = next;
 
     if (g.calledNumbers.length >= 75) {
-      g.phase = "finished";
-    }
+  g.phase = "finished";
+  g.restartAt = Date.now() + 10000;
+}
 
     await this.state.storage.put("game", g);
 
-    if (g.phase === "playing") {
-      await this.state.storage.setAlarm(
-        Date.now() + this.interval()
-      );
-    }
+if (g.phase === "playing") {
+  await this.state.storage.setAlarm(
+    Date.now() + this.interval()
+  );
+} else if (g.restartAt) {
+  await this.state.storage.setAlarm(g.restartAt);
+}
   }
 }
