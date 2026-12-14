@@ -111,7 +111,17 @@ async function claim(id){
 $("cardGrid").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(b&&!b.disabled)choose(Number(b.dataset.id));});
 $("myCards").addEventListener("click",e=>{const b=e.target.closest(".bingo");if(b&&!b.disabled)claim(Number(b.dataset.card));});
 $("more").onclick=addCards;$("refresh").onclick=refresh;
-$("reset").onclick=async()=>{if(!confirm("የDEMO ዙሩን ዳግም መጀመር ይፈልጋሉ?"))return;try{await api("/reset",{});await refresh();say("✓ አዲስ DEMO ዙር ተጀምሯል።");}catch(e){say("❌ "+e.message);}};
+$("reset").onclick=async()=>{
+  if(!confirm("የDEMO ዙሩን ዳግም መጀመር ይፈልጋሉ?"))return;
+  try{
+    const r=await api("/reset",{});
+    game=r.game;
+    paintGame();
+    say("✓ አዲስ DEMO ዙር ተዘጋጅቷል። አሁን ካርድ ይምረጡ።");
+  }catch(e){
+    say("❌ "+e.message);
+  }
+};
 tg?.ready();tg?.expand();
 if(!user){say("Telegram Bot ውስጥ ካለው Start ቁልፍ BINGO PRO ን ይክፈቱ።");}
 addCards();refresh();setInterval(refresh,2000);
