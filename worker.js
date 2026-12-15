@@ -215,6 +215,10 @@ var BingoRoom = class {
     const h = await this.state.storage.get("winnersHistory");
     return Array.isArray(h) ? h : [];
   }
+  async gamesHistory() {
+    const h = await this.state.storage.get("gamesHistory");
+    return Array.isArray(h) ? h : [];
+  }
   async fetch(request) {
     const url = new URL(request.url);
     const userId = request.headers.get("X-Verified-Telegram-Id") || "";
@@ -224,7 +228,8 @@ var BingoRoom = class {
       const game = await this.game();
       return json({
         ...game,
-        winnersHistory: await this.history()
+        winnersHistory: await this.history(),
+        gamesHistory: await this.gamesHistory()
       });
     }
     if (method === "GET" && url.pathname === "/winners") {
@@ -402,6 +407,22 @@ var BingoRoom = class {
 
     // ዙሩ ከተጠናቀቀ (አሸናፊ ቢኖርም ባይኖርም) ከ10 ሰከንድ በኋላ አዲስ ዙር
     if (g.phase === "finished") {
+      if (!g.historyRecorded) {
+        const games = await this.gamesHistory();
+        const record = {
+          id: String(g.createdAt || Date.now()),
+          startedAt: g.createdAt || null,
+          finishedAt: Date.now(),
+          players: Object.entries(g.players || {}).map(([playerId, p]) => ({
+            playerId, name: p.name || "Player", cards: (p.cards || []).length
+          })),
+          calledCount: (g.calledNumbers || []).length,
+          winners: Array.isArray(g.winners) ? g.winners : (g.winner ? [g.winner] : [])
+        };
+        await this.state.storage.put("gamesHistory", [record, ...games].slice(0, 100));
+        g.historyRecorded = true;
+        await this.state.storage.put("game", g);
+      }
       // restartAt ካልተቀመጠ የ10 ሰከንድ ጊዜ ጀምር
       const restartAt = Number(g.restartAt) || (Date.now() + 1e4);
       const remaining2 = restartAt - Date.now();
