@@ -150,6 +150,7 @@ var worker_default = {
     const url = new URL(request.url);
     if (![
       "/state",
+      "/admin-history",
       "/winners",
       "/join",
       "/start",
@@ -163,7 +164,7 @@ var worker_default = {
     }
     try {
       const user = await authenticate(request, env);
-      if (["/reset", "/pause", "/resume"].includes(url.pathname) && user.id !== String(env.ADMIN_TELEGRAM_ID || "")) {
+      if (["/reset", "/pause", "/resume", "/admin-history"].includes(url.pathname) && user.id !== String(env.ADMIN_TELEGRAM_ID || "")) {
         return json({ error: "Admin only." }, 403);
       }
       const headers = new Headers(request.headers);
@@ -226,13 +227,15 @@ var BingoRoom = class {
     const userId = request.headers.get("X-Verified-Telegram-Id") || "";
     const userName = request.headers.get("X-Verified-Telegram-Name") || "Player";
     const method = request.method;
-    if (method === "GET" && url.pathname === "/state") {
-      const game = await this.game();
+    if (method === "GET" && url.pathname === "/admin-history") {
       return json({
-        ...game,
+        ok: true,
         winnersHistory: await this.history(),
         gamesHistory: await this.gamesHistory()
       });
+    }
+    if (method === "GET" && url.pathname === "/state") {
+      return json(await this.game());
     }
     if (method === "GET" && url.pathname === "/winners") {
       return json({
@@ -310,6 +313,7 @@ var BingoRoom = class {
           };
         }
         g.phase = "playing";
+        g.startedAt = Date.now();
         g.countdownEndsAt = null;
         await txn.put("game", g);
         return { ok: true, game: g };
