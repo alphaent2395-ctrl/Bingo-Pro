@@ -102,7 +102,7 @@ const initData = tg?.initData || "";
 const ADMIN_TELEGRAM_ID = "7838251296";
 const user = tg?.initDataUnsafe?.user || null;
 const $ = id => document.getElementById(id);
-let game = {phase:"waiting",cards:{},players:{},calledNumbers:[],currentNumber:null,countdownEndsAt:null,winner:null,winners:[],winnersHistory:[]};
+let game = {phase:"waiting",cards:{},players:{},calledNumbers:[],currentNumber:null,countdownEndsAt:null,winner:null,winners:[],winnersHistory:[],gamesHistory:[]};
 let rendered = 0, selected = [], busy = false;
 const MAX_CARDS = 4;
 const letters = ["B","I","N","G","O"];
@@ -179,12 +179,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   $("winner").innerHTML=winners.length
     ? `<div class="winner-list">${winners.map((w,i)=>`<div class="winner-item">🏆 <b>አሸናፊ ${i+1}፦ ${escapeHtml(w.name||"Player")}</b><br>Card #${escapeHtml(w.cardId??"—")} · ${escapeHtml(w.pattern||"BINGO")}</div>`).join("")}</div>`
     : "እስካሁን አሸናፊ የለም።";
-  const pastWinners=Array.isArray(game.winnersHistory)?game.winnersHistory:[];
-  // Winners history is shown in the player profile, not on Home.
-  const pastGames=Array.isArray(game.gamesHistory)?game.gamesHistory:[];
-  $("gamesHistory").innerHTML=pastGames.length
-    ? '<div class="winner-list">'+pastGames.slice(0,20).map(g=>'<div class="notice"><b>ዙር '+escapeHtml(g.id||"—")+'</b><br>ተጫዋቾች፦ '+escapeHtml((g.players||[]).length)+' · ካርዶች፦ '+escapeHtml((g.players||[]).reduce((n,p)=>n+Number(p.cards||0),0))+' · ጥሪዎች፦ '+escapeHtml(g.calledCount??0)+' · አሸናፊዎች፦ '+escapeHtml((g.winners||[]).length)+'</div>').join("")+'</div>'
-    : "ገና የተጠናቀቀ ዙር የለም።";
+  // Admin histories are loaded separately through the protected endpoint.
   $("myCards").innerHTML=selected.map(id=>{
     const grid=makeCard(id),called=new Set(game.calledNumbers||[]);
     return `<div class="mycard"><div class="row"><b>🎟 CARD #${id}</b><button class="success bingo" data-card="${id}" ${game.phase!=="playing"?"disabled":""}>BINGO!</button></div><div class="board">${letters.map(l=>`<div class="head">${l}</div>`).join("")}${grid.flat().map(x=>`<div class="cell ${x==="FREE"?"free":called.has(x)?"hit":""}">${x}</div>`).join("")}</div></div>`;
@@ -234,6 +229,7 @@ async function adminGameAction(action){
     const result=await api("/"+action,{});
     if(!result.ok||!result.game)throw new Error("የጨዋታ ሁኔታን መቀየር አልተቻለም።");
     game=result.game;paintGame();
+    await loadAdminHistory();
     say(action==="pause"?"⏸ ጨዋታው ቆሟል።":"▶ ጨዋታው ቀጥሏል።");
   }catch(e){say("❌ "+e.message);await refresh();}
 }
@@ -247,10 +243,25 @@ $("reset").onclick = async () => {
     const result = await api("/reset", {});
     if (!result.ok || !result.game) throw new Error("አዲስ ዙር መፍጠር አልተቻለም።");
     game = result.game;paintGame();
+    await loadAdminHistory();
     say("✓ የቀድሞው ዙር ተጠናቋል። አዲስ DEMO ዙር ተጀምሯል።");
   } catch (e) {say("❌ Reset Error: " + e.message);}
   finally {button.disabled = false;}
 };
+async function loadAdminHistory(){
+  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+  try{
+    const data=await api("/admin-history");
+    const pastGames=Array.isArray(data.gamesHistory)?data.gamesHistory:[];
+    const pastWinners=Array.isArray(data.winnersHistory)?data.winnersHistory:[];
+    $("gamesHistory").innerHTML=pastGames.length
+      ? '<div class="winner-list">'+pastGames.slice(0,30).map(g=>'<div class="notice"><b>ዙር '+escapeHtml(g.id||"—")+'</b><br>ተጫዋቾች፦ '+escapeHtml((g.players||[]).length)+' · ካርዶች፦ '+escapeHtml((g.players||[]).reduce((n,p)=>n+Number(p.cards||0),0))+' · ጥሪዎች፦ '+escapeHtml(g.calledCount??0)+' · አሸናፊዎች፦ '+escapeHtml((g.winners||[]).length)+(g.endedByAdmin?' · Admin Reset':'')+'</div>').join("")+'</div>'
+      : "ገና የተጠናቀቀ ዙር የለም።";
+    $("winnersHistory").innerHTML=pastWinners.length
+      ? '<div class="winner-list">'+pastWinners.slice(0,50).map(w=>'<div class="winner-item"><b>'+escapeHtml(w.name||"Player")+'</b><br>Card #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+' · '+escapeHtml(w.callsCount??"—")+' ጥሪ</div>').join("")+'</div>'
+      : "ገና የአሸናፊ ታሪክ የለም።";
+  }catch(e){$("gamesHistory").textContent="የAdmin ታሪክ መጫን አልተቻለም። "+e.message;}
+}
 function showTab(tab){
   const groups={
     home:["homePage","gamePage","homeResultsPage"],
@@ -260,6 +271,7 @@ function showTab(tab){
   (groups[tab]||groups.home).forEach(id=>$(id)?.classList.remove("hidden"));
   document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
   if(tab==="home") refresh();
+  if(tab==="admin") loadAdminHistory();
 }
 $("bottomNav").addEventListener("click",e=>{
   const b=e.target.closest("button[data-tab]");
@@ -267,6 +279,6 @@ $("bottomNav").addEventListener("click",e=>{
 });
 tg?.ready();tg?.expand();
 if(!user){say("Telegram Bot ውስጥ ካለው Start ቁልፍ BINGO PRO ን ይክፈቱ።");}
-addCards();refresh();setInterval(refresh,2000);
+addCards();refresh();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();setInterval(refresh,2000);
 </script>
 </body></html>
