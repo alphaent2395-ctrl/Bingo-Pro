@@ -50,8 +50,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 
 </section>
 <section class="panel tab-page" id="homeHistoryPage">
-<h2>📜 የቀደሙ አሸናፊዎች</h2><div id="winnersHistory" class="notice">ገና የአሸናፊ ታሪክ የለም።</div>
-<h2 style="margin-top:14px">🗂 የቀደሙ ዙሮች</h2><div id="gamesHistory" class="notice">ገና የተጠናቀቀ ዙር የለም።</div>
+<h2>🗂 የቀደሙ ዙሮች</h2><div id="gamesHistory" class="notice">ገና የተጠናቀቀ ዙር የለም።</div>
 </section>
 <section class="panel tab-page hidden" id="walletPage">
 <h2>👛 Wallet — DEMO</h2>
@@ -179,9 +178,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
     ? `<div class="winner-list">${winners.map((w,i)=>`<div class="winner-item">🏆 <b>አሸናፊ ${i+1}፦ ${escapeHtml(w.name||"Player")}</b><br>Card #${escapeHtml(w.cardId??"—")} · ${escapeHtml(w.pattern||"BINGO")}</div>`).join("")}</div>`
     : "እስካሁን አሸናፊ የለም።";
   const pastWinners=Array.isArray(game.winnersHistory)?game.winnersHistory:[];
-  $("winnersHistory").innerHTML=pastWinners.length
-    ? `<div class="winner-list">${pastWinners.slice(0,30).map((w,i)=>`<div class="winner-item">🏅 <b>${escapeHtml(w.name||"Player")}</b><br>Card #${escapeHtml(w.cardId??"—")} · ${escapeHtml(w.pattern||"BINGO")} · ${escapeHtml(w.callsCount??"—")} ጥሪ</div>`).join("")}</div>`
-    : "ገና የአሸናፊ ታሪክ የለም።";
+  // Winners history is shown in the player profile, not on Home.
   const pastGames=Array.isArray(game.gamesHistory)?game.gamesHistory:[];
   $("gamesHistory").innerHTML=pastGames.length
     ? '<div class="winner-list">'+pastGames.slice(0,20).map(g=>'<div class="notice"><b>ዙር '+escapeHtml(g.id||"—")+'</b><br>ተጫዋቾች፦ '+escapeHtml((g.players||[]).length)+' · ካርዶች፦ '+escapeHtml((g.players||[]).reduce((n,p)=>n+Number(p.cards||0),0))+' · ጥሪዎች፦ '+escapeHtml(g.calledCount??0)+' · አሸናፊዎች፦ '+escapeHtml((g.winners||[]).length)+'</div>').join("")+'</div>'
