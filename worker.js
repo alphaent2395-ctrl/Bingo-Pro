@@ -341,15 +341,16 @@ var BingoRoom = class {
         };
         g.winners.push(winner);
         g.winner = g.winners[0] || null; // compatibility with older clients
+        const savedHistory = await txn.get("winnersHistory") || [];
+        const history = Array.isArray(savedHistory) ? savedHistory : [];
+        if (!history.some(w => w.id === winner.id)) history.unshift(winner);
+        const trimmed = history.slice(0, 100);
+        await txn.put("winnersHistory", trimmed);
         await txn.put("game", g);
-        return { ok: true, winner, winners: g.winners, game: g };
+        return { ok: true, winner, winners: g.winners, game: g, winnersHistory: trimmed };
       });
       if (result.error) return json(result, 409);
-      const history = [...(await this.history())];
-      if (!history.some(w => w.id === result.winner.id)) history.unshift(result.winner);
-      const trimmed = history.slice(0, 100);
-      await this.state.storage.put("winnersHistory", trimmed);
-      return json({ ...result, winnersHistory: trimmed });
+      return json(result);
     }
     if (url.pathname === "/leave") {
       const ids = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(Number))] : [];
