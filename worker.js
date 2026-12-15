@@ -151,6 +151,7 @@ var worker_default = {
     if (![
       "/state",
       "/admin-history",
+      "/my-history",
       "/winners",
       "/join",
       "/start",
@@ -232,6 +233,14 @@ var BingoRoom = class {
         ok: true,
         winnersHistory: await this.history(),
         gamesHistory: await this.gamesHistory()
+      });
+    }
+    if (method === "GET" && url.pathname === "/my-history") {
+      const [allWinners, allGames] = await Promise.all([this.history(), this.gamesHistory()]);
+      return json({
+        ok: true,
+        winners: allWinners.filter(w => String(w.playerId) === userId),
+        games: allGames.filter(g => (g.players || []).some(p => String(p.playerId) === userId))
       });
     }
     if (method === "GET" && url.pathname === "/state") {
