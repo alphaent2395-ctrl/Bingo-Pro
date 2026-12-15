@@ -14,6 +14,7 @@ main{max-width:760px;margin:auto;padding:12px 12px 40px}.panel{background:linear
 h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(--muted)}button{border:0;border-radius:9px;padding:10px 12px;background:linear-gradient(135deg,#f2d17b,#c99431);color:#17233a;font-weight:bold;cursor:pointer}button:disabled{opacity:.4}.secondary{background:#19365f;color:white;border:1px solid #34547f}.success{background:#148a63;color:white}.danger{background:#6e2938;color:white}.notice{padding:10px;border-radius:9px;background:#102e50;border:1px solid #31557b;font-size:13px;margin:8px 0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.hidden{display:none!important}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-height:340px;overflow:auto;padding:6px;background:#07152d;border-radius:10px}.tile{aspect-ratio:1;padding:2px;background:#19365f;color:white;border:1px solid #3a5a82}.tile.selected{background:#d8ad4f;color:#17233a}.tile.taken{background:#555d6a;color:#ddd}
 .board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.cell{aspect-ratio:1;display:grid;place-items:center;background:#10294b;border:1px solid #29466d;border-radius:5px;color:white;font-weight:bold}.cell.hit{background:#1c9d74}.cell.free,.head{background:#d8ad4f;color:#17233a}.head{text-align:center;font-weight:bold;padding:6px}.mycard{background:#09182f;border:1px solid #38547a;border-radius:10px;padding:8px;margin:8px 0}.big{text-align:center;font-size:36px;color:#ffdf8a;font-weight:bold;padding:10px}.history{display:flex;gap:5px;flex-wrap:wrap}.history span{background:#1a355b;padding:5px 8px;border-radius:6px}.foot{font-size:12px;color:#aab8d0}
+.winner-list{display:grid;gap:7px}.winner-item{padding:9px 10px;border:1px solid #238b6c;border-radius:8px;background:#0c3a35}.winner-item b{color:#ffdf8a}
 </style>
 </head>
 <body>
@@ -23,7 +24,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <section class="panel">
 <h2>🎟 ካርድ ምረጥ (1–600)</h2>
 <div class="row"><div class="notice">የእኔ ካርዶች፦ <b id="mine">0</b></div><div class="notice">ቀሪ ቆጠራ፦ <b id="timer">--</b></div></div>
-<p class="muted">የመጀመሪያው ካርድ ሲመረጥ 30 ሰከንድ ቆጠራ ይጀምራል።</p>
+<p class="muted">የመጀመሪያው ካርድ ሲመረጥ 30 ሰከንድ ቆጠራ ይጀምራል። ከፍተኛው 4 ካርዶች ነው።</p>
 <div id="cardGrid" class="grid"></div><div class="row"><button id="more" class="secondary">ተጨማሪ ካርዶች</button><button id="refresh" class="secondary">አድስ</button></div>
 <div id="message" class="notice">Telegram የጋራ DEMO ጨዋታ በመገናኘት ላይ...</div>
 </section>
@@ -34,7 +35,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <div id="myCards"></div>
 </section>
 <section class="panel">
-<h2>🏆 የዙሩ አሸናፊ</h2><div id="winner" class="notice">እስካሁን አሸናፊ የለም።</div>
+<h2>🏆 የዙሩ አሸናፊዎች</h2><div id="winner" class="notice">እስካሁን አሸናፊ የለም።</div>
 <div id="adminArea" class="hidden"><button id="reset" class="danger">አዲስ DEMO ዙር ጀምር</button><div class="foot">ይህ ቁልፍ ለTelegram አስተዳዳሪ ብቻ ይሰራል።</div></div>
 </section>
 <p class="foot">የጨዋታ መረጃ በCloudflare ላይ ይቀመጣል። ሁሉም ተጫዋቾች አንድ የDEMO ዙር ይጋራሉ።</p>
@@ -42,17 +43,22 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <script>
 "use strict";
 const API_BASE = "https://alpha-bingo-server.alphaent2395.workers.dev";
-const DEMO_MODE = true; // Keep free DEMO enabled. No wallet/payment features exist in this build.
+const DEMO_MODE = true;
 const tg = window.Telegram?.WebApp;
 const initData = tg?.initData || "";
-const ADMIN_TELEGRAM_ID = "7838251296"; // UI hint only; the Worker enforces admin access.
+const ADMIN_TELEGRAM_ID = "7838251296";
 const user = tg?.initDataUnsafe?.user || null;
-const playerName = user?.first_name || "Player";
 const $ = id => document.getElementById(id);
-let game = {phase:"waiting",cards:{},players:{},calledNumbers:[],currentNumber:null,countdownEndsAt:null,winner:null,winnersHistory:[]};
+let game = {phase:"waiting",cards:{},players:{},calledNumbers:[],currentNumber:null,countdownEndsAt:null,winner:null,winners:[],winnersHistory:[]};
 let rendered = 0, selected = [], busy = false;
+const MAX_CARDS = 4;
 const letters = ["B","I","N","G","O"];
 function say(msg){$("message").textContent=msg;}
+function escapeHtml(value){
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[ch]);
+}
 async function api(path, body){
   if(!DEMO_MODE) throw new Error("DEMO mode is disabled.");
   if(!initData) throw new Error("BINGO PRO ን ከTelegram Bot ውስጥ በStart ይክፈቱ።");
@@ -75,7 +81,11 @@ function addCards(){
 }
 function paintCards(){
   const owned=new Set(selected),taken=game.cards||{};
-  document.querySelectorAll(".tile").forEach(b=>{const id=Number(b.dataset.id);b.classList.toggle("selected",owned.has(id));b.classList.toggle("taken",!!taken[id]&&!owned.has(id));b.disabled=!!taken[id]&&!owned.has(id)||!["waiting","countdown"].includes(game.phase);});
+  document.querySelectorAll(".tile").forEach(b=>{const id=Number(b.dataset.id);b.classList.toggle("selected",owned.has(id));b.classList.toggle("taken",!!taken[id]&&!owned.has(id));b.disabled=!!taken[id]&&!owned.has(id)||!["waiting","countdown"].includes(game.phase)||selected.length>=MAX_CARDS&&!owned.has(id);});
+}
+function getWinners(){
+  if(Array.isArray(game.winners)&&game.winners.length)return game.winners;
+  return game.winner?[game.winner]:[];
 }
 function paintGame(){
   selected=(game.players?.[String(user?.id)]?.cards||[]).map(Number);
@@ -84,7 +94,10 @@ function paintGame(){
   $("calls").textContent=(game.calledNumbers||[]).length;
   const n=game.currentNumber;$("current").textContent=n?(letters[Math.floor((n-1)/15)]+"-"+n):"--";
   $("history").innerHTML=(game.calledNumbers||[]).slice(-12).reverse().map(x=>`<span>${letters[Math.floor((x-1)/15)]}-${x}</span>`).join("");
-  $("winner").textContent=game.winner?`🏆 ${game.winner.name} · Card #${game.winner.cardId} · ${game.winner.pattern}`:"እስካሁን አሸናፊ የለም።";
+  const winners=getWinners();
+  $("winner").innerHTML=winners.length
+    ? `<div class="winner-list">${winners.map((w,i)=>`<div class="winner-item">🏆 <b>አሸናፊ ${i+1}፦ ${escapeHtml(w.name||"Player")}</b><br>Card #${escapeHtml(w.cardId??"—")} · ${escapeHtml(w.pattern||"BINGO")}</div>`).join("")}</div>`
+    : "እስካሁን አሸናፊ የለም።";
   $("myCards").innerHTML=selected.map(id=>{
     const grid=makeCard(id),called=new Set(game.calledNumbers||[]);
     return `<div class="mycard"><div class="row"><b>🎟 CARD #${id}</b><button class="success bingo" data-card="${id}" ${game.phase!=="playing"?"disabled":""}>BINGO!</button></div><div class="board">${letters.map(l=>`<div class="head">${l}</div>`).join("")}${grid.flat().map(x=>`<div class="cell ${x==="FREE"?"free":called.has(x)?"hit":""}">${x}</div>`).join("")}</div></div>`;
@@ -101,44 +114,29 @@ async function refresh(){
 }
 async function choose(id){
   if(selected.includes(id))return say("ይህን ካርድ አስቀድመው መርጠዋል።");
+  if(selected.length>=MAX_CARDS)return say("ከፍተኛው 4 ካርዶች ብቻ ነው።");
   try{await api("/join",{cardIds:[id]});await refresh();say("✓ ካርድ #"+id+" ተመዝግቧል።");}
   catch(e){say("❌ "+e.message);await refresh();}
 }
 async function claim(id){
-  try{const r=await api("/bingo",{cardId:id});game=r.game||game;await refresh();say("🎉 BINGO! አሸናፊ ተገኝቷል።");}
+  try{const r=await api("/bingo",{cardId:id});game=r.game||game;await refresh();say("🎉 BINGO! ጥያቄዎ ተልኳል።");}
   catch(e){say("❌ "+e.message);}
 }
 $("cardGrid").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(b&&!b.disabled)choose(Number(b.dataset.id));});
 $("myCards").addEventListener("click",e=>{const b=e.target.closest(".bingo");if(b&&!b.disabled)claim(Number(b.dataset.card));});
 $("more").onclick=addCards;$("refresh").onclick=refresh;
-
 $("reset").onclick = async () => {
   if (!confirm("የDEMO ዙሩን ዳግም መጀመር ይፈልጋሉ?")) return;
-
-  const button = $("reset");
-  button.disabled = true;
-
+  const button = $("reset");button.disabled = true;
   try {
     say("⏳ የቀድሞው ዙር በማጥፋት ላይ...");
-
     const result = await api("/reset", {});
-
-    if (!result.ok || !result.game) {
-      throw new Error("አዲስ ዙር መፍጠር አልተቻለም።");
-    }
-
-    game = result.game;
-    paintGame();
-
+    if (!result.ok || !result.game) throw new Error("አዲስ ዙር መፍጠር አልተቻለም።");
+    game = result.game;paintGame();
     say("✓ የቀድሞው ዙር ተጠናቋል። አዲስ DEMO ዙር ተጀምሯል።");
-
-  } catch (e) {
-    say("❌ Reset Error: " + e.message);
-  } finally {
-    button.disabled = false;
-  }
+  } catch (e) {say("❌ Reset Error: " + e.message);}
+  finally {button.disabled = false;}
 };
-
 tg?.ready();tg?.expand();
 if(!user){say("Telegram Bot ውስጥ ካለው Start ቁልፍ BINGO PRO ን ይክፈቱ።");}
 addCards();refresh();setInterval(refresh,2000);
