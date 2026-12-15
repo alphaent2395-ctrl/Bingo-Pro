@@ -487,4 +487,7 @@ var BingoRoom = class {
   }
 };
 
-export { BingoRoom, worker
+export { BingoRoom, worker_default as default };
+
+
+
