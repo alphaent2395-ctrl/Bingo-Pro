@@ -412,12 +412,30 @@ var BingoRoom = class {
     }
     if (url.pathname === "/reset") {
       await this.state.storage.deleteAlarm();
+      const previous = await this.game();
+      if (Object.keys(previous.players || {}).length && !previous.historyRecorded) {
+        const games = await this.gamesHistory();
+        const record = {
+          id: String(previous.createdAt || Date.now()),
+          startedAt: previous.phase === "playing" || previous.phase === "paused" || previous.phase === "finished" ? (previous.startedAt || previous.createdAt || null) : null,
+          finishedAt: Date.now(),
+          endedByAdmin: true,
+          phaseAtReset: previous.phase,
+          players: Object.entries(previous.players || {}).map(([playerId, p]) => ({
+            playerId, name: p.name || "Player", cards: (p.cards || []).length
+          })),
+          calledCount: (previous.calledNumbers || []).length,
+          winners: Array.isArray(previous.winners) ? previous.winners : (previous.winner ? [previous.winner] : [])
+        };
+        await this.state.storage.put("gamesHistory", [record, ...games].slice(0, 100));
+      }
       const g = this.newGame();
       await this.state.storage.put("game", g);
       return json({
         ok: true,
         game: g,
-        winnersHistory: await this.history()
+        winnersHistory: await this.history(),
+        gamesHistory: await this.gamesHistory()
       });
     }
     return json({ error: "Not found" }, 404);
