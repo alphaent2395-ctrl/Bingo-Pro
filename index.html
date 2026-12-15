@@ -41,7 +41,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 </section>
 <section class="panel tab-page" id="gamePage">
 <div class="row"><h2 style="margin:0">🎮 የጋራ ጨዋታ</h2><b id="phase">Waiting</b></div>
-<div class="notice">የተያዙ ካርዶች፦ <b id="claimed">0</b> · የተጠሩ ቁጥሮች፦ <b id="calls">0</b>/75</div>
+<div class="notice" id="gameStatusNotice">የተያዙ ካርዶች፦ <b id="claimed">0</b> · የተጠሩ ቁጥሮች፦ <b id="calls">0</b>/75</div>
 <div class="big" id="current">--</div><div id="history" class="history"></div>
 <div id="myCards"></div>
 </section>
@@ -166,8 +166,12 @@ function paintGame(){
   selected=(game.players?.[String(user?.id)]?.cards||[]).map(Number);
   $("mine").textContent=selected.length;$("claimed").textContent=Object.keys(game.cards||{}).length;
   paintProfile();
-  $("phase").textContent=({waiting:"Waiting",countdown:"30 ሰከንድ ቆጠራ",playing:"Playing",finished:"Finished"})[game.phase]||game.phase;
+  $("phase").textContent=({waiting:"Waiting",countdown:"30 ሰከንድ ቆጠራ",playing:"Playing",paused:"⏸ ቆሟል",finished:"Finished"})[game.phase]||game.phase;
+$("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   $("calls").textContent=(game.calledNumbers||[]).length;
+  $("gameStatusNotice").classList.toggle("winner-item",game.phase==="paused");
+  if(game.phase==="paused")$("gameStatusNotice").setAttribute("aria-label","ጨዋታው በአስተዳዳሪ ቆሟል");
+  else $("gameStatusNotice").removeAttribute("aria-label");
   const n=game.currentNumber;$("current").textContent=n?(letters[Math.floor((n-1)/15)]+"-"+n):"--";
   $("history").innerHTML=(game.calledNumbers||[]).slice(-12).reverse().map(x=>`<span>${letters[Math.floor((x-1)/15)]}-${x}</span>`).join("");
   const winners=getWinners();
