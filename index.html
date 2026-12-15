@@ -78,6 +78,8 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <div id="adminArea" class="hidden">
 <div class="row"><div class="notice">👥 ተጫዋቾች፦ <b id="adminPlayers">0</b></div><div class="notice">🎟 ካርዶች፦ <b id="adminCards">0</b></div></div>
 <div class="row"><div class="notice">🔢 የተጠሩ ቁጥሮች፦ <b id="adminCalls">0</b>/75</div><div class="notice">🏆 የዙሩ አሸናፊዎች፦ <b id="adminWinners">0</b></div></div>
+<h3 style="margin-top:16px">👥 የአሁኑ ዙር ተጫዋቾች</h3>
+<div id="adminPlayerList" class="winner-list"><div class="notice">ገና ተጫዋች የለም።</div></div>
 <button id="reset" class="danger">አዲስ DEMO ዙር ጀምር</button><div class="foot">የአሁኑን DEMO ዙር መረጃ ብቻ ያሳያል።</div>
 </div><div id="adminDenied" class="notice">ይህ ገጽ ለአስተዳዳሪ ብቻ ነው።</div>
 </section>
@@ -193,6 +195,10 @@ function paintGame(){
     $("adminCards").textContent=Object.keys(game.cards||{}).length;
     $("adminCalls").textContent=(game.calledNumbers||[]).length;
     $("adminWinners").textContent=getWinners().length;
+    const adminPlayers=Object.entries(game.players||{});
+    $("adminPlayerList").innerHTML=adminPlayers.length
+      ? adminPlayers.map(([id,p])=>'<div class="notice"><b>'+escapeHtml(p.name||"Player")+'</b><br>Telegram ID: '+escapeHtml(id)+' · ካርዶች: '+escapeHtml((p.cards||[]).length)+'<br><span class="muted">#'+escapeHtml((p.cards||[]).join(", #"))+'</span></div>').join("")
+      : '<div class="notice">ገና ተጫዋች የለም።</div>';
   }
   paintCards();
 }
