@@ -123,14 +123,20 @@ function checkWin(cardId, calledNumbers, mode = "any") {
     { length: 5 },
     (_, i) => [0, 1, 2, 3, 4].every((c) => hit(i, c)) || [0, 1, 2, 3, 4].every((r) => hit(r, i))
   ).some(Boolean) || [0, 1, 2, 3, 4].every((i) => hit(i, i)) || [0, 1, 2, 3, 4].every((i) => hit(i, 4 - i));
+  const rowLines = Array.from({ length: 5 }, (_, r) => [0,1,2,3,4].every(c => hit(r,c))).filter(Boolean).length;
+  const colLines = Array.from({ length: 5 }, (_, c) => [0,1,2,3,4].every(r => hit(r,c))).filter(Boolean).length;
+  const twoLines = rowLines + colLines >= 2;
+  const diagonal = [0,1,2,3,4].every(i => hit(i,i)) || [0,1,2,3,4].every(i => hit(i,4-i));
   const corners = hit(0, 0) && hit(0, 4) && hit(4, 0) && hit(4, 4);
   const full = grid.every(
     (row, r) => row.every((_, c) => hit(r, c))
   );
   if (mode === "line") return line ? "Line" : null;
+  if (mode === "two_lines") return twoLines ? "Two Lines" : null;
+  if (mode === "diagonal") return diagonal ? "Diagonal" : null;
   if (mode === "corners") return corners ? "Four Corners" : null;
   if (mode === "full_house") return full ? "Full House" : null;
-  return full ? "Full House" : corners ? "Four Corners" : line ? "Line" : null;
+  return full ? "Full House" : twoLines ? "Two Lines" : corners ? "Four Corners" : diagonal ? "Diagonal" : line ? "Line" : null;
 }
 __name(checkWin, "checkWin");
 var worker_default = {
@@ -185,7 +191,7 @@ var BingoRoom = class {
   }
   winMode() {
     const m = String(this.env.WIN_MODE || "any").toLowerCase();
-    return ["any", "line", "corners", "full_house"].includes(m) ? m : "any";
+    return ["any", "line", "two_lines", "diagonal", "corners", "full_house"].includes(m) ? m : "any";
   }
   newGame() {
     return {
@@ -196,11 +202,14 @@ var BingoRoom = class {
       currentNumber: null,
       countdownEndsAt: null,
       winner: null,
+      winners: [],
       createdAt: Date.now()
     };
   }
   async game() {
-    return await this.state.storage.get("game") || this.newGame();
+    const g = await this.state.storage.get("game") || this.newGame();
+    if (!Array.isArray(g.winners)) g.winners = g.winner ? [g.winner] : [];
+    return g;
   }
   async history() {
     const h = await this.state.storage.get("winnersHistory");
@@ -303,54 +312,31 @@ var BingoRoom = class {
     }
     if (url.pathname === "/bingo") {
       const cardId = Number(body.cardId);
-      if (!Number.isInteger(cardId) || cardId < 1 || cardId > 600) {
-        return json({ error: "Invalid card." }, 400);
-      }
+      if (!Number.isInteger(cardId) || cardId < 1 || cardId > 600) return json({ error: "Invalid card." }, 400);
       const result = await this.state.storage.transaction(async (txn) => {
         const g = await txn.get("game") || this.newGame();
-        if (g.phase !== "playing") {
-          return { error: "The round is not playing." };
-        }
-        if (g.cards[String(cardId)] !== userId) {
-          return { error: "This card is not yours." };
-        }
-        if (g.winner) {
-          return { error: "A winner has already been declared." };
-        }
-        const pattern = checkWin(
-          cardId,
-          g.calledNumbers,
-          this.winMode()
-        );
-        if (!pattern) {
-          return { error: "Bingo pattern is not complete yet." };
-        }
+        if (g.phase !== "playing") return { error: "The round is not playing." };
+        if (g.cards[String(cardId)] !== userId) return { error: "This card is not yours." };
+        g.winners = Array.isArray(g.winners) ? g.winners : (g.winner ? [g.winner] : []);
+        if (g.winners.some(w => w.playerId === userId && Number(w.cardId) === cardId)) return { error: "This card has already been registered as a winner." };
+        const pattern = checkWin(cardId, g.calledNumbers, this.winMode());
+        if (!pattern) return { error: "Bingo pattern is not complete yet." };
         const winner = {
-          id: `${Date.now()}-${userId}-${cardId}`,
-          playerId: userId,
-          name: g.players[userId]?.name || userName,
-          cardId,
-          pattern,
-          callsCount: g.calledNumbers.length,
-          wonAt: Date.now()
+          id: `${Date.now()}-${userId}-${cardId}`, playerId: userId,
+          name: g.players[userId]?.name || userName, cardId, pattern,
+          callsCount: g.calledNumbers.length, wonAt: Date.now()
         };
-        g.winner = winner;
-        g.phase = "finished";
-        g.restartAt = Date.now() + 1e4;
+        g.winners.push(winner);
+        g.winner = g.winners[0] || null; // compatibility with older clients
         await txn.put("game", g);
-        return { ok: true, winner, game: g };
+        return { ok: true, winner, winners: g.winners, game: g };
       });
       if (result.error) return json(result, 409);
-      await this.state.storage.setAlarm(result.game.restartAt);
-      const history = [
-        result.winner,
-        ...await this.history()
-      ].slice(0, 50);
-      await this.state.storage.put("winnersHistory", history);
-      return json({
-        ...result,
-        winnersHistory: history
-      });
+      const history = [...(await this.history())];
+      if (!history.some(w => w.id === result.winner.id)) history.unshift(result.winner);
+      const trimmed = history.slice(0, 100);
+      await this.state.storage.put("winnersHistory", trimmed);
+      return json({ ...result, winnersHistory: trimmed });
     }
     if (url.pathname === "/leave") {
       const ids = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(Number))] : [];
@@ -448,7 +434,7 @@ var BingoRoom = class {
       return;
     }
 
-    if (g.phase !== "playing" || g.winner) return;
+    if (g.phase !== "playing") return;
 
     const remaining = Array.from(
       { length: 75 },
