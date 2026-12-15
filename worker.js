@@ -254,6 +254,12 @@ var BingoRoom = class {
         if (!["waiting", "countdown"].includes(g.phase)) {
           return { error: "The round has already started." };
         }
+        const alreadyOwned = Object.keys(g.cards)
+          .filter((card) => g.cards[card] === userId)
+          .map(Number);
+        if (new Set([...alreadyOwned, ...ids]).size > 4) {
+          return { error: "You can select a maximum of 4 cards per player." };
+        }
         for (const card of ids) {
           const owner = g.cards[String(card)];
           if (owner && owner !== userId) {
