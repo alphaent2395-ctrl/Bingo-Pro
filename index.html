@@ -49,9 +49,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <h2>🏆 የዙሩ አሸናፊዎች</h2><div id="winner" class="notice">እስካሁን አሸናፊ የለም።</div>
 
 </section>
-<section class="panel tab-page" id="homeHistoryPage">
-<h2>🗂 የቀደሙ ዙሮች</h2><div id="gamesHistory" class="notice">ገና የተጠናቀቀ ዙር የለም።</div>
-</section>
+
 <section class="panel tab-page hidden" id="walletPage">
 <h2>👛 Wallet — DEMO</h2>
 <div class="notice" style="text-align:center;padding:18px">
@@ -81,6 +79,10 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <div id="adminPlayerList" class="winner-list"><div class="notice">ገና ተጫዋች የለም።</div></div>
 <div class="row"><button id="pauseGame" class="secondary">⏸ Pause</button><button id="resumeGame" class="success">▶ Resume</button></div>
 <button id="reset" class="danger">አዲስ DEMO ዙር ጀምር</button><div class="foot">የአሁኑን DEMO ዙር መረጃ ብቻ ያሳያል።</div>
+<h3 style="margin-top:18px">🗂 የቀደሙ ዙሮች</h3>
+<div id="gamesHistory" class="notice">ገና የተጠናቀቀ ዙር የለም።</div>
+<h3 style="margin-top:18px">🏆 የዙሩ አሸናፊዎች</h3>
+<div id="winnersHistory" class="notice">ገና የአሸናፊ ታሪክ የለም።</div>
 </div><div id="adminDenied" class="notice">ይህ ገጽ ለአስተዳዳሪ ብቻ ነው።</div>
 </section>
 <p class="foot">የጨዋታ መረጃ በCloudflare ላይ ይቀመጣል። ሁሉም ተጫዋቾች አንድ የDEMO ዙር ይጋራሉ።</p>
@@ -251,7 +253,7 @@ $("reset").onclick = async () => {
 };
 function showTab(tab){
   const groups={
-    home:["homePage","gamePage","homeResultsPage","homeHistoryPage"],
+    home:["homePage","gamePage","homeResultsPage"],
     wallet:["walletPage"],profile:["profilePage"],admin:["adminPage"]
   };
   document.querySelectorAll(".tab-page").forEach(el=>el.classList.add("hidden"));
