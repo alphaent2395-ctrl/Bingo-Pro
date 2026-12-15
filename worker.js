@@ -155,13 +155,15 @@ var worker_default = {
       "/start",
       "/bingo",
       "/leave",
-      "/reset"
+      "/reset",
+      "/pause",
+      "/resume"
     ].includes(url.pathname)) {
       return json({ error: "Not found" }, 404);
     }
     try {
       const user = await authenticate(request, env);
-      if (url.pathname === "/reset" && user.id !== String(env.ADMIN_TELEGRAM_ID || "")) {
+      if (["/reset", "/pause", "/resume"].includes(url.pathname) && user.id !== String(env.ADMIN_TELEGRAM_ID || "")) {
         return json({ error: "Admin only." }, 403);
       }
       const headers = new Headers(request.headers);
@@ -389,6 +391,24 @@ var BingoRoom = class {
         winnersHistory: await this.history()
       });
     }
+    if (url.pathname === "/pause") {
+      const g = await this.game();
+      if (g.phase !== "playing") return json({ error: "Only an active round can be paused." }, 409);
+      g.phase = "paused";
+      g.pausedAt = Date.now();
+      await this.state.storage.put("game", g);
+      await this.state.storage.deleteAlarm();
+      return json({ ok: true, game: g });
+    }
+    if (url.pathname === "/resume") {
+      const g = await this.game();
+      if (g.phase !== "paused") return json({ error: "The round is not paused." }, 409);
+      g.phase = "playing";
+      g.pausedAt = null;
+      await this.state.storage.put("game", g);
+      await this.state.storage.setAlarm(Date.now() + this.interval());
+      return json({ ok: true, game: g });
+    }
     if (url.pathname === "/reset") {
       await this.state.storage.deleteAlarm();
       const g = this.newGame();
@@ -461,6 +481,7 @@ var BingoRoom = class {
       return;
     }
 
+    if (g.phase === "paused") return;
     if (g.phase !== "playing") return;
 
     const remaining = Array.from(
