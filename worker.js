@@ -484,5 +484,10 @@ var BingoRoom = class {
     } else if (g.restartAt) {
       await this.state.storage.setAlarm(g.restartAt);
     }
-  };
-//# sourceMappingURL=worker.js.map
+  }
+};
+
+export {
+  BingoRoom,
+  worker_default as default
+};
