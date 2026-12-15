@@ -80,6 +80,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <div class="row"><div class="notice">🔢 የተጠሩ ቁጥሮች፦ <b id="adminCalls">0</b>/75</div><div class="notice">🏆 የዙሩ አሸናፊዎች፦ <b id="adminWinners">0</b></div></div>
 <h3 style="margin-top:16px">👥 የአሁኑ ዙር ተጫዋቾች</h3>
 <div id="adminPlayerList" class="winner-list"><div class="notice">ገና ተጫዋች የለም።</div></div>
+<div class="row"><button id="pauseGame" class="secondary">⏸ Pause</button><button id="resumeGame" class="success">▶ Resume</button></div>
 <button id="reset" class="danger">አዲስ DEMO ዙር ጀምር</button><div class="foot">የአሁኑን DEMO ዙር መረጃ ብቻ ያሳያል።</div>
 </div><div id="adminDenied" class="notice">ይህ ገጽ ለአስተዳዳሪ ብቻ ነው።</div>
 </section>
@@ -194,6 +195,8 @@ function paintGame(){
     $("adminPlayers").textContent=Object.keys(game.players||{}).length;
     $("adminCards").textContent=Object.keys(game.cards||{}).length;
     $("adminCalls").textContent=(game.calledNumbers||[]).length;
+    $("pauseGame").disabled=game.phase!=="playing";
+    $("resumeGame").disabled=game.phase!=="paused";
     $("adminWinners").textContent=getWinners().length;
     const adminPlayers=Object.entries(game.players||{});
     $("adminPlayerList").innerHTML=adminPlayers.length
@@ -221,6 +224,18 @@ async function claim(id){
 $("cardGrid").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(b&&!b.disabled)choose(Number(b.dataset.id));});
 $("myCards").addEventListener("click",e=>{const b=e.target.closest(".bingo");if(b&&!b.disabled)claim(Number(b.dataset.card));});
 $("more").onclick=addCards;$("refresh").onclick=refresh;
+async function adminGameAction(action){
+  const button=$(action==="pause"?"pauseGame":"resumeGame");
+  button.disabled=true;
+  try{
+    const result=await api("/"+action,{});
+    if(!result.ok||!result.game)throw new Error("የጨዋታ ሁኔታን መቀየር አልተቻለም።");
+    game=result.game;paintGame();
+    say(action==="pause"?"⏸ ጨዋታው ቆሟል።":"▶ ጨዋታው ቀጥሏል።");
+  }catch(e){say("❌ "+e.message);await refresh();}
+}
+$("pauseGame").onclick=()=>adminGameAction("pause");
+$("resumeGame").onclick=()=>adminGameAction("resume");
 $("reset").onclick = async () => {
   if (!confirm("የDEMO ዙሩን ዳግም መጀመር ይፈልጋሉ?")) return;
   const button = $("reset");button.disabled = true;
