@@ -22,6 +22,11 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <main>
 <div class="notice">🧪 DEMO MODE በርቷል። ይህ ነፃ ሙከራ ብቻ ነው፤ ክፍያ፣ ተቀማጭ ገንዘብ እና የገንዘብ ሽልማት የሉም።</div>
 <section class="panel">
+<h2>👤 የተጫዋች መገለጫ</h2><div id="profile" class="notice">የTelegram መረጃ በመጫን ላይ...</div>
+<div class="row"><div class="notice">🏆 ድምር ድሎች፦ <b id="profileWins">0</b></div><div class="notice">🎟 የአሁኑ ካርዶች፦ <b id="profileCards">0</b></div></div>
+<div class="notice">ይህ መገለጫ ከTelegram የመጣ መረጃና በWorker የተመዘገቡ ድሎችን ብቻ ያሳያል።</div>
+</section>
+<section class="panel">
 <h2>🎟 ካርድ ምረጥ (1–600)</h2>
 <div class="row"><div class="notice">የእኔ ካርዶች፦ <b id="mine">0</b></div><div class="notice">ቀሪ ቆጠራ፦ <b id="timer">--</b></div></div>
 <p class="muted">የመጀመሪያው ካርድ ሲመረጥ 30 ሰከንድ ቆጠራ ይጀምራል። ከፍተኛው 4 ካርዶች ነው።</p>
@@ -90,9 +95,21 @@ function getWinners(){
   if(Array.isArray(game.winners)&&game.winners.length)return game.winners;
   return game.winner?[game.winner]:[];
 }
+function paintProfile(){
+  const photo=user?.photo_url;
+  const displayName=[user?.first_name,user?.last_name].filter(Boolean).join(" ")||"Telegram Player";
+  const username=user?.username?("@"+user.username):"";
+  const history=Array.isArray(game.winnersHistory)?game.winnersHistory:[];
+  const wins=history.filter(w=>String(w.playerId)===String(user?.id));
+  const photoHtml=photo?'<img src="'+escapeHtml(photo)+'" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #e8bd58">':"";
+  $("profile").innerHTML='<div class="row" style="justify-content:flex-start;gap:12px">'+photoHtml+'<div><b>'+escapeHtml(displayName)+'</b><br><span class="muted">'+escapeHtml(username)+'</span><br><span class="muted">Telegram ID: '+escapeHtml(user?.id||"—")+'</span></div></div>';
+  $("profileWins").textContent=wins.length;
+  $("profileCards").textContent=selected.length;
+}
 function paintGame(){
   selected=(game.players?.[String(user?.id)]?.cards||[]).map(Number);
   $("mine").textContent=selected.length;$("claimed").textContent=Object.keys(game.cards||{}).length;
+  paintProfile();
   $("phase").textContent=({waiting:"Waiting",countdown:"30 ሰከንድ ቆጠራ",playing:"Playing",finished:"Finished"})[game.phase]||game.phase;
   $("calls").textContent=(game.calledNumbers||[]).length;
   const n=game.currentNumber;$("current").textContent=n?(letters[Math.floor((n-1)/15)]+"-"+n):"--";
