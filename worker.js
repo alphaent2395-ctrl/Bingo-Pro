@@ -408,9 +408,9 @@ var BingoRoom = class {
   async alarm() {
     const g = await this.game();
 
-    // ዙሩ ሲያልቅ ከ10 ሰከንድ በኋላ አዲስ ዙር ክፈት።
-    // አዲሱ ዙር waiting ይሆናል፤ ሁሉም ተጫዋቾች ካርድ እንደገና ይመርጣሉ።
+    // ዙሩ ከተጠናቀቀ (አሸናፊ ቢኖርም ባይኖርም) ከ10 ሰከንድ በኋላ አዲስ ዙር
     if (g.phase === "finished") {
+      // restartAt ካልተቀመጠ የ10 ሰከንድ ጊዜ ጀምር
       const restartAt = Number(g.restartAt) || (Date.now() + 1e4);
       const remaining2 = restartAt - Date.now();
 
@@ -423,7 +423,7 @@ var BingoRoom = class {
         return;
       }
 
-      // newGame() ካርዶችን፣ ተጫዋቾችንና የተጠሩ ቁጥሮችን ያጸዳል።
+      // አዲስ ዙር፤ አሮጌ ካርዶችና ተጫዋቾች ይጸዳሉ።
       // winnersHistory በተለየ storage key ስለሚቀመጥ አይጠፋም።
       const nextGame = this.newGame();
       await this.state.storage.put("game", nextGame);
@@ -487,7 +487,4 @@ var BingoRoom = class {
   }
 };
 
-export {
-  BingoRoom,
-  worker_default as default
-};
+export { BingoRoom, worker
