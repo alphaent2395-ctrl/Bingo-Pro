@@ -14,48 +14,66 @@ main{max-width:760px;margin:auto;padding:12px 12px 40px}.panel{background:linear
 h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(--muted)}button{border:0;border-radius:9px;padding:10px 12px;background:linear-gradient(135deg,#f2d17b,#c99431);color:#17233a;font-weight:bold;cursor:pointer}button:disabled{opacity:.4}.secondary{background:#19365f;color:white;border:1px solid #34547f}.success{background:#148a63;color:white}.danger{background:#6e2938;color:white}.notice{padding:10px;border-radius:9px;background:#102e50;border:1px solid #31557b;font-size:13px;margin:8px 0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.hidden{display:none!important}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-height:340px;overflow:auto;padding:6px;background:#07152d;border-radius:10px}.tile{aspect-ratio:1;padding:2px;background:#19365f;color:white;border:1px solid #3a5a82}.tile.selected{background:#d8ad4f;color:#17233a}.tile.taken{background:#555d6a;color:#ddd}
 .board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.cell{aspect-ratio:1;display:grid;place-items:center;background:#10294b;border:1px solid #29466d;border-radius:5px;color:white;font-weight:bold}.cell.hit{background:#1c9d74}.cell.free,.head{background:#d8ad4f;color:#17233a}.head{text-align:center;font-weight:bold;padding:6px}.mycard{background:#09182f;border:1px solid #38547a;border-radius:10px;padding:8px;margin:8px 0}.big{text-align:center;font-size:36px;color:#ffdf8a;font-weight:bold;padding:10px}.history{display:flex;gap:5px;flex-wrap:wrap}.history span{background:#1a355b;padding:5px 8px;border-radius:6px}.foot{font-size:12px;color:#aab8d0}
-.winner-list{display:grid;gap:7px}.winner-item{padding:9px 10px;border:1px solid #238b6c;border-radius:8px;background:#0c3a35}.winner-item b{color:#ffdf8a}
+.winner-list{display:grid;gap:7px}
+#bottomNav{position:fixed;z-index:50;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:9px max(10px,env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:#07152ff2;border-top:1px solid #34547f;backdrop-filter:blur(12px)}
+#bottomNav button{background:transparent;color:#aab8d0;border:1px solid transparent;padding:7px 3px;font-size:19px;display:flex;flex-direction:column;align-items:center;gap:3px}
+#bottomNav button small{font-size:11px}#bottomNav button.active{color:#ffdf8a;background:#19365f;border-color:#49678e}
+.tab-page.hidden{display:none!important}.winner-item{padding:9px 10px;border:1px solid #238b6c;border-radius:8px;background:#0c3a35}.winner-item b{color:#ffdf8a}
 </style>
 </head>
 <body>
 <header><div class="brand">✦ BINGO PRO ✦</div><div class="muted">FREE DEMO • NO REAL MONEY • NO PAYOUTS</div></header>
-<main>
+<main style="padding-bottom:100px">
 <div class="notice">🧪 DEMO MODE በርቷል። ይህ ነፃ ሙከራ ብቻ ነው፤ ክፍያ፣ ተቀማጭ ገንዘብ እና የገንዘብ ሽልማት የሉም።</div>
-<section class="panel">
+<section class="panel tab-page hidden" id="profilePage">
 <h2>👤 የተጫዋች መገለጫ</h2><div id="profile" class="notice">የTelegram መረጃ በመጫን ላይ...</div>
 <div class="row"><div class="notice">🏆 ድምር ድሎች፦ <b id="profileWins">0</b></div><div class="notice">🎟 የአሁኑ ካርዶች፦ <b id="profileCards">0</b></div></div>
 <div class="notice">ይህ መገለጫ ከTelegram የመጣ መረጃና በWorker የተመዘገቡ ድሎችን ብቻ ያሳያል።</div>
 <h2 style="margin-top:14px">📚 የእኔ የድል ታሪክ</h2><div id="myWinHistory" class="notice">ገና ድል የለም።</div>
 </section>
-<section class="panel">
+<section class="panel tab-page" id="homePage">
 <h2>🎟 ካርድ ምረጥ (1–600)</h2>
 <div class="row"><div class="notice">የእኔ ካርዶች፦ <b id="mine">0</b></div><div class="notice">ቀሪ ቆጠራ፦ <b id="timer">--</b></div></div>
 <p class="muted">የመጀመሪያው ካርድ ሲመረጥ 30 ሰከንድ ቆጠራ ይጀምራል። ከፍተኛው 4 ካርዶች ነው።</p>
 <div id="cardGrid" class="grid"></div><div class="row"><button id="more" class="secondary">ተጨማሪ ካርዶች</button><button id="refresh" class="secondary">አድስ</button></div>
 <div id="message" class="notice">Telegram የጋራ DEMO ጨዋታ በመገናኘት ላይ...</div>
 </section>
-<section class="panel">
+<section class="panel tab-page" id="gamePage">
 <div class="row"><h2 style="margin:0">🎮 የጋራ ጨዋታ</h2><b id="phase">Waiting</b></div>
 <div class="notice">የተያዙ ካርዶች፦ <b id="claimed">0</b> · የተጠሩ ቁጥሮች፦ <b id="calls">0</b>/75</div>
 <div class="big" id="current">--</div><div id="history" class="history"></div>
 <div id="myCards"></div>
 </section>
-<section class="panel">
+<section class="panel tab-page" id="homeResultsPage">
 <h2>🏆 የዙሩ አሸናፊዎች</h2><div id="winner" class="notice">እስካሁን አሸናፊ የለም።</div>
+
+</section>
+<section class="panel tab-page" id="homeHistoryPage">
+<h2>📜 የቀደሙ አሸናፊዎች</h2><div id="winnersHistory" class="notice">ገና የአሸናፊ ታሪክ የለም።</div>
+<h2 style="margin-top:14px">🗂 የቀደሙ ዙሮች</h2><div id="gamesHistory" class="notice">ገና የተጠናቀቀ ዙር የለም።</div>
+</section>
+<section class="panel tab-page hidden" id="walletPage">
+<h2>👛 Wallet — DEMO</h2>
+<div class="notice">የDEMO ቀሪ ሂሳብ፦ <b>0.00 ETB</b></div>
+<div class="notice">ይህ የኪስ ቦርሳ የማሳያ ገጽ ብቻ ነው። እውነተኛ ተቀማጭ፣ ክፍያ፣ ማውጣት ወይም የገንዘብ ሽልማት አያከናውንም።</div>
+<h2 style="margin-top:14px">የግብይት ታሪክ</h2><div class="notice">ገና የDEMO ግብይት የለም።</div>
+</section>
+<section class="panel tab-page hidden" id="adminPage">
+<h2>🛠 Admin Dashboard</h2>
 <div id="adminArea" class="hidden">
-<h2 style="margin-top:14px">🛠 Admin Dashboard — DEMO</h2>
 <div class="row"><div class="notice">👥 ተጫዋቾች፦ <b id="adminPlayers">0</b></div><div class="notice">🎟 ካርዶች፦ <b id="adminCards">0</b></div></div>
 <div class="row"><div class="notice">🔢 የተጠሩ ቁጥሮች፦ <b id="adminCalls">0</b>/75</div><div class="notice">🏆 የዙሩ አሸናፊዎች፦ <b id="adminWinners">0</b></div></div>
-<button id="reset" class="danger">አዲስ DEMO ዙር ጀምር</button><div class="foot">ይህ ክፍል ለTelegram አስተዳዳሪ ብቻ ይታያል። የሚያሳየው የአሁኑን ዙር መረጃ ብቻ ነው።</div></div>
-</section>
-<section class="panel">
-<h2>📜 የቀደሙ አሸናፊዎች</h2><div id="winnersHistory" class="notice">ገና የአሸናፊ ታሪክ የለም።</div>
-</section>
-<section class="panel">
-<h2>🗂 የቀደሙ ዙሮች</h2><div id="gamesHistory" class="notice">ገና የተጠናቀቀ ዙር የለም።</div>
+<button id="reset" class="danger">አዲስ DEMO ዙር ጀምር</button><div class="foot">የአሁኑን DEMO ዙር መረጃ ብቻ ያሳያል።</div>
+</div><div id="adminDenied" class="notice">ይህ ገጽ ለአስተዳዳሪ ብቻ ነው።</div>
 </section>
 <p class="foot">የጨዋታ መረጃ በCloudflare ላይ ይቀመጣል። ሁሉም ተጫዋቾች አንድ የDEMO ዙር ይጋራሉ።</p>
 </main>
+<nav id="bottomNav" aria-label="Main navigation">
+<button data-tab="home" class="active">⌂<small>Home</small></button>
+<button data-tab="wallet">▣<small>Wallet</small></button>
+<button data-tab="profile">●<small>Profile</small></button>
+<button data-tab="admin">⚙<small>Admin</small></button>
+</nav>
 <script>
 "use strict";
 const API_BASE = "https://alpha-bingo-server.alphaent2395.workers.dev";
@@ -144,6 +162,8 @@ function paintGame(){
   $("timer").textContent=game.phase==="countdown"&&game.countdownEndsAt?Math.max(0,Math.ceil((game.countdownEndsAt-Date.now())/1000)):"--";
   const isAdmin=String(user?.id||"")===ADMIN_TELEGRAM_ID;
   $("adminArea").classList.toggle("hidden",!isAdmin);
+  $("adminDenied").classList.toggle("hidden",isAdmin);
+  $("bottomNav").querySelector('[data-tab="admin"]').classList.toggle("hidden",!isAdmin);
   if(isAdmin){
     $("adminPlayers").textContent=Object.keys(game.players||{}).length;
     $("adminCards").textContent=Object.keys(game.cards||{}).length;
@@ -183,6 +203,20 @@ $("reset").onclick = async () => {
   } catch (e) {say("❌ Reset Error: " + e.message);}
   finally {button.disabled = false;}
 };
+function showTab(tab){
+  const groups={
+    home:["homePage","gamePage","homeResultsPage","homeHistoryPage"],
+    wallet:["walletPage"],profile:["profilePage"],admin:["adminPage"]
+  };
+  document.querySelectorAll(".tab-page").forEach(el=>el.classList.add("hidden"));
+  (groups[tab]||groups.home).forEach(id=>$(id)?.classList.remove("hidden"));
+  document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  if(tab==="home") refresh();
+}
+$("bottomNav").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-tab]");
+  if(b&&!b.classList.contains("hidden"))showTab(b.dataset.tab);
+});
 tg?.ready();tg?.expand();
 if(!user){say("Telegram Bot ውስጥ ካለው Start ቁልፍ BINGO PRO ን ይክፈቱ።");}
 addCards();refresh();setInterval(refresh,2000);
