@@ -25,6 +25,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <h2>👤 የተጫዋች መገለጫ</h2><div id="profile" class="notice">የTelegram መረጃ በመጫን ላይ...</div>
 <div class="row"><div class="notice">🏆 ድምር ድሎች፦ <b id="profileWins">0</b></div><div class="notice">🎟 የአሁኑ ካርዶች፦ <b id="profileCards">0</b></div></div>
 <div class="notice">ይህ መገለጫ ከTelegram የመጣ መረጃና በWorker የተመዘገቡ ድሎችን ብቻ ያሳያል።</div>
+<h2 style="margin-top:14px">📚 የእኔ የድል ታሪክ</h2><div id="myWinHistory" class="notice">ገና ድል የለም።</div>
 </section>
 <section class="panel">
 <h2>🎟 ካርድ ምረጥ (1–600)</h2>
@@ -41,7 +42,11 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 </section>
 <section class="panel">
 <h2>🏆 የዙሩ አሸናፊዎች</h2><div id="winner" class="notice">እስካሁን አሸናፊ የለም።</div>
-<div id="adminArea" class="hidden"><button id="reset" class="danger">አዲስ DEMO ዙር ጀምር</button><div class="foot">ይህ ቁልፍ ለTelegram አስተዳዳሪ ብቻ ይሰራል።</div></div>
+<div id="adminArea" class="hidden">
+<h2 style="margin-top:14px">🛠 Admin Dashboard — DEMO</h2>
+<div class="row"><div class="notice">👥 ተጫዋቾች፦ <b id="adminPlayers">0</b></div><div class="notice">🎟 ካርዶች፦ <b id="adminCards">0</b></div></div>
+<div class="row"><div class="notice">🔢 የተጠሩ ቁጥሮች፦ <b id="adminCalls">0</b>/75</div><div class="notice">🏆 የዙሩ አሸናፊዎች፦ <b id="adminWinners">0</b></div></div>
+<button id="reset" class="danger">አዲስ DEMO ዙር ጀምር</button><div class="foot">ይህ ክፍል ለTelegram አስተዳዳሪ ብቻ ይታያል። የሚያሳየው የአሁኑን ዙር መረጃ ብቻ ነው።</div></div>
 </section>
 <section class="panel">
 <h2>📜 የቀደሙ አሸናፊዎች</h2><div id="winnersHistory" class="notice">ገና የአሸናፊ ታሪክ የለም።</div>
@@ -105,6 +110,9 @@ function paintProfile(){
   $("profile").innerHTML='<div class="row" style="justify-content:flex-start;gap:12px">'+photoHtml+'<div><b>'+escapeHtml(displayName)+'</b><br><span class="muted">'+escapeHtml(username)+'</span><br><span class="muted">Telegram ID: '+escapeHtml(user?.id||"—")+'</span></div></div>';
   $("profileWins").textContent=wins.length;
   $("profileCards").textContent=selected.length;
+  $("myWinHistory").innerHTML=wins.length
+    ? '<div class="winner-list">'+wins.slice(0,20).map(w=>'<div class="winner-item"><b>'+escapeHtml(w.pattern||"BINGO")+'</b><br>Card #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.callsCount??"—")+' ጥሪ</div>').join("")+'</div>'
+    : "ገና ድል የለም።";
 }
 function paintGame(){
   selected=(game.players?.[String(user?.id)]?.cards||[]).map(Number);
@@ -127,7 +135,14 @@ function paintGame(){
     return `<div class="mycard"><div class="row"><b>🎟 CARD #${id}</b><button class="success bingo" data-card="${id}" ${game.phase!=="playing"?"disabled":""}>BINGO!</button></div><div class="board">${letters.map(l=>`<div class="head">${l}</div>`).join("")}${grid.flat().map(x=>`<div class="cell ${x==="FREE"?"free":called.has(x)?"hit":""}">${x}</div>`).join("")}</div></div>`;
   }).join("")||'<div class="muted">እስካሁን ካርድ አልመረጡም።</div>';
   $("timer").textContent=game.phase==="countdown"&&game.countdownEndsAt?Math.max(0,Math.ceil((game.countdownEndsAt-Date.now())/1000)):"--";
-  $("adminArea").classList.toggle("hidden",String(user?.id||"")!==ADMIN_TELEGRAM_ID);
+  const isAdmin=String(user?.id||"")===ADMIN_TELEGRAM_ID;
+  $("adminArea").classList.toggle("hidden",!isAdmin);
+  if(isAdmin){
+    $("adminPlayers").textContent=Object.keys(game.players||{}).length;
+    $("adminCards").textContent=Object.keys(game.cards||{}).length;
+    $("adminCalls").textContent=(game.calledNumbers||[]).length;
+    $("adminWinners").textContent=getWinners().length;
+  }
   paintCards();
 }
 async function refresh(){
