@@ -38,6 +38,9 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <h2>🏆 የዙሩ አሸናፊዎች</h2><div id="winner" class="notice">እስካሁን አሸናፊ የለም።</div>
 <div id="adminArea" class="hidden"><button id="reset" class="danger">አዲስ DEMO ዙር ጀምር</button><div class="foot">ይህ ቁልፍ ለTelegram አስተዳዳሪ ብቻ ይሰራል።</div></div>
 </section>
+<section class="panel">
+<h2>📜 የቀደሙ አሸናፊዎች</h2><div id="winnersHistory" class="notice">ገና የአሸናፊ ታሪክ የለም።</div>
+</section>
 <p class="foot">የጨዋታ መረጃ በCloudflare ላይ ይቀመጣል። ሁሉም ተጫዋቾች አንድ የDEMO ዙር ይጋራሉ።</p>
 </main>
 <script>
@@ -98,6 +101,10 @@ function paintGame(){
   $("winner").innerHTML=winners.length
     ? `<div class="winner-list">${winners.map((w,i)=>`<div class="winner-item">🏆 <b>አሸናፊ ${i+1}፦ ${escapeHtml(w.name||"Player")}</b><br>Card #${escapeHtml(w.cardId??"—")} · ${escapeHtml(w.pattern||"BINGO")}</div>`).join("")}</div>`
     : "እስካሁን አሸናፊ የለም።";
+  const pastWinners=Array.isArray(game.winnersHistory)?game.winnersHistory:[];
+  $("winnersHistory").innerHTML=pastWinners.length
+    ? `<div class="winner-list">${pastWinners.slice(0,30).map((w,i)=>`<div class="winner-item">🏅 <b>${escapeHtml(w.name||"Player")}</b><br>Card #${escapeHtml(w.cardId??"—")} · ${escapeHtml(w.pattern||"BINGO")} · ${escapeHtml(w.callsCount??"—")} ጥሪ</div>`).join("")}</div>`
+    : "ገና የአሸናፊ ታሪክ የለም።";
   $("myCards").innerHTML=selected.map(id=>{
     const grid=makeCard(id),called=new Set(game.calledNumbers||[]);
     return `<div class="mycard"><div class="row"><b>🎟 CARD #${id}</b><button class="success bingo" data-card="${id}" ${game.phase!=="playing"?"disabled":""}>BINGO!</button></div><div class="board">${letters.map(l=>`<div class="head">${l}</div>`).join("")}${grid.flat().map(x=>`<div class="cell ${x==="FREE"?"free":called.has(x)?"hit":""}">${x}</div>`).join("")}</div></div>`;
