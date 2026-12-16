@@ -26,13 +26,17 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <main style="padding-bottom:100px">
 <div class="notice">🧪 DEMO MODE በርቷል። ይህ ነፃ ሙከራ ብቻ ነው፤ ክፍያ፣ ተቀማጭ ገንዘብ እና የገንዘብ ሽልማት የሉም።</div>
 <section class="panel tab-page hidden" id="profilePage">
-<h2>👤 የተጫዋች መገለጫ</h2><div id="profile" class="notice">የTelegram መረጃ በመጫን ላይ...</div>
+<h2>👤 የተጫዋች መገለጫ</h2>
+<div id="profileLogoutArea" class="row" style="justify-content:flex-end;margin:0 0 14px">
+<button id="logoutBtn" class="secondary" style="border-color:#b85b5b;color:#ffd6d6">↪ Logout</button>
+<button id="deleteAccountBtn" class="danger">🗑 Delete Account</button>
+</div>
+<div id="profile" class="notice">የTelegram መረጃ በመጫን ላይ...</div>
 <div class="row"><div class="notice">🏆 ድምር ድሎች፦ <b id="profileWins">0</b></div><div class="notice">🎟 የአሁኑ ካርዶች፦ <b id="profileCards">0</b></div></div>
 <div class="notice">ይህ መገለጫ ከTelegram የመጣ መረጃና በWorker የተመዘገቡ ድሎችን ብቻ ያሳያል።</div>
 <h2 style="margin-top:14px">📚 የእኔ የድል ታሪክ</h2><div id="myWinHistory" class="notice">ገና ድል የለም።</div>
 <h2 style="margin-top:14px">🎮 የተሳተፍኩባቸው ዙሮች</h2><div id="myGamesHistory" class="notice">ገና የተሳተፉበት ዙር የለም።</div>
 
-<div id="profileLogoutArea" style="display:flex;justify-content:flex-end;margin:0 0 14px"><button id="logoutBtn" class="secondary" style="border-color:#b85b5b;color:#ffd6d6;padding:7px 14px">↪ Logout</button></div>
 </section>
 <section class="panel tab-page" id="homePage">
 <h2>🎟 ካርድ ምረጥ (1–600)</h2>
@@ -332,13 +336,28 @@ $("bottomNav").addEventListener("click",e=>{
   if(b&&!b.classList.contains("hidden"))showTab(b.dataset.tab);
 });
 $("logoutBtn")?.addEventListener("click",()=>{
-  if(window.confirm("ከBINGO PRO መለያ መውጣት ይፈልጋሉ?")){
+  if(!confirm("ከBINGO PRO መውጣት ይፈልጋሉ? የጨዋታ ታሪክዎ አይሰረዝም።"))return;
+  sessionStorage.setItem("bingoProSignedOut","1");
+  document.querySelectorAll(".tab-page").forEach(el=>el.classList.add("hidden"));
+  $("profilePage").classList.remove("hidden");
+  $("profilePage").innerHTML='<div class="notice" style="text-align:center;padding:28px"><h2>ከBINGO PRO ወጥተዋል</h2><p>የTelegram መለያዎ አልተዘጋም። እንደገና ለመግባት Mini App-ን ይክፈቱ።</p></div>';
+});
+$("deleteAccountBtn")?.addEventListener("click",async()=>{
+  const first=confirm("የBINGO PRO መለያዎን፣ የድል ታሪክዎንና የተሳትፎ መረጃዎን በቋሚነት መሰረዝ ይፈልጋሉ? Telegram መለያዎ አይነካም።");
+  if(!first)return;
+  const typed=prompt("ለማረጋገጥ DELETE ብለው ይጻፉ።");
+  if(typed!=="DELETE"){alert("መሰረዙ ተሰርዟል።");return;}
+  const btn=$("deleteAccountBtn");btn.disabled=true;
+  try{
+    await api("/delete-account",{});
+    sessionStorage.setItem("bingoProSignedOut","1");
     document.querySelectorAll(".tab-page").forEach(el=>el.classList.add("hidden"));
     $("profilePage").classList.remove("hidden");
-    $("profilePage").innerHTML='<div class="notice" style="text-align:center;padding:28px"><h2>ከBINGO PRO ወጥተዋል</h2><p>እንደገና ለመግባት ከታች Home ይጫኑ እና Mini App-ን እንደገና ይክፈቱ።</p><button id="returnHomeBtn">ወደ Home ተመለስ</button></div>';
-    $("returnHomeBtn")?.addEventListener("click",()=>{window.location.reload();});
-  }
+    $("profilePage").innerHTML='<div class="notice" style="text-align:center;padding:28px"><h2>መለያዎ ተሰርዟል</h2><p>የBINGO PRO የግል የጨዋታ መረጃዎ ተሰርዟል። Telegram መለያዎ አልተነካም።</p></div>';
+    $("bottomNav").classList.add("hidden");
+  }catch(e){alert("መሰረዝ አልተቻለም፦ "+e.message);btn.disabled=false;}
 });
+
 tg?.ready();tg?.expand();
 if(!user){say("Telegram Bot ውስጥ ካለው Start ቁልፍ BINGO PRO ን ይክፈቱ።");}
 addCards();refresh();loadMyHistory();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();setInterval(refresh,2000);
