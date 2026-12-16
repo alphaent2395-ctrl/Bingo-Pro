@@ -122,7 +122,7 @@ function checkWin(cardId, calledNumbers, mode = "any") {
   const line = Array.from(
     { length: 5 },
     (_, i) => [0, 1, 2, 3, 4].every((c) => hit(i, c)) || [0, 1, 2, 3, 4].every((r) => hit(r, i))
-  ).some(Boolean) || [0, 1, 2, 3, 4].every((i) => hit(i, i)) || [0, 1, 2, 3, 4].every((i) => hit(i, 4 - i));
+  ).some(Boolean);
   const rowLines = Array.from({ length: 5 }, (_, r) => [0,1,2,3,4].every(c => hit(r,c))).filter(Boolean).length;
   const colLines = Array.from({ length: 5 }, (_, c) => [0,1,2,3,4].every(r => hit(r,c))).filter(Boolean).length;
   const twoLines = rowLines + colLines >= 2;
