@@ -115,28 +115,20 @@ function makeCardGrid(id) {
   return grid;
 }
 __name(makeCardGrid, "makeCardGrid");
-function checkWin(cardId, calledNumbers, mode = "any") {
-  const grid = makeCardGrid(cardId);
+function evaluateWin(grid, calledNumbers) {
   const called = new Set(calledNumbers);
-  const hit = /* @__PURE__ */ __name((r, c) => grid[r][c] === "FREE" || called.has(grid[r][c]), "hit");
-  const line = Array.from(
-    { length: 5 },
-    (_, i) => [0, 1, 2, 3, 4].every((c) => hit(i, c)) || [0, 1, 2, 3, 4].every((r) => hit(r, i))
-  ).some(Boolean);
+  const hit = (r, c) => grid[r][c] === "FREE" || called.has(grid[r][c]);
   const rowLines = Array.from({ length: 5 }, (_, r) => [0,1,2,3,4].every(c => hit(r,c))).filter(Boolean).length;
   const colLines = Array.from({ length: 5 }, (_, c) => [0,1,2,3,4].every(r => hit(r,c))).filter(Boolean).length;
-  const twoLines = rowLines + colLines >= 2;
   const diagonal = [0,1,2,3,4].every(i => hit(i,i)) || [0,1,2,3,4].every(i => hit(i,4-i));
-  const corners = hit(0, 0) && hit(0, 4) && hit(4, 0) && hit(4, 4);
-  const full = grid.every(
-    (row, r) => row.every((_, c) => hit(r, c))
-  );
-  // BINGO PRO demo winning patterns: exactly one line, either diagonal, or four corners.
+  const corners = hit(0,0) && hit(0,4) && hit(4,0) && hit(4,4);
   if (rowLines + colLines === 1) return "Single Line";
   if (diagonal) return "Diagonal";
   if (corners) return "Four Corners";
   return null;
 }
+__name(evaluateWin, "evaluateWin");
+function checkWin(cardId, calledNumbers, mode = "any") { return evaluateWin(makeCardGrid(cardId), calledNumbers); }
 __name(checkWin, "checkWin");
 var worker_default = {
   async fetch(request, env) {
@@ -579,7 +571,7 @@ var BingoRoom = class {
   }
 };
 
-export { BingoRoom, worker_default as default };
+export { BingoRoom, evaluateWin, makeCardGrid, checkWin, worker_default as default };
 
 
 
