@@ -43,7 +43,8 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <div class="row"><h2 style="margin:0">🎮 የጋራ ጨዋታ</h2><b id="phase">Waiting</b></div>
 <div class="notice" id="gameStatusNotice">የተያዙ ካርዶች፦ <b id="claimed">0</b> · የተጠሩ ቁጥሮች፦ <b id="calls">0</b>/75</div>
 <div class="big" id="current">--</div><div id="history" class="history"></div>
-<div class="row" style="margin:10px 0"><button id="enableAlerts" class="secondary">🔔 ድምፅና ማሳወቂያ አብራ</button><span id="alertStatus" class="muted">ማሳወቂያ ገና አልተነቃም</span></div><div id="myCards"></div>
+<div class="row" style="margin:10px 0"><button id="enableAlerts" class="secondary">🔔 ድምፅና ማሳወቂያ አብራ</button><span id="alertStatus" class="muted">ማሳወቂያ ገና አልተነቃም</span></div><div class="row" style="margin:10px 0"><button id="enableAlerts" class="secondary">🔔 ድምፅና ማሳወቂያ አብራ</button><span id="alertStatus" class="muted">ማሳወቂያ ገና አልተነቃም</span></div>
+<div id="myCards"></div>
 </section>
 <section class="panel tab-page" id="homeResultsPage">
 <h2>🏆 የዙሩ አሸናፊዎች</h2><div id="winner" class="notice">እስካሁን አሸናፊ የለም።</div>
@@ -103,7 +104,9 @@ const ADMIN_TELEGRAM_ID = "7838251296";
 const user = tg?.initDataUnsafe?.user || null;
 const $ = id => document.getElementById(id);
 let game = {phase:"waiting",cards:{},players:{},calledNumbers:[],currentNumber:null,countdownEndsAt:null,winner:null,winners:[],winnersHistory:[],gamesHistory:[]};
-let rendered = 0, selected = [], busy = false;\nlet lastWinnerKey = "";\nlet audioContext = null;
+let rendered = 0, selected = [], busy = false;
+let lastWinnerKey = "";
+let audioContext = null;
 let myHistory = {winners:[],games:[]};
 const MAX_CARDS = 4;
 const letters = ["B","I","N","G","O"];
@@ -162,6 +165,48 @@ function paintProfile(){
       }).join("")+'</div>'
     : "ገና የተሳተፉበት የተጠናቀቀ ዙር የለም።";
 }
+function playBingoSound(){
+  try{
+    audioContext ||= new (window.AudioContext||window.webkitAudioContext)();
+    if(audioContext.state==="suspended") audioContext.resume();
+    const now=audioContext.currentTime;
+    [0,0.22,0.44].forEach((offset,i)=>{
+      const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+      osc.type="sine";osc.frequency.value=[660,880,1046][i];
+      gain.gain.setValueAtTime(0.0001,now+offset);
+      gain.gain.exponentialRampToValueAtTime(0.16,now+offset+0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001,now+offset+0.18);
+      osc.connect(gain);gain.connect(audioContext.destination);
+      osc.start(now+offset);osc.stop(now+offset+0.2);
+    });
+  }catch(e){console.warn("BINGO sound unavailable",e);}
+}
+function announceWinners(winners){
+  if(!winners.length)return;
+  const key=winners.map(w=>String(w.playerId||w.name||"")+"-"+String(w.cardId||"")+"-"+String(w.pattern||"")).sort().join("|");
+  if(!key||key===lastWinnerKey)return;
+  lastWinnerKey=key;
+  playBingoSound();
+  if("Notification" in window && Notification.permission==="granted"){
+    new Notification("🎉 BINGO PRO — አሸናፊ ተገኝቷል!",{body:winners.map(w=>(w.name||"Player")+" · "+(w.pattern||"BINGO")).join("\n")});
+  }
+  if("speechSynthesis" in window){
+    const utterance=new SpeechSynthesisUtterance("Bingo! We have a winner!");
+    utterance.lang="en-US";utterance.rate=0.9;
+    window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
+  }
+}
+$("enableAlerts").addEventListener("click",async()=>{
+  try{
+    audioContext ||= new (window.AudioContext||window.webkitAudioContext)();
+    await audioContext.resume();
+    if("Notification" in window){
+      const permission=await Notification.requestPermission();
+      $("alertStatus").textContent=permission==="granted"?"🔔 ድምፅና ማሳወቂያ በርቷል":"የBrowser ማሳወቂያ ፈቃድ አልተሰጠም፤ ድምፅ ግን ይሰራል።";
+    }else $("alertStatus").textContent="ይህ Browser ማሳወቂያን አይደግፍም፤ ድምፅ ይሰራል።";
+    playBingoSound();
+  }catch(e){$("alertStatus").textContent="ማሳወቂያ ማንቃት አልተቻለም።";}
+});
 function paintGame(){
   selected=(game.players?.[String(user?.id)]?.cards||[]).map(Number);
   $("mine").textContent=selected.length;$("claimed").textContent=Object.keys(game.cards||{}).length;
@@ -175,6 +220,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   const n=game.currentNumber;$("current").textContent=n?(letters[Math.floor((n-1)/15)]+"-"+n):"--";
   $("history").innerHTML=(game.calledNumbers||[]).slice(-12).reverse().map(x=>`<span>${letters[Math.floor((x-1)/15)]}-${x}</span>`).join("");
   const winners=getWinners();
+  if(game.phase==="finished"&&winners.length)announceWinners(winners);
   $("winner").innerHTML=winners.length
     ? `<div class="winner-list">${winners.map((w,i)=>`<div class="winner-item">🏆 <b>አሸናፊ ${i+1}፦ ${escapeHtml(w.name||"Player")}</b><br>Card #${escapeHtml(w.cardId??"—")} · ${escapeHtml(w.pattern||"BINGO")}</div>`).join("")}</div>`
     : "እስካሁን አሸናፊ የለም።";
