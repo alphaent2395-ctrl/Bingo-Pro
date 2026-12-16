@@ -240,11 +240,26 @@ var BingoRoom = class {
       return json({
         ok: true,
         winners: allWinners.filter(w => String(w.playerId) === userId),
-        games: allGames.filter(g => (g.players || []).some(p => String(p.playerId) === userId))
+        games: allGames.filter(g => (g.players || []).some(p => String(p.playerId) === userId)).map(g => ({
+          id: g.id, startedAt: g.startedAt, finishedAt: g.finishedAt,
+          calledCount: g.calledCount,
+          players: (g.players || []).filter(p => String(p.playerId) === userId),
+          winners: (g.winners || []).filter(w => String(w.playerId) === userId)
+        }))
       });
     }
     if (method === "GET" && url.pathname === "/state") {
-      return json(await this.game());
+      const g = await this.game();
+      if (userId === String(this.env.ADMIN_TELEGRAM_ID || "")) return json(g);
+      const ownCards = Object.fromEntries(Object.entries(g.cards || {}).filter(([, owner]) => String(owner) === userId));
+      const publicCards = Object.fromEntries(Object.keys(g.cards || {}).map(cardId => [cardId, "taken"]));
+      return json({
+        ...g,
+        cards: publicCards,
+        players: g.players?.[userId] ? { [userId]: g.players[userId] } : {},
+        winners: (g.winners || []).map(w => ({ name: w.name, pattern: w.pattern, cardId: w.cardId, callsCount: w.callsCount, wonAt: w.wonAt })),
+        winner: g.winner ? { name: g.winner.name, pattern: g.winner.pattern, cardId: g.winner.cardId, callsCount: g.winner.callsCount, wonAt: g.winner.wonAt } : null
+      });
     }
     if (method === "GET" && url.pathname === "/winners") {
       const allWinners = await this.history();
