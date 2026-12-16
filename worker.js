@@ -132,7 +132,7 @@ function checkWin(cardId, calledNumbers, mode = "any") {
     (row, r) => row.every((_, c) => hit(r, c))
   );
   // BINGO PRO demo winning patterns: exactly one line, either diagonal, or four corners.
-  if (line) return "Single Line";
+  if (rowLines + colLines === 1) return "Single Line";
   if (diagonal) return "Diagonal";
   if (corners) return "Four Corners";
   return null;
