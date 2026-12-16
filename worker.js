@@ -251,7 +251,7 @@ var BingoRoom = class {
     if (method === "GET" && url.pathname === "/state") {
       const g = await this.game();
       if (userId === String(this.env.ADMIN_TELEGRAM_ID || "")) return json(g);
-      const ownCards = Object.fromEntries(Object.entries(g.cards || {}).filter(([, owner]) => String(owner) === userId));
+      // Only expose whether a card is taken, never its owner's Telegram ID.
       const publicCards = Object.fromEntries(Object.keys(g.cards || {}).map(cardId => [cardId, "taken"]));
       return json({
         ...g,
@@ -521,6 +521,7 @@ var BingoRoom = class {
       }
 
       g.phase = "playing";
+      g.startedAt = Date.now();
       g.countdownEndsAt = null;
       await this.state.storage.put("game", g);
       await this.state.storage.setAlarm(
