@@ -32,7 +32,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <h2 style="margin-top:14px">📚 የእኔ የድል ታሪክ</h2><div id="myWinHistory" class="notice">ገና ድል የለም።</div>
 <h2 style="margin-top:14px">🎮 የተሳተፍኩባቸው ዙሮች</h2><div id="myGamesHistory" class="notice">ገና የተሳተፉበት ዙር የለም።</div>
 
-<div class="row" style="margin-top:16px"><button id="logoutBtn" class="secondary" style="width:100%;border-color:#b85b5b;color:#ffd6d6">↪ ውጣ (Logout)</button></div><p class="foot">Logout ሲጫኑ Mini App-ን ይዘጋል። እንደገና ለመግባት ከTelegram Bot ውስጥ ይክፈቱት።</p>
+<div id="profileLogoutArea" style="display:flex;justify-content:flex-end;margin:0 0 14px"><button id="logoutBtn" class="secondary" style="border-color:#b85b5b;color:#ffd6d6;padding:7px 14px">↪ Logout</button></div>
 </section>
 <section class="panel tab-page" id="homePage">
 <h2>🎟 ካርድ ምረጥ (1–600)</h2>
@@ -332,9 +332,11 @@ $("bottomNav").addEventListener("click",e=>{
   if(b&&!b.classList.contains("hidden"))showTab(b.dataset.tab);
 });
 $("logoutBtn")?.addEventListener("click",()=>{
-  if(window.confirm("ከBINGO PRO መውጣት ይፈልጋሉ?")){
-    if(tg?.close){tg.close();}
-    else {document.body.innerHTML='<main class="panel"><h2>ከBINGO PRO ወጥተዋል።</h2><p>እንደገና ለመግባት ከTelegram Bot ውስጥ ይክፈቱት።</p></main>';}
+  if(window.confirm("ከBINGO PRO መለያ መውጣት ይፈልጋሉ?")){
+    document.querySelectorAll(".tab-page").forEach(el=>el.classList.add("hidden"));
+    $("profilePage").classList.remove("hidden");
+    $("profilePage").innerHTML='<div class="notice" style="text-align:center;padding:28px"><h2>ከBINGO PRO ወጥተዋል</h2><p>እንደገና ለመግባት ከታች Home ይጫኑ እና Mini App-ን እንደገና ይክፈቱ።</p><button id="returnHomeBtn">ወደ Home ተመለስ</button></div>';
+    $("returnHomeBtn")?.addEventListener("click",()=>{window.location.reload();});
   }
 });
 tg?.ready();tg?.expand();
