@@ -559,7 +559,41 @@ var BingoRoom = class {
     g.calledNumbers.push(next);
     g.currentNumber = next;
 
-    if (g.calledNumbers.length >= 75) {
+    // Automatically detect every winning card after each called number.
+    // The first eligible call ends the round; cards completed on that same
+    // call are all recorded as co-winners.
+    const existingWinners = Array.isArray(g.winners) ? g.winners : (g.winner ? [g.winner] : []);
+    const winnerCards = new Set(existingWinners.map(w => String(w.cardId)));
+    const newlyWon = [];
+    for (const [cardKey, ownerId] of Object.entries(g.cards || {})) {
+      if (winnerCards.has(String(cardKey))) continue;
+      const cardId = Number(cardKey);
+      const pattern = checkWin(cardId, g.calledNumbers, "any");
+      if (!pattern) continue;
+      const winner = {
+        id: `${g.createdAt || Date.now()}-${ownerId}-${cardId}`,
+        playerId: String(ownerId),
+        name: g.players?.[ownerId]?.name || "Player",
+        cardId,
+        pattern,
+        callsCount: g.calledNumbers.length,
+        wonAt: Date.now()
+      };
+      newlyWon.push(winner);
+      winnerCards.add(String(cardId));
+    }
+    if (newlyWon.length) {
+      g.winners = [...existingWinners, ...newlyWon];
+      g.winner = g.winners[0] || null;
+      g.phase = "finished";
+      g.restartAt = Date.now() + 1e4;
+      const saved = await this.history();
+      const ids = new Set(saved.map(w => w.id));
+      const combined = [...newlyWon.filter(w => !ids.has(w.id)), ...saved].slice(0, 100);
+      await this.state.storage.put("winnersHistory", combined);
+    }
+
+    if (g.calledNumbers.length >= 75 && g.phase !== "finished") {
       g.phase = "finished";
       g.restartAt = Date.now() + 1e4;
     }
