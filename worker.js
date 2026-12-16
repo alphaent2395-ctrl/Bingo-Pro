@@ -223,6 +223,27 @@ var BingoRoom = class {
     const h = await this.state.storage.get("gamesHistory");
     return Array.isArray(h) ? h : [];
   }
+  publicGame(g, userId) {
+    const isAdmin = userId === String(this.env.ADMIN_TELEGRAM_ID || "");
+    if (isAdmin) return g;
+    const cards = Object.fromEntries(Object.entries(g.cards || {}).map(([cardId, owner]) => [
+      cardId, String(owner) === userId ? userId : "taken"
+    ]));
+    return {
+      ...g,
+      cards,
+      players: g.players?.[userId] ? { [userId]: g.players[userId] } : {},
+      winners: (g.winners || []).map(w => ({
+        name: w.name, pattern: w.pattern, cardId: w.cardId,
+        callsCount: w.callsCount, wonAt: w.wonAt
+      })),
+      winner: g.winner ? {
+        name: g.winner.name, pattern: g.winner.pattern,
+        cardId: g.winner.cardId, callsCount: g.winner.callsCount,
+        wonAt: g.winner.wonAt
+      } : null
+    };
+  }
   async fetch(request) {
     const url = new URL(request.url);
     const userId = request.headers.get("X-Verified-Telegram-Id") || "";
@@ -250,16 +271,7 @@ var BingoRoom = class {
     }
     if (method === "GET" && url.pathname === "/state") {
       const g = await this.game();
-      if (userId === String(this.env.ADMIN_TELEGRAM_ID || "")) return json(g);
-      // Only expose whether a card is taken, never its owner's Telegram ID.
-      const publicCards = Object.fromEntries(Object.keys(g.cards || {}).map(cardId => [cardId, "taken"]));
-      return json({
-        ...g,
-        cards: publicCards,
-        players: g.players?.[userId] ? { [userId]: g.players[userId] } : {},
-        winners: (g.winners || []).map(w => ({ name: w.name, pattern: w.pattern, cardId: w.cardId, callsCount: w.callsCount, wonAt: w.wonAt })),
-        winner: g.winner ? { name: g.winner.name, pattern: g.winner.pattern, cardId: g.winner.cardId, callsCount: g.winner.callsCount, wonAt: g.winner.wonAt } : null
-      });
+      return json(this.publicGame(g, userId));
     }
     if (method === "GET" && url.pathname === "/winners") {
       const allWinners = await this.history();
@@ -323,7 +335,7 @@ var BingoRoom = class {
       }
       return json({
         ...result,
-        winnersHistory: await this.history()
+        game: this.publicGame(result.game, userId)
       });
     }
     if (url.pathname === "/start") {
@@ -347,10 +359,7 @@ var BingoRoom = class {
       await this.state.storage.setAlarm(
         Date.now() + this.interval()
       );
-      return json({
-        ...result,
-        winnersHistory: await this.history()
-      });
+      return json({ ...result, game: this.publicGame(result.game, userId) });
     }
     if (url.pathname === "/bingo") {
       const cardId = Number(body.cardId);
@@ -379,7 +388,7 @@ var BingoRoom = class {
         return { ok: true, winner, winners: g.winners, game: g, winnersHistory: trimmed };
       });
       if (result.error) return json(result, 409);
-      return json(result);
+      return json({ ...result, game: this.publicGame(result.game, userId), winnersHistory: undefined });
     }
     if (url.pathname === "/leave") {
       const ids = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(Number))] : [];
@@ -416,10 +425,7 @@ var BingoRoom = class {
       if (result.game.phase === "waiting") {
         await this.state.storage.deleteAlarm();
       }
-      return json({
-        ...result,
-        winnersHistory: await this.history()
-      });
+      return json({ ...result, game: this.publicGame(result.game, userId) });
     }
     if (url.pathname === "/pause") {
       const g = await this.game();
@@ -428,7 +434,7 @@ var BingoRoom = class {
       g.pausedAt = Date.now();
       await this.state.storage.put("game", g);
       await this.state.storage.deleteAlarm();
-      return json({ ok: true, game: g });
+      return json({ ok: true, game: this.publicGame(g, userId) });
     }
     if (url.pathname === "/resume") {
       const g = await this.game();
@@ -437,7 +443,7 @@ var BingoRoom = class {
       g.pausedAt = null;
       await this.state.storage.put("game", g);
       await this.state.storage.setAlarm(Date.now() + this.interval());
-      return json({ ok: true, game: g });
+      return json({ ok: true, game: this.publicGame(g, userId) });
     }
     if (url.pathname === "/reset") {
       await this.state.storage.deleteAlarm();
