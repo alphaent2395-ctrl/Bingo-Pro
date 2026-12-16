@@ -391,8 +391,13 @@ var BingoRoom = class {
     if (url.pathname === "/pause") {
       const g = await this.game();
       if (g.phase !== "playing") return json({ error: "Only an active round can be paused." }, 409);
+      const now = Date.now();
+      const scheduledAlarm = await this.state.storage.getAlarm();
+      g.pausedRemainingMs = scheduledAlarm == null
+        ? this.interval()
+        : Math.max(0, scheduledAlarm - now);
       g.phase = "paused";
-      g.pausedAt = Date.now();
+      g.pausedAt = now;
       await this.state.storage.put("game", g);
       await this.state.storage.deleteAlarm();
       return json({ ok: true, game: this.publicGame(g, userId) });
@@ -400,10 +405,14 @@ var BingoRoom = class {
     if (url.pathname === "/resume") {
       const g = await this.game();
       if (g.phase !== "paused") return json({ error: "The round is not paused." }, 409);
+      const remainingMs = Number.isFinite(Number(g.pausedRemainingMs))
+        ? Math.max(0, Number(g.pausedRemainingMs))
+        : this.interval();
       g.phase = "playing";
       g.pausedAt = null;
+      delete g.pausedRemainingMs;
       await this.state.storage.put("game", g);
-      await this.state.storage.setAlarm(Date.now() + this.interval());
+      await this.state.storage.setAlarm(Date.now() + remainingMs);
       return json({ ok: true, game: this.publicGame(g, userId) });
     }
     if (url.pathname === "/reset") {
