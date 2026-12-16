@@ -43,7 +43,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <div class="row"><h2 style="margin:0">🎮 የጋራ ጨዋታ</h2><b id="phase">Waiting</b></div>
 <div class="notice" id="gameStatusNotice">የተያዙ ካርዶች፦ <b id="claimed">0</b> · የተጠሩ ቁጥሮች፦ <b id="calls">0</b>/75</div>
 <div class="big" id="current">--</div><div id="history" class="history"></div>
-<div id="myCards"></div>
+<div class="row" style="margin:10px 0"><button id="enableAlerts" class="secondary">🔔 ድምፅና ማሳወቂያ አብራ</button><span id="alertStatus" class="muted">ማሳወቂያ ገና አልተነቃም</span></div><div id="myCards"></div>
 </section>
 <section class="panel tab-page" id="homeResultsPage">
 <h2>🏆 የዙሩ አሸናፊዎች</h2><div id="winner" class="notice">እስካሁን አሸናፊ የለም።</div>
@@ -103,7 +103,7 @@ const ADMIN_TELEGRAM_ID = "7838251296";
 const user = tg?.initDataUnsafe?.user || null;
 const $ = id => document.getElementById(id);
 let game = {phase:"waiting",cards:{},players:{},calledNumbers:[],currentNumber:null,countdownEndsAt:null,winner:null,winners:[],winnersHistory:[],gamesHistory:[]};
-let rendered = 0, selected = [], busy = false;
+let rendered = 0, selected = [], busy = false;\nlet lastWinnerKey = "";\nlet audioContext = null;
 let myHistory = {winners:[],games:[]};
 const MAX_CARDS = 4;
 const letters = ["B","I","N","G","O"];
