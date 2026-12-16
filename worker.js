@@ -131,12 +131,11 @@ function checkWin(cardId, calledNumbers, mode = "any") {
   const full = grid.every(
     (row, r) => row.every((_, c) => hit(r, c))
   );
-  if (mode === "line") return line ? "Line" : null;
-  if (mode === "two_lines") return twoLines ? "Two Lines" : null;
-  if (mode === "diagonal") return diagonal ? "Diagonal" : null;
-  if (mode === "corners") return corners ? "Four Corners" : null;
-  if (mode === "full_house") return full ? "Full House" : null;
-  return full ? "Full House" : twoLines ? "Two Lines" : corners ? "Four Corners" : diagonal ? "Diagonal" : line ? "Line" : null;
+  // BINGO PRO demo winning patterns: exactly one line, either diagonal, or four corners.
+  if (line) return "Single Line";
+  if (diagonal) return "Diagonal";
+  if (corners) return "Four Corners";
+  return null;
 }
 __name(checkWin, "checkWin");
 var worker_default = {
