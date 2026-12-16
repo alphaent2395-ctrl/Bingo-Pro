@@ -154,7 +154,6 @@ var worker_default = {
       "/winners",
       "/join",
       "/start",
-      "/bingo",
       "/leave",
       "/reset",
       "/pause",
@@ -359,35 +358,6 @@ var BingoRoom = class {
         Date.now() + this.interval()
       );
       return json({ ...result, game: this.publicGame(result.game, userId) });
-    }
-    if (url.pathname === "/bingo") {
-      const cardId = Number(body.cardId);
-      if (!Number.isInteger(cardId) || cardId < 1 || cardId > 600) return json({ error: "Invalid card." }, 400);
-      const result = await this.state.storage.transaction(async (txn) => {
-        const g = await txn.get("game") || this.newGame();
-        if (g.phase !== "playing") return { error: "The round is not playing." };
-        if (g.cards[String(cardId)] !== userId) return { error: "This card is not yours." };
-        g.winners = Array.isArray(g.winners) ? g.winners : (g.winner ? [g.winner] : []);
-        if (g.winners.some(w => w.playerId === userId && Number(w.cardId) === cardId)) return { error: "This card has already been registered as a winner." };
-        const pattern = checkWin(cardId, g.calledNumbers, this.winMode());
-        if (!pattern) return { error: "Bingo pattern is not complete yet." };
-        const winner = {
-          id: `${Date.now()}-${userId}-${cardId}`, playerId: userId,
-          name: g.players[userId]?.name || userName, cardId, pattern,
-          callsCount: g.calledNumbers.length, wonAt: Date.now()
-        };
-        g.winners.push(winner);
-        g.winner = g.winners[0] || null; // compatibility with older clients
-        const savedHistory = await txn.get("winnersHistory") || [];
-        const history = Array.isArray(savedHistory) ? savedHistory : [];
-        if (!history.some(w => w.id === winner.id)) history.unshift(winner);
-        const trimmed = history.slice(0, 100);
-        await txn.put("winnersHistory", trimmed);
-        await txn.put("game", g);
-        return { ok: true, winner, winners: g.winners, game: g, winnersHistory: trimmed };
-      });
-      if (result.error) return json(result, 409);
-      return json({ ...result, game: this.publicGame(result.game, userId), winnersHistory: undefined });
     }
     if (url.pathname === "/leave") {
       const ids = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(Number))] : [];
