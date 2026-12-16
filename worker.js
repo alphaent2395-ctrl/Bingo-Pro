@@ -149,7 +149,8 @@ var worker_default = {
       "/leave",
       "/reset",
       "/pause",
-      "/resume"
+      "/resume",
+      "/delete-account"
     ].includes(url.pathname)) {
       return json({ error: "Not found" }, 404);
     }
@@ -278,6 +279,29 @@ var BingoRoom = class {
       body = await request.json();
     } catch {
       return json({ error: "Invalid JSON" }, 400);
+    }
+    if (url.pathname === "/delete-account") {
+      const result = await this.state.storage.transaction(async (txn) => {
+        const g = await txn.get("game") || this.newGame();
+        for (const [cardId, ownerId] of Object.entries(g.cards || {})) {
+          if (String(ownerId) === userId) delete g.cards[cardId];
+        }
+        delete g.players[userId];
+        g.winners = (g.winners || []).filter(w => String(w.playerId) !== userId);
+        g.winner = g.winners[0] || null;
+        const winnerHistory = (await txn.get("winnersHistory") || [])
+          .filter(w => String(w.playerId) !== userId);
+        const gamesHistory = (await txn.get("gamesHistory") || []).map(item => ({
+          ...item,
+          players: (item.players || []).filter(p => String(p.playerId) !== userId),
+          winners: (item.winners || []).filter(w => String(w.playerId) !== userId)
+        })).filter(item => item.players.length > 0);
+        await txn.put("game", g);
+        await txn.put("winnersHistory", winnerHistory);
+        await txn.put("gamesHistory", gamesHistory);
+        return { ok: true };
+      });
+      return json({ ...result, message: "BINGO PRO account data deleted." });
     }
     if (url.pathname === "/join") {
       const ids = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(Number))] : [];
