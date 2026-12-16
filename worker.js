@@ -479,7 +479,7 @@ var BingoRoom = class {
         const games = await this.gamesHistory();
         const record = {
           id: String(g.createdAt || Date.now()),
-          startedAt: g.createdAt || null,
+          startedAt: g.startedAt || null,
           finishedAt: Date.now(),
           players: Object.entries(g.players || {}).map(([playerId, p]) => ({
             playerId, name: p.name || "Player", cards: (p.cards || []).length
