@@ -247,9 +247,10 @@ var BingoRoom = class {
       return json(await this.game());
     }
     if (method === "GET" && url.pathname === "/winners") {
+      const allWinners = await this.history();
       return json({
         ok: true,
-        winnersHistory: await this.history()
+        winnersHistory: allWinners.filter(w => String(w.playerId) === userId)
       });
     }
     if (method !== "POST") {
