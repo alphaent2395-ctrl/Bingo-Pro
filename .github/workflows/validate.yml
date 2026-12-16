@@ -18,6 +18,8 @@ jobs:
           node-version: 22
       - name: Check Worker syntax
         run: node --check worker.js
+      - name: Test Bingo winning rules
+        run: node --test tests/*.test.mjs
       - name: Check frontend JavaScript syntax
         run: |
           node -e "const fs=require('fs'); const html=fs.readFileSync('index.html','utf8'); const scripts=[...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]; if(!scripts.length) throw new Error('No inline script found'); fs.writeFileSync('/tmp/bingo-frontend-check.js', scripts[scripts.length-1][1]);"
