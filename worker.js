@@ -160,7 +160,7 @@ var worker_default = {
     }
     try {
       const user = await authenticate(request, env);
-      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-wallet", "/admin-ban", "/review-deposit"].includes(url.pathname) && user.id !== String(env.ADMIN_TELEGRAM_ID || "7838251296")) {
+      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-ban", "/review-deposit"].includes(url.pathname) && user.id !== String(env.ADMIN_TELEGRAM_ID || "7838251296")) {
         return json({ error: "Admin only." }, 403);
       }
       const headers = new Headers(request.headers);
