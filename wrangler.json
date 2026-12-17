@@ -6,7 +6,8 @@
     "enabled": true
   },
   "vars": {
-    "DRAW_INTERVAL_MS": "4000"
+    "DRAW_INTERVAL_MS": "4000",
+    "ADMIN_TELEGRAM_ID": "7838251296"
   },
   "durable_objects": {
     "bindings": [
@@ -19,7 +20,9 @@
   "migrations": [
     {
       "tag": "v1",
-      "new_sqlite_classes": ["BingoRoom"]
+      "new_sqlite_classes": [
+        "BingoRoom"
+      ]
     }
   ]
 }
