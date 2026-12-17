@@ -60,7 +60,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <section class="panel tab-page hidden" id="walletPage">
 <h2>👛 Wallet — DEMO</h2>
 <div class="notice" style="text-align:center;padding:18px">
-  <div class="muted">የማሳያ ቀሪ ሂሳብ</div>
+  <div class="muted">Admin የሚቆጣጠረው የማሳያ ቀሪ ሂሳብ</div>
   <div id="demoBalance" style="font-size:32px;font-weight:900;color:#ffdf8a;margin:8px 0">0.00 ETB</div>
   <span class="muted">የሙከራ ቁጥር ብቻ ነው — እውነተኛ ገንዘብ አይደለም</span>
 </div>
@@ -69,7 +69,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
   <div class="notice">⬆ ጠቅላላ ወጪ<br><b id="demoExpense" style="font-size:18px">0.00 ETB</b></div>
 </div>
 <div class="notice" style="margin-top:12px">
-  <label for="demoAmount">የሚጨመር/የሚቀነስ ቁጥር (ETB)</label>
+  <div class="muted">ቀሪ ሂሳብን መቀየር የሚችለው Admin ብቻ ነው።</div><div style="display:none"><label for="demoAmount">የሚጨመር/የሚቀነስ ቁጥር (ETB)</label>
   <input id="demoAmount" type="number" min="0.01" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
   <div class="row">
     <button id="demoAdd" type="button">＋ ጨምር</button>
@@ -86,6 +86,8 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <div id="adminArea" class="hidden">
 <div class="row"><div class="notice">👥 ተጫዋቾች፦ <b id="adminPlayers">0</b></div><div class="notice">🎟 ካርዶች፦ <b id="adminCards">0</b></div></div>
 <div class="row"><div class="notice">🔢 የተጠሩ ቁጥሮች፦ <b id="adminCalls">0</b>/75</div><div class="notice">🏆 የዙሩ አሸናፊዎች፦ <b id="adminWinners">0</b></div></div>
+<h3 style="margin-top:16px">👛 Wallet ቁጥጥር</h3>
+<div class="notice"><label for="walletUserId">የተጫዋቹ Telegram ID</label><input id="walletUserId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminAmount">መጠን (ETB)</label><input id="walletAdminAmount" type="number" min="0.01" step="0.01" placeholder="100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><div class="row"><button id="walletAdminAdd">＋ ጨምር</button><button id="walletAdminSubtract" class="danger">－ ቀንስ</button><button id="walletAdminRefresh" class="secondary">አድስ</button></div><div id="adminWalletList" style="margin-top:12px">Wallet ዝርዝር</div></div>
 <h3 style="margin-top:16px">👥 የአሁኑ ዙር ተጫዋቾች</h3>
 <div id="adminPlayerList" class="winner-list"><div class="notice">ገና ተጫዋች የለም።</div></div>
 <div class="row"><button id="pauseGame" class="secondary">⏸ Pause</button><button id="resumeGame" class="success">▶ Resume</button></div>
