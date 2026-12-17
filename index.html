@@ -61,21 +61,25 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <h2>👛 Wallet — DEMO</h2>
 <div class="notice" style="text-align:center;padding:18px">
   <div class="muted">የማሳያ ቀሪ ሂሳብ</div>
-  <div style="font-size:32px;font-weight:900;color:#ffdf8a;margin:8px 0">0.00 ETB</div>
-  <span class="muted">እውነተኛ ገንዘብ አይደለም</span>
+  <div id="demoBalance" style="font-size:32px;font-weight:900;color:#ffdf8a;margin:8px 0">0.00 ETB</div>
+  <span class="muted">የሙከራ ቁጥር ብቻ ነው — እውነተኛ ገንዘብ አይደለም</span>
 </div>
 <div class="row">
-  <div class="notice">⬇ ገቢ<br><b style="font-size:18px">0.00 ETB</b></div>
-  <div class="notice">⬆ ወጪ<br><b style="font-size:18px">0.00 ETB</b></div>
+  <div class="notice">⬇ ጠቅላላ ገቢ<br><b id="demoIncome" style="font-size:18px">0.00 ETB</b></div>
+  <div class="notice">⬆ ጠቅላላ ወጪ<br><b id="demoExpense" style="font-size:18px">0.00 ETB</b></div>
 </div>
-<div class="notice">🧪 DEMO ሁኔታ፦ ንቁ<br><span class="muted">ይህ ገጽ የWallet ንድፍን ለማሳየት ብቻ ነው።</span></div>
-<h2 style="margin-top:16px">የገንዘብ እንቅስቃሴ</h2>
-<div class="notice">📥 ተቀማጭ — አልነቃም</div>
-<div class="notice">📤 ማውጣት — አልነቃም</div>
-<div class="notice">🏆 የገንዘብ ሽልማት — አልነቃም</div>
+<div class="notice" style="margin-top:12px">
+  <label for="demoAmount">የሚጨመር/የሚቀነስ ቁጥር (ETB)</label>
+  <input id="demoAmount" type="number" min="0.01" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+  <div class="row">
+    <button id="demoAdd" type="button">＋ ጨምር</button>
+    <button id="demoSubtract" type="button">－ ቀንስ</button>
+  </div>
+  <div class="muted" style="margin-top:8px">ይህ የሙከራ ሂሳብ ብቻ ነው። ባንክ ወይም እውነተኛ ክፍያ አይፈጽምም።</div>
+</div>
 <h2 style="margin-top:16px">የግብይት ታሪክ</h2>
-<div class="notice">ገና የDEMO ግብይት የለም። የሚታየው ማንኛውም ሂሳብ እውነተኛ ገንዘብ አይወክልም።</div>
-<p class="foot">የእውነተኛ ገንዘብ አገልግሎት ከህጋዊ ፈቃድ፣ ከክፍያ አቅራቢ ማረጋገጫና ከደህንነት ሙከራ በኋላ ብቻ ሊነቃ ይችላል።</p>
+<div id="demoTransactions" class="notice">ገና የDEMO ግብይት የለም።</div>
+<p class="foot">የDEMO ቁጥሮቹ በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ፤ የእውነተኛ ገንዘብ ዋጋ የላቸውም።</p>
 </section>
 <section class="panel tab-page hidden" id="adminPage">
 <h2>🛠 Admin Dashboard</h2>
@@ -357,6 +361,37 @@ $("deleteAccountBtn")?.addEventListener("click",async()=>{
     $("bottomNav").classList.add("hidden");
   }catch(e){alert("መሰረዝ አልተቻለም፦ "+e.message);btn.disabled=false;}
 });
+
+
+// DEMO-only wallet: local display values, never connected to real payments.
+const walletKey = "bingoProDemoWallet:" + String(user?.id || "guest");
+let demoWallet;
+try { demoWallet = JSON.parse(localStorage.getItem(walletKey) || "null"); } catch { demoWallet = null; }
+if (!demoWallet || typeof demoWallet.balance !== "number" || !Array.isArray(demoWallet.transactions)) demoWallet = {balance:0,income:0,expense:0,transactions:[]};
+const money = n => Number(n || 0).toFixed(2) + " ETB";
+function paintDemoWallet(){
+  $("demoBalance").textContent=money(demoWallet.balance);
+  $("demoIncome").textContent=money(demoWallet.income);
+  $("demoExpense").textContent=money(demoWallet.expense);
+  $("demoTransactions").innerHTML=demoWallet.transactions.length
+    ? demoWallet.transactions.slice(0,30).map(t=>'<div style="padding:8px 0;border-bottom:1px solid var(--border)"><b style="color:'+(t.type==="add"?'#22c55e':'#f87171')+'">'+(t.type==="add"?'＋ ገቢ':'－ ወጪ')+'</b> · '+escapeHtml(money(t.amount))+'<br><small class="muted">'+escapeHtml(t.date)+'</small></div>').join("")
+    : "ገና የDEMO ግብይት የለም።";
+}
+function changeDemoWallet(type){
+  const amount=Number($("demoAmount").value);
+  if(!Number.isFinite(amount)||amount<=0){alert("ከዜሮ በላይ የሆነ ቁጥር ያስገቡ።");return;}
+  if(type==="subtract"&&amount>demoWallet.balance){alert("ቀሪ ሂሳቡ በቂ አይደለም።");return;}
+  if(type==="add"){demoWallet.balance+=amount;demoWallet.income+=amount;}
+  else{demoWallet.balance-=amount;demoWallet.expense+=amount;}
+  demoWallet.transactions.unshift({type,amount,date:new Date().toLocaleString()});
+  demoWallet.transactions=demoWallet.transactions.slice(0,100);
+  localStorage.setItem(walletKey,JSON.stringify(demoWallet));
+  $("demoAmount").value="";
+  paintDemoWallet();
+}
+$("demoAdd").addEventListener("click",()=>changeDemoWallet("add"));
+$("demoSubtract").addEventListener("click",()=>changeDemoWallet("subtract"));
+paintDemoWallet();
 
 tg?.ready();tg?.expand();
 if(!user){say("Telegram Bot ውስጥ ካለው Start ቁልፍ BINGO PRO ን ይክፈቱ።");}
