@@ -203,6 +203,7 @@ var BingoRoom = class {
       countdownEndsAt: null,
       winner: null,
       winners: [],
+      prizePool: 0,
       createdAt: Date.now()
     };
   }
@@ -429,8 +430,9 @@ var BingoRoom = class {
         for (const card of newCards) g.cards[String(card)] = userId;
         if (charge > 0) {
           wallet.balance = Math.round((balance - charge) * 100) / 100;
-          wallet.transactions = [{ id: crypto.randomUUID(), type: "withdraw", amount: charge, note: `Bingo card fee: ${newCards.length} × 10 ETB`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+          wallet.transactions = [{ id: crypto.randomUUID(), type: "withdraw", amount: charge, note: `Bingo card fee: ${newCards.length} × 10 ETB (2 ETB service fee + 8 ETB prize pool per card)`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[userId] = wallet;
+          g.prizePool = Math.round(((Number(g.prizePool) || 0) + newCards.length * 8) * 100) / 100;
           await txn.put("wallets", wallets);
         }
         g.players[userId] = { name: userName, cards: Object.keys(g.cards).filter(k => g.cards[k] === userId).map(Number) };
@@ -676,6 +678,27 @@ var BingoRoom = class {
     if (newlyWon.length) {
       g.winners = [...existingWinners, ...newlyWon];
       g.winner = g.winners[0] || null;
+      // Split the accumulated DEMO prize pool equally across winning cards.
+      // Work in cents so the full pool is distributed without floating-point loss.
+      const poolCents = Math.max(0, Math.round((Number(g.prizePool) || 0) * 100));
+      const shareCents = Math.floor(poolCents / newlyWon.length);
+      let remainderCents = poolCents - shareCents * newlyWon.length;
+      const wallets = await this.state.storage.get("wallets") || {};
+      const payoutsByPlayer = {};
+      for (const winner of newlyWon) {
+        const cents = shareCents + (remainderCents-- > 0 ? 1 : 0);
+        payoutsByPlayer[winner.playerId] = (payoutsByPlayer[winner.playerId] || 0) + cents;
+        winner.prize = cents / 100;
+      }
+      for (const [playerId, cents] of Object.entries(payoutsByPlayer)) {
+        const wallet = wallets[playerId] || { balance: 0, transactions: [] };
+        const amount = cents / 100;
+        wallet.balance = Math.round(((Number(wallet.balance) || 0) + amount) * 100) / 100;
+        wallet.transactions = [{ id: crypto.randomUUID(), type: "bingo_prize", amount, note: `BINGO prize payout · ${newlyWon.filter(w => w.playerId === playerId).length} winning card(s)`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+        wallets[playerId] = wallet;
+      }
+      await this.state.storage.put("wallets", wallets);
+      g.prizePool = 0;
       g.phase = "finished";
       g.restartAt = Date.now() + 1e4;
       const saved = await this.history();
