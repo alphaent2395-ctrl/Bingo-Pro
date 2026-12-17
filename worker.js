@@ -150,13 +150,17 @@ var worker_default = {
       "/reset",
       "/pause",
       "/resume",
-      "/delete-account"
+      "/delete-account",
+      "/wallet",
+      "/deposit-request",
+      "/admin-deposits",
+      "/review-deposit"
     ].includes(url.pathname)) {
       return json({ error: "Not found" }, 404);
     }
     try {
       const user = await authenticate(request, env);
-      if (["/reset", "/pause", "/resume", "/admin-history"].includes(url.pathname) && user.id !== String(env.ADMIN_TELEGRAM_ID || "7838251296")) {
+      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/review-deposit"].includes(url.pathname) && user.id !== String(env.ADMIN_TELEGRAM_ID || "7838251296")) {
         return json({ error: "Admin only." }, 403);
       }
       const headers = new Headers(request.headers);
@@ -260,6 +264,14 @@ var BingoRoom = class {
         }))
       });
     }
+    if (method === "GET" && url.pathname === "/wallet") {
+      const wallets = await this.state.storage.get("wallets") || {};
+      const wallet = wallets[userId] || { balance: 0, transactions: [] };
+      return json({ ok: true, balance: wallet.balance || 0, transactions: wallet.transactions || [] });
+    }
+    if (method === "GET" && url.pathname === "/admin-deposits") {
+      return json({ ok: true, requests: (await this.state.storage.get("depositRequests") || []).filter(r => r.status === "pending") });
+    }
     if (method === "GET" && url.pathname === "/state") {
       const g = await this.game();
       return json(this.publicGame(g, userId));
@@ -279,6 +291,47 @@ var BingoRoom = class {
       body = await request.json();
     } catch {
       return json({ error: "Invalid JSON" }, 400);
+    }
+    if (url.pathname === "/deposit-request") {
+      const methodName = String(body.method || "");
+      const amount = Math.round(Number(body.amount) * 100) / 100;
+      const reference = String(body.reference || "").trim().slice(0, 100);
+      if (!["Telebirr", "CBE Birr", "CBE Bank"].includes(methodName) || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 || reference.length < 3) {
+        return json({ error: "የክፍያ ዘዴ፣ ትክክለኛ መጠንና የግብይት ማጣቀሻ ያስገቡ።" }, 400);
+      }
+      const requests = await this.state.storage.get("depositRequests") || [];
+      if (requests.some(r => r.playerId === userId && r.status === "pending")) {
+        return json({ error: "አንድ ያልተመለሰ ጥያቄ አስቀድሞ አለዎት።" }, 409);
+      }
+      const request = { id: crypto.randomUUID(), playerId: userId, playerName: userName, method: methodName, amount, reference, status: "pending", createdAt: Date.now() };
+      await this.state.storage.put("depositRequests", [request, ...requests].slice(0, 300));
+      return json({ ok: true, request });
+    }
+    if (url.pathname === "/review-deposit") {
+      const requestId = String(body.id || "");
+      const decision = String(body.decision || "");
+      const reason = String(body.reason || "").trim().slice(0, 160);
+      if (!requestId || !["accept", "reject"].includes(decision)) return json({ error: "Invalid review request." }, 400);
+      const result = await this.state.storage.transaction(async txn => {
+        const requests = await txn.get("depositRequests") || [];
+        const idx = requests.findIndex(r => r.id === requestId);
+        if (idx < 0) return { error: "ጥያቄው አልተገኘም።" };
+        const req = requests[idx];
+        if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
+        const wallets = await txn.get("wallets") || {};
+        const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
+        if (decision === "accept") {
+          wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
+          wallet.transactions = [{ id: req.id, type: "deposit", amount: req.amount, note: req.method + " DEMO request accepted", createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+          wallets[req.playerId] = wallet;
+          await txn.put("wallets", wallets);
+        }
+        requests[idx] = { ...req, status: decision === "accept" ? "accepted" : "rejected", reviewedAt: Date.now(), reviewReason: reason };
+        await txn.put("depositRequests", requests);
+        return { ok: true, request: requests[idx], balance: wallet.balance || 0 };
+      });
+      if (result.error) return json(result, 409);
+      return json(result);
     }
     if (url.pathname === "/delete-account") {
       const result = await this.state.storage.transaction(async (txn) => {
