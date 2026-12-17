@@ -313,7 +313,7 @@ var BingoRoom = class {
       const targetId = String(body.playerId || "").trim();
       const action = String(body.action || "");
       const amount = Math.round(Number(body.amount) * 100) / 100;
-      if (!/^\\d{4,20}$/.test(targetId) || !["get", "add", "subtract"].includes(action)) return json({ error: "የተጫዋች ID ወይም ተግባር ትክክል አይደለም።" }, 400);
+      if (!/^\d{4,20}$/.test(targetId) || !["get", "add", "subtract"].includes(action)) return json({ error: "የተጫዋች ID ወይም ተግባር ትክክል አይደለም።" }, 400);
       if (action !== "get" && (!Number.isFinite(amount) || amount <= 0 || amount > 1000000)) return json({ error: "ትክክለኛ መጠን ያስገቡ።" }, 400);
       const result = await this.state.storage.transaction(async txn => {
         const wallets = await txn.get("wallets") || {};
