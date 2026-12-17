@@ -120,14 +120,7 @@ body.wallet-view #bottomNav button.active{color:#ffdf8a;background:#19365f;borde
   <input id="demoAmount" type="number" min="0.01" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
   <div class="row"><button id="demoAdd" type="button">＋ ጨምር</button><button id="demoSubtract" type="button">－ ቀንስ</button></div>
 </div>
-<div id="walletWithdrawPanel" class="wallet-extra hidden"><h2 style="margin-top:16px">💸 Withdrawal ጥያቄ</h2>
-<div class="notice"><label for="withdrawMethod">የመቀበያ ዘዴ</label><select id="withdrawMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
-<label for="withdrawAmount">የሚወጣ መጠን (ETB)</label><input id="withdrawAmount" type="number" min="1" max="1000000" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<label for="withdrawAccount">የመቀበያ ሂሳብ / ስልክ ቁጥር</label><input id="withdrawAccount" maxlength="80" placeholder="የሂሳብ ቁጥር" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<label for="withdrawAccountName">የሂሳብ ባለቤት ስም</label><input id="withdrawAccountName" maxlength="80" placeholder="ሙሉ ስም" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<button id="submitWithdrawal" type="button">Withdrawal ጥያቄ ላክ</button><div id="withdrawMessage" class="muted" style="margin-top:8px">ጥያቄው Admin እስኪያጸድቅ ድረስ መጠኑ ከDEMO Balance ይያዛል።</div></div>
-<h3>የWithdrawal ጥያቄዎቼ</h3><div id="myWithdrawalRequests" class="notice">ጥያቄዎች የሉም።</div>
-</div>
+
 </div>
 </section>
 <section class="panel tab-page hidden" id="depositPage">
@@ -151,6 +144,14 @@ body.wallet-view #bottomNav button.active{color:#ffdf8a;background:#19365f;borde
 </section>
 <section class="panel tab-page hidden" id="withdrawPage">
 <div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromWithdraw">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💸 WITHDRAW</h2></div>
+<div id="walletWithdrawPanel" class="wallet-extra hidden"><h2 style="margin-top:16px">💸 Withdrawal ጥያቄ</h2>
+<div class="notice"><label for="withdrawMethod">የመቀበያ ዘዴ</label><select id="withdrawMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
+<label for="withdrawAmount">የሚወጣ መጠን (ETB)</label><input id="withdrawAmount" type="number" min="1" max="1000000" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+<label for="withdrawAccount">የመቀበያ ሂሳብ / ስልክ ቁጥር</label><input id="withdrawAccount" maxlength="80" placeholder="የሂሳብ ቁጥር" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+<label for="withdrawAccountName">የሂሳብ ባለቤት ስም</label><input id="withdrawAccountName" maxlength="80" placeholder="ሙሉ ስም" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+<button id="submitWithdrawal" type="button">Withdrawal ጥያቄ ላክ</button><div id="withdrawMessage" class="muted" style="margin-top:8px">ጥያቄው Admin እስኪያጸድቅ ድረስ መጠኑ ከDEMO Balance ይያዛል።</div></div>
+<h3>የWithdrawal ጥያቄዎቼ</h3><div id="myWithdrawalRequests" class="notice">ጥያቄዎች የሉም።</div>
+</div>
 <div id="walletWithdrawPanel" class="wallet-extra hidden"><h2 style="margin-top:16px">💸 Withdrawal ጥያቄ</h2>
 <div class="notice"><label for="withdrawMethod">የመቀበያ ዘዴ</label><select id="withdrawMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
 <label for="withdrawAmount">የሚወጣ መጠን (ETB)</label><input id="withdrawAmount" type="number" min="1" max="1000000" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
