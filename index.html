@@ -204,6 +204,7 @@ let game = {phase:"waiting",cards:{},players:{},calledNumbers:[],currentNumber:n
 let rendered = 0, selected = [], busy = false;
 let lastWinnerKey = "";
 let audioContext = null;
+let lastAnnouncedNumber = null;
 let myHistory = {winners:[],games:[]};
 const MAX_CARDS = 4;
 const letters = ["B","I","N","G","O"];
@@ -267,16 +268,22 @@ function playBingoSound(){
     audioContext ||= new (window.AudioContext||window.webkitAudioContext)();
     if(audioContext.state==="suspended") audioContext.resume();
     const now=audioContext.currentTime;
-    [0,0.22,0.44].forEach((offset,i)=>{
-      const osc=audioContext.createOscillator(),gain=audioContext.createGain();
-      osc.type="sine";osc.frequency.value=[660,880,1046][i];
-      gain.gain.setValueAtTime(0.0001,now+offset);
-      gain.gain.exponentialRampToValueAtTime(0.16,now+offset+0.025);
-      gain.gain.exponentialRampToValueAtTime(0.0001,now+offset+0.18);
-      osc.connect(gain);gain.connect(audioContext.destination);
-      osc.start(now+offset);osc.stop(now+offset+0.2);
-    });
+    const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+    osc.type="sine";osc.frequency.value=880;
+    gain.gain.setValueAtTime(0.0001,now);
+    gain.gain.exponentialRampToValueAtTime(0.16,now+0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001,now+0.22);
+    osc.connect(gain);gain.connect(audioContext.destination);
+    osc.start(now);osc.stop(now+0.24);
   }catch(e){console.warn("BINGO sound unavailable",e);}
+}
+function announceCalledNumber(number){
+  if(!number||!("speechSynthesis" in window))return;
+  const letter=letters[Math.floor((number-1)/15)];
+  const utterance=new SpeechSynthesisUtterance(letter+" "+number);
+  utterance.lang="en-US";utterance.rate=0.85;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utterance);
 }
 function announceWinners(winners){
   if(!winners.length)return;
@@ -286,11 +293,6 @@ function announceWinners(winners){
   playBingoSound();
   if("Notification" in window && Notification.permission==="granted"){
     new Notification("🎉 BINGO PRO — አሸናፊ ተገኝቷል!",{body:winners.map(w=>(w.name||"Player")+" · "+(w.pattern||"BINGO")).join("\n")});
-  }
-  if("speechSynthesis" in window){
-    const utterance=new SpeechSynthesisUtterance("Bingo! We have a winner!");
-    utterance.lang="en-US";utterance.rate=0.9;
-    window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
   }
 }
 $("enableAlerts").addEventListener("click",async()=>{
@@ -314,7 +316,11 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   $("gameStatusNotice").classList.toggle("winner-item",game.phase==="paused");
   if(game.phase==="paused")$("gameStatusNotice").setAttribute("aria-label","ጨዋታው በአስተዳዳሪ ቆሟል");
   else $("gameStatusNotice").removeAttribute("aria-label");
-  const n=game.currentNumber;$("current").textContent=n?(letters[Math.floor((n-1)/15)]+"-"+n):"--";
+  const n=game.currentNumber;
+  $("current").textContent=n?(letters[Math.floor((n-1)/15)]+"-"+n):"--";
+  if(lastAnnouncedNumber===null)lastAnnouncedNumber=n??null;
+  else if(n&&n!==lastAnnouncedNumber){lastAnnouncedNumber=n;announceCalledNumber(n);}
+  else if(!n)lastAnnouncedNumber=null;
   $("history").innerHTML=(game.calledNumbers||[]).slice(-12).reverse().map(x=>`<span>${letters[Math.floor((x-1)/15)]}-${x}</span>`).join("");
   const winners=getWinners();
   if(game.phase==="finished"&&winners.length)announceWinners(winners);
