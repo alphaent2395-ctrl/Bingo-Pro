@@ -95,6 +95,13 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
   </div>
   <p class="foot" style="margin-bottom:0">ክፍያ ከመላክዎ በፊት የተቀባይ ስምና መለያ ቁጥር ያረጋግጡ። ይህ ገጽ የክፍያ መረጃን ብቻ ያሳያል፤ ክፍያን በራሱ አያረጋግጥም ወይም Wallet አይጨምርም።</p>
 </div>
+<h2 style="margin-top:16px">💸 Withdrawal ጥያቄ</h2>
+<div class="notice"><label for="withdrawMethod">የመቀበያ ዘዴ</label><select id="withdrawMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
+<label for="withdrawAmount">የሚወጣ መጠን (ETB)</label><input id="withdrawAmount" type="number" min="1" max="1000000" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+<label for="withdrawAccount">የመቀበያ ሂሳብ / ስልክ ቁጥር</label><input id="withdrawAccount" maxlength="80" placeholder="የሂሳብ ቁጥር" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+<label for="withdrawAccountName">የሂሳብ ባለቤት ስም</label><input id="withdrawAccountName" maxlength="80" placeholder="ሙሉ ስም" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+<button id="submitWithdrawal" type="button">Withdrawal ጥያቄ ላክ</button><div id="withdrawMessage" class="muted" style="margin-top:8px">ጥያቄው Admin እስኪያጸድቅ ድረስ መጠኑ ከDEMO Balance ይያዛል።</div></div>
+<h3>የWithdrawal ጥያቄዎቼ</h3><div id="myWithdrawalRequests" class="notice">ጥያቄዎች የሉም።</div>
 <h2 style="margin-top:16px">🧾 የDEMO ክፍያ ጥያቄ</h2>
 <div class="notice"><label for="depositMethod">የክፍያ ዘዴ</label><select id="depositMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
 <label for="depositAmount">መጠን (ETB)</label><input id="depositAmount" type="number" min="1" max="1000000" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
@@ -112,6 +119,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <div class="row"><div class="notice">🔢 የተጠሩ ቁጥሮች፦ <b id="adminCalls">0</b>/75</div><div class="notice">🏆 የዙሩ አሸናፊዎች፦ <b id="adminWinners">0</b></div></div>
 <h3 style="margin-top:16px">👛 Wallet ቁጥጥር</h3>
 <div class="notice"><label for="walletUserId">የተጫዋቹ Telegram ID</label><input id="walletUserId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminAmount">መጠን (ETB)</label><input id="walletAdminAmount" type="number" min="0.01" step="0.01" placeholder="100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><div class="row"><button id="walletAdminAdd">＋ ጨምር</button><button id="walletAdminSubtract" class="danger">－ ቀንስ</button><button id="walletAdminRefresh" class="secondary">አድስ</button></div><div id="adminWalletList" style="margin-top:12px">Wallet ዝርዝር</div></div>
+<h3 style="margin-top:16px">💸 የWithdrawal ጥያቄዎች — Admin ቁጥጥር</h3><div id="adminWithdrawalRequests" class="winner-list"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 <h3 style="margin-top:16px">📥 የDEMO ክፍያ ጥያቄዎች</h3><div id="adminDepositRequests" class="winner-list"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 <h3 style="margin-top:16px">👥 የአሁኑ ዙር ተጫዋቾች</h3>
 <div class="notice"><label for="moderatePlayerId">የተጫዋቹ Telegram ID</label><input id="moderatePlayerId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="moderateReason">የእገዳ ምክንያት (አማራጭ)</label><input id="moderateReason" placeholder="ምክንያት" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><div class="row"><button id="banPlayer" class="danger">⛔ አግድ</button><button id="unbanPlayer" class="success">✓ እገዳ አንሳ</button><button id="refreshBans" class="secondary">የታገዱትን አሳይ</button></div><div id="bannedPlayers" style="margin-top:10px">የታገዱ ተጫዋቾች ዝርዝር</div></div>
@@ -321,7 +329,7 @@ $("adminRefresh")?.addEventListener("click",async()=>{
   const btn=$("adminRefresh");btn.disabled=true;
   try{
     await refresh();
-    await Promise.all([loadAdminHistory(),loadAdminDeposits()]);
+    await Promise.all([loadAdminHistory(),loadAdminDeposits(),loadAdminWithdrawals()]);
     say("✓ Admin Dashboard ታድሷል።");
   }finally{btn.disabled=false;}
 });
@@ -391,6 +399,41 @@ async function loadWallet(){
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="Balance ማሳየት አልተቻለም። ኔትወርክን ያረጋግጡ።";
   }finally{walletLoading=false;}
 }
+
+async function loadMyWithdrawalRequests(){
+  try{
+    const data=await api("/wallet");
+    const requests=Array.isArray(data.withdrawals)?data.withdrawals:[];
+    $("myWithdrawalRequests").innerHTML=requests.length?requests.map(r=>'<div class="notice">'+escapeHtml(r.method)+' · '+Number(r.amount).toFixed(2)+' ETB · <b>'+escapeHtml(r.status)+'</b><br>'+escapeHtml(r.account)+' · '+escapeHtml(r.accountName)+'</div>').join(""):"የWithdrawal ጥያቄ የለም።";
+  }catch(e){$("myWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም።";}
+}
+$("submitWithdrawal")?.addEventListener("click",async()=>{
+  const btn=$("submitWithdrawal");btn.disabled=true;
+  try{
+    const result=await api("/withdraw-request",{method:$("withdrawMethod").value,amount:Number($("withdrawAmount").value),account:$("withdrawAccount").value,accountName:$("withdrawAccountName").value});
+    $("withdrawMessage").textContent="✓ ጥያቄው ተልኳል። Admin እስኪመልስ ይጠብቁ።";
+    $("withdrawAmount").value="";$("withdrawAccount").value="";$("withdrawAccountName").value="";
+    await Promise.all([loadWallet(),loadMyWithdrawalRequests()]);
+  }catch(e){$("withdrawMessage").textContent="❌ "+e.message;}
+  finally{btn.disabled=false;}
+});
+async function loadAdminWithdrawals(){
+  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+  try{
+    const data=await api("/admin-withdrawals");
+    const list=Array.isArray(data.requests)?data.requests:[];
+    $("adminWithdrawalRequests").innerHTML=list.length?list.map(r=>'<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br>'+escapeHtml(r.method)+' · '+Number(r.amount).toFixed(2)+' ETB<br>ሂሳብ: '+escapeHtml(r.account)+'<br>ባለቤት: '+escapeHtml(r.accountName)+'<br><span class="muted">'+new Date(r.createdAt).toLocaleString()+'</span><div class="row" style="margin-top:8px"><button data-withdraw-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">Accept</button><button data-withdraw-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div></div>').join(""):"ያልተመለሱ Withdrawal ጥያቄዎች የሉም።";
+  }catch(e){$("adminWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
+}
+$("adminWithdrawalRequests")?.addEventListener("click",async e=>{
+  const btn=e.target.closest("[data-withdraw-review]");if(!btn)return;
+  const decision=btn.dataset.withdrawReview;
+  const reason=decision==="reject"?(prompt("የመከልከያ ምክንያት (አማራጭ):")||""):"";
+  if(decision==="accept"&&!confirm("ክፍያውን በእጅ እንደፈጸሙ ያረጋግጡ። ጥያቄውን ማጽደቅ ይፈልጋሉ?"))return;
+  btn.disabled=true;
+  try{await api("/review-withdrawal",{id:btn.dataset.id,decision,reason});await Promise.all([loadAdminWithdrawals(),loadAdminHistory()]);say("✓ Withdrawal ጥያቄው ተመልሷል።");}
+  catch(e){alert("ማስተናገድ አልተቻለም፦ "+e.message);btn.disabled=false;}
+});
 async function loadMyDepositRequests(){
   try{
     const data=await api("/wallet");
@@ -404,7 +447,7 @@ $("submitDeposit").onclick=async()=>{
     const result=await api("/deposit-request",{method:$("depositMethod").value,amount:Number($("depositAmount").value),reference:$("depositReference").value});
     $("depositMessage").textContent="✓ የDEMO ጥያቄዎ ተልኳል። Admin እስኪመልስ ይጠብቁ።";
     $("depositAmount").value="";$("depositReference").value="";
-    await loadWallet();await loadMyDepositRequests();
+    await loadWallet();await loadMyDepositRequests();await loadMyWithdrawalRequests();
   }catch(e){$("depositMessage").textContent="❌ "+e.message;}
   finally{btn.disabled=false;}
 };
@@ -451,7 +494,7 @@ function showTab(tab){
   (groups[tab]||groups.home).forEach(id=>$(id)?.classList.remove("hidden"));
   document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
   if(tab==="home"){refresh();loadWallet();}
-  if(tab==="admin"){loadAdminHistory();loadAdminDeposits();loadBannedPlayers();}
+  if(tab==="admin"){loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadBannedPlayers();}
   if(tab==="wallet"){loadWallet();loadMyDepositRequests();}
   if(tab==="profile") loadMyHistory();
 }
