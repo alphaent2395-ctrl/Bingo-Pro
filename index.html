@@ -279,9 +279,9 @@ function playBingoSound(){
 }
 function announceCalledNumber(number){
   if(!number||!("speechSynthesis" in window))return;
-  const letter=letters[Math.floor((number-1)/15)];
-  const utterance=new SpeechSynthesisUtterance(letter+" "+number);
-  utterance.lang="en-US";utterance.rate=0.85;
+  const letterAmharic={B:"ቢ",I:"አይ",N:"ኤን",G:"ጂ",O:"ኦ"}[letters[Math.floor((number-1)/15)]];
+  const utterance=new SpeechSynthesisUtterance(letterAmharic+" "+number+" ቁጥር");
+  utterance.lang="am-ET";utterance.rate=0.82;
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utterance);
 }
