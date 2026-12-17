@@ -160,7 +160,7 @@ var worker_default = {
     }
     try {
       const user = await authenticate(request, env);
-      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-wallet", "/review-deposit"].includes(url.pathname) && user.id !== String(env.ADMIN_TELEGRAM_ID || "7838251296")) {
+      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-wallet", "/admin-ban", "/review-deposit"].includes(url.pathname) && user.id !== String(env.ADMIN_TELEGRAM_ID || "7838251296")) {
         return json({ error: "Admin only." }, 403);
       }
       const headers = new Headers(request.headers);
@@ -244,6 +244,30 @@ var BingoRoom = class {
     const userId = request.headers.get("X-Verified-Telegram-Id") || "";
     const userName = request.headers.get("X-Verified-Telegram-Name") || "Player";
     const method = request.method;
+    if (method === "GET" && url.pathname === "/admin-bans") {
+      return json({ ok: true, bans: await this.state.storage.get("bannedPlayers") || {} });
+    }
+    if (method === "POST" && url.pathname === "/admin-ban") {
+      let body = {};
+      try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+      const targetId = String(body.playerId || "").trim();
+      const action = String(body.action || "");
+      const reason = String(body.reason || "").trim().slice(0, 160);
+      if (!/^\\d{4,20}$/.test(targetId) || !["ban", "unban"].includes(action)) return json({ error: "የተጫዋች ID ወይም ተግባር ትክክል አይደለም።" }, 400);
+      if (targetId === String(this.env.ADMIN_TELEGRAM_ID || "7838251296")) return json({ error: "Admin መለያን ማገድ አይቻልም።" }, 400);
+      const bans = await this.state.storage.get("bannedPlayers") || {};
+      if (action === "ban") bans[targetId] = { reason, bannedAt: Date.now() }; else delete bans[targetId];
+      await this.state.storage.put("bannedPlayers", bans);
+      if (action === "ban") {
+        const g = await this.game();
+        for (const [cardId, owner] of Object.entries(g.cards || {})) if (String(owner) === targetId) delete g.cards[cardId];
+        delete g.players[targetId];
+        await this.state.storage.put("game", g);
+      }
+      return json({ ok: true, playerId: targetId, banned: action === "ban", ban: bans[targetId] || null });
+    }
+    const bannedPlayers = await this.state.storage.get("bannedPlayers") || {};
+    if (bannedPlayers[userId] && userId !== String(this.env.ADMIN_TELEGRAM_ID || "7838251296")) return json({ error: "የBINGO PRO መለያዎ በAdmin ታግዷል።" }, 403);
     if (method === "GET" && url.pathname === "/admin-history") {
       return json({
         ok: true,
