@@ -74,7 +74,7 @@ body.wallet-view #bottomNav button.active{color:#ffdf8a;background:#19365f;borde
 <section class="panel tab-page" id="homePage">
 <div class="notice" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px"><div><div class="muted">👛 የእኔ Balance</div><b id="homeBalance" style="font-size:24px;color:#ffdf8a">0.00 ETB</b><div class="muted" id="homeBalanceStatus">በመጫን ላይ...</div></div><button id="refreshHomeBalance" class="secondary" type="button">↻ አድስ</button></div>
 <h2>🎟 ካርድ ምረጥ (1–600)</h2><p class="muted">አንድ ካርድ 10 ETB ነው። ካርድ ሲመርጡ ከDEMO Balance ይቀነሳል።</p>
-<div class="row"><div class="notice">የእኔ ካርዶች፦ <b id="mine">0</b></div><div class="notice">ቀሪ ቆጠራ፦ <b id="timer">--</b></div></div>
+<div class="row"><div class="notice">የእኔ ካርዶች፦ <b id="mine">0</b></div><div class="notice">ቀሪ ቆጠራ፦ <b id="timer">--</b></div><div class="notice">🏆 ደራሽ፦ <b id="homeJackpot">0.00 ETB</b></div></div>
 <p class="muted">የመጀመሪያው ካርድ ሲመረጥ 30 ሰከንድ ቆጠራ ይጀምራል። ከፍተኛው 4 ካርዶች ነው።</p>
 <div id="cardGrid" class="grid"></div><div class="row"><button id="more" class="secondary">ተጨማሪ ካርዶች</button><button id="refresh" class="secondary">አድስ</button></div>
 <div id="message" class="notice">Telegram የጋራ DEMO ጨዋታ በመገናኘት ላይ...</div>
@@ -83,7 +83,7 @@ body.wallet-view #bottomNav button.active{color:#ffdf8a;background:#19365f;borde
 <div class="row"><h2 style="margin:0">🎮 የጋራ ጨዋታ</h2><b id="phase">Waiting</b></div>
 <div class="notice" id="gameStatusNotice">የተያዙ ካርዶች፦ <b id="claimed">0</b> · የተጠሩ ቁጥሮች፦ <b id="calls">0</b>/75</div>
 <div class="big" id="current">--</div><div id="history" class="history"></div>
-<div class="row" style="margin:10px 0"><button id="enableAlerts" class="secondary">🔔 ድምፅና ማሳወቂያ አብራ</button><span id="alertStatus" class="muted">ማሳወቂያ ገና አልተነቃም</span></div><div class="row" style="margin:10px 0"><button id="enableAlerts" class="secondary">🔔 ድምፅና ማሳወቂያ አብራ</button><span id="alertStatus" class="muted">ማሳወቂያ ገና አልተነቃም</span></div>
+<div class="row" style="margin:10px 0"><button id="enableAlerts" class="secondary">🔔 ድምፅና ማሳወቂያ አብራ</button><span id="alertStatus" class="muted">ማሳወቂያ ገና አልተነቃም</span></div>
 <div id="myCards"></div>
 </section>
 <section class="panel tab-page" id="homeResultsPage">
@@ -308,7 +308,7 @@ $("enableAlerts").addEventListener("click",async()=>{
 });
 function paintGame(){
   selected=(game.players?.[String(user?.id)]?.cards||[]).map(Number);
-  $("mine").textContent=selected.length;$("claimed").textContent=Object.keys(game.cards||{}).length;
+  $("mine").textContent=selected.length;$("claimed").textContent=Object.keys(game.cards||{}).length;\n  if($("homeJackpot"))$("homeJackpot").textContent=Number(game.prizePool||0).toFixed(2)+" ETB";
   paintProfile();
   $("phase").textContent=game.phase==="finished"&&getWinners().length?"🏆 BINGO! ዙሩ ተጠናቋል":({waiting:"Waiting",countdown:"30 ሰከንድ ቆጠራ",playing:"Playing",paused:"⏸ ቆሟል",finished:"ዙሩ ተጠናቋል"})[game.phase]||game.phase;
 $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
@@ -549,7 +549,7 @@ function showTab(tab){
     wallet:["walletPage"],profile:["profilePage"],admin:["adminPage"]
   };
   document.querySelectorAll(".tab-page").forEach(el=>el.classList.add("hidden"));
-  (groups[tab]||groups.home).forEach(id=>$(id)?.classList.remove("hidden"));
+  (groups[tab]||groups.home).forEach(id=>$(id)?.classList.remove("hidden"));\n  if(tab==="home"){const homeMode=["waiting","countdown"].includes(game.phase);$("homePage").classList.toggle("hidden",!homeMode);$("gamePage").classList.toggle("hidden",homeMode);$("homeResultsPage").classList.toggle("hidden",game.phase!=="finished");}
   document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
   if(tab==="home"){refresh();loadWallet();}
   if(tab==="admin"){loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadBannedPlayers();}
