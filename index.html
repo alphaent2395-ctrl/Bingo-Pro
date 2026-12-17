@@ -372,21 +372,24 @@ $("reset").onclick = async () => {
   } catch (e) {say("❌ Reset Error: " + e.message);}
   finally {button.disabled = false;}
 };
+let walletLoading=false;
 async function loadWallet(){
+  if(walletLoading)return;
+  walletLoading=true;
   try{
     const data=await api("/wallet");
     const balanceText=Number(data.balance||0).toFixed(2)+" ETB";
     $("demoBalance").textContent=balanceText;
     if($("homeBalance"))$("homeBalance").textContent=balanceText;
-    if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="የDEMO ቀሪ ሂሳብ";
+    if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="✓ የመጨረሻ ማደሻ፦ "+new Date().toLocaleTimeString();
     const tx=Array.isArray(data.transactions)?data.transactions:[];
     $("demoIncome").textContent=tx.filter(t=>t.type==="deposit").reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
     $("demoExpense").textContent=tx.filter(t=>t.type==="withdraw").reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
     $("demoTransactions").innerHTML=tx.length?tx.map(t=>'<div class="notice">'+escapeHtml(t.note||t.type)+' · '+escapeHtml(Number(t.amount||0).toFixed(2))+' ETB<br><span class="muted">'+new Date(t.createdAt).toLocaleString()+'</span></div>').join(""):"ገና ግብይት የለም።";
   }catch(e){
     $("demoTransactions").textContent="Wallet መጫን አልተቻለም፦ "+e.message;
-    if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="Balance ማሳየት አልተቻለም። እንደገና ያድሱ።";
-  }
+    if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="Balance ማሳየት አልተቻለም። ኔትወርክን ያረጋግጡ።";
+  }finally{walletLoading=false;}
 }
 async function loadMyDepositRequests(){
   try{
@@ -528,6 +531,11 @@ paintDemoWallet();
 
 tg?.ready();tg?.expand();
 if(!user){say("Telegram Bot ውስጥ ካለው Start ቁልፍ BINGO PRO ን ይክፈቱ።");}
-addCards();refresh();loadMyHistory();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();setInterval(refresh,2000);
+addCards();refresh();loadWallet();loadMyHistory();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();
+setInterval(refresh,2000);
+setInterval(loadWallet,5000);
+window.addEventListener("focus",()=>{loadWallet();});
+window.addEventListener("pageshow",()=>{loadWallet();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadWallet();});
 </script>
 </body></html>
