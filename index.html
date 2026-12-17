@@ -113,6 +113,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <div class="notice"><label for="walletUserId">የተጫዋቹ Telegram ID</label><input id="walletUserId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminAmount">መጠን (ETB)</label><input id="walletAdminAmount" type="number" min="0.01" step="0.01" placeholder="100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><div class="row"><button id="walletAdminAdd">＋ ጨምር</button><button id="walletAdminSubtract" class="danger">－ ቀንስ</button><button id="walletAdminRefresh" class="secondary">አድስ</button></div><div id="adminWalletList" style="margin-top:12px">Wallet ዝርዝር</div></div>
 <h3 style="margin-top:16px">📥 የDEMO ክፍያ ጥያቄዎች</h3><div id="adminDepositRequests" class="winner-list"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 <h3 style="margin-top:16px">👥 የአሁኑ ዙር ተጫዋቾች</h3>
+<div class="notice"><label for="moderatePlayerId">የተጫዋቹ Telegram ID</label><input id="moderatePlayerId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="moderateReason">የእገዳ ምክንያት (አማራጭ)</label><input id="moderateReason" placeholder="ምክንያት" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><div class="row"><button id="banPlayer" class="danger">⛔ አግድ</button><button id="unbanPlayer" class="success">✓ እገዳ አንሳ</button><button id="refreshBans" class="secondary">የታገዱትን አሳይ</button></div><div id="bannedPlayers" style="margin-top:10px">የታገዱ ተጫዋቾች ዝርዝር</div></div>
 <div id="adminPlayerList" class="winner-list"><div class="notice">ገና ተጫዋች የለም።</div></div>
 <div class="row"><button id="pauseGame" class="secondary">⏸ Pause</button><button id="resumeGame" class="success">▶ Resume</button></div>
 <button id="reset" class="danger">አዲስ DEMO ዙር ጀምር</button><div class="foot">የአሁኑን DEMO ዙር መረጃ ብቻ ያሳያል።</div>
@@ -323,6 +324,22 @@ $("adminRefresh")?.addEventListener("click",async()=>{
     say("✓ Admin Dashboard ታድሷል።");
   }finally{btn.disabled=false;}
 });
+async function loadBannedPlayers(){
+  try{const data=await api("/admin-bans");const entries=Object.entries(data.bans||{});$("bannedPlayers").innerHTML=entries.length?entries.map(([id,b])=>"<div class=notice><b>"+escapeHtml(id)+"</b><br>"+escapeHtml(b.reason||"ምክንያት አልተገለጸም")+"</div>").join(""):"የታገደ ተጫዋች የለም።";}
+  catch(e){$("bannedPlayers").textContent="ዝርዝሩን መጫን አልተቻለም፦ "+e.message;}
+}
+async function moderatePlayer(action){
+  const playerId=$("moderatePlayerId").value.trim();
+  if(!/^\\d{4,20}$/.test(playerId)){say("❌ ትክክለኛ Telegram ID ያስገቡ።");return;}
+  const reason=$("moderateReason").value.trim();
+  if(action==="ban"&&!confirm("ይህን ተጫዋች ከBINGO PRO ማገድ ይፈልጋሉ?"))return;
+  if(action==="unban"&&!confirm("የዚህን ተጫዋች እገዳ ማንሳት ይፈልጋሉ?"))return;
+  try{await api("/admin-ban",{playerId,action,reason});await loadBannedPlayers();await refresh();say(action==="ban"?"⛔ ተጫዋቹ ታግዷል።":"✓ እገዳው ተነስቷል።");}
+  catch(e){say("❌ "+e.message);}
+}
+$("banPlayer").onclick=()=>moderatePlayer("ban");
+$("unbanPlayer").onclick=()=>moderatePlayer("unban");
+$("refreshBans").onclick=loadBannedPlayers;
 async function adminWalletAction(action){
   const playerId=$("walletUserId").value.trim();
   const amount=Number($("walletAdminAmount").value);
@@ -424,7 +441,7 @@ function showTab(tab){
   (groups[tab]||groups.home).forEach(id=>$(id)?.classList.remove("hidden"));
   document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
   if(tab==="home") refresh();
-  if(tab==="admin"){loadAdminHistory();loadAdminDeposits();}
+  if(tab==="admin"){loadAdminHistory();loadAdminDeposits();loadBannedPlayers();}
   if(tab==="wallet"){loadWallet();loadMyDepositRequests();}
   if(tab==="profile") loadMyHistory();
 }
