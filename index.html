@@ -94,6 +94,12 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
   </div>
   <p class="foot" style="margin-bottom:0">ክፍያ ከመላክዎ በፊት የተቀባይ ስምና መለያ ቁጥር ያረጋግጡ። ይህ ገጽ የክፍያ መረጃን ብቻ ያሳያል፤ ክፍያን በራሱ አያረጋግጥም ወይም Wallet አይጨምርም።</p>
 </div>
+<h2 style="margin-top:16px">🧾 የDEMO ክፍያ ጥያቄ</h2>
+<div class="notice"><label for="depositMethod">የክፍያ ዘዴ</label><select id="depositMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
+<label for="depositAmount">መጠን (ETB)</label><input id="depositAmount" type="number" min="1" max="1000000" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+<label for="depositReference">የግብይት ማጣቀሻ / የሙከራ ቁጥር</label><input id="depositReference" maxlength="100" placeholder="የሙከራ reference ያስገቡ" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+<button id="submitDeposit" type="button">ጥያቄ ላክ</button><div id="depositMessage" class="muted" style="margin-top:8px">ይህ የDEMO ጥያቄ ብቻ ነው። የባንክ ክፍያ ማረጋገጫ አይደለም።</div></div>
+<h2 style="margin-top:16px">የጥያቄ ሁኔታ</h2><div id="myDepositRequests" class="notice">ጥያቄዎች የሉም።</div>
 <h2 style="margin-top:16px">የግብይት ታሪክ</h2>
 <div id="demoTransactions" class="notice">ገና የDEMO ግብይት የለም።</div>
 <p class="foot">የDEMO ቁጥሮቹ በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ፤ የእውነተኛ ገንዘብ ዋጋ የላቸውም።</p>
@@ -105,6 +111,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 <div class="row"><div class="notice">🔢 የተጠሩ ቁጥሮች፦ <b id="adminCalls">0</b>/75</div><div class="notice">🏆 የዙሩ አሸናፊዎች፦ <b id="adminWinners">0</b></div></div>
 <h3 style="margin-top:16px">👛 Wallet ቁጥጥር</h3>
 <div class="notice"><label for="walletUserId">የተጫዋቹ Telegram ID</label><input id="walletUserId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminAmount">መጠን (ETB)</label><input id="walletAdminAmount" type="number" min="0.01" step="0.01" placeholder="100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><div class="row"><button id="walletAdminAdd">＋ ጨምር</button><button id="walletAdminSubtract" class="danger">－ ቀንስ</button><button id="walletAdminRefresh" class="secondary">አድስ</button></div><div id="adminWalletList" style="margin-top:12px">Wallet ዝርዝር</div></div>
+<h3 style="margin-top:16px">📥 የDEMO ክፍያ ጥያቄዎች</h3><div id="adminDepositRequests" class="winner-list"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 <h3 style="margin-top:16px">👥 የአሁኑ ዙር ተጫዋቾች</h3>
 <div id="adminPlayerList" class="winner-list"><div class="notice">ገና ተጫዋች የለም።</div></div>
 <div class="row"><button id="pauseGame" class="secondary">⏸ Pause</button><button id="resumeGame" class="success">▶ Resume</button></div>
@@ -323,6 +330,48 @@ $("reset").onclick = async () => {
   } catch (e) {say("❌ Reset Error: " + e.message);}
   finally {button.disabled = false;}
 };
+async function loadWallet(){
+  try{
+    const data=await api("/wallet");
+    $("demoBalance").textContent=Number(data.balance||0).toFixed(2)+" ETB";
+    const tx=Array.isArray(data.transactions)?data.transactions:[];
+    $("demoIncome").textContent=tx.filter(t=>t.type==="deposit").reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
+    $("demoExpense").textContent=tx.filter(t=>t.type==="withdraw").reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
+    $("demoTransactions").innerHTML=tx.length?tx.map(t=>'<div class="notice">'+escapeHtml(t.note||t.type)+' · '+escapeHtml(Number(t.amount||0).toFixed(2))+' ETB<br><span class="muted">'+new Date(t.createdAt).toLocaleString()+'</span></div>').join(""):"ገና ግብይት የለም።";
+  }catch(e){$("demoTransactions").textContent="Wallet መጫን አልተቻለም፦ "+e.message;}
+}
+async function loadMyDepositRequests(){
+  try{
+    const data=await api("/wallet");
+    const requests=Array.isArray(data.requests)?data.requests:[];
+    $("myDepositRequests").textContent=requests.length?requests.map(r=>r.method+" · "+Number(r.amount).toFixed(2)+" ETB · "+r.status).join("\n"):"ያሉ ጥያቄዎች አልተገኙም።";
+  }catch(e){$("myDepositRequests").textContent="ጥያቄ መጫን አልተቻለም።";}
+}
+$("submitDeposit").onclick=async()=>{
+  const btn=$("submitDeposit");btn.disabled=true;
+  try{
+    const result=await api("/deposit-request",{method:$("depositMethod").value,amount:Number($("depositAmount").value),reference:$("depositReference").value});
+    $("depositMessage").textContent="✓ የDEMO ጥያቄዎ ተልኳል። Admin እስኪመልስ ይጠብቁ።";
+    $("depositAmount").value="";$("depositReference").value="";
+    await loadWallet();await loadMyDepositRequests();
+  }catch(e){$("depositMessage").textContent="❌ "+e.message;}
+  finally{btn.disabled=false;}
+};
+async function loadAdminDeposits(){
+  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+  try{
+    const data=await api("/admin-deposits");
+    const list=Array.isArray(data.requests)?data.requests:[];
+    $("adminDepositRequests").innerHTML=list.length?list.map(r=>'<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br>'+escapeHtml(r.method)+' · '+Number(r.amount).toFixed(2)+' ETB<br>Ref: '+escapeHtml(r.reference)+'<br><span class="muted">'+new Date(r.createdAt).toLocaleString()+'</span><div class="row" style="margin-top:8px"><button data-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">Accept</button><button data-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div></div>').join(""):"ያልተመለሱ ጥያቄዎች የሉም።";
+  }catch(e){$("adminDepositRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
+}
+$("adminDepositRequests")?.addEventListener("click",async e=>{
+  const btn=e.target.closest("[data-review]");if(!btn)return;
+  const reason=btn.dataset.review==="reject"?(prompt("የመከልከያ ምክንያት (አማራጭ):")||""):"";
+  btn.disabled=true;
+  try{await api("/review-deposit",{id:btn.dataset.id,decision:btn.dataset.review,reason});await loadAdminDeposits();say("✓ የክፍያ ጥያቄው ተመልሷል።");}
+  catch(e){alert("ማስተናገድ አልተቻለም፦ "+e.message);btn.disabled=false;}
+});
 async function loadMyHistory(){
   if(!user?.id)return;
   try{myHistory=await api("/my-history");paintProfile();}
@@ -351,7 +400,8 @@ function showTab(tab){
   (groups[tab]||groups.home).forEach(id=>$(id)?.classList.remove("hidden"));
   document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
   if(tab==="home") refresh();
-  if(tab==="admin") loadAdminHistory();
+  if(tab==="admin"){loadAdminHistory();loadAdminDeposits();}
+  if(tab==="wallet"){loadWallet();loadMyDepositRequests();}
   if(tab==="profile") loadMyHistory();
 }
 $("bottomNav").addEventListener("click",e=>{
