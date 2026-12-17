@@ -154,6 +154,7 @@ var worker_default = {
       "/wallet",
       "/deposit-request",
       "/admin-deposits",
+      "/admin-wallet",
       "/review-deposit"
     ].includes(url.pathname)) {
       return json({ error: "Not found" }, 404);
