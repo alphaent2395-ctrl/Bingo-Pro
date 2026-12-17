@@ -160,7 +160,7 @@ var worker_default = {
     }
     try {
       const user = await authenticate(request, env);
-      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/review-deposit"].includes(url.pathname) && user.id !== String(env.ADMIN_TELEGRAM_ID || "7838251296")) {
+      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-wallet", "/review-deposit"].includes(url.pathname) && user.id !== String(env.ADMIN_TELEGRAM_ID || "7838251296")) {
         return json({ error: "Admin only." }, 403);
       }
       const headers = new Headers(request.headers);
@@ -308,6 +308,27 @@ var BingoRoom = class {
       const request = { id: crypto.randomUUID(), playerId: userId, playerName: userName, method: methodName, amount, reference, status: "pending", createdAt: Date.now() };
       await this.state.storage.put("depositRequests", [request, ...requests].slice(0, 300));
       return json({ ok: true, request });
+    }
+    if (url.pathname === "/admin-wallet") {
+      const targetId = String(body.playerId || "").trim();
+      const action = String(body.action || "");
+      const amount = Math.round(Number(body.amount) * 100) / 100;
+      if (!/^\\d{4,20}$/.test(targetId) || !["get", "add", "subtract"].includes(action)) return json({ error: "የተጫዋች ID ወይም ተግባር ትክክል አይደለም።" }, 400);
+      if (action !== "get" && (!Number.isFinite(amount) || amount <= 0 || amount > 1000000)) return json({ error: "ትክክለኛ መጠን ያስገቡ።" }, 400);
+      const result = await this.state.storage.transaction(async txn => {
+        const wallets = await txn.get("wallets") || {};
+        const wallet = wallets[targetId] || { balance: 0, transactions: [] };
+        if (action === "get") return { ok: true, playerId: targetId, balance: wallet.balance || 0, transactions: wallet.transactions || [] };
+        const delta = action === "add" ? amount : -amount;
+        const next = Math.round(((Number(wallet.balance) || 0) + delta) * 100) / 100;
+        if (next < 0) return { error: "በWallet ውስጥ በቂ ቀሪ ሂሳብ የለም።" };
+        wallet.balance = next;
+        wallet.transactions = [{ id: crypto.randomUUID(), type: action === "add" ? "admin_adjustment" : "withdraw", amount, note: (action === "add" ? "Admin DEMO credit" : "Admin DEMO debit"), createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+        wallets[targetId] = wallet;
+        await txn.put("wallets", wallets);
+        return { ok: true, playerId: targetId, balance: wallet.balance, transactions: wallet.transactions };
+      });
+      return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/review-deposit") {
       const requestId = String(body.id || "");
