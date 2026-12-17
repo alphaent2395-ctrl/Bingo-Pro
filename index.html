@@ -120,6 +120,18 @@ body.wallet-view #bottomNav button.active{color:#ffdf8a;background:#19365f;borde
   <input id="demoAmount" type="number" min="0.01" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
   <div class="row"><button id="demoAdd" type="button">＋ ጨምር</button><button id="demoSubtract" type="button">－ ቀንስ</button></div>
 </div>
+<div id="walletWithdrawPanel" class="wallet-extra hidden"><h2 style="margin-top:16px">💸 Withdrawal ጥያቄ</h2>
+<div class="notice"><label for="withdrawMethod">የመቀበያ ዘዴ</label><select id="withdrawMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
+<label for="withdrawAmount">የሚወጣ መጠን (ETB)</label><input id="withdrawAmount" type="number" min="1" max="1000000" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+<label for="withdrawAccount">የመቀበያ ሂሳብ / ስልክ ቁጥር</label><input id="withdrawAccount" maxlength="80" placeholder="የሂሳብ ቁጥር" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+<label for="withdrawAccountName">የሂሳብ ባለቤት ስም</label><input id="withdrawAccountName" maxlength="80" placeholder="ሙሉ ስም" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+<button id="submitWithdrawal" type="button">Withdrawal ጥያቄ ላክ</button><div id="withdrawMessage" class="muted" style="margin-top:8px">ጥያቄው Admin እስኪያጸድቅ ድረስ መጠኑ ከDEMO Balance ይያዛል።</div></div>
+<h3>የWithdrawal ጥያቄዎቼ</h3><div id="myWithdrawalRequests" class="notice">ጥያቄዎች የሉም።</div>
+</div>
+</div>
+</section>
+<section class="panel tab-page hidden" id="depositPage">
+<div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromDeposit">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💳 DEPOSIT</h2></div>
 <div id="walletDepositPanel" class="wallet-extra hidden"><h2 style="margin-top:16px">💳 የክፍያ መረጃ</h2>
 <div class="notice">
   <b>የተቀባይ ስም፦ Alfa Tewele Tesfay</b>
@@ -135,14 +147,17 @@ body.wallet-view #bottomNav button.active{color:#ffdf8a;background:#19365f;borde
 <button id="submitDeposit" type="button">ጥያቄ ላክ</button><div id="depositMessage" class="muted" style="margin-top:8px">ይህ የDEMO ጥያቄ ብቻ ነው። የባንክ ክፍያ ማረጋገጫ አይደለም።</div></div>
 <h2 style="margin-top:16px">የጥያቄ ሁኔታ</h2><div id="myDepositRequests" class="notice">ጥያቄዎች የሉም።</div>
 <p class="foot">የDEMO ቁጥሮቹ በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ፤ የእውነተኛ ገንዘብ ዋጋ የላቸውም።</p>
-</div><div id="walletWithdrawPanel" class="wallet-extra hidden"><h2 style="margin-top:16px">💸 Withdrawal ጥያቄ</h2>
+</div>
+</section>
+<section class="panel tab-page hidden" id="withdrawPage">
+<div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromWithdraw">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💸 WITHDRAW</h2></div>
+<div id="walletWithdrawPanel" class="wallet-extra hidden"><h2 style="margin-top:16px">💸 Withdrawal ጥያቄ</h2>
 <div class="notice"><label for="withdrawMethod">የመቀበያ ዘዴ</label><select id="withdrawMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
 <label for="withdrawAmount">የሚወጣ መጠን (ETB)</label><input id="withdrawAmount" type="number" min="1" max="1000000" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
 <label for="withdrawAccount">የመቀበያ ሂሳብ / ስልክ ቁጥር</label><input id="withdrawAccount" maxlength="80" placeholder="የሂሳብ ቁጥር" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
 <label for="withdrawAccountName">የሂሳብ ባለቤት ስም</label><input id="withdrawAccountName" maxlength="80" placeholder="ሙሉ ስም" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
 <button id="submitWithdrawal" type="button">Withdrawal ጥያቄ ላክ</button><div id="withdrawMessage" class="muted" style="margin-top:8px">ጥያቄው Admin እስኪያጸድቅ ድረስ መጠኑ ከDEMO Balance ይያዛል።</div></div>
 <h3>የWithdrawal ጥያቄዎቼ</h3><div id="myWithdrawalRequests" class="notice">ጥያቄዎች የሉም።</div>
-</div>
 </div>
 </section>
 <section class="panel tab-page hidden" id="adminPage">
@@ -605,17 +620,21 @@ function changeDemoWallet(type){
 $("demoAdd").addEventListener("click",()=>changeDemoWallet("add"));
 $("demoSubtract").addEventListener("click",()=>changeDemoWallet("subtract"));
 paintDemoWallet();
-const depositPanel=$("walletDepositPanel"),withdrawPanel=$("walletWithdrawPanel");
-$("walletDepositJump")?.addEventListener("click",()=>{
-  withdrawPanel?.classList.add("hidden");
-  depositPanel?.classList.toggle("hidden");
-  if(!depositPanel?.classList.contains("hidden")) depositPanel.scrollIntoView({behavior:"smooth",block:"start"});
-});
-$("walletWithdrawJump")?.addEventListener("click",()=>{
-  depositPanel?.classList.add("hidden");
-  withdrawPanel?.classList.toggle("hidden");
-  if(!withdrawPanel?.classList.contains("hidden")) withdrawPanel.scrollIntoView({behavior:"smooth",block:"start"});
-});
+function showWalletSubpage(page){
+  document.querySelectorAll(".tab-page").forEach(el=>el.classList.add("hidden"));
+  $("walletPage")?.classList.toggle("hidden",page!=="wallet");
+  $("depositPage")?.classList.toggle("hidden",page!=="deposit");
+  $("withdrawPage")?.classList.toggle("hidden",page!=="withdraw");
+  document.body.classList.toggle("wallet-view",true);
+  document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab==="wallet"));
+  if(page==="deposit")loadMyDepositRequests();
+  if(page==="withdraw")loadMyWithdrawalRequests();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("walletDepositJump")?.addEventListener("click",()=>showWalletSubpage("deposit"));
+$("walletWithdrawJump")?.addEventListener("click",()=>showWalletSubpage("withdraw"));
+$("backFromDeposit")?.addEventListener("click",()=>showWalletSubpage("wallet"));
+$("backFromWithdraw")?.addEventListener("click",()=>showWalletSubpage("wallet"));
 $("walletHelp")?.addEventListener("click",()=>alert("እርዳታ ለማግኘት Admin ያነጋግሩ።"));
 
 tg?.ready();tg?.expand();
