@@ -267,7 +267,9 @@ var BingoRoom = class {
     if (method === "GET" && url.pathname === "/wallet") {
       const wallets = await this.state.storage.get("wallets") || {};
       const wallet = wallets[userId] || { balance: 0, transactions: [] };
-      return json({ ok: true, balance: wallet.balance || 0, transactions: wallet.transactions || [] });
+      const requests = await this.state.storage.get("depositRequests") || [];
+      return json({ ok: true, balance: wallet.balance || 0, transactions: wallet.transactions || [],
+        requests: requests.filter(r => r.playerId === userId) });
     }
     if (method === "GET" && url.pathname === "/admin-deposits") {
       return json({ ok: true, requests: (await this.state.storage.get("depositRequests") || []).filter(r => r.status === "pending") });
