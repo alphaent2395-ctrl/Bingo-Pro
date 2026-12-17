@@ -323,6 +323,22 @@ $("adminRefresh")?.addEventListener("click",async()=>{
     say("✓ Admin Dashboard ታድሷል።");
   }finally{btn.disabled=false;}
 });
+async function adminWalletAction(action){
+  const playerId=$("walletUserId").value.trim();
+  const amount=Number($("walletAdminAmount").value);
+  if(!/^\\d{4,20}$/.test(playerId)){say("❌ ትክክለኛ Telegram ID ያስገቡ።");return;}
+  const buttons=[$("walletAdminAdd"),$("walletAdminSubtract"),$("walletAdminRefresh")];buttons.forEach(b=>b.disabled=true);
+  try{
+    const data=await api("/admin-wallet",{playerId,action,amount});
+    if(!data.ok)throw new Error(data.error||"Wallet ማሻሻል አልተቻለም።");
+    $("adminWalletList").innerHTML="<div class=notice><b>Telegram ID:</b> "+escapeHtml(data.playerId)+"<br><b>Balance:</b> "+Number(data.balance||0).toFixed(2)+" ETB</div>"+(data.transactions||[]).slice(0,10).map(t=>"<div class=notice>"+escapeHtml(t.note||t.type)+" · "+Number(t.amount||0).toFixed(2)+" ETB</div>").join("");
+    if(action!=="get"){$("walletAdminAmount").value="";say("✓ DEMO Wallet ተሻሽሏል።");}
+  }catch(e){say("❌ "+e.message);}
+  finally{buttons.forEach(b=>b.disabled=false);}
+}
+$("walletAdminAdd").onclick=()=>adminWalletAction("add");
+$("walletAdminSubtract").onclick=()=>adminWalletAction("subtract");
+$("walletAdminRefresh").onclick=()=>adminWalletAction("get");
 $("pauseGame").onclick=()=>adminGameAction("pause");
 $("resumeGame").onclick=()=>adminGameAction("resume");
 $("reset").onclick = async () => {
