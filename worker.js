@@ -155,13 +155,16 @@ var worker_default = {
       "/deposit-request",
       "/admin-deposits",
       "/admin-wallet",
-      "/review-deposit"
+      "/review-deposit",
+      "/withdraw-request",
+      "/admin-withdrawals",
+      "/review-withdrawal"
     ].includes(url.pathname)) {
       return json({ error: "Not found" }, 404);
     }
     try {
       const user = await authenticate(request, env);
-      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-ban", "/review-deposit"].includes(url.pathname) && user.id !== String(env.ADMIN_TELEGRAM_ID || "7838251296")) {
+      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-ban", "/review-deposit", "/admin-withdrawals", "/review-withdrawal"].includes(url.pathname) && user.id !== String(env.ADMIN_TELEGRAM_ID || "7838251296")) {
         return json({ error: "Admin only." }, 403);
       }
       const headers = new Headers(request.headers);
@@ -294,11 +297,16 @@ var BingoRoom = class {
       const wallets = await this.state.storage.get("wallets") || {};
       const wallet = wallets[userId] || { balance: 0, transactions: [] };
       const requests = await this.state.storage.get("depositRequests") || [];
+      const withdrawals = await this.state.storage.get("withdrawalRequests") || [];
       return json({ ok: true, balance: wallet.balance || 0, transactions: wallet.transactions || [],
-        requests: requests.filter(r => r.playerId === userId) });
+        requests: requests.filter(r => r.playerId === userId),
+        withdrawals: withdrawals.filter(r => r.playerId === userId) });
     }
     if (method === "GET" && url.pathname === "/admin-deposits") {
       return json({ ok: true, requests: (await this.state.storage.get("depositRequests") || []).filter(r => r.status === "pending") });
+    }
+    if (method === "GET" && url.pathname === "/admin-withdrawals") {
+      return json({ ok: true, requests: (await this.state.storage.get("withdrawalRequests") || []).filter(r => r.status === "pending") });
     }
     if (method === "GET" && url.pathname === "/state") {
       const g = await this.game();
@@ -381,6 +389,61 @@ var BingoRoom = class {
       });
       if (result.error) return json(result, 409);
       return json(result);
+    }
+    if (url.pathname === "/withdraw-request") {
+      const methodName = String(body.method || "");
+      const amount = Math.round(Number(body.amount) * 100) / 100;
+      const account = String(body.account || "").trim().slice(0, 80);
+      const accountName = String(body.accountName || "").trim().slice(0, 80);
+      if (!["Telebirr", "CBE Birr", "CBE Bank"].includes(methodName) || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 || account.length < 5 || accountName.length < 2) {
+        return json({ error: "የWithdrawal ዘዴ፣ መጠን፣ የሂሳብ ቁጥርና የተቀባይ ስም በትክክል ያስገቡ።" }, 400);
+      }
+      const result = await this.state.storage.transaction(async txn => {
+        const requests = await txn.get("withdrawalRequests") || [];
+        if (requests.some(r => r.playerId === userId && r.status === "pending")) return { error: "አንድ ያልተመለሰ Withdrawal ጥያቄ አስቀድሞ አለዎት።" };
+        const wallets = await txn.get("wallets") || {};
+        const wallet = wallets[userId] || { balance: 0, transactions: [] };
+        const balance = Math.round((Number(wallet.balance) || 0) * 100) / 100;
+        if (balance < amount) return { error: "በቂ Balance የለም።" };
+        wallet.balance = Math.round((balance - amount) * 100) / 100;
+        const id = crypto.randomUUID();
+        wallet.transactions = [{ id, type: "withdrawal_pending", amount, note: "Withdrawal ጥያቄ በAdmin ግምገማ ላይ", createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+        wallets[userId] = wallet;
+        const request = { id, playerId: userId, playerName: userName, method: methodName, amount, account, accountName, status: "pending", createdAt: Date.now() };
+        await txn.put("wallets", wallets);
+        await txn.put("withdrawalRequests", [request, ...requests].slice(0, 300));
+        return { ok: true, request, balance: wallet.balance };
+      });
+      return json(result, result.error ? 409 : 200);
+    }
+    if (url.pathname === "/review-withdrawal") {
+      const requestId = String(body.id || "");
+      const decision = String(body.decision || "");
+      const reason = String(body.reason || "").trim().slice(0, 160);
+      if (!requestId || !["accept", "reject"].includes(decision)) return json({ error: "የጥያቄው ምርጫ ትክክል አይደለም።" }, 400);
+      const result = await this.state.storage.transaction(async txn => {
+        const requests = await txn.get("withdrawalRequests") || [];
+        const idx = requests.findIndex(r => r.id === requestId);
+        if (idx < 0) return { error: "ጥያቄው አልተገኘም።" };
+        const req = requests[idx];
+        if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
+        const wallets = await txn.get("wallets") || {};
+        const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
+        if (decision === "reject") {
+          wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
+          wallet.transactions = [{ id: req.id, type: "withdrawal_refund", amount: req.amount, note: "Withdrawal ተከልክሏል — ተመላሽ", createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+          wallets[req.playerId] = wallet;
+          await txn.put("wallets", wallets);
+        } else {
+          wallet.transactions = (wallet.transactions || []).map(t => t.id === req.id ? { ...t, type: "withdraw", note: "Withdrawal Admin አጽድቆታል — ክፍያው በእጅ መፈጸም አለበት።" } : t);
+          wallets[req.playerId] = wallet;
+          await txn.put("wallets", wallets);
+        }
+        requests[idx] = { ...req, status: decision === "accept" ? "accepted" : "rejected", reviewedAt: Date.now(), reviewReason: reason };
+        await txn.put("withdrawalRequests", requests);
+        return { ok: true, request: requests[idx], balance: wallet.balance || 0 };
+      });
+      return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/delete-account") {
       const result = await this.state.storage.transaction(async (txn) => {
