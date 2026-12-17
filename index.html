@@ -330,7 +330,7 @@ async function loadBannedPlayers(){
 }
 async function moderatePlayer(action){
   const playerId=$("moderatePlayerId").value.trim();
-  if(!/^\\d{4,20}$/.test(playerId)){say("❌ ትክክለኛ Telegram ID ያስገቡ።");return;}
+  if(!/^\d{4,20}$/.test(playerId)){say("❌ ትክክለኛ Telegram ID ያስገቡ።");return;}
   const reason=$("moderateReason").value.trim();
   if(action==="ban"&&!confirm("ይህን ተጫዋች ከBINGO PRO ማገድ ይፈልጋሉ?"))return;
   if(action==="unban"&&!confirm("የዚህን ተጫዋች እገዳ ማንሳት ይፈልጋሉ?"))return;
