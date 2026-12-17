@@ -413,34 +413,30 @@ var BingoRoom = class {
       }
       const result = await this.state.storage.transaction(async (txn) => {
         const g = await txn.get("game") || this.newGame();
-        if (!["waiting", "countdown"].includes(g.phase)) {
-          return { error: "The round has already started." };
-        }
-        const alreadyOwned = Object.keys(g.cards)
-          .filter((card) => g.cards[card] === userId)
-          .map(Number);
-        if (new Set([...alreadyOwned, ...ids]).size > 4) {
-          return { error: "You can select a maximum of 4 cards per player." };
-        }
+        if (!["waiting", "countdown"].includes(g.phase)) return { error: "The round has already started." };
+        const alreadyOwned = Object.keys(g.cards).filter(card => g.cards[card] === userId).map(Number);
+        if (new Set([...alreadyOwned, ...ids]).size > 4) return { error: "You can select a maximum of 4 cards per player." };
         for (const card of ids) {
           const owner = g.cards[String(card)];
-          if (owner && owner !== userId) {
-            return { error: `Card ${card} is already taken.` };
-          }
+          if (owner && owner !== userId) return { error: `Card ${card} is already taken.` };
         }
-        for (const card of ids) {
-          g.cards[String(card)] = userId;
+        const newCards = ids.filter(card => !alreadyOwned.includes(card));
+        const charge = newCards.length * 10;
+        const wallets = await txn.get("wallets") || {};
+        const wallet = wallets[userId] || { balance: 0, transactions: [] };
+        const balance = Math.round((Number(wallet.balance) || 0) * 100) / 100;
+        if (balance < charge) return { error: `በቂ Balance የለም። ለ${newCards.length} ካርድ ${charge} ETB ያስፈልጋል።`, required: charge, balance };
+        for (const card of newCards) g.cards[String(card)] = userId;
+        if (charge > 0) {
+          wallet.balance = Math.round((balance - charge) * 100) / 100;
+          wallet.transactions = [{ id: crypto.randomUUID(), type: "withdraw", amount: charge, note: `Bingo card fee: ${newCards.length} × 10 ETB`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+          wallets[userId] = wallet;
+          await txn.put("wallets", wallets);
         }
-        g.players[userId] = {
-          name: userName,
-          cards: Object.keys(g.cards).filter((k) => g.cards[k] === userId).map(Number)
-        };
-        if (g.phase === "waiting") {
-          g.phase = "countdown";
-          g.countdownEndsAt = Date.now() + 3e4;
-        }
+        g.players[userId] = { name: userName, cards: Object.keys(g.cards).filter(k => g.cards[k] === userId).map(Number) };
+        if (g.phase === "waiting") { g.phase = "countdown"; g.countdownEndsAt = Date.now() + 3e4; }
         await txn.put("game", g);
-        return { ok: true, game: g };
+        return { ok: true, game: g, charged: charge, balance: wallet.balance ?? balance };
       });
       if (result.error) return json(result, 409);
       if (result.game.phase === "countdown") {
