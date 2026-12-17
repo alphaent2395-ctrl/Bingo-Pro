@@ -20,6 +20,11 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 #bottomNav button small{font-size:11px}#bottomNav button.active{color:#ffdf8a;background:#19365f;border-color:#49678e}
 .tab-page.hidden{display:none!important}.winner-item{padding:9px 10px;border:1px solid #238b6c;border-radius:8px;background:#0c3a35}.winner-item b{color:#ffdf8a}
 
+/* Recent wallet history: show a few entries, scroll for the rest */
+#walletPage #demoTransactions{max-height:190px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7890b4 #09182f;padding:12px}
+#walletPage #demoTransactions::-webkit-scrollbar{width:7px}
+#walletPage #demoTransactions::-webkit-scrollbar-track{background:#09182f;border-radius:8px}
+#walletPage #demoTransactions::-webkit-scrollbar-thumb{background:#7890b4;border-radius:8px}
 /* Wallet layout refresh — keep original BINGO PRO navy/blue/gold palette */
 body.wallet-view{background:radial-gradient(circle at top,#15345d,#061126 58%,#030916)}
 body.wallet-view header{background:#07152f;border-color:#29466d}
