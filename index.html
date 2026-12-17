@@ -39,6 +39,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 
 </section>
 <section class="panel tab-page" id="homePage">
+<div class="notice" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px"><div><div class="muted">👛 የእኔ Balance</div><b id="homeBalance" style="font-size:24px;color:#ffdf8a">0.00 ETB</b><div class="muted" id="homeBalanceStatus">በመጫን ላይ...</div></div><button id="refreshHomeBalance" class="secondary" type="button">↻ አድስ</button></div>
 <h2>🎟 ካርድ ምረጥ (1–600)</h2>
 <div class="row"><div class="notice">የእኔ ካርዶች፦ <b id="mine">0</b></div><div class="notice">ቀሪ ቆጠራ፦ <b id="timer">--</b></div></div>
 <p class="muted">የመጀመሪያው ካርድ ሲመረጥ 30 ሰከንድ ቆጠራ ይጀምራል። ከፍተኛው 4 ካርዶች ነው።</p>
@@ -374,12 +375,18 @@ $("reset").onclick = async () => {
 async function loadWallet(){
   try{
     const data=await api("/wallet");
-    $("demoBalance").textContent=Number(data.balance||0).toFixed(2)+" ETB";
+    const balanceText=Number(data.balance||0).toFixed(2)+" ETB";
+    $("demoBalance").textContent=balanceText;
+    if($("homeBalance"))$("homeBalance").textContent=balanceText;
+    if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="የDEMO ቀሪ ሂሳብ";
     const tx=Array.isArray(data.transactions)?data.transactions:[];
     $("demoIncome").textContent=tx.filter(t=>t.type==="deposit").reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
     $("demoExpense").textContent=tx.filter(t=>t.type==="withdraw").reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
     $("demoTransactions").innerHTML=tx.length?tx.map(t=>'<div class="notice">'+escapeHtml(t.note||t.type)+' · '+escapeHtml(Number(t.amount||0).toFixed(2))+' ETB<br><span class="muted">'+new Date(t.createdAt).toLocaleString()+'</span></div>').join(""):"ገና ግብይት የለም።";
-  }catch(e){$("demoTransactions").textContent="Wallet መጫን አልተቻለም፦ "+e.message;}
+  }catch(e){
+    $("demoTransactions").textContent="Wallet መጫን አልተቻለም፦ "+e.message;
+    if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="Balance ማሳየት አልተቻለም። እንደገና ያድሱ።";
+  }
 }
 async function loadMyDepositRequests(){
   try{
@@ -440,11 +447,12 @@ function showTab(tab){
   document.querySelectorAll(".tab-page").forEach(el=>el.classList.add("hidden"));
   (groups[tab]||groups.home).forEach(id=>$(id)?.classList.remove("hidden"));
   document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
-  if(tab==="home") refresh();
+  if(tab==="home"){refresh();loadWallet();}
   if(tab==="admin"){loadAdminHistory();loadAdminDeposits();loadBannedPlayers();}
   if(tab==="wallet"){loadWallet();loadMyDepositRequests();}
   if(tab==="profile") loadMyHistory();
 }
+$("refreshHomeBalance")?.addEventListener("click",loadWallet);
 $("bottomNav").addEventListener("click",e=>{
   const b=e.target.closest("button[data-tab]");
   if(b&&!b.classList.contains("hidden"))showTab(b.dataset.tab);
