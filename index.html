@@ -40,7 +40,7 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 </section>
 <section class="panel tab-page" id="homePage">
 <div class="notice" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px"><div><div class="muted">👛 የእኔ Balance</div><b id="homeBalance" style="font-size:24px;color:#ffdf8a">0.00 ETB</b><div class="muted" id="homeBalanceStatus">በመጫን ላይ...</div></div><button id="refreshHomeBalance" class="secondary" type="button">↻ አድስ</button></div>
-<h2>🎟 ካርድ ምረጥ (1–600)</h2>
+<h2>🎟 ካርድ ምረጥ (1–600)</h2><p class="muted">አንድ ካርድ 10 ETB ነው። ካርድ ሲመርጡ ከDEMO Balance ይቀነሳል።</p>
 <div class="row"><div class="notice">የእኔ ካርዶች፦ <b id="mine">0</b></div><div class="notice">ቀሪ ቆጠራ፦ <b id="timer">--</b></div></div>
 <p class="muted">የመጀመሪያው ካርድ ሲመረጥ 30 ሰከንድ ቆጠራ ይጀምራል። ከፍተኛው 4 ካርዶች ነው።</p>
 <div id="cardGrid" class="grid"></div><div class="row"><button id="more" class="secondary">ተጨማሪ ካርዶች</button><button id="refresh" class="secondary">አድስ</button></div>
@@ -296,8 +296,8 @@ async function refresh(){
 async function choose(id){
   if(selected.includes(id))return say("ይህን ካርድ አስቀድመው መርጠዋል።");
   if(selected.length>=MAX_CARDS)return say("ከፍተኛው 4 ካርዶች ብቻ ነው።");
-  try{await api("/join",{cardIds:[id]});await refresh();say("✓ ካርድ #"+id+" ተመዝግቧል።");}
-  catch(e){say("❌ "+e.message);await refresh();}
+  try{const joined=await api("/join",{cardIds:[id]});await Promise.all([refresh(),loadWallet()]);say("✓ ካርድ #"+id+" ተመዝግቧል። 10 ETB ተቀንሷል። ቀሪ Balance: "+Number(joined.balance||0).toFixed(2)+" ETB");}
+  catch(e){say("❌ "+e.message);await Promise.all([refresh(),loadWallet()]);}
 }
 async function claim(id){
   try{const r=await api("/bingo",{cardId:id});game=r.game||game;await refresh();say("🎉 BINGO! ጥያቄዎ ተልኳል።");}
