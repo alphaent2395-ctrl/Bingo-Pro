@@ -77,6 +77,23 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
   </div>
   <div class="muted" style="margin-top:8px">ይህ የሙከራ ሂሳብ ብቻ ነው። ባንክ ወይም እውነተኛ ክፍያ አይፈጽምም።</div>
 </div>
+<h2 style="margin-top:16px">💳 የክፍያ መረጃ</h2>
+<div class="notice">
+  <b>የተቀባይ ስም፦ Alfa Tewele Tesfay</b>
+  <div style="margin-top:12px;padding:12px;background:#09182f;border-radius:10px">
+    <b>Telebirr</b>
+    <div class="row" style="margin-top:8px;align-items:center"><strong style="font-size:22px;letter-spacing:1px">0936402055</strong><button type="button" class="secondary" data-copy-payment="0936402055">📋 Copy</button></div>
+  </div>
+  <div style="margin-top:10px;padding:12px;background:#09182f;border-radius:10px">
+    <b>CBE Birr</b>
+    <div class="row" style="margin-top:8px;align-items:center"><strong style="font-size:22px;letter-spacing:1px">0936402055</strong><button type="button" class="secondary" data-copy-payment="0936402055">📋 Copy</button></div>
+  </div>
+  <div style="margin-top:10px;padding:12px;background:#09182f;border-radius:10px">
+    <b>CBE Bank</b>
+    <div class="row" style="margin-top:8px;align-items:center"><strong style="font-size:22px;letter-spacing:1px">1000600593718</strong><button type="button" class="secondary" data-copy-payment="1000600593718">📋 Copy</button></div>
+  </div>
+  <p class="foot" style="margin-bottom:0">ክፍያ ከመላክዎ በፊት የተቀባይ ስምና መለያ ቁጥር ያረጋግጡ። ይህ ገጽ የክፍያ መረጃን ብቻ ያሳያል፤ ክፍያን በራሱ አያረጋግጥም ወይም Wallet አይጨምርም።</p>
+</div>
 <h2 style="margin-top:16px">የግብይት ታሪክ</h2>
 <div id="demoTransactions" class="notice">ገና የDEMO ግብይት የለም።</div>
 <p class="foot">የDEMO ቁጥሮቹ በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ፤ የእውነተኛ ገንዘብ ዋጋ የላቸውም።</p>
@@ -364,6 +381,21 @@ $("deleteAccountBtn")?.addEventListener("click",async()=>{
   }catch(e){alert("መሰረዝ አልተቻለም፦ "+e.message);btn.disabled=false;}
 });
 
+
+document.querySelectorAll("[data-copy-payment]").forEach(button=>{
+  button.addEventListener("click",async()=>{
+    const value=button.dataset.copyPayment||"";
+    try{
+      await navigator.clipboard.writeText(value);
+      const old=button.textContent;button.textContent="✓ Copied";
+      setTimeout(()=>button.textContent=old,1400);
+    }catch(e){
+      const field=document.createElement("textarea");field.value=value;document.body.appendChild(field);field.select();
+      const copied=document.execCommand("copy");field.remove();
+      alert(copied?"ቁጥሩ ተቀድቷል።":"ቁጥሩን በእጅ ይቅዱ።");
+    }
+  });
+});
 
 // DEMO-only wallet: local display values, never connected to real payments.
 const walletKey = "bingoProDemoWallet:" + String(user?.id || "guest");
