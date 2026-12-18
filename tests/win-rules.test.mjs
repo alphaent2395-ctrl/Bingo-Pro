@@ -21,7 +21,7 @@ test("Full House: every non-FREE cell called", () => assert.equal(evaluateWin(gr
 test("Configured line mode accepts a second line", () => assert.equal(evaluateWin(grid, called([[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,1],[1,2],[1,3],[1,4]]), "line"), "Single Line"));
 
 
-import { prepareCardJoin } from "../worker.js";
+import { prepareCardJoin, calculatePrizePayouts } from "../worker.js";
 
 test("join rejects missing, invalid, and out-of-range card IDs", () => {
   for (const ids of [[], [0], [601], [1.5], ["not-a-card"]]) {
@@ -52,4 +52,40 @@ test("rejoining an already-owned card does not charge again", () => {
   const result = prepareCardJoin(["7"], [7], { "7": "p1" }, "countdown", "p1");
   assert.deepEqual(result.newCards, []);
   assert.equal(result.charge, 0);
+});
+
+
+test("prize pool is split equally by winning card with exact remainder cents", () => {
+  const result = calculatePrizePayouts(10, [
+    { id: "w1", playerId: "p1" },
+    { id: "w2", playerId: "p2" },
+    { id: "w3", playerId: "p3" }
+  ]);
+  assert.deepEqual(result.paidWinners.map(w => w.prize), [3.34, 3.33, 3.33]);
+  assert.equal(Object.values(result.payoutsByPlayer).reduce((a, b) => a + b, 0), 1000);
+});
+
+test("multiple winning cards for one player are aggregated in cents", () => {
+  const result = calculatePrizePayouts(10, [
+    { id: "w1", playerId: "p1" },
+    { id: "w2", playerId: "p1" },
+    { id: "w3", playerId: "p2" }
+  ]);
+  assert.deepEqual(result.paidWinners.map(w => w.prize), [3.34, 3.33, 3.33]);
+  assert.deepEqual(result.payoutsByPlayer, { p1: 667, p2: 333 });
+});
+
+test("empty winner list creates no wallet payouts", () => {
+  const result = calculatePrizePayouts(10, []);
+  assert.deepEqual(result.paidWinners, []);
+  assert.deepEqual(result.payoutsByPlayer, {});
+});
+
+test("zero prize pool records zero prize for every winning card", () => {
+  const result = calculatePrizePayouts(0, [
+    { id: "w1", playerId: "p1" },
+    { id: "w2", playerId: "p2" }
+  ]);
+  assert.deepEqual(result.paidWinners.map(w => w.prize), [0, 0]);
+  assert.deepEqual(result.payoutsByPlayer, { p1: 0, p2: 0 });
 });
