@@ -196,7 +196,7 @@ var BingoRoom = class {
     const m = String(this.env.WIN_MODE || "any").toLowerCase();
     return ["any", "line", "two_lines", "diagonal", "corners", "full_house"].includes(m) ? m : "any";
   }
-  newGame() {
+  newGame(roundNumber) {
     return {
       phase: "waiting",
       cards: {},
@@ -207,13 +207,31 @@ var BingoRoom = class {
       winner: null,
       winners: [],
       prizePool: 0,
+      roundNumber,
+      roundId: "NB-" + String(roundNumber).padStart(6, "0"),
       createdAt: Date.now()
     };
   }
-  async game() {
-    const g = await this.state.storage.get("game") || this.newGame();
+  async nextRoundNumber(txn) {
+    const next = (Number(await txn.get("roundCounter")) || 0) + 1;
+    await txn.put("roundCounter", next);
+    return next;
+  }
+  async gameInTransaction(txn) {
+    let g = await txn.get("game");
+    if (!g) {
+      g = this.newGame(await this.nextRoundNumber(txn));
+      await txn.put("game", g);
+    } else if (!g.roundNumber || !g.roundId) {
+      g.roundNumber = await this.nextRoundNumber(txn);
+      g.roundId = "NB-" + String(g.roundNumber).padStart(6, "0");
+      await txn.put("game", g);
+    }
     if (!Array.isArray(g.winners)) g.winners = g.winner ? [g.winner] : [];
     return g;
+  }
+  async game() {
+    return this.state.storage.transaction(async txn => this.gameInTransaction(txn));
   }
   async history() {
     const h = await this.state.storage.get("winnersHistory");
@@ -447,7 +465,7 @@ var BingoRoom = class {
     }
     if (url.pathname === "/delete-account") {
       const result = await this.state.storage.transaction(async (txn) => {
-        const g = await txn.get("game") || this.newGame();
+        const g = await this.gameInTransaction(txn);
         for (const [cardId, ownerId] of Object.entries(g.cards || {})) {
           if (String(ownerId) === userId) delete g.cards[cardId];
         }
@@ -476,7 +494,7 @@ var BingoRoom = class {
         }, 400);
       }
       const result = await this.state.storage.transaction(async (txn) => {
-        const g = await txn.get("game") || this.newGame();
+        const g = await this.gameInTransaction(txn);
         if (!["waiting", "countdown"].includes(g.phase)) return { error: "The round has already started." };
         const alreadyOwned = Object.keys(g.cards).filter(card => g.cards[card] === userId).map(Number);
         if (new Set([...alreadyOwned, ...ids]).size > 4) return { error: "You can select a maximum of 4 cards per player." };
@@ -516,7 +534,7 @@ var BingoRoom = class {
     }
     if (url.pathname === "/start") {
       const result = await this.state.storage.transaction(async (txn) => {
-        const g = await txn.get("game") || this.newGame();
+        const g = await this.gameInTransaction(txn);
         if (g.phase === "playing") {
           return { ok: true, game: g };
         }
@@ -540,7 +558,7 @@ var BingoRoom = class {
     if (url.pathname === "/leave") {
       const ids = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(Number))] : [];
       const result = await this.state.storage.transaction(async (txn) => {
-        const g = await txn.get("game") || this.newGame();
+        const g = await this.gameInTransaction(txn);
         if (!["waiting", "countdown"].includes(g.phase)) {
           return {
             error: "Cards cannot be removed after the game starts."
@@ -607,7 +625,9 @@ var BingoRoom = class {
       if (Object.keys(previous.players || {}).length && !previous.historyRecorded) {
         const games = await this.gamesHistory();
         const record = {
-          id: String(previous.createdAt || Date.now()),
+          id: previous.roundId || String(previous.createdAt || Date.now()),
+          roundId: previous.roundId || null,
+          roundNumber: previous.roundNumber || null,
           startedAt: previous.phase === "playing" || previous.phase === "paused" || previous.phase === "finished" ? (previous.startedAt || previous.createdAt || null) : null,
           finishedAt: Date.now(),
           endedByAdmin: true,
@@ -620,8 +640,11 @@ var BingoRoom = class {
         };
         await this.state.storage.put("gamesHistory", [record, ...games].slice(0, 100));
       }
-      const g = this.newGame();
-      await this.state.storage.put("game", g);
+      const g = await this.state.storage.transaction(async txn => {
+        const next = this.newGame(await this.nextRoundNumber(txn));
+        await txn.put("game", next);
+        return next;
+      });
       return json({
         ok: true,
         game: g,
@@ -640,7 +663,9 @@ var BingoRoom = class {
       if (!g.historyRecorded) {
         const games = await this.gamesHistory();
         const record = {
-          id: String(g.createdAt || Date.now()),
+          id: g.roundId || String(g.createdAt || Date.now()),
+          roundId: g.roundId || null,
+          roundNumber: g.roundNumber || null,
           startedAt: g.startedAt || null,
           finishedAt: Date.now(),
           players: Object.entries(g.players || {}).map(([playerId, p]) => ({
@@ -668,8 +693,11 @@ var BingoRoom = class {
 
       // አዲስ ዙር፤ አሮጌ ካርዶችና ተጫዋቾች ይጸዳሉ።
       // winnersHistory በተለየ storage key ስለሚቀመጥ አይጠፋም።
-      const nextGame = this.newGame();
-      await this.state.storage.put("game", nextGame);
+      const nextGame = await this.state.storage.transaction(async txn => {
+        const next = this.newGame(await this.nextRoundNumber(txn));
+        await txn.put("game", next);
+        return next;
+      });
       return;
     }
 
