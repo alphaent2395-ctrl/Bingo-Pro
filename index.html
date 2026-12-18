@@ -126,10 +126,8 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 
 /* Animated NBINGO 30-second start countdown */
 #homePage>.home-brand-hero,#homePage>#message{display:none!important}
-#homePage>#homeBalancePanel{display:flex!important;visibility:visible!important;opacity:1!important;position:relative;z-index:2;background:linear-gradient(135deg,#19365f,#0a1a34);border:1px solid #d8ad4f;border-radius:16px;padding:12px 14px;color:#f4f6fb;box-shadow:0 8px 18px #0004}
-#homePage>#homeBalancePanel .muted{color:#c2d0e4}
-#homePage>#homeBalancePanel #homeBalance{display:block;color:#ffdf8a!important;font-size:25px!important;font-weight:900}
-#homePage>#homeBalancePanel button{white-space:nowrap}
+#homePage>#homeBalancePanel{display:flex!important;justify-content:center;align-items:center;visibility:visible!important;opacity:1!important;position:relative;z-index:2;margin:8px auto 12px;padding:4px 8px;background:transparent;border:0;box-shadow:none;color:#ffdf8a}
+#homePage>#homeBalancePanel #homeBalance{display:block;color:#ffdf8a!important;font-size:25px!important;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
 #homePage>h2:first-of-type{display:block;text-align:center;color:#ffdf8a;font-size:22px;margin:12px 0 8px}
 #homePage>p.muted{display:none!important}
 #homePage>.row:has(#more){justify-content:center}
@@ -174,7 +172,7 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
   <p>ይምረጡ · ይጫወቱ · ያሸንፉ</p>
   <div class="home-round-strip"><span>የአሁኑ ዙር</span><b id="homeRoundId">NB-000000</b><span id="homeRoundPhase">ተጫዋቾችን በመጠበቅ ላይ</span></div>
 </div>
-<div id="homeBalancePanel" class="notice" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px"><div><div class="muted">👛 የእኔ Balance</div><b id="homeBalance" style="font-size:24px;color:#ffdf8a">0.00 ETB</b><div class="muted" id="homeBalanceStatus">በመጫን ላይ...</div></div><button id="refreshHomeBalance" class="secondary" type="button">↻ አድስ</button></div>
+<div id="homeBalancePanel" class="home-balance-only"><b id="homeBalance">0.00 ETB</b><span id="homeBalanceStatus" hidden></span><button id="refreshHomeBalance" type="button" hidden aria-hidden="true" tabindex="-1"></button></div>
 <h2>🎟 ካርድ ምረጥ (1–600)</h2><p class="muted">አንድ ካርድ 10 ETB ነው። ካርድ ሲመርጡ ከDEMO Balance ይቀነሳል።</p>
 <div class="countdown-stage" id="countdownStage" aria-live="polite">
   <div class="countdown-caption" id="countdownCaption">የመጀመሪያ ካርድ ሲመረጥ ቆጠራው ይጀምራል</div>
