@@ -161,3 +161,23 @@ test("alarm refuses to draw when its snapshot deadline is stale", async () => {
   assert.equal(mock.getStoredGame().nextDrawAt, resumedDeadline);
   assert.equal(mock.getAlarm(), null);
 });
+
+
+test("alarm refuses to start countdown when its snapshot deadline is stale", async () => {
+  const observedDeadline = Date.now() - 1000;
+  const extendedDeadline = Date.now() + 60000;
+  const storedGame = {
+    phase: "countdown", countdownEndsAt: extendedDeadline,
+    roundId: "r-countdown-stale", roundNumber: 10,
+    cards: {}, players: {}, winners: []
+  };
+  const staleSnapshot = {
+    ...storedGame, countdownEndsAt: observedDeadline
+  };
+  const mock = makeRoom(storedGame);
+  mock.room.game = async () => structuredClone(staleSnapshot);
+  await mock.room.alarm();
+  assert.equal(mock.getStoredGame().phase, "countdown");
+  assert.equal(mock.getStoredGame().countdownEndsAt, extendedDeadline);
+  assert.equal(mock.getAlarm(), null);
+});
