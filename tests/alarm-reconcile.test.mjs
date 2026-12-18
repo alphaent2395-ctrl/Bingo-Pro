@@ -65,3 +65,22 @@ test("concurrent reconciliations serialize and leave alarm matching latest game"
   await Promise.all([first, second]);
   assert.equal(mock.getAlarm(), null);
 });
+
+test("playing alarm uses persisted next draw deadline instead of stale alarm", async () => {
+  const nextDrawAt = Date.now() + 12000;
+  const mock = makeRoom({
+    phase: "playing", nextDrawAt, roundId: "r5",
+    roundNumber: 5, cards: {}, players: {}, winners: []
+  }, Date.now() + 1000);
+  await mock.room.reconcileAlarm();
+  assert.equal(mock.getAlarm(), nextDrawAt);
+});
+
+test("legacy playing game without deadline retains fallback scheduling", async () => {
+  const mock = makeRoom({
+    phase: "playing", roundId: "r6",
+    roundNumber: 6, cards: {}, players: {}, winners: []
+  });
+  await mock.room.reconcileAlarm();
+  assert.ok(mock.getAlarm() >= Date.now() + 3900);
+});
