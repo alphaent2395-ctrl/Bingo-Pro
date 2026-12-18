@@ -595,7 +595,8 @@ async function adminWalletAction(action){
   if(!/^\\d{4,20}$/.test(playerId)){say("❌ ትክክለኛ Telegram ID ያስገቡ።");return;}
   const buttons=[$("walletAdminAdd"),$("walletAdminSubtract"),$("walletAdminRefresh")];buttons.forEach(b=>b.disabled=true);
   try{
-    const data=await api("/admin-wallet",{playerId,action,amount});
+    const operationId=action==="get"?"":crypto.randomUUID();
+    const data=await api("/admin-wallet",{playerId,action,amount,operationId});
     if(!data.ok)throw new Error(data.error||"Wallet ማሻሻል አልተቻለም።");
     $("adminWalletList").innerHTML="<div class=notice><b>Telegram ID:</b> "+escapeHtml(data.playerId)+"<br><b>Balance:</b> "+Number(data.balance||0).toFixed(2)+" ETB</div>"+(data.transactions||[]).slice(0,10).map(t=>"<div class=notice>"+escapeHtml(t.note||t.type)+" · "+Number(t.amount||0).toFixed(2)+" ETB</div>").join("");
     if(action!=="get"){$("walletAdminAmount").value="";say("✓ DEMO Wallet ተሻሽሏል።");}
