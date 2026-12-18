@@ -755,7 +755,9 @@ var BingoRoom = class {
       const pattern = checkWin(cardId, g.calledNumbers, "any");
       if (!pattern) continue;
       const winner = {
-        id: `${g.createdAt || Date.now()}-${ownerId}-${cardId}`,
+        id: `${g.roundId || g.createdAt || Date.now()}-${ownerId}-${cardId}`,
+        roundId: g.roundId || null,
+        roundNumber: g.roundNumber || null,
         playerId: String(ownerId),
         name: g.players?.[ownerId]?.name || "Player",
         cardId,
