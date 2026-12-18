@@ -95,3 +95,13 @@ test("early stale alarm does not draw before persisted deadline", async () => {
   assert.deepEqual((await room.room.game()).calledNumbers, []);
   assert.equal(room.getAlarm() > Date.now(), true);
 });
+
+test("legacy playing state replaces a stale alarm with a fresh interval", async () => {
+  const mock = makeRoom({
+    phase: "playing", roundId: "r8",
+    roundNumber: 8, cards: {}, players: {}, winners: []
+  }, Date.now() + 1000);
+  await mock.room.reconcileAlarm();
+  assert.ok(mock.getAlarm() >= Date.now() + 3900);
+  assert.ok(mock.getAlarm() > Date.now() + 3000);
+});
