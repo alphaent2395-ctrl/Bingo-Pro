@@ -483,7 +483,15 @@ var BingoRoom = class {
         const next = Math.round(((Number(wallet.balance) || 0) + delta) * 100) / 100;
         if (next < 0) return { error: "በWallet ውስጥ በቂ ቀሪ ሂሳብ የለም።" };
         wallet.balance = next;
-        wallet.transactions = [{ id: crypto.randomUUID(), type: action === "add" ? "admin_adjustment" : "withdraw", amount, note: (action === "add" ? "Admin DEMO credit" : "Admin DEMO debit"), createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+        wallet.transactions = [{
+          id: operationId,
+          type: action === "add" ? "admin_adjustment" : "withdraw",
+          amount,
+          note: action === "add" ? "Admin DEMO credit" : "Admin DEMO debit",
+          adminId: userId,
+          operationId,
+          createdAt: now
+        }, ...(wallet.transactions || [])].slice(0, 100);
         wallets[targetId] = wallet;
         await txn.put("wallets", wallets);
         const response = { ok: true, playerId: targetId, balance: wallet.balance, transactions: wallet.transactions };
