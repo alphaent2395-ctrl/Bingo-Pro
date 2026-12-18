@@ -116,20 +116,30 @@ function makeCardGrid(id) {
   return grid;
 }
 __name(makeCardGrid, "makeCardGrid");
-function evaluateWin(grid, calledNumbers) {
+function evaluateWin(grid, calledNumbers, mode = "any") {
   const called = new Set(calledNumbers);
   const hit = (r, c) => grid[r][c] === "FREE" || called.has(grid[r][c]);
-  const rowLines = Array.from({ length: 5 }, (_, r) => [0,1,2,3,4].every(c => hit(r,c))).filter(Boolean).length;
-  const colLines = Array.from({ length: 5 }, (_, c) => [0,1,2,3,4].every(r => hit(r,c))).filter(Boolean).length;
+  const rows = Array.from({ length: 5 }, (_, r) => [0,1,2,3,4].every(c => hit(r,c)));
+  const cols = Array.from({ length: 5 }, (_, c) => [0,1,2,3,4].every(r => hit(r,c)));
+  const rowLines = rows.filter(Boolean).length;
+  const colLines = cols.filter(Boolean).length;
+  const lineCount = rowLines + colLines;
   const diagonal = [0,1,2,3,4].every(i => hit(i,i)) || [0,1,2,3,4].every(i => hit(i,4-i));
   const corners = hit(0,0) && hit(0,4) && hit(4,0) && hit(4,4);
-  if (rowLines + colLines === 1) return "Single Line";
+  const fullHouse = grid.every((row,r) => row.every((_,c) => hit(r,c)));
+  if (mode === "line") return lineCount >= 1 ? "Single Line" : null;
+  if (mode === "two_lines") return lineCount >= 2 ? "Two Lines" : null;
+  if (mode === "diagonal") return diagonal ? "Diagonal" : null;
+  if (mode === "corners") return corners ? "Four Corners" : null;
+  if (mode === "full_house") return fullHouse ? "Full House" : null;
+  if (lineCount === 1) return "Single Line";
+  if (lineCount >= 2) return "Two Lines";
   if (diagonal) return "Diagonal";
   if (corners) return "Four Corners";
   return null;
 }
 __name(evaluateWin, "evaluateWin");
-function checkWin(cardId, calledNumbers, mode = "any") { return evaluateWin(makeCardGrid(cardId), calledNumbers); }
+function checkWin(cardId, calledNumbers, mode = "any") { return evaluateWin(makeCardGrid(cardId), calledNumbers, mode); }
 __name(checkWin, "checkWin");
 var worker_default = {
   async fetch(request, env) {
@@ -776,7 +786,7 @@ var BingoRoom = class {
     for (const [cardKey, ownerId] of Object.entries(g.cards || {})) {
       if (winnerCards.has(String(cardKey))) continue;
       const cardId = Number(cardKey);
-      const pattern = checkWin(cardId, g.calledNumbers, "any");
+      const pattern = checkWin(cardId, g.calledNumbers, this.winMode());
       if (!pattern) continue;
       const winner = {
         id: `${g.roundId || g.createdAt || Date.now()}-${ownerId}-${cardId}`,
