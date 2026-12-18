@@ -141,6 +141,21 @@ function evaluateWin(grid, calledNumbers, mode = "any") {
 __name(evaluateWin, "evaluateWin");
 function checkWin(cardId, calledNumbers, mode = "any") { return evaluateWin(makeCardGrid(cardId), calledNumbers, mode); }
 __name(checkWin, "checkWin");
+
+function prepareCardJoin(cardIds, ownedCardIds, cardOwners, phase, userId) {
+  const ids = Array.isArray(cardIds) ? [...new Set(cardIds.map(Number))] : [];
+  if (!ids.length || ids.some(n => !Number.isInteger(n) || n < 1 || n > 600)) return { error: "Choose one or more valid cards (1–600).", status: 400 };
+  if (!["waiting", "countdown"].includes(phase)) return { error: "The round has already started.", status: 409 };
+  const alreadyOwned = ownedCardIds.map(Number);
+  if (new Set([...alreadyOwned, ...ids]).size > 4) return { error: "You can select a maximum of 4 cards per player.", status: 409 };
+  for (const card of ids) {
+    const owner = cardOwners[String(card)];
+    if (owner && owner !== userId) return { error: `Card ${card} is already taken.`, status: 409 };
+  }
+  const newCards = ids.filter(card => !alreadyOwned.includes(card));
+  return { ids, alreadyOwned, newCards, charge: newCards.length * 10 };
+}
+__name(prepareCardJoin, "prepareCardJoin");
 var worker_default = {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -528,23 +543,11 @@ var BingoRoom = class {
       return json({ ...result, message: "BINGO PRO account data deleted." });
     }
     if (url.pathname === "/join") {
-      const ids = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(Number))] : [];
-      if (!ids.length || ids.some((n) => !Number.isInteger(n) || n < 1 || n > 600)) {
-        return json({
-          error: "Choose one or more valid cards (1\u2013600)."
-        }, 400);
-      }
       const result = await this.state.storage.transaction(async (txn) => {
         const g = await this.gameInTransaction(txn);
-        if (!["waiting", "countdown"].includes(g.phase)) return { error: "The round has already started." };
-        const alreadyOwned = Object.keys(g.cards).filter(card => g.cards[card] === userId).map(Number);
-        if (new Set([...alreadyOwned, ...ids]).size > 4) return { error: "You can select a maximum of 4 cards per player." };
-        for (const card of ids) {
-          const owner = g.cards[String(card)];
-          if (owner && owner !== userId) return { error: `Card ${card} is already taken.` };
-        }
-        const newCards = ids.filter(card => !alreadyOwned.includes(card));
-        const charge = newCards.length * 10;
+        const plan = prepareCardJoin(body.cardIds, Object.keys(g.cards).filter(card => g.cards[card] === userId), g.cards, g.phase, userId);
+        if (plan.error) return plan;
+        const { newCards, charge } = plan;
         const wallets = await txn.get("wallets") || {};
         const wallet = wallets[userId] || { balance: 0, transactions: [] };
         const balance = Math.round((Number(wallet.balance) || 0) * 100) / 100;
@@ -562,7 +565,7 @@ var BingoRoom = class {
         await txn.put("game", g);
         return { ok: true, game: g, charged: charge, balance: wallet.balance ?? balance };
       });
-      if (result.error) return json(result, 409);
+      if (result.error) return json(result, result.status || 409);
       if (result.game.phase === "countdown") {
         await this.state.storage.setAlarm(
           result.game.countdownEndsAt
