@@ -310,7 +310,7 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 <button data-tab="home" class="active">⌂<small>Home</small></button>
 <button data-tab="wallet">▣<small>Wallet</small></button>
 <button data-tab="profile">●<small>Profile</small></button>
-<button data-tab="admin">⚙<small>Admin</small></button>
+<button data-tab="admin" class="hidden">⚙<small>Admin</small></button>
 </nav>
 <script>
 "use strict";
@@ -727,6 +727,11 @@ async function loadAdminHistory(){
   }catch(e){$("gamesHistory").textContent="የAdmin ታሪክ መጫን አልተቻለም። "+e.message;}
 }
 function showTab(tab){
+  if(tab==="admin" && String(user?.id||"")!==ADMIN_TELEGRAM_ID){
+    showTab("home");
+    say("ይህ ገጽ ለአስተዳዳሪ ብቻ ነው።");
+    return;
+  }
   document.body.classList.toggle("wallet-view",tab==="wallet");
   const groups={
     home:["homePage","gamePage","homeResultsPage"],
@@ -809,6 +814,11 @@ $("backFromWithdraw")?.addEventListener("click",()=>showWalletSubpage("wallet"))
 $("walletHelp")?.addEventListener("click",()=>alert("እርዳታ ለማግኘት Admin ያነጋግሩ።"));
 
 tg?.ready();tg?.expand();
+const isAuthorizedAdmin = String(user?.id||"")===ADMIN_TELEGRAM_ID;
+const adminTabButton = $("bottomNav").querySelector('[data-tab="admin"]');
+adminTabButton?.classList.toggle("hidden",!isAuthorizedAdmin);
+$("adminArea").classList.toggle("hidden",!isAuthorizedAdmin);
+$("adminDenied").classList.toggle("hidden",isAuthorizedAdmin);
 if(!user){say("Telegram Bot ውስጥ ካለው Start ቁልፍ BINGO PRO ን ይክፈቱ።");}
 addCards();refresh();loadWallet();loadMyHistory();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();
 setInterval(refresh,2000);
