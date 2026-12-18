@@ -607,6 +607,19 @@ var BingoRoom = class {
         if (hasCardsInActiveRound) {
           return { error: "You cannot delete your account while your cards are in an active or paused round. Wait until the round finishes." };
         }
+        const depositRequests = await txn.get("depositRequests") || [];
+        const withdrawalRequests = await txn.get("withdrawalRequests") || [];
+        const hasPendingFinancialRequest =
+          depositRequests.some(r => String(r.playerId) === userId && r.status === "pending") ||
+          withdrawalRequests.some(r => String(r.playerId) === userId && r.status === "pending");
+        if (hasPendingFinancialRequest) {
+          return { error: "Resolve all pending deposit or withdrawal requests before deleting your account." };
+        }
+        const wallets = await txn.get("wallets") || {};
+        const walletBalance = Number(wallets[userId]?.balance) || 0;
+        if (walletBalance > 0) {
+          return { error: "Use or withdraw your remaining demo wallet balance before deleting your account." };
+        }
         for (const [cardId, ownerId] of Object.entries(g.cards || {})) {
           if (String(ownerId) === userId) delete g.cards[cardId];
         }
