@@ -198,7 +198,7 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 <div class="row"><h2 style="margin:0">✦ NINGO PRO LIVE</h2><b id="phase">Waiting</b></div
 <div class="flash-board" id="flashBoard" aria-label="Bingo numbers 1 to 75"></div>
 <div class="flash-status">
-  <div class="flash-ball"><small id="currentLetter">B</small><strong id="current">--</strong></div>
+  <div class="flash-ball" id="flashBall"><small id="currentLetter">B</small><strong id="current">--</strong></div>
   <div class="flash-meta"><b>ዙር <span id="liveGameId">#------</span></b><strong id="liveJackpot">0.00 ብር</strong></div>
   <div class="flash-count"><small>ጥሪ</small><b id="calls">0/75</b></div>
 </div>
@@ -456,7 +456,21 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   $("liveGameMessage").textContent=game.phase==="countdown"?"ቆጠራው ተጀምሯል፤ ጨዋታው በቅርቡ ይጀምራል።":game.phase==="playing"?"በተጠራው ቁጥር ካርድዎን ይከታተሉ።":game.phase==="paused"?"ጨዋታው ለጊዜው ቆሟል።":game.phase==="finished"?"ዙሩ ተጠናቋል።":"ተጫዋቾች ካርድ እስኪመርጡ ይጠብቁ።";
   document.body.classList.toggle("game-live",game.phase==="playing"||game.phase==="paused"||game.phase==="finished");
   if(lastAnnouncedNumber===null)lastAnnouncedNumber=n??null;
-  else if(n&&n!==lastAnnouncedNumber){lastAnnouncedNumber=n;announceCalledNumber(n);}
+  else if(n&&n!==lastAnnouncedNumber){
+    lastAnnouncedNumber=n;
+    const ball=$("flashBall"),cell=$("flashBoard").querySelector(".flash-cell.current");
+    if(ball&&typeof ball.animate==="function")ball.animate([
+      {transform:"scale(.72) rotate(-12deg)",opacity:.55,filter:"brightness(1.8)"},
+      {transform:"scale(1.12) rotate(5deg)",opacity:1,filter:"brightness(1.35)"},
+      {transform:"scale(1) rotate(0)",opacity:1,filter:"brightness(1)"}
+    ],{duration:720,easing:"cubic-bezier(.2,.8,.2,1)"});
+    if(cell&&typeof cell.animate==="function")cell.animate([
+      {transform:"scale(.65)",boxShadow:"0 0 0 0 #ffdf8a",backgroundColor:"#fff5ce"},
+      {transform:"scale(1.22)",boxShadow:"0 0 0 7px #f2d17b66",backgroundColor:"#f2d17b"},
+      {transform:"scale(1)",boxShadow:"0 0 0 0 transparent",backgroundColor:"#f2d17b"}
+    ],{duration:620,easing:"cubic-bezier(.2,.8,.2,1)"});
+    announceCalledNumber(n);
+  }
   else if(!n)lastAnnouncedNumber=null;
   $("history").innerHTML=(game.calledNumbers||[]).slice(-12).reverse().map(x=>`<span>${letters[Math.floor((x-1)/15)]}-${x}</span>`).join("");
   const winners=getWinners();
