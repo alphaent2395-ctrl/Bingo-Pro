@@ -107,6 +107,22 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 #homePage .tile{border-radius:12px;background:linear-gradient(145deg,#19365f,#0a1a34);border:1px solid #34547f;color:#f4f6fb}
 #homePage .tile.selected{background:linear-gradient(145deg,#d8ad4f,#f2d17b);color:#17233a;border-color:#fff0b5}
 
+
+/* Focused card-selection start screen */
+#homePage>.home-brand-hero,
+#homePage>.notice:first-of-type,
+#homePage>#message{display:none!important}
+#homePage>h2:first-of-type{display:none!important}
+#homePage>h2:nth-of-type(1){margin:8px 0 4px;text-align:center;color:#ffdf8a;font-size:21px}
+#homePage>p.muted:first-of-type{display:none!important}
+#homePage>p.muted:nth-of-type(2){text-align:center;margin:4px 0 12px}
+#homePage>.row{justify-content:center;margin:8px 0}
+#homePage>.row>.notice:first-child,
+#homePage>.row>.notice:last-child{display:none!important}
+#homePage>.row>.notice:nth-child(2){min-width:130px;text-align:center;border:1px solid #d8ad4f;background:#102548;color:#ffdf8a;font-size:16px}
+#homePage>#cardGrid{margin-top:12px}
+#homePage>#more,#homePage>#refresh{min-height:42px}
+
 </style>
 </head>
 <body>
@@ -430,6 +446,15 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
       : '<div class="notice">ገና ተጫዋች የለም።</div>';
   }
   paintCards();
+  // While Home is selected, keep the card picker visible through the full
+  // 30-second countdown, then switch automatically to the live number board.
+  const homeSelected=!!$("bottomNav")?.querySelector('[data-tab="home"].active');
+  if(homeSelected){
+    const selectionPhase=["waiting","countdown"].includes(game.phase);
+    $("homePage").classList.toggle("hidden",!selectionPhase);
+    $("gamePage").classList.toggle("hidden",selectionPhase);
+    $("homeResultsPage").classList.toggle("hidden",game.phase!=="finished");
+  }
 }
 async function refresh(){
   if(busy)return;busy=true;
