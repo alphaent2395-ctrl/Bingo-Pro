@@ -255,7 +255,8 @@ var BingoRoom = class {
       } else if (g.phase === "finished" && Number.isFinite(Number(g.restartAt))) {
         alarmAt = Number(g.restartAt);
       } else if (g.phase === "playing") {
-        alarmAt = existingAlarm == null ? Date.now() + this.interval() : existingAlarm;
+        const dueAt = Number(g.nextDrawAt);
+        alarmAt = Number.isFinite(dueAt) && dueAt > 0 ? dueAt : (existingAlarm == null ? Date.now() + this.interval() : existingAlarm);
       }
       if (alarmAt == null) await this.state.storage.deleteAlarm();
       else await this.state.storage.setAlarm(alarmAt);
