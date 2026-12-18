@@ -590,15 +590,15 @@ async function loadWallet(){
   try{
     const data=await api("/wallet");
     const balanceText=Number(data.balance||0).toFixed(2)+" ETB";
-    $("demoBalance").textContent=balanceText;
+    $("Balance").textContent=balanceText;
     if($("homeBalance"))$("homeBalance").textContent=balanceText;
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="✓ የመጨረሻ ማደሻ፦ "+new Date().toLocaleTimeString();
     const tx=Array.isArray(data.transactions)?data.transactions:[];
-    $("demoIncome").textContent=tx.filter(t=>t.type==="deposit").reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
-    $("demoExpense").textContent=tx.filter(t=>t.type==="withdraw").reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
-    $("demoTransactions").innerHTML=tx.length?tx.map(t=>'<div class="notice">'+escapeHtml(t.note||t.type)+' · '+escapeHtml(Number(t.amount||0).toFixed(2))+' ETB<br><span class="muted">'+new Date(t.createdAt).toLocaleString()+'</span></div>').join(""):"ገና ግብይት የለም።";
+    $("Income").textContent=tx.filter(t=>t.type==="deposit").reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
+    $("Expense").textContent=tx.filter(t=>t.type==="withdraw").reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
+    $("Transactions").innerHTML=tx.length?tx.map(t=>'<div class="notice">'+escapeHtml(t.note||t.type)+' · '+escapeHtml(Number(t.amount||0).toFixed(2))+' ETB<br><span class="muted">'+new Date(t.createdAt).toLocaleString()+'</span></div>').join(""):"ገና ግብይት የለም።";
   }catch(e){
-    $("demoTransactions").textContent="Wallet መጫን አልተቻለም፦ "+e.message;
+    $("Transactions").textContent="Wallet መጫን አልተቻለም፦ "+e.message;
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="Balance ማሳየት አልተቻለም። ኔትወርክን ያረጋግጡ።";
   }finally{walletLoading=false;}
 }
@@ -752,35 +752,35 @@ document.querySelectorAll("[data-copy-payment]").forEach(button=>{
   });
 });
 
-// DEMO-only wallet: local display values, never connected to real payments.
-const walletKey = "bingoProDemoWallet:" + String(user?.id || "guest");
-let demoWallet;
-try { demoWallet = JSON.parse(localStorage.getItem(walletKey) || "null"); } catch { demoWallet = null; }
-if (!demoWallet || typeof demoWallet.balance !== "number" || !Array.isArray(demoWallet.transactions)) demoWallet = {balance:0,income:0,expense:0,transactions:[]};
+// Wallet: local display values, never connected to real payments.
+const walletKey = "bingoProWallet:" + String(user?.id || "guest");
+let Wallet;
+try { Wallet = JSON.parse(localStorage.getItem(walletKey) || "null"); } catch { Wallet = null; }
+if (!Wallet || typeof Wallet.balance !== "number" || !Array.isArray(Wallet.transactions)) Wallet = {balance:0,income:0,expense:0,transactions:[]};
 const money = n => Number(n || 0).toFixed(2) + " ETB";
-function paintDemoWallet(){
-  $("demoBalance").textContent=money(demoWallet.balance);
-  $("demoIncome").textContent=money(demoWallet.income);
-  $("demoExpense").textContent=money(demoWallet.expense);
-  $("demoTransactions").innerHTML=demoWallet.transactions.length
+function paintWallet(){
+  $("Balance").textContent=money(Wallet.balance);
+  $("Income").textContent=money(Wallet.income);
+  $("Expense").textContent=money(Wallet.expense);
+  $("Transactions").innerHTML=Wallet.transactions.length
     ? demoWallet.transactions.slice(0,30).map(t=>'<div style="padding:8px 0;border-bottom:1px solid var(--border)"><b style="color:'+(t.type==="add"?'#22c55e':'#f87171')+'">'+(t.type==="add"?'＋ ገቢ':'－ Withdraw')+'</b> · '+escapeHtml(money(t.amount))+'<br><small class="muted">'+escapeHtml(t.date)+'</small></div>').join("")
-    : "ገና የDEMO ግብይት የለም።";
+    : "ገና ግብይት የለም።";
 }
-function changeDemoWallet(type){
+function changeWallet(type){
   const amount=Number($("demoAmount").value);
   if(!Number.isFinite(amount)||amount<=0){alert("ከዜሮ በላይ የሆነ ቁጥር ያስገቡ።");return;}
-  if(type==="subtract"&&amount>demoWallet.balance){alert("ቀሪ ሂሳቡ በቂ አይደለም።");return;}
-  if(type==="add"){demoWallet.balance+=amount;demoWallet.income+=amount;}
-  else{demoWallet.balance-=amount;demoWallet.expense+=amount;}
-  demoWallet.transactions.unshift({type,amount,date:new Date().toLocaleString()});
-  demoWallet.transactions=demoWallet.transactions.slice(0,100);
+  if(type==="subtract"&&amount>Wallet.balance){alert("ቀሪ ሂሳቡ በቂ አይደለም።");return;}
+  if(type==="add"){Wallet.balance+=amount;Wallet.income+=amount;}
+  else{Wallet.balance-=amount;Wallet.expense+=amount;}
+  Wallet.transactions.unshift({type,amount,date:new Date().toLocaleString()});
+  Wallet.transactions=Wallet.transactions.slice(0,100);
   localStorage.setItem(walletKey,JSON.stringify(demoWallet));
-  $("demoAmount").value="";
-  paintDemoWallet();
+  $("Amount").value="";
+  paintWallet();
 }
-$("demoAdd").addEventListener("click",()=>changeDemoWallet("add"));
-$("demoSubtract").addEventListener("click",()=>changeDemoWallet("subtract"));
-paintDemoWallet();
+$("Add").addEventListener("click",()=>changeWallet("add"));
+$("Subtract").addEventListener("click",()=>changeWallet("subtract"));
+paintWallet();
 function showWalletSubpage(page){
   document.querySelectorAll(".tab-page").forEach(el=>el.classList.add("hidden"));
   $("walletPage")?.classList.toggle("hidden",page!=="wallet");
