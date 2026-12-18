@@ -354,7 +354,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   const n=game.currentNumber;
   $("current").textContent=n??"--";
   $("currentLetter").textContent=n?letters[Math.floor((n-1)/15)]:"B";
-  $("liveGameId").textContent="#"+String(game.createdAt||Date.now()).slice(-6);
+  $("liveGameId").textContent=game.roundId||("NB-"+String(game.roundNumber||0).padStart(6,"0"));
   $("liveJackpot").textContent=Number(game.prizePool||0).toFixed(2)+" ብር";
   $("calls").textContent=(game.calledNumbers||[]).length+"/75";
   $("flashBoard").innerHTML=letters.map((letter,row)=>'<div class="flash-row"><div class="flash-letter">'+letter+'</div>'+Array.from({length:15},(_,col)=>{const value=row*15+col+1;return '<div class="flash-cell '+((game.calledNumbers||[]).includes(value)?'called':'')+(Number(n)===value?' current':'')+'">'+value+'</div>';}).join("")+'</div>').join("");
