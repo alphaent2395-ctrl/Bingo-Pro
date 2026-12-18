@@ -243,6 +243,26 @@ var BingoRoom = class {
   constructor(state, env) {
     this.state = state;
     this.env = env;
+    this.alarmSync = Promise.resolve();
+  }
+  async reconcileAlarm() {
+    const reconcile = async () => {
+      const g = await this.game();
+      const existingAlarm = await this.state.storage.getAlarm();
+      let alarmAt = null;
+      if (g.phase === "countdown" && Number.isFinite(Number(g.countdownEndsAt))) {
+        alarmAt = Number(g.countdownEndsAt);
+      } else if (g.phase === "finished" && Number.isFinite(Number(g.restartAt))) {
+        alarmAt = Number(g.restartAt);
+      } else if (g.phase === "playing") {
+        alarmAt = existingAlarm == null ? Date.now() + this.interval() : existingAlarm;
+      }
+      if (alarmAt == null) await this.state.storage.deleteAlarm();
+      else await this.state.storage.setAlarm(alarmAt);
+    };
+    const next = this.alarmSync.then(reconcile, reconcile);
+    this.alarmSync = next.catch(() => {});
+    return next;
   }
   interval() {
     const n = Number(this.env.DRAW_INTERVAL_MS);
@@ -664,11 +684,7 @@ var BingoRoom = class {
         return { ok: true, game: g, charged: charge, balance: wallet.balance ?? balance };
       });
       if (result.error) return json(result, result.status || 409);
-      if (result.game.phase === "countdown") {
-        await this.state.storage.setAlarm(
-          result.game.countdownEndsAt
-        );
-      }
+      await this.reconcileAlarm();
       return json({
         ...result,
         game: this.publicGame(result.game, userId)
@@ -692,9 +708,7 @@ var BingoRoom = class {
         return { ok: true, game: g };
       });
       if (result.error) return json(result, 409);
-      await this.state.storage.setAlarm(
-        Date.now() + this.interval()
-      );
+      await this.reconcileAlarm();
       return json({ ...result, game: this.publicGame(result.game, userId) });
     }
     if (url.pathname === "/leave") {
@@ -729,9 +743,7 @@ var BingoRoom = class {
         return { ok: true, game: g };
       });
       if (result.error) return json(result, 409);
-      if (result.game.phase === "waiting") {
-        await this.state.storage.deleteAlarm();
-      }
+      await this.reconcileAlarm();
       return json({ ...result, game: this.publicGame(result.game, userId) });
     }
     if (url.pathname === "/pause") {
@@ -749,7 +761,7 @@ var BingoRoom = class {
         return { ok: true, game: g };
       });
       if (result.error) return json(result, 409);
-      await this.state.storage.deleteAlarm();
+      await this.reconcileAlarm();
       return json({ ok: true, game: this.publicGame(result.game, userId) });
     }
     if (url.pathname === "/resume") {
@@ -766,7 +778,7 @@ var BingoRoom = class {
         return { ok: true, game: g, remainingMs };
       });
       if (result.error) return json(result, 409);
-      await this.state.storage.setAlarm(Date.now() + result.remainingMs);
+      await this.reconcileAlarm();
       return json({ ok: true, game: this.publicGame(result.game, userId) });
     }
     if (url.pathname === "/reset") {
@@ -843,7 +855,7 @@ var BingoRoom = class {
       });
       if (transition === "stale") return;
       if (transition.restartAt) {
-        await this.state.storage.setAlarm(transition.restartAt);
+        await this.reconcileAlarm();
       }
       return;
     }
@@ -853,7 +865,7 @@ var BingoRoom = class {
       const remaining2 = Number(g.countdownEndsAt) - Date.now();
 
       if (remaining2 > 0) {
-        await this.state.storage.setAlarm(Number(g.countdownEndsAt));
+        await this.reconcileAlarm();
         return;
       }
 
@@ -869,7 +881,7 @@ var BingoRoom = class {
         return true;
       });
       if (!started) return;
-      await this.state.storage.setAlarm(Date.now() + this.interval());
+      await this.reconcileAlarm();
       return;
     }
 
@@ -892,7 +904,7 @@ var BingoRoom = class {
         await txn.put("game", current);
         return current.restartAt;
       });
-      if (finished) await this.state.storage.setAlarm(finished);
+      if (finished) await this.reconcileAlarm();
       return;
     }
 
@@ -995,11 +1007,9 @@ var BingoRoom = class {
     }
 
     if (g.phase === "playing") {
-      await this.state.storage.setAlarm(
-        Date.now() + this.interval()
-      );
+      await this.reconcileAlarm();
     } else if (g.restartAt) {
-      await this.state.storage.setAlarm(g.restartAt);
+      await this.reconcileAlarm();
     }
   }
 };
