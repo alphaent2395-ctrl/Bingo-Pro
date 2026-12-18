@@ -84,3 +84,14 @@ test("legacy playing game without deadline retains fallback scheduling", async (
   await mock.room.reconcileAlarm();
   assert.ok(mock.getAlarm() >= Date.now() + 3900);
 });
+
+test("early stale alarm does not draw before persisted deadline", async () => {
+  const room = makeRoom({
+    phase: "playing", nextDrawAt: Date.now() + 60000,
+    roundId: "r7", roundNumber: 7, cards: {}, players: {},
+    winners: [], calledNumbers: [], currentNumber: null
+  }, Date.now() + 1000);
+  await room.room.alarm();
+  assert.deepEqual((await room.room.game()).calledNumbers, []);
+  assert.equal(room.getAlarm() > Date.now(), true);
+});
