@@ -892,6 +892,11 @@ var BingoRoom = class {
 
     if (g.phase === "paused") return;
     if (g.phase !== "playing") return;
+    const scheduledDrawAt = Number(g.nextDrawAt);
+    if (Number.isFinite(scheduledDrawAt) && scheduledDrawAt > Date.now()) {
+      await this.reconcileAlarm();
+      return;
+    }
 
     const remaining = Array.from(
       { length: 75 },
@@ -905,6 +910,7 @@ var BingoRoom = class {
             (current.calledNumbers || []).length !== (g.calledNumbers || []).length ||
             current.currentNumber !== g.currentNumber) return false;
         current.phase = "finished";
+        delete current.nextDrawAt;
         current.restartAt = Date.now() + 1e4;
         await txn.put("game", current);
         return current.restartAt;
@@ -981,6 +987,7 @@ var BingoRoom = class {
           winner: existingWinners[0] || payout.paidWinners[0] || null,
           prizePool: 0,
           phase: "finished",
+          nextDrawAt: null,
           restartAt: Date.now() + 1e4
         };
         await txn.put("wallets", wallets);
@@ -995,6 +1002,7 @@ var BingoRoom = class {
 
     if (g.calledNumbers.length >= 75 && g.phase !== "finished") {
       g.phase = "finished";
+      g.nextDrawAt = null;
       g.restartAt = Date.now() + 1e4;
     }
 
