@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07152f">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<title>BINGO PRO — DEMO</title>
+<title>ALPHA BINGO PRO</title>
 <style>
 :root{--bg:#061126;--panel:#102548;--gold:#e8bd58;--text:#f4f6fb;--muted:#aab8d0;--line:#29466d}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#15345d,#061126 58%,#030916);color:var(--text);font-family:Arial,sans-serif}
@@ -21,11 +21,11 @@ h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(
 .tab-page.hidden{display:none!important}.winner-item{padding:9px 10px;border:1px solid #238b6c;border-radius:8px;background:#0c3a35}.winner-item b{color:#ffdf8a}
 
 /* Recent wallet history: show a few entries, scroll for the rest */
-#walletPage #demoTransactions{max-height:190px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7890b4 #09182f;padding:12px}
-#walletPage #demoTransactions::-webkit-scrollbar{width:7px}
-#walletPage #demoTransactions::-webkit-scrollbar-track{background:#09182f;border-radius:8px}
-#walletPage #demoTransactions::-webkit-scrollbar-thumb{background:#7890b4;border-radius:8px}
-/* Wallet layout refresh — keep original BINGO PRO navy/blue/gold palette */
+#walletPage #Transactions{max-height:190px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7890b4 #09182f;padding:12px}
+#walletPage #Transactions::-webkit-scrollbar{width:7px}
+#walletPage #Transactions::-webkit-scrollbar-track{background:#09182f;border-radius:8px}
+#walletPage #Transactions::-webkit-scrollbar-thumb{background:#7890b4;border-radius:8px}
+/* Wallet layout refresh — keep original ALPHA BINGO PRO navy/blue/gold palette */
 body.wallet-view{background:radial-gradient(circle at top,#15345d,#061126 58%,#030916)}
 body.wallet-view header{background:#07152f;border-color:#29466d}
 body.wallet-view .panel{background:linear-gradient(145deg,#102548,#0a1a34);border:1px solid #29466d;border-radius:24px}
@@ -55,7 +55,7 @@ body.wallet-view #bottomNav{background:#07152ff2;border-color:#34547f}
 body.wallet-view #bottomNav button.active{color:#ffdf8a;background:#19365f;border-color:#49678e}
 @media(max-width:380px){.wallet-balance-card{padding:11px 9px}.wallet-balance-card b{font-size:13px}.wallet-balance-card strong{font-size:22px}.wallet-actions button{font-size:14px}}
 
-/* NBINGO PRO original live-game identity and ordered B-I-N-G-O rows */
+/* ALPHA BINGO PRO original live-game identity and ordered B-I-N-G-O rows */
 body.game-live{background:radial-gradient(circle at top,#15345d,#061126 58%,#030916);color:#f4f6fb}
 body.game-live header{background:#07152f;border-color:#29466d}
 body.game-live .brand{color:#ffdf8a;letter-spacing:2px}
@@ -124,7 +124,7 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 #homePage>#more,#homePage>#refresh{min-height:42px}
 
 
-/* Animated NBINGO 30-second start countdown */
+/* Animated BINGO 30-second start countdown */
 #homePage>.home-brand-hero,#homePage>#message{display:none!important}
 #homePage>#homeBalancePanel{display:flex!important;justify-content:flex-end;align-items:center;visibility:visible!important;opacity:1!important;position:absolute;top:8px;right:10px;z-index:5;margin:0;padding:2px 7px;background:#102548cc;border:1px solid #34547f;border-radius:8px;box-shadow:none;color:#ffdf8a;max-width:max-content}
 #homePage>#homeBalancePanel #homeBalance{display:block;color:#ffdf8a!important;font-size:13px!important;line-height:1.2;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
@@ -150,9 +150,7 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 </style>
 </head>
 <body>
-<header><div class="brand">✦ NBINGO PRO ✦</div><div class="muted">FREE DEMO • NO REAL MONEY • NO PAYOUTS</div></header>
-<main style="padding-bottom:100px">
-<div class="notice">🧪 DEMO MODE በርቷል። ይህ ነፃ ሙከራ ብቻ ነው፤ ክፍያ፣ ተቀማጭ ገንዘብ እና የገንዘብ ሽልማት የሉም።</div>
+<header><div class="brand">✦ ALPHA BINGO PRO ✦</div></header>
 <section class="panel tab-page hidden" id="profilePage">
 <h2>👤 የተጫዋች መገለጫ</h2>
 <div id="profileLogoutArea" class="row" style="justify-content:flex-end;margin:0 0 14px">
@@ -186,7 +184,7 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 <div id="message" class="notice">Telegram የጋራ DEMO ጨዋታ በመገናኘት ላይ...</div>
 </section>
 <section class="panel tab-page" id="gamePage">
-<div class="row"><h2 style="margin:0">✦ NBINGO PRO LIVE</h2><b id="phase">Waiting</b></div>
+<div class="row"><h2 style="margin:0">✦ NINGO PRO LIVE</h2><b id="phase">Waiting</b></div
 <div class="flash-board" id="flashBoard" aria-label="Bingo numbers 1 to 75"></div>
 <div class="flash-status">
   <div class="flash-ball"><small id="currentLetter">B</small><strong id="current">--</strong></div>
