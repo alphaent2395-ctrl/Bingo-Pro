@@ -460,6 +460,10 @@ var BingoRoom = class {
       const result = await this.state.storage.transaction(async txn => {
         const wallets = await txn.get("wallets") || {};
         const processedOps = await txn.get("adminWalletOperations") || {};
+        const now = Date.now();
+        for (const [key, record] of Object.entries(processedOps)) {
+          if (!record || !Number.isFinite(record.createdAt) || now - record.createdAt > 7 * 24 * 60 * 60 * 1000) delete processedOps[key];
+        }
         const operationFingerprint = { playerId: targetId, action, amount };
         const previousOperation = action !== "get" ? processedOps[operationId] : null;
         if (previousOperation) {
@@ -470,7 +474,8 @@ var BingoRoom = class {
                previousFingerprint.amount !== amount)) {
             return { error: "ይህ Operation ID ለሌላ የWallet ተግባር ተጠቅሟል።" };
           }
-          return previousOperation.response || previousOperation;
+          const replayWallet = wallets[targetId] || { balance: 0, transactions: [] };
+          return { ...(previousOperation.response || previousOperation), transactions: replayWallet.transactions || [] };
         }
         const wallet = wallets[targetId] || { balance: 0, transactions: [] };
         if (action === "get") return { ok: true, playerId: targetId, balance: wallet.balance || 0, transactions: wallet.transactions || [] };
@@ -482,7 +487,11 @@ var BingoRoom = class {
         wallets[targetId] = wallet;
         await txn.put("wallets", wallets);
         const response = { ok: true, playerId: targetId, balance: wallet.balance, transactions: wallet.transactions };
-        processedOps[operationId] = { fingerprint: operationFingerprint, response };
+        processedOps[operationId] = {
+          fingerprint: operationFingerprint,
+          response: { ok: true, playerId: targetId, balance: wallet.balance },
+          createdAt: now
+        };
         await txn.put("adminWalletOperations", processedOps);
         return response;
       });
