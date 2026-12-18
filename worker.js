@@ -248,7 +248,6 @@ var BingoRoom = class {
   async reconcileAlarm() {
     const reconcile = async () => {
       const g = await this.game();
-      const existingAlarm = await this.state.storage.getAlarm();
       let alarmAt = null;
       if (g.phase === "countdown" && Number.isFinite(Number(g.countdownEndsAt))) {
         alarmAt = Number(g.countdownEndsAt);
@@ -256,7 +255,9 @@ var BingoRoom = class {
         alarmAt = Number(g.restartAt);
       } else if (g.phase === "playing") {
         const dueAt = Number(g.nextDrawAt);
-        alarmAt = Number.isFinite(dueAt) && dueAt > 0 ? dueAt : (existingAlarm == null ? Date.now() + this.interval() : existingAlarm);
+        alarmAt = Number.isFinite(dueAt) && dueAt > 0
+          ? dueAt
+          : Date.now() + this.interval();
       }
       if (alarmAt == null) await this.state.storage.deleteAlarm();
       else await this.state.storage.setAlarm(alarmAt);
