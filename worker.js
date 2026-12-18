@@ -427,13 +427,16 @@ var BingoRoom = class {
       if (!["Telebirr", "CBE Birr", "CBE Bank"].includes(methodName) || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 || reference.length < 3) {
         return json({ error: "የክፍያ ዘዴ፣ ትክክለኛ መጠንና የግብይት ማጣቀሻ ያስገቡ።" }, 400);
       }
-      const requests = await this.state.storage.get("depositRequests") || [];
-      if (requests.some(r => r.playerId === userId && r.status === "pending")) {
-        return json({ error: "አንድ ያልተመለሰ ጥያቄ አስቀድሞ አለዎት።" }, 409);
-      }
       const request = { id: crypto.randomUUID(), playerId: userId, playerName: userName, method: methodName, amount, reference, status: "pending", createdAt: Date.now() };
-      await this.state.storage.put("depositRequests", [request, ...requests].slice(0, 300));
-      return json({ ok: true, request });
+      const result = await this.state.storage.transaction(async txn => {
+        const requests = await txn.get("depositRequests") || [];
+        if (requests.some(r => r.playerId === userId && r.status === "pending")) {
+          return { error: "አንድ ያልተመለሰ ጥያቄ አስቀድሞ አለዎት።" };
+        }
+        await txn.put("depositRequests", [request, ...requests].slice(0, 300));
+        return { ok: true, request };
+      });
+      return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/admin-wallet") {
       const targetId = String(body.playerId || "").trim();
