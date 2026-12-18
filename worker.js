@@ -806,7 +806,7 @@ var BingoRoom = class {
         await txn.put("game", next);
         return next;
       });
-      await this.state.storage.deleteAlarm();
+      await this.reconcileAlarm();
       return json({
         ok: true,
         game: g,
