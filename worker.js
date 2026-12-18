@@ -169,6 +169,14 @@ function prepareCardJoin(cardIds, ownedCardIds, cardOwners, phase, userId) {
 }
 __name(prepareCardJoin, "prepareCardJoin");
 
+function retainFinancialRequests(requests, limit = 300) {
+  const all = Array.isArray(requests) ? requests : [];
+  const pending = all.filter(request => request && request.status === "pending");
+  const completed = all.filter(request => request && request.status !== "pending");
+  return [...pending, ...completed.slice(0, Math.max(0, limit - pending.length))];
+}
+__name(retainFinancialRequests, "retainFinancialRequests");
+
 function calculatePrizePayouts(prizePool, winners) {
   const poolCents = Math.max(0, Math.round((Number(prizePool) || 0) * 100));
   const shareCents = winners.length ? Math.floor(poolCents / winners.length) : 0;
@@ -479,7 +487,7 @@ var BingoRoom = class {
         }
         referenceIndex[referenceKey] = { requestId: request.id, status: "pending" };
         await txn.put("depositReferenceIndex", referenceIndex);
-        await txn.put("depositRequests", [request, ...requests].slice(0, 300));
+        await txn.put("depositRequests", retainFinancialRequests([request, ...requests]));
         return { ok: true, request };
       });
       return json(result, result.error ? 409 : 200);
@@ -1042,7 +1050,7 @@ var BingoRoom = class {
   }
 };
 
-export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, worker_default as default };
+export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, worker_default as default };
 
 
 
