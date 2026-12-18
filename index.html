@@ -368,8 +368,27 @@ function addCards(){
   grid.appendChild(frag);rendered=600;paintCards();
 }
 function paintCards(){
-  const owned=new Set(selected),taken=game.cards||{};
-  document.querySelectorAll(".tile").forEach(b=>{const id=Number(b.dataset.id);b.classList.toggle("selected",owned.has(id));b.classList.toggle("taken",!!taken[id]&&!owned.has(id));b.disabled=!!taken[id]&&!owned.has(id)||!["waiting","countdown"].includes(game.phase)||selected.length>=MAX_CARDS&&!owned.has(id);});
+  const owned=new Set((selected||[]).map(Number)),taken=game.cards||{};
+  document.querySelectorAll("#cardGrid .tile").forEach(b=>{
+    const id=Number(b.dataset.id),isSelected=owned.has(id),isTaken=!!taken[id]&&!isSelected;
+    b.classList.toggle("selected",isSelected);
+    b.classList.toggle("taken",isTaken);
+    // Force the selected state inline so Telegram Android WebView cannot hide it
+    // behind the base .tile background rule or stale stylesheet precedence.
+    if(isSelected){
+      b.style.setProperty("background","linear-gradient(145deg,#f2d17b,#d8ad4f)","important");
+      b.style.setProperty("color","#17233a","important");
+      b.style.setProperty("border","2px solid #fff0b5","important");
+      b.style.setProperty("box-shadow","0 0 12px #d8ad4f88","important");
+    }else{
+      b.style.removeProperty("background");
+      b.style.removeProperty("color");
+      b.style.removeProperty("border");
+      b.style.removeProperty("box-shadow");
+    }
+    b.setAttribute("aria-pressed",String(isSelected));
+    b.disabled=isTaken||!["waiting","countdown"].includes(game.phase)||selected.length>=MAX_CARDS&&!isSelected;
+  });
 }
 function getWinners(){
   if(Array.isArray(game.winners)&&game.winners.length)return game.winners;
