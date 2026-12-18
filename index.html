@@ -54,6 +54,30 @@ body.wallet-view .wallet-extra{margin-top:16px;animation:walletReveal .22s ease-
 body.wallet-view #bottomNav{background:#07152ff2;border-color:#34547f}
 body.wallet-view #bottomNav button.active{color:#ffdf8a;background:#19365f;border-color:#49678e}
 @media(max-width:380px){.wallet-balance-card{padding:11px 9px}.wallet-balance-card b{font-size:13px}.wallet-balance-card strong{font-size:22px}.wallet-actions button{font-size:14px}}
+
+/* Flash Bingo live-game design */
+body.game-live{background:#03190f;color:#f2fff6}
+body.game-live header{background:#061d13;border-color:#123b28}
+body.game-live .brand{color:#f3fff5;letter-spacing:0}
+body.game-live main{max-width:760px;padding:8px 10px 94px}
+body.game-live #gamePage{background:transparent;border:0;padding:0;margin:0;box-shadow:none}
+body.game-live #gamePage>.row:first-child{display:none}
+body.game-live #gameStatusNotice{display:none}
+.flash-board{background:#041b12;border:1px solid #17452e;border-radius:14px;padding:8px;margin:4px 0 10px;display:grid;grid-template-columns:24px repeat(15,minmax(0,1fr));gap:3px}
+.flash-letter{grid-row:span 15;display:flex;align-items:center;justify-content:center;color:#f5fff7;font-weight:900;font-size:20px}
+.flash-cell{min-width:0;text-align:center;padding:3px 0;border-radius:3px;background:#092719;border:1px solid #103a25;color:#547563;font-size:clamp(8px,2.2vw,12px);font-weight:700}
+.flash-cell.called{background:#e3bd22;color:#17230e;border-color:#f5d94b}
+.flash-status{display:grid;grid-template-columns:110px minmax(0,1fr) 76px;align-items:center;gap:10px;background:#041b12;border:1px solid #17452e;border-radius:18px;padding:10px;margin:8px 0}
+.flash-ball{width:100px;height:100px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#f8d52d,#c99c0a);color:#14200d;box-shadow:0 4px 12px #0007}
+.flash-ball small{font-size:12px;font-weight:900}.flash-ball strong{font-size:42px;line-height:1.05}
+.flash-meta{min-width:0;display:flex;flex-direction:column;gap:7px}.flash-meta b{font-size:18px;overflow-wrap:anywhere}.flash-meta strong{font-size:clamp(16px,4vw,23px);white-space:nowrap}
+.flash-count{border-left:1px solid #315b43;padding-left:10px;text-align:center;font-size:17px}.flash-count small{display:block;font-size:12px;color:#b5cbbd}
+.flash-message{background:#041b12;border:1px solid #17452e;border-radius:18px;padding:22px 14px;text-align:center;margin:10px 0;color:#dceee2;font-size:14px;line-height:1.8}
+body.game-live #history{display:none}body.game-live #myCards{margin-top:12px}
+body.game-live .mycard{background:#041b12;border-color:#17452e}body.game-live .cell{background:#092719;border-color:#17452e}body.game-live .cell.hit{background:#dcb91c;color:#17230e}
+body.game-live #bottomNav{background:#061d13f2;border-color:#17452e}body.game-live #bottomNav button{color:#829b8b}body.game-live #bottomNav button.active{color:#f4d52c;background:#0c2b1b;border-color:#17452e}
+@media(max-width:390px){.flash-status{grid-template-columns:92px minmax(0,1fr) 66px;gap:7px;padding:8px}.flash-ball{width:84px;height:84px}.flash-ball strong{font-size:36px}.flash-meta b{font-size:16px}.flash-count{font-size:15px}}
+
 </style>
 </head>
 <body>
@@ -82,9 +106,16 @@ body.wallet-view #bottomNav button.active{color:#ffdf8a;background:#19365f;borde
 <div id="message" class="notice">Telegram የጋራ DEMO ጨዋታ በመገናኘት ላይ...</div>
 </section>
 <section class="panel tab-page" id="gamePage">
-<div class="row"><h2 style="margin:0">🎮 የጋራ ጨዋታ</h2><b id="phase">Waiting</b></div>
-<div class="notice" id="gameStatusNotice">የተያዙ ካርዶች፦ <b id="claimed">0</b> · የተጠሩ ቁጥሮች፦ <b id="calls">0</b>/75</div>
-<div class="big" id="current">--</div><div id="history" class="history"></div>
+<div class="row"><h2 style="margin:0">⚡ Flash Bingo</h2><b id="phase">Waiting</b></div>
+<div class="flash-board" id="flashBoard" aria-label="Bingo numbers 1 to 75"></div>
+<div class="flash-status">
+  <div class="flash-ball"><small id="currentLetter">B</small><strong id="current">--</strong></div>
+  <div class="flash-meta"><b>ዙር <span id="liveGameId">#------</span></b><strong id="liveJackpot">0.00 ብር</strong></div>
+  <div class="flash-count"><small>ጥሪ</small><b id="calls">0/75</b></div>
+</div>
+<div class="flash-message" id="liveGameMessage">ጨዋታው እስኪጀምር ይጠብቁ።</div>
+<div class="notice" id="gameStatusNotice">የተያዙ ካርዶች፦ <b id="claimed">0</b></div>
+<div id="history" class="history"></div>
 <div class="row" style="margin:10px 0"><button id="enableAlerts" class="secondary">🔔 ድምፅና ማሳወቂያ አብራ</button><span id="alertStatus" class="muted">ማሳወቂያ ገና አልተነቃም</span></div>
 <div id="myCards"></div>
 </section>
@@ -320,7 +351,14 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   if(game.phase==="paused")$("gameStatusNotice").setAttribute("aria-label","ጨዋታው በአስተዳዳሪ ቆሟል");
   else $("gameStatusNotice").removeAttribute("aria-label");
   const n=game.currentNumber;
-  $("current").textContent=n?(letters[Math.floor((n-1)/15)]+"-"+n):"--";
+  $("current").textContent=n??"--";
+  $("currentLetter").textContent=n?letters[Math.floor((n-1)/15)]:"B";
+  $("liveGameId").textContent="#"+String(game.createdAt||Date.now()).slice(-6);
+  $("liveJackpot").textContent=Number(game.prizePool||0).toFixed(2)+" ብር";
+  $("calls").textContent=(game.calledNumbers||[]).length+"/75";
+  $("flashBoard").innerHTML=letters.map((letter,col)=>'<div class="flash-letter">'+letter+'</div>'+Array.from({length:15},(_,row)=>{const value=col*15+row+1;return '<div class="flash-cell '+((game.calledNumbers||[]).includes(value)?'called':'')+'">'+value+'</div>';}).join("")).join("");
+  $("liveGameMessage").textContent=game.phase==="countdown"?"ቆጠራው ተጀምሯል፤ ጨዋታው በቅርቡ ይጀምራል።":game.phase==="playing"?"በተጠራው ቁጥር ካርድዎን ይከታተሉ።":game.phase==="paused"?"ጨዋታው ለጊዜው ቆሟል።":game.phase==="finished"?"ዙሩ ተጠናቋል።":"ተጫዋቾች ካርድ እስኪመርጡ ይጠብቁ።";
+  document.body.classList.toggle("game-live",game.phase==="playing"||game.phase==="paused"||game.phase==="finished");
   if(lastAnnouncedNumber===null)lastAnnouncedNumber=n??null;
   else if(n&&n!==lastAnnouncedNumber){lastAnnouncedNumber=n;announceCalledNumber(n);}
   else if(!n)lastAnnouncedNumber=null;
