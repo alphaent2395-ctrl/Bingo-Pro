@@ -169,6 +169,16 @@ function prepareCardJoin(cardIds, ownedCardIds, cardOwners, phase, userId) {
 }
 __name(prepareCardJoin, "prepareCardJoin");
 
+function isValidDepositAmount(amount) {
+  return Number.isFinite(amount) && amount > 40 && amount <= 1000000;
+}
+__name(isValidDepositAmount, "isValidDepositAmount");
+
+function isValidWithdrawalAmount(amount) {
+  return Number.isFinite(amount) && amount > 0 && amount < 5000;
+}
+__name(isValidWithdrawalAmount, "isValidWithdrawalAmount");
+
 function retainFinancialRequests(requests, limit = 300) {
   const all = Array.isArray(requests) ? requests : [];
   const pending = all.filter(request => request && request.status === "pending");
@@ -469,8 +479,8 @@ var BingoRoom = class {
       const methodName = String(body.method || "");
       const amount = Math.round(Number(body.amount) * 100) / 100;
       const reference = String(body.reference || "").trim().slice(0, 100);
-      if (!["Telebirr", "CBE Birr", "CBE Bank"].includes(methodName) || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 || reference.length < 3) {
-        return json({ error: "የክፍያ ዘዴ፣ ትክክለኛ መጠንና የግብይት ማጣቀሻ ያስገቡ።" }, 400);
+      if (!["Telebirr", "CBE Birr", "CBE Bank"].includes(methodName) || !isValidDepositAmount(amount) || reference.length < 3) {
+        return json({ error: "የDeposit መጠን ከ40 ETB በላይ (እስከ 1,000,000 ETB) መሆን አለበት፤ የክፍያ ዘዴና Reference በትክክል ያስገቡ።" }, 400);
       }
       const normalizedReference = reference.toLowerCase().replace(/\\s+/g, "");
       const request = { id: crypto.randomUUID(), playerId: userId, playerName: userName, method: methodName, amount, reference, normalizedReference, status: "pending", createdAt: Date.now() };
@@ -594,8 +604,8 @@ var BingoRoom = class {
       const amount = Math.round(Number(body.amount) * 100) / 100;
       const account = String(body.account || "").trim().slice(0, 80);
       const accountName = String(body.accountName || "").trim().slice(0, 80);
-      if (!["Telebirr", "CBE Birr", "CBE Bank"].includes(methodName) || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 || account.length < 5 || accountName.length < 2) {
-        return json({ error: "የWithdrawal ዘዴ፣ መጠን፣ የሂሳብ ቁጥርና የተቀባይ ስም በትክክል ያስገቡ።" }, 400);
+      if (!["Telebirr", "CBE Birr", "CBE Bank"].includes(methodName) || !isValidWithdrawalAmount(amount) || account.length < 5 || accountName.length < 2) {
+        return json({ error: "የWithdrawal መጠን ከ5,000 ETB በታች መሆን አለበት፤ ዘዴ፣ የሂሳብ ቁጥርና የተቀባይ ስም በትክክል ያስገቡ።" }, 400);
       }
       const result = await this.state.storage.transaction(async txn => {
         const requests = await txn.get("withdrawalRequests") || [];
@@ -1057,7 +1067,7 @@ var BingoRoom = class {
   }
 };
 
-export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, worker_default as default };
+export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, worker_default as default };
 
 
 
