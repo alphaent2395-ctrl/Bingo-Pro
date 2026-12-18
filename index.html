@@ -607,15 +607,17 @@ async function loadWallet(){
   try{
     const data=await api("/wallet");
     const balanceText=Number(data.balance||0).toFixed(2)+" ETB";
-    $("Balance").textContent=balanceText;
+    if($("demoBalance"))$("demoBalance").textContent=balanceText;
+    if($("demoWinBalance"))$("demoWinBalance").textContent="0.00 ETB";
     if($("homeBalance"))$("homeBalance").textContent=balanceText;
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="✓ የመጨረሻ ማደሻ፦ "+new Date().toLocaleTimeString();
     const tx=Array.isArray(data.transactions)?data.transactions:[];
-    $("Income").textContent=tx.filter(t=>t.type==="deposit").reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
-    $("Expense").textContent=tx.filter(t=>t.type==="withdraw").reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
-    $("Transactions").innerHTML=tx.length?tx.map(t=>'<div class="notice">'+escapeHtml(t.note||t.type)+' · '+escapeHtml(Number(t.amount||0).toFixed(2))+' ETB<br><span class="muted">'+new Date(t.createdAt).toLocaleString()+'</span></div>').join(""):"ገና ግብይት የለም።";
+    if($("Income"))$("Income").textContent=tx.filter(t=>t.type==="deposit").reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
+    if($("Expense"))$("Expense").textContent=tx.filter(t=>["withdraw","withdrawal_pending"].includes(t.type)).reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
+    const transactions=$("demoTransactions");
+    if(transactions)transactions.innerHTML=tx.length?tx.map(t=>'<div class="notice">'+escapeHtml(t.note||t.type)+' · '+escapeHtml(Number(t.amount||0).toFixed(2))+' ETB<br><span class="muted">'+new Date(t.createdAt).toLocaleString()+'</span></div>').join(""):"ገና ግብይት የለም።";
   }catch(e){
-    $("Transactions").textContent="Wallet መጫን አልተቻለም፦ "+e.message;
+    const transactions=$("demoTransactions");if(transactions)transactions.textContent="Wallet መጫን አልተቻለም፦ "+e.message;
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="Balance ማሳየት አልተቻለም። ኔትወርክን ያረጋግጡ።";
   }finally{walletLoading=false;}
 }
@@ -769,34 +771,11 @@ document.querySelectorAll("[data-copy-payment]").forEach(button=>{
   });
 });
 
-// Wallet: local display values, never connected to real payments.
-const walletKey = "bingoProWallet:" + String(user?.id || "guest");
-let Wallet;
-try { Wallet = JSON.parse(localStorage.getItem(walletKey) || "null"); } catch { Wallet = null; }
-if (!Wallet || typeof Wallet.balance !== "number" || !Array.isArray(Wallet.transactions)) Wallet = {balance:0,income:0,expense:0,transactions:[]};
-const money = n => Number(n || 0).toFixed(2) + " ETB";
+// Wallet display is read-only and uses the server-side DEMO wallet.
 function paintWallet(){
-  $("Balance").textContent=money(Wallet.balance);
-  $("Income").textContent=money(Wallet.income);
-  $("Expense").textContent=money(Wallet.expense);
-  $("Transactions").innerHTML=Wallet.transactions.length
-    ? demoWallet.transactions.slice(0,30).map(t=>'<div style="padding:8px 0;border-bottom:1px solid var(--border)"><b style="color:'+(t.type==="add"?'#22c55e':'#f87171')+'">'+(t.type==="add"?'＋ ገቢ':'－ Withdraw')+'</b> · '+escapeHtml(money(t.amount))+'<br><small class="muted">'+escapeHtml(t.date)+'</small></div>').join("")
-    : "ገና ግብይት የለም።";
+  if($("demoBalance"))$("demoBalance").textContent="0.00 ETB";
+  if($("demoWinBalance"))$("demoWinBalance").textContent="0.00 ETB";
 }
-function changeWallet(type){
-  const amount=Number($("demoAmount").value);
-  if(!Number.isFinite(amount)||amount<=0){alert("ከዜሮ በላይ የሆነ ቁጥር ያስገቡ።");return;}
-  if(type==="subtract"&&amount>Wallet.balance){alert("ቀሪ ሂሳቡ በቂ አይደለም።");return;}
-  if(type==="add"){Wallet.balance+=amount;Wallet.income+=amount;}
-  else{Wallet.balance-=amount;Wallet.expense+=amount;}
-  Wallet.transactions.unshift({type,amount,date:new Date().toLocaleString()});
-  Wallet.transactions=Wallet.transactions.slice(0,100);
-  localStorage.setItem(walletKey,JSON.stringify(demoWallet));
-  $("Amount").value="";
-  paintWallet();
-}
-$("Add").addEventListener("click",()=>changeWallet("add"));
-$("Subtract").addEventListener("click",()=>changeWallet("subtract"));
 paintWallet();
 function showWalletSubpage(page){
   document.querySelectorAll(".tab-page").forEach(el=>el.classList.add("hidden"));
