@@ -607,7 +607,7 @@ var BingoRoom = class {
         wallets[userId] = wallet;
         const request = { id, playerId: userId, playerName: userName, method: methodName, amount, account, accountName, balanceAfterRequest: wallet.balance, status: "pending", createdAt: Date.now() };
         await txn.put("wallets", wallets);
-        await txn.put("withdrawalRequests", [request, ...requests].slice(0, 300));
+        await txn.put("withdrawalRequests", retainFinancialRequests([request, ...requests]));
         return { ok: true, request, balance: wallet.balance };
       });
       return json(result, result.error ? 409 : 200);
