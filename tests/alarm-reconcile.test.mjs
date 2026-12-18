@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { BingoRoom } from "../worker.js";
+
+function makeRoom(initialGame, initialAlarm = null) {
+  const data = new Map([["game", initialGame]]);
+  let alarm = initialAlarm;
+  const storage = {
+    async get(key) { return data.get(key); },
+    async put(key, value) { data.set(key, value); },
+    async getAlarm() { return alarm; },
+    async setAlarm(value) { alarm = value; },
+    async deleteAlarm() { alarm = null; },
+    async transaction(callback) {
+      const txn = {
+        get: async key => data.get(key),
+        put: async (key, value) => { data.set(key, value); }
+      };
+      return callback(txn);
+    }
+  };
+  return {
+    room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000" }),
+    getAlarm: () => alarm,
+    setGame: game => data.set("game", game)
+  };
+}
+
+test("alarm reconciliation follows latest countdown state", async () => {
+  const countdownEndsAt = Date.now() + 30000;
+  const mock = makeRoom({
+    phase: "countdown", countdownEndsAt, roundId: "r1",
+    roundNumber: 1, cards: {}, players: {}, winners: []
+  });
+  await mock.room.reconcileAlarm();
+  assert.equal(mock.getAlarm(), countdownEndsAt);
+});
+
+test("alarm reconciliation deletes alarm for waiting or paused games", async () => {
+  const mock = makeRoom({
+    phase: "paused", roundId: "r2", roundNumber: 2,
+    cards: {}, players: {}, winners: []
+  }, Date.now() + 5000);
+  await mock.room.reconcileAlarm();
+  assert.equal(mock.getAlarm(), null);
+  mock.setGame({
+    phase: "waiting", roundId: "r3", roundNumber: 3,
+    cards: {}, players: {}, winners: []
+  });
+  await mock.room.reconcileAlarm();
+  assert.equal(mock.getAlarm(), null);
+});
+
+test("concurrent reconciliations serialize and leave alarm matching latest game", async () => {
+  const mock = makeRoom({
+    phase: "countdown", countdownEndsAt: Date.now() + 30000,
+    roundId: "r4", roundNumber: 4, cards: {}, players: {}, winners: []
+  });
+  const first = mock.room.reconcileAlarm();
+  mock.setGame({
+    phase: "waiting", roundId: "r4", roundNumber: 4,
+    cards: {}, players: {}, winners: []
+  });
+  const second = mock.room.reconcileAlarm();
+  await Promise.all([first, second]);
+  assert.equal(mock.getAlarm(), null);
+});
