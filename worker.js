@@ -602,6 +602,11 @@ var BingoRoom = class {
     if (url.pathname === "/delete-account") {
       const result = await this.state.storage.transaction(async (txn) => {
         const g = await this.gameInTransaction(txn);
+        const hasCardsInActiveRound = ["countdown", "playing", "paused"].includes(g.phase) &&
+          Object.values(g.cards || {}).some(ownerId => String(ownerId) === userId);
+        if (hasCardsInActiveRound) {
+          return { error: "You cannot delete your account while your cards are in an active or paused round. Wait until the round finishes." };
+        }
         for (const [cardId, ownerId] of Object.entries(g.cards || {})) {
           if (String(ownerId) === userId) delete g.cards[cardId];
         }
@@ -620,7 +625,7 @@ var BingoRoom = class {
         await txn.put("gamesHistory", gamesHistory);
         return { ok: true };
       });
-      return json({ ...result, message: "BINGO PRO account data deleted." });
+      return json({ ...result, message: result.error ? undefined : "BINGO PRO account data deleted." }, result.error ? 409 : 200);
     }
     if (url.pathname === "/join") {
       const result = await this.state.storage.transaction(async (txn) => {
