@@ -887,6 +887,7 @@ var BingoRoom = class {
         const current = await txn.get("game");
         if (!current || current.phase !== "countdown" ||
             current.roundId !== g.roundId ||
+            !sameDrawDeadline(current.countdownEndsAt, g.countdownEndsAt) ||
             Number(current.countdownEndsAt) > Date.now()) return false;
         current.phase = "playing";
         current.startedAt = Date.now();
