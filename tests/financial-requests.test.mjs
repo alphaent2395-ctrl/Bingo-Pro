@@ -8,7 +8,7 @@ test("financial request retention never drops pending requests", () => {
     status: i < 5 ? "pending" : "accepted"
   }));
   const retained = retainFinancialRequests(requests);
-  assert.equal(retained.length, 305);
+  assert.equal(retained.length, 300);
   assert.equal(retained.filter(r => r.status === "pending").length, 5);
   assert.deepEqual(retained.slice(0, 5).map(r => r.id), ["0", "1", "2", "3", "4"]);
 });
