@@ -135,3 +135,27 @@ test("stale alarm snapshot cannot draw after pause and resume change the deadlin
   assert.equal(sameDrawDeadline(observedDeadline, observedDeadline), true);
   assert.equal(sameDrawDeadline(undefined, undefined), true);
 });
+
+
+test("alarm refuses to draw when its snapshot deadline is stale", async () => {
+  const observedDeadline = Date.now() - 1000;
+  const resumedDeadline = Date.now() + 60000;
+  const mock = makeRoom({
+    phase: "playing", nextDrawAt: observedDeadline,
+    roundId: "r-stale", roundNumber: 9, cards: {}, players: {},
+    winners: [], calledNumbers: [], currentNumber: null
+  });
+  const staleSnapshot = {
+    phase: "playing", nextDrawAt: observedDeadline,
+    roundId: "r-stale", roundNumber: 9, cards: {}, players: {},
+    winners: [], calledNumbers: [], currentNumber: null
+  };
+  mock.setGame({
+    ...staleSnapshot,
+    nextDrawAt: resumedDeadline
+  });
+  mock.room.game = async () => structuredClone(staleSnapshot);
+  await mock.room.alarm();
+  assert.deepEqual((await mock.room.game()).calledNumbers, []);
+  assert.equal(mock.getAlarm(), null);
+});
