@@ -861,7 +861,7 @@ var BingoRoom = class {
   }
 };
 
-export { BingoRoom, evaluateWin, makeCardGrid, checkWin, worker_default as default };
+export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, worker_default as default };
 
 
 
