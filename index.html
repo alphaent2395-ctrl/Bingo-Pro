@@ -49,7 +49,9 @@ body.wallet-view .panel{background:linear-gradient(145deg,#102548,#0a1a34);borde
 #walletPage input,#walletPage select{background:#f4f6fb;color:#17233a;border:1px solid #7890b4}
 #walletPage label{display:block;margin-top:10px;color:#f4f6fb}
 #walletPage .foot{color:#aab8d0}
-body.wallet-view .wallet-extra{margin-top:16px;animation:walletReveal .22s ease-out}\n@keyframes walletReveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}\nbody.wallet-view #bottomNav{background:#07152ff2;border-color:#34547f}
+body.wallet-view .wallet-extra{margin-top:16px;animation:walletReveal .22s ease-out}
+@keyframes walletReveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+body.wallet-view #bottomNav{background:#07152ff2;border-color:#34547f}
 body.wallet-view #bottomNav button.active{color:#ffdf8a;background:#19365f;border-color:#49678e}
 @media(max-width:380px){.wallet-balance-card{padding:11px 9px}.wallet-balance-card b{font-size:13px}.wallet-balance-card strong{font-size:22px}.wallet-actions button{font-size:14px}}
 </style>
@@ -308,7 +310,8 @@ $("enableAlerts").addEventListener("click",async()=>{
 });
 function paintGame(){
   selected=(game.players?.[String(user?.id)]?.cards||[]).map(Number);
-  $("mine").textContent=selected.length;$("claimed").textContent=Object.keys(game.cards||{}).length;\n  if($("homeJackpot"))$("homeJackpot").textContent=Number(game.prizePool||0).toFixed(2)+" ETB";
+  $("mine").textContent=selected.length;$("claimed").textContent=Object.keys(game.cards||{}).length;
+  if($("homeJackpot"))$("homeJackpot").textContent=Number(game.prizePool||0).toFixed(2)+" ETB";
   paintProfile();
   $("phase").textContent=game.phase==="finished"&&getWinners().length?"🏆 BINGO! ዙሩ ተጠናቋል":({waiting:"Waiting",countdown:"30 ሰከንድ ቆጠራ",playing:"Playing",paused:"⏸ ቆሟል",finished:"ዙሩ ተጠናቋል"})[game.phase]||game.phase;
 $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
@@ -549,7 +552,8 @@ function showTab(tab){
     wallet:["walletPage"],profile:["profilePage"],admin:["adminPage"]
   };
   document.querySelectorAll(".tab-page").forEach(el=>el.classList.add("hidden"));
-  (groups[tab]||groups.home).forEach(id=>$(id)?.classList.remove("hidden"));\n  if(tab==="home"){const homeMode=["waiting","countdown"].includes(game.phase);$("homePage").classList.toggle("hidden",!homeMode);$("gamePage").classList.toggle("hidden",homeMode);$("homeResultsPage").classList.toggle("hidden",game.phase!=="finished");}
+  (groups[tab]||groups.home).forEach(id=>$(id)?.classList.remove("hidden"));
+  if(tab==="home"){const homeMode=["waiting","countdown"].includes(game.phase);$("homePage").classList.toggle("hidden",!homeMode);$("gamePage").classList.toggle("hidden",homeMode);$("homeResultsPage").classList.toggle("hidden",game.phase!=="finished");}
   document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
   if(tab==="home"){refresh();loadWallet();}
   if(tab==="admin"){loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadBannedPlayers();}
