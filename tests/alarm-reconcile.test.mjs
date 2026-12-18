@@ -22,6 +22,7 @@ function makeRoom(initialGame, initialAlarm = null) {
   return {
     room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000" }),
     getAlarm: () => alarm,
+    getStoredGame: () => data.get("game"),
     setGame: game => data.set("game", game)
   };
 }
@@ -156,6 +157,7 @@ test("alarm refuses to draw when its snapshot deadline is stale", async () => {
   });
   mock.room.game = async () => structuredClone(staleSnapshot);
   await mock.room.alarm();
-  assert.deepEqual((await mock.room.game()).calledNumbers, []);
+  assert.deepEqual(mock.getStoredGame().calledNumbers, []);
+  assert.equal(mock.getStoredGame().nextDrawAt, resumedDeadline);
   assert.equal(mock.getAlarm(), null);
 });
