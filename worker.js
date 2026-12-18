@@ -18,6 +18,9 @@ function remainingDrawDelay(nextDrawAt, now, intervalMs) {
 function nextDrawDeadline(now, remainingMs) {
   return now + Math.max(0, Number(remainingMs) || 0);
 }
+function sameDrawDeadline(currentDeadline, observedDeadline) {
+  return currentDeadline === observedDeadline;
+}
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -969,7 +972,8 @@ var BingoRoom = class {
         if (!currentGame || currentGame.phase !== "playing" ||
             currentGame.roundId !== g.roundId ||
             (currentGame.calledNumbers || []).length !== g.calledNumbers.length - 1 ||
-            currentGame.currentNumber !== (g.calledNumbers.length > 1 ? g.calledNumbers[g.calledNumbers.length - 2] : null)) {
+            currentGame.currentNumber !== (g.calledNumbers.length > 1 ? g.calledNumbers[g.calledNumbers.length - 2] : null) ||
+            !sameDrawDeadline(currentGame.nextDrawAt, g.nextDrawAt)) {
           return false;
         }
         const wallets = await txn.get("wallets") || {};
@@ -1021,7 +1025,8 @@ var BingoRoom = class {
         if (!current || current.phase !== "playing" ||
             current.roundId !== g.roundId ||
             (current.calledNumbers || []).length !== g.calledNumbers.length - 1 ||
-            current.currentNumber !== (g.calledNumbers.length > 1 ? g.calledNumbers[g.calledNumbers.length - 2] : null)) return false;
+            current.currentNumber !== (g.calledNumbers.length > 1 ? g.calledNumbers[g.calledNumbers.length - 2] : null) ||
+            !sameDrawDeadline(current.nextDrawAt, g.nextDrawAt)) return false;
         await txn.put("game", g);
         return true;
       });
@@ -1036,7 +1041,7 @@ var BingoRoom = class {
   }
 };
 
-export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, remainingDrawDelay, nextDrawDeadline, worker_default as default };
+export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, worker_default as default };
 
 
 
