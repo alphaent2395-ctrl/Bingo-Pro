@@ -766,7 +766,7 @@ $("logoutBtn")?.addEventListener("click",()=>{
   $("profilePage").innerHTML='<div class="notice" style="text-align:center;padding:28px"><h2>ከBINGO PRO ወጥተዋል</h2><p>የTelegram መለያዎ አልተዘጋም። እንደገና ለመግባት Mini App-ን ይክፈቱ።</p></div>';
 });
 $("deleteAccountBtn")?.addEventListener("click",async()=>{
-  const first=confirm("የBINGO PRO መለያዎን፣ የድል ታሪክዎንና የተሳትፎ መረጃዎን በቋሚነት መሰረዝ ይፈልጋሉ? Telegram መለያዎ አይነካም።");
+  const first=confirm("የBINGO PRO የጨዋታ መለያና ታሪክ ይሰረዛሉ። Wallet እና የDeposit/Withdrawal የግብይት መዝገቦች ለAudit ይቀመጣሉ። ቀሪ ባላንስና ያልተጠናቀቁ ጥያቄዎች ከሌሉ ብቻ መሰረዝ ይቻላል። Telegram መለያዎ አይነካም። መቀጠል ይፈልጋሉ?");
   if(!first)return;
   const typed=prompt("ለማረጋገጥ DELETE ብለው ይጻፉ።");
   if(typed!=="DELETE"){alert("መሰረዙ ተሰርዟል።");return;}
