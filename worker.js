@@ -658,58 +658,66 @@ var BingoRoom = class {
       return json({ ...result, game: this.publicGame(result.game, userId) });
     }
     if (url.pathname === "/pause") {
-      const g = await this.game();
-      if (g.phase !== "playing") return json({ error: "Only an active round can be paused." }, 409);
-      const now = Date.now();
       const scheduledAlarm = await this.state.storage.getAlarm();
-      g.pausedRemainingMs = scheduledAlarm == null
-        ? this.interval()
-        : Math.max(0, scheduledAlarm - now);
-      g.phase = "paused";
-      g.pausedAt = now;
-      await this.state.storage.put("game", g);
+      const now = Date.now();
+      const result = await this.state.storage.transaction(async txn => {
+        const g = await this.gameInTransaction(txn);
+        if (g.phase !== "playing") return { error: "Only an active round can be paused." };
+        g.pausedRemainingMs = scheduledAlarm == null
+          ? this.interval()
+          : Math.max(0, scheduledAlarm - now);
+        g.phase = "paused";
+        g.pausedAt = now;
+        await txn.put("game", g);
+        return { ok: true, game: g };
+      });
+      if (result.error) return json(result, 409);
       await this.state.storage.deleteAlarm();
-      return json({ ok: true, game: this.publicGame(g, userId) });
+      return json({ ok: true, game: this.publicGame(result.game, userId) });
     }
     if (url.pathname === "/resume") {
-      const g = await this.game();
-      if (g.phase !== "paused") return json({ error: "The round is not paused." }, 409);
-      const remainingMs = Number.isFinite(Number(g.pausedRemainingMs))
-        ? Math.max(0, Number(g.pausedRemainingMs))
-        : this.interval();
-      g.phase = "playing";
-      g.pausedAt = null;
-      delete g.pausedRemainingMs;
-      await this.state.storage.put("game", g);
-      await this.state.storage.setAlarm(Date.now() + remainingMs);
-      return json({ ok: true, game: this.publicGame(g, userId) });
+      const result = await this.state.storage.transaction(async txn => {
+        const g = await this.gameInTransaction(txn);
+        if (g.phase !== "paused") return { error: "The round is not paused." };
+        const remainingMs = Number.isFinite(Number(g.pausedRemainingMs))
+          ? Math.max(0, Number(g.pausedRemainingMs))
+          : this.interval();
+        g.phase = "playing";
+        g.pausedAt = null;
+        delete g.pausedRemainingMs;
+        await txn.put("game", g);
+        return { ok: true, game: g, remainingMs };
+      });
+      if (result.error) return json(result, 409);
+      await this.state.storage.setAlarm(Date.now() + result.remainingMs);
+      return json({ ok: true, game: this.publicGame(result.game, userId) });
     }
     if (url.pathname === "/reset") {
-      await this.state.storage.deleteAlarm();
-      const previous = await this.game();
-      if (Object.keys(previous.players || {}).length && !previous.historyRecorded) {
-        const games = await this.gamesHistory();
-        const record = {
-          id: previous.roundId || String(previous.createdAt || Date.now()),
-          roundId: previous.roundId || null,
-          roundNumber: previous.roundNumber || null,
-          startedAt: previous.phase === "playing" || previous.phase === "paused" || previous.phase === "finished" ? (previous.startedAt || previous.createdAt || null) : null,
-          finishedAt: Date.now(),
-          endedByAdmin: true,
-          phaseAtReset: previous.phase,
-          players: Object.entries(previous.players || {}).map(([playerId, p]) => ({
-            playerId, name: p.name || "Player", cards: (p.cards || []).length
-          })),
-          calledCount: (previous.calledNumbers || []).length,
-          winners: Array.isArray(previous.winners) ? previous.winners : (previous.winner ? [previous.winner] : [])
-        };
-        await this.state.storage.put("gamesHistory", [record, ...games].slice(0, 100));
-      }
       const g = await this.state.storage.transaction(async txn => {
+        const previous = await this.gameInTransaction(txn);
+        if (Object.keys(previous.players || {}).length && !previous.historyRecorded) {
+          const games = await txn.get("gamesHistory") || [];
+          const record = {
+            id: previous.roundId || String(previous.createdAt || Date.now()),
+            roundId: previous.roundId || null,
+            roundNumber: previous.roundNumber || null,
+            startedAt: previous.phase === "playing" || previous.phase === "paused" || previous.phase === "finished" ? (previous.startedAt || previous.createdAt || null) : null,
+            finishedAt: Date.now(),
+            endedByAdmin: true,
+            phaseAtReset: previous.phase,
+            players: Object.entries(previous.players || {}).map(([playerId, p]) => ({
+              playerId, name: p.name || "Player", cards: (p.cards || []).length
+            })),
+            calledCount: (previous.calledNumbers || []).length,
+            winners: Array.isArray(previous.winners) ? previous.winners : (previous.winner ? [previous.winner] : [])
+          };
+          await txn.put("gamesHistory", [record, ...games].slice(0, 100));
+        }
         const next = this.newGame(await this.nextRoundNumber(txn));
         await txn.put("game", next);
         return next;
       });
+      await this.state.storage.deleteAlarm();
       return json({
         ok: true,
         game: g,
@@ -775,13 +783,19 @@ var BingoRoom = class {
         return;
       }
 
-      g.phase = "playing";
-      g.startedAt = Date.now();
-      g.countdownEndsAt = null;
-      await this.state.storage.put("game", g);
-      await this.state.storage.setAlarm(
-        Date.now() + this.interval()
-      );
+      const started = await this.state.storage.transaction(async txn => {
+        const current = await txn.get("game");
+        if (!current || current.phase !== "countdown" ||
+            current.roundId !== g.roundId ||
+            Number(current.countdownEndsAt) > Date.now()) return false;
+        current.phase = "playing";
+        current.startedAt = Date.now();
+        current.countdownEndsAt = null;
+        await txn.put("game", current);
+        return true;
+      });
+      if (!started) return;
+      await this.state.storage.setAlarm(Date.now() + this.interval());
       return;
     }
 
@@ -887,7 +901,16 @@ var BingoRoom = class {
     }
 
     if (!gamePersistedAtomically) {
-      await this.state.storage.put("game", g);
+      const saved = await this.state.storage.transaction(async txn => {
+        const current = await txn.get("game");
+        if (!current || current.phase !== "playing" ||
+            current.roundId !== g.roundId ||
+            (current.calledNumbers || []).length !== g.calledNumbers.length - 1 ||
+            current.currentNumber !== (g.calledNumbers.length > 1 ? g.calledNumbers[g.calledNumbers.length - 2] : null)) return false;
+        await txn.put("game", g);
+        return true;
+      });
+      if (!saved) return;
     }
 
     if (g.phase === "playing") {
