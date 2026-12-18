@@ -126,8 +126,9 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 
 /* Animated NBINGO 30-second start countdown */
 #homePage>.home-brand-hero,#homePage>#message{display:none!important}
-#homePage>#homeBalancePanel{display:flex!important;justify-content:center;align-items:center;visibility:visible!important;opacity:1!important;position:relative;z-index:2;margin:8px auto 12px;padding:4px 8px;background:transparent;border:0;box-shadow:none;color:#ffdf8a}
-#homePage>#homeBalancePanel #homeBalance{display:block;color:#ffdf8a!important;font-size:25px!important;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+#homePage>#homeBalancePanel{display:flex!important;justify-content:flex-end;align-items:center;visibility:visible!important;opacity:1!important;position:absolute;top:8px;right:10px;z-index:5;margin:0;padding:2px 7px;background:#102548cc;border:1px solid #34547f;border-radius:8px;box-shadow:none;color:#ffdf8a;max-width:max-content}
+#homePage>#homeBalancePanel #homeBalance{display:block;color:#ffdf8a!important;font-size:13px!important;line-height:1.2;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+#homePage{position:relative;padding-top:28px}
 #homePage>h2:first-of-type{display:block;text-align:center;color:#ffdf8a;font-size:22px;margin:12px 0 8px}
 #homePage>p.muted{display:none!important}
 #homePage>.row:has(#more){justify-content:center}
