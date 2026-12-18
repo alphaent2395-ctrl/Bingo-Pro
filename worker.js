@@ -178,7 +178,10 @@ function retainFinancialRequests(requests, limit = 300) {
 __name(retainFinancialRequests, "retainFinancialRequests");
 
 function calculatePrizePayouts(prizePool, winners) {
-  const poolCents = Math.max(0, Math.round((Number(prizePool) || 0) * 100));
+  const rawPool = Number(prizePool);
+  const poolCents = Number.isFinite(rawPool)
+    ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.round(rawPool * 100)))
+    : 0;
   const shareCents = winners.length ? Math.floor(poolCents / winners.length) : 0;
   let remainderCents = winners.length ? poolCents - shareCents * winners.length : 0;
   const paidWinners = winners.map(winner => {
