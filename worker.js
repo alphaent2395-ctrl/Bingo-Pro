@@ -427,11 +427,19 @@ var BingoRoom = class {
       if (!["Telebirr", "CBE Birr", "CBE Bank"].includes(methodName) || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 || reference.length < 3) {
         return json({ error: "የክፍያ ዘዴ፣ ትክክለኛ መጠንና የግብይት ማጣቀሻ ያስገቡ።" }, 400);
       }
-      const request = { id: crypto.randomUUID(), playerId: userId, playerName: userName, method: methodName, amount, reference, status: "pending", createdAt: Date.now() };
+      const normalizedReference = reference.toLowerCase().replace(/\\s+/g, "");
+      const request = { id: crypto.randomUUID(), playerId: userId, playerName: userName, method: methodName, amount, reference, normalizedReference, status: "pending", createdAt: Date.now() };
       const result = await this.state.storage.transaction(async txn => {
         const requests = await txn.get("depositRequests") || [];
         if (requests.some(r => r.playerId === userId && r.status === "pending")) {
           return { error: "አንድ ያልተመለሰ ጥያቄ አስቀድሞ አለዎት።" };
+        }
+        const duplicateReference = requests.some(r =>
+          r.method === methodName &&
+          String(r.normalizedReference || String(r.reference || "").toLowerCase().replace(/\\s+/g, "")) === normalizedReference
+        );
+        if (duplicateReference) {
+          return { error: "ይህ የግብይት Reference ቁጥር አስቀድሞ ተጠቅሟል።" };
         }
         await txn.put("depositRequests", [request, ...requests].slice(0, 300));
         return { ok: true, request };
