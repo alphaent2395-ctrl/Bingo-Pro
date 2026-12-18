@@ -733,44 +733,41 @@ var BingoRoom = class {
 
     // ዙሩ ከተጠናቀቀ (አሸናፊ ቢኖርም ባይኖርም) ከ10 ሰከንድ በኋላ አዲስ ዙር
     if (g.phase === "finished") {
-      if (!g.historyRecorded) {
-        const games = await this.gamesHistory();
-        const record = {
-          id: g.roundId || String(g.createdAt || Date.now()),
-          roundId: g.roundId || null,
-          roundNumber: g.roundNumber || null,
-          startedAt: g.startedAt || null,
-          finishedAt: Date.now(),
-          players: Object.entries(g.players || {}).map(([playerId, p]) => ({
-            playerId, name: p.name || "Player", cards: (p.cards || []).length
-          })),
-          calledCount: (g.calledNumbers || []).length,
-          winners: Array.isArray(g.winners) ? g.winners : (g.winner ? [g.winner] : [])
-        };
-        await this.state.storage.put("gamesHistory", [record, ...games].slice(0, 100));
-        g.historyRecorded = true;
-        await this.state.storage.put("game", g);
-      }
-      // restartAt ካልተቀመጠ የ10 ሰከንድ ጊዜ ጀምር
-      const restartAt = Number(g.restartAt) || (Date.now() + 1e4);
-      const remaining2 = restartAt - Date.now();
-
-      if (remaining2 > 0) {
-        if (!g.restartAt) {
-          g.restartAt = restartAt;
-          await this.state.storage.put("game", g);
+      const now = Date.now();
+      const restartAt = Number(g.restartAt) || (now + 1e4);
+      const transition = await this.state.storage.transaction(async txn => {
+        const current = await txn.get("game");
+        if (!current || current.phase !== "finished" || current.roundId !== g.roundId) return "stale";
+        if (!current.historyRecorded) {
+          const games = await txn.get("gamesHistory") || [];
+          const record = {
+            id: current.roundId || String(current.createdAt || now),
+            roundId: current.roundId || null,
+            roundNumber: current.roundNumber || null,
+            startedAt: current.startedAt || null,
+            finishedAt: now,
+            players: Object.entries(current.players || {}).map(([playerId, p]) => ({
+              playerId, name: p.name || "Player", cards: (p.cards || []).length
+            })),
+            calledCount: (current.calledNumbers || []).length,
+            winners: Array.isArray(current.winners) ? current.winners : (current.winner ? [current.winner] : [])
+          };
+          await txn.put("gamesHistory", [record, ...games].slice(0, 100));
+          current.historyRecorded = true;
         }
-        await this.state.storage.setAlarm(restartAt);
-        return;
-      }
-
-      // አዲስ ዙር፤ አሮጌ ካርዶችና ተጫዋቾች ይጸዳሉ።
-      // winnersHistory በተለየ storage key ስለሚቀመጥ አይጠፋም።
-      const nextGame = await this.state.storage.transaction(async txn => {
+        if (!current.restartAt) current.restartAt = restartAt;
+        if (current.restartAt > now) {
+          await txn.put("game", current);
+          return { restartAt: current.restartAt };
+        }
         const next = this.newGame(await this.nextRoundNumber(txn));
         await txn.put("game", next);
-        return next;
+        return { next: true };
       });
+      if (transition === "stale") return;
+      if (transition.restartAt) {
+        await this.state.storage.setAlarm(transition.restartAt);
+      }
       return;
     }
 
@@ -808,10 +805,17 @@ var BingoRoom = class {
     ).filter((n) => !g.calledNumbers.includes(n));
 
     if (!remaining.length) {
-      g.phase = "finished";
-      g.restartAt = Date.now() + 1e4;
-      await this.state.storage.put("game", g);
-      await this.state.storage.setAlarm(g.restartAt);
+      const finished = await this.state.storage.transaction(async txn => {
+        const current = await txn.get("game");
+        if (!current || current.phase !== "playing" || current.roundId !== g.roundId ||
+            (current.calledNumbers || []).length !== (g.calledNumbers || []).length ||
+            current.currentNumber !== g.currentNumber) return false;
+        current.phase = "finished";
+        current.restartAt = Date.now() + 1e4;
+        await txn.put("game", current);
+        return current.restartAt;
+      });
+      if (finished) await this.state.storage.setAlarm(finished);
       return;
     }
 
