@@ -527,7 +527,7 @@ var BingoRoom = class {
         const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
         if (decision === "accept") {
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
-          wallet.transactions = [{ id: req.id, type: "deposit", amount: req.amount, note: req.method + " DEMO request accepted", createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+          wallet.transactions = [{ id: req.id, type: "deposit", amount: req.amount, note: req.method + " DEMO request accepted", reviewedBy: userId, reviewedAt: Date.now(), createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[req.playerId] = wallet;
           await txn.put("wallets", wallets);
         }
@@ -585,7 +585,7 @@ var BingoRoom = class {
         const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
         if (decision === "reject") {
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
-          wallet.transactions = [{ id: req.id, type: "withdrawal_refund", amount: req.amount, note: "Withdrawal ተከልክሏል — ተመላሽ", createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+          wallet.transactions = [{ id: req.id, type: "withdrawal_refund", amount: req.amount, note: "Withdrawal ተከልክሏል — ተመላሽ", reviewedBy: userId, reviewedAt: Date.now(), createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[req.playerId] = wallet;
           await txn.put("wallets", wallets);
         } else {
