@@ -64,9 +64,9 @@ body.game-live #gamePage{background:transparent;border:0;padding:0;margin:0;box-
 body.game-live #gamePage>.row:first-child{display:none}
 body.game-live #gameStatusNotice{display:none}
 .flash-board{background:#041b12;border:1px solid #17452e;border-radius:14px;padding:8px;margin:4px 0 10px;display:grid;grid-template-columns:24px repeat(15,minmax(0,1fr));gap:3px}
-.flash-letter{grid-row:span 15;display:flex;align-items:center;justify-content:center;color:#f5fff7;font-weight:900;font-size:20px}
+.flash-letter{display:flex;align-items:center;justify-content:center;color:#f5fff7;font-weight:900;font-size:20px}
 .flash-cell{min-width:0;text-align:center;padding:3px 0;border-radius:3px;background:#092719;border:1px solid #103a25;color:#547563;font-size:clamp(8px,2.2vw,12px);font-weight:700}
-.flash-cell.called{background:#e3bd22;color:#17230e;border-color:#f5d94b}
+.flash-cell.called{background:#092719;color:#547563;border-color:#103a25}.flash-cell.current{background:#e3bd22;color:#17230e;border-color:#f5d94b}
 .flash-status{display:grid;grid-template-columns:110px minmax(0,1fr) 76px;align-items:center;gap:10px;background:#041b12;border:1px solid #17452e;border-radius:18px;padding:10px;margin:8px 0}
 .flash-ball{width:100px;height:100px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#f8d52d,#c99c0a);color:#14200d;box-shadow:0 4px 12px #0007}
 .flash-ball small{font-size:12px;font-weight:900}.flash-ball strong{font-size:42px;line-height:1.05}
@@ -356,7 +356,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   $("liveGameId").textContent="#"+String(game.createdAt||Date.now()).slice(-6);
   $("liveJackpot").textContent=Number(game.prizePool||0).toFixed(2)+" ብር";
   $("calls").textContent=(game.calledNumbers||[]).length+"/75";
-  $("flashBoard").innerHTML=letters.map((letter,col)=>'<div class="flash-letter">'+letter+'</div>'+Array.from({length:15},(_,row)=>{const value=col*15+row+1;return '<div class="flash-cell '+((game.calledNumbers||[]).includes(value)?'called':'')+'">'+value+'</div>';}).join("")).join("");
+  $("flashBoard").innerHTML=letters.map((letter,col)=>'<div class="flash-letter">'+letter+'</div>'+Array.from({length:15},(_,row)=>{const value=col*15+row+1;return '<div class="flash-cell '+((game.calledNumbers||[]).includes(value)?'called':'')+(Number(n)===value?' current':'')+'">'+value+'</div>';}).join("")).join("");
   $("liveGameMessage").textContent=game.phase==="countdown"?"ቆጠራው ተጀምሯል፤ ጨዋታው በቅርቡ ይጀምራል።":game.phase==="playing"?"በተጠራው ቁጥር ካርድዎን ይከታተሉ።":game.phase==="paused"?"ጨዋታው ለጊዜው ቆሟል።":game.phase==="finished"?"ዙሩ ተጠናቋል።":"ተጫዋቾች ካርድ እስኪመርጡ ይጠብቁ።";
   document.body.classList.toggle("game-live",game.phase==="playing"||game.phase==="paused"||game.phase==="finished");
   if(lastAnnouncedNumber===null)lastAnnouncedNumber=n??null;
