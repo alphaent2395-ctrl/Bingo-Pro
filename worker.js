@@ -843,7 +843,8 @@ var BingoRoom = class {
         const currentGame = await txn.get("game");
         if (!currentGame || currentGame.phase !== "playing" ||
             currentGame.roundId !== g.roundId ||
-            (currentGame.calledNumbers || []).length !== g.calledNumbers.length - 1) {
+            (currentGame.calledNumbers || []).length !== g.calledNumbers.length - 1 ||
+            currentGame.currentNumber !== (g.calledNumbers.length > 1 ? g.calledNumbers[g.calledNumbers.length - 2] : null)) {
           return false;
         }
         const wallets = await txn.get("wallets") || {};
