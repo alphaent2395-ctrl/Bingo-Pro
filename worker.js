@@ -531,7 +531,7 @@ var BingoRoom = class {
           wallets[req.playerId] = wallet;
           await txn.put("wallets", wallets);
         }
-        requests[idx] = { ...req, status: decision === "accept" ? "accepted" : "rejected", reviewedAt: Date.now(), reviewReason: reason };
+        requests[idx] = { ...req, status: decision === "accept" ? "accepted" : "rejected", reviewedAt: Date.now(), reviewedBy: userId, reviewReason: reason };
         if (decision === "reject") {
           if (indexedReference && indexedReference.requestId === req.id) delete referenceIndex[referenceKey];
         } else {
@@ -589,7 +589,7 @@ var BingoRoom = class {
           wallets[req.playerId] = wallet;
           await txn.put("wallets", wallets);
         } else {
-          wallet.transactions = (wallet.transactions || []).map(t => t.id === req.id ? { ...t, type: "withdraw", note: "Withdrawal Admin አጽድቆታል — ክፍያው በእጅ መፈጸም አለበት።" } : t);
+          wallet.transactions = (wallet.transactions || []).map(t => t.id === req.id ? { ...t, type: "withdraw", reviewedBy: userId, reviewedAt: Date.now(), note: "Withdrawal Admin አጽድቆታል — ክፍያው በእጅ መፈጸም አለበት።" } : t);
           wallets[req.playerId] = wallet;
           await txn.put("wallets", wallets);
         }
