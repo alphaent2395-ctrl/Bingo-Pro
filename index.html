@@ -357,6 +357,8 @@ function addCards(){
     const b=document.createElement("button");
     b.type="button";b.className="tile";b.textContent=String(id);b.dataset.id=String(id);
     b.setAttribute("aria-label","ካርድ "+id);
+    // Bind the tap handler directly to each card for Telegram Android WebView.
+    b.addEventListener("click",()=>{if(!b.disabled)choose(id);});
     frag.appendChild(b);
   }
   grid.appendChild(frag);rendered=600;paintCards();
@@ -545,7 +547,7 @@ async function claim(id){
   try{const r=await api("/bingo",{cardId:id});game=r.game||game;await refresh();say("🎉 BINGO! ጥያቄዎ ተልኳል።");}
   catch(e){say("❌ "+e.message);}
 }
-$("cardGrid").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(b&&!b.disabled)choose(Number(b.dataset.id));});
+// Each card owns its click handler (see addCards); this avoids missed delegated taps in Telegram WebView.
 
 $("refresh").onclick=refresh;
 async function adminGameAction(action){
