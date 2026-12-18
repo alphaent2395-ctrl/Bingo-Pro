@@ -704,6 +704,7 @@ var BingoRoom = class {
         }
         g.phase = "playing";
         g.startedAt = Date.now();
+        g.nextDrawAt = Date.now() + this.interval();
         g.countdownEndsAt = null;
         await txn.put("game", g);
         return { ok: true, game: g };
@@ -748,14 +749,15 @@ var BingoRoom = class {
       return json({ ...result, game: this.publicGame(result.game, userId) });
     }
     if (url.pathname === "/pause") {
-      const scheduledAlarm = await this.state.storage.getAlarm();
       const now = Date.now();
       const result = await this.state.storage.transaction(async txn => {
         const g = await this.gameInTransaction(txn);
         if (g.phase !== "playing") return { error: "Only an active round can be paused." };
-        g.pausedRemainingMs = scheduledAlarm == null
-          ? this.interval()
-          : Math.max(0, scheduledAlarm - now);
+        const dueAt = Number(g.nextDrawAt);
+        g.pausedRemainingMs = Number.isFinite(dueAt) && dueAt > 0
+          ? Math.max(0, dueAt - now)
+          : this.interval();
+        delete g.nextDrawAt;
         g.phase = "paused";
         g.pausedAt = now;
         await txn.put("game", g);
@@ -774,6 +776,7 @@ var BingoRoom = class {
           : this.interval();
         g.phase = "playing";
         g.pausedAt = null;
+        g.nextDrawAt = Date.now() + remainingMs;
         delete g.pausedRemainingMs;
         await txn.put("game", g);
         return { ok: true, game: g, remainingMs };
@@ -877,6 +880,7 @@ var BingoRoom = class {
             Number(current.countdownEndsAt) > Date.now()) return false;
         current.phase = "playing";
         current.startedAt = Date.now();
+        current.nextDrawAt = Date.now() + this.interval();
         current.countdownEndsAt = null;
         await txn.put("game", current);
         return true;
@@ -993,6 +997,8 @@ var BingoRoom = class {
       g.phase = "finished";
       g.restartAt = Date.now() + 1e4;
     }
+
+    if (g.phase === "playing") g.nextDrawAt = Date.now() + this.interval();
 
     if (!gamePersistedAtomically) {
       const saved = await this.state.storage.transaction(async txn => {
