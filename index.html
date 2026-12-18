@@ -728,7 +728,7 @@ async function loadAdminHistory(){
     const publicGames=await api("/public-history");
     const publicList=Array.isArray(publicGames.gamesHistory)?publicGames.gamesHistory:[];
     $("publicGamesHistory").innerHTML=publicList.length
-      ? publicList.map(g=>'<div class="round-history-item"><b>'+escapeHtml(g.roundId||g.id||"—")+'</b><br>ተጫዋቾች፦ '+escapeHtml((g.players||[]).length)+' · ጥሪዎች፦ '+escapeHtml(g.calledCount||0)+' · አሸናፊዎች፦ '+escapeHtml((g.winners||[]).length)+'</div>').join("")
+      ? publicList.map(g=>'<div class="round-history-item"><b>'+escapeHtml(g.roundId||g.id||"—")+'</b><br>ተጫዋቾች፦ '+escapeHtml(g.playersCount??0)+' · ጥሪዎች፦ '+escapeHtml(g.calledCount??0)+' · አሸናፊዎች፦ '+escapeHtml(g.winnersCount??0)+'</div>').join("")
       : "ገና የተጠናቀቀ ዙር የለም።";
   }catch(e){$("gamesHistory").textContent="የAdmin ታሪክ መጫን አልተቻለም። "+e.message;}
 }
