@@ -219,19 +219,18 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 <div class="wallet-details">
 <div class="notice" style="text-align:center">
   <div class="muted">Admin የሚቆጣጠረው የማሳያ ቀሪ ሂሳብ</div>
-  <div class="muted">የሙከራ ቁጥር ብቻ ነው — እውነተኛ ገንዘብ አይደለም</div>
-</div>
+
 <div class="notice" style="margin-top:12px">
   <div class="muted">ቀሪ ሂሳብን መቀየር የሚችለው Admin ብቻ ነው።</div><div style="display:none"><label for="demoAmount">የሚጨመር/የሚቀነስ ቁጥር (ETB)</label>
-  <input id="demoAmount" type="number" min="0.01" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-  <div class="row"><button id="demoAdd" type="button">＋ ጨምር</button><button id="demoSubtract" type="button">－ ቀንስ</button></div>
+  <input id="Amount" type="number" min="0.01" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+  <div class="row"><button id="demoAdd" type="button">＋ ጨምር</button><button id="Subtract" type="button">－ ቀንስ</button></div>
 </div>
 
 </div>
 
 <div class="row">
-  <div class="notice">⬇ ጠቅላላ ገቢ<br><b id="demoIncome" style="font-size:18px">0.00 ETB</b></div>
-  <div class="notice">⬆ ጠቅላላ Withdraw<br><b id="demoExpense" style="font-size:18px">0.00 ETB</b></div>
+  <div class="notice">⬇ ጠቅላላ ገቢ<br><b id="Income" style="font-size:18px">0.00 ETB</b></div>
+  <div class="notice">⬆ ጠቅላላ Withdraw<br><b id="Expense" style="font-size:18px">0.00 ETB</b></div>
 </div>
 <div class="wallet-history-heading">RECENT HISTORY (የቅርብ ግብይቶች)</div>
 <div id="demoTransactions" class="wallet-history-panel">ገና የDEMO ግብይት የለም።</div>
@@ -250,7 +249,7 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 <div class="notice"><label for="depositMethod">የክፍያ ዘዴ</label><select id="depositMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
 <label for="depositAmount">መጠን (ETB)</label><input id="depositAmount" type="number" min="1" max="1000000" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
 <label for="depositReference">የግብይት ማጣቀሻ / የሙከራ ቁጥር</label><input id="depositReference" maxlength="100" placeholder="የሙከራ reference ያስገቡ" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<button id="submitDeposit" type="button">ጥያቄ ላክ</button><div id="depositMessage" class="muted" style="margin-top:8px">ይህ የDEMO ጥያቄ ብቻ ነው። የባንክ ክፍያ ማረጋገጫ አይደለም።</div></div>
+<button id="submitDeposit" type="button">ጥያቄ ላክ</button><div id="depositMessage" class="muted" style="margin-top:8px">ይህ የDEM/div></div>
 <h2 style="margin-top:16px">የጥያቄ ሁኔታ</h2><div id="myDepositRequests" class="notice">ጥያቄዎች የሉም።</div>
 <p class="foot">የDEMO ቁጥሮቹ በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ፤ የእውነተኛ ገንዘብ ዋጋ የላቸውም።</p>
 </div>
