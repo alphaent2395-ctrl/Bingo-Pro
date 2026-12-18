@@ -156,6 +156,24 @@ function prepareCardJoin(cardIds, ownedCardIds, cardOwners, phase, userId) {
   return { ids, alreadyOwned, newCards, charge: newCards.length * 10 };
 }
 __name(prepareCardJoin, "prepareCardJoin");
+
+function calculatePrizePayouts(prizePool, winners) {
+  const poolCents = Math.max(0, Math.round((Number(prizePool) || 0) * 100));
+  const shareCents = winners.length ? Math.floor(poolCents / winners.length) : 0;
+  let remainderCents = winners.length ? poolCents - shareCents * winners.length : 0;
+  const paidWinners = winners.map(winner => {
+    const cents = shareCents + (remainderCents-- > 0 ? 1 : 0);
+    return { ...winner, prize: cents / 100 };
+  });
+  const payoutsByPlayer = {};
+  for (const winner of paidWinners) {
+    const cents = Math.round(winner.prize * 100);
+    payoutsByPlayer[winner.playerId] = (payoutsByPlayer[winner.playerId] || 0) + cents;
+  }
+  return { paidWinners, payoutsByPlayer };
+}
+__name(calculatePrizePayouts, "calculatePrizePayouts");
+
 var worker_default = {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -815,33 +833,46 @@ var BingoRoom = class {
     if (newlyWon.length) {
       g.winners = [...existingWinners, ...newlyWon];
       g.winner = g.winners[0] || null;
-      // Split the accumulated DEMO prize pool equally across winning cards.
-      // Work in cents so the full pool is distributed without floating-point loss.
-      const poolCents = Math.max(0, Math.round((Number(g.prizePool) || 0) * 100));
-      const shareCents = Math.floor(poolCents / newlyWon.length);
-      let remainderCents = poolCents - shareCents * newlyWon.length;
-      const wallets = await this.state.storage.get("wallets") || {};
-      const payoutsByPlayer = {};
-      for (const winner of newlyWon) {
-        const cents = shareCents + (remainderCents-- > 0 ? 1 : 0);
-        payoutsByPlayer[winner.playerId] = (payoutsByPlayer[winner.playerId] || 0) + cents;
-        winner.prize = cents / 100;
-      }
-      for (const [playerId, cents] of Object.entries(payoutsByPlayer)) {
-        const wallet = wallets[playerId] || { balance: 0, transactions: [] };
-        const amount = cents / 100;
-        wallet.balance = Math.round(((Number(wallet.balance) || 0) + amount) * 100) / 100;
-        wallet.transactions = [{ id: crypto.randomUUID(), type: "bingo_prize", amount, note: `BINGO prize payout · ${newlyWon.filter(w => w.playerId === playerId).length} winning card(s)`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
-        wallets[playerId] = wallet;
-      }
-      await this.state.storage.put("wallets", wallets);
-      g.prizePool = 0;
-      g.phase = "finished";
-      g.restartAt = Date.now() + 1e4;
-      const saved = await this.history();
-      const ids = new Set(saved.map(w => w.id));
-      const combined = [...newlyWon.filter(w => !ids.has(w.id)), ...saved].slice(0, 100);
-      await this.state.storage.put("winnersHistory", combined);
+      // Calculate card-level shares in cents, then commit wallet, game and history atomically.
+      const payout = calculatePrizePayouts(g.prizePool, newlyWon);
+      const committed = await this.state.storage.transaction(async txn => {
+        const currentGame = await txn.get("game");
+        if (!currentGame || currentGame.phase !== "playing" ||
+            currentGame.roundId !== g.roundId ||
+            (currentGame.calledNumbers || []).length !== g.calledNumbers.length - 1) {
+          return false;
+        }
+        const wallets = await txn.get("wallets") || {};
+        for (const [playerId, cents] of Object.entries(payout.payoutsByPlayer)) {
+          const wallet = wallets[playerId] || { balance: 0, transactions: [] };
+          const amount = cents / 100;
+          wallet.balance = Math.round(((Number(wallet.balance) || 0) + amount) * 100) / 100;
+          wallet.transactions = [{
+            id: `bingo-prize-${g.roundId}-${playerId}`,
+            type: "bingo_prize", amount,
+            note: `BINGO prize payout · ${payout.paidWinners.filter(w => w.playerId === playerId).length} winning card(s)`,
+            createdAt: Date.now()
+          }, ...(wallet.transactions || [])].slice(0, 100);
+          wallets[playerId] = wallet;
+        }
+        const saved = await txn.get("winnersHistory") || [];
+        const ids = new Set(saved.map(w => w.id));
+        const combined = [...payout.paidWinners.filter(w => !ids.has(w.id)), ...saved].slice(0, 100);
+        const finishedGame = {
+          ...g,
+          winners: [...existingWinners, ...payout.paidWinners],
+          winner: existingWinners[0] || payout.paidWinners[0] || null,
+          prizePool: 0,
+          phase: "finished",
+          restartAt: Date.now() + 1e4
+        };
+        await txn.put("wallets", wallets);
+        await txn.put("winnersHistory", combined);
+        await txn.put("game", finishedGame);
+        return finishedGame;
+      });
+      if (!committed) return;
+      Object.assign(g, committed);
     }
 
     if (g.calledNumbers.length >= 75 && g.phase !== "finished") {
@@ -861,7 +892,7 @@ var BingoRoom = class {
   }
 };
 
-export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, worker_default as default };
+export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, worker_default as default };
 
 
 
