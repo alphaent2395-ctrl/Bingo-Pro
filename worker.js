@@ -9,6 +9,15 @@ var CORS = {
   "Access-Control-Allow-Headers": "Content-Type, X-Telegram-Init-Data",
   "Access-Control-Max-Age": "86400"
 };
+function remainingDrawDelay(nextDrawAt, now, intervalMs) {
+  const dueAt = Number(nextDrawAt);
+  return Number.isFinite(dueAt) && dueAt > 0
+    ? Math.max(0, dueAt - now)
+    : intervalMs;
+}
+function nextDrawDeadline(now, remainingMs) {
+  return now + Math.max(0, Number(remainingMs) || 0);
+}
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -754,10 +763,7 @@ var BingoRoom = class {
       const result = await this.state.storage.transaction(async txn => {
         const g = await this.gameInTransaction(txn);
         if (g.phase !== "playing") return { error: "Only an active round can be paused." };
-        const dueAt = Number(g.nextDrawAt);
-        g.pausedRemainingMs = Number.isFinite(dueAt) && dueAt > 0
-          ? Math.max(0, dueAt - now)
-          : this.interval();
+        g.pausedRemainingMs = remainingDrawDelay(g.nextDrawAt, now, this.interval());
         delete g.nextDrawAt;
         g.phase = "paused";
         g.pausedAt = now;
@@ -777,7 +783,7 @@ var BingoRoom = class {
           : this.interval();
         g.phase = "playing";
         g.pausedAt = null;
-        g.nextDrawAt = Date.now() + remainingMs;
+        g.nextDrawAt = nextDrawDeadline(Date.now(), remainingMs);
         delete g.pausedRemainingMs;
         await txn.put("game", g);
         return { ok: true, game: g, remainingMs };
@@ -1030,7 +1036,7 @@ var BingoRoom = class {
   }
 };
 
-export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, worker_default as default };
+export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, remainingDrawDelay, nextDrawDeadline, worker_default as default };
 
 
 
