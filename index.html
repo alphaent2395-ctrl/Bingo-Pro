@@ -136,8 +136,11 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 .countdown-stage{display:none;position:relative;overflow:hidden;text-align:center;padding:17px 12px 14px;margin:12px 0;border-radius:20px;border:1px solid #49678e;background:radial-gradient(circle at 50% 40%,#244b7d 0,#102548 48%,#07152f 100%);color:#fff;box-shadow:0 10px 25px #0005}
 .countdown-stage.active{display:block;animation:countdownAppear .35s ease-out}
 .countdown-caption{font-size:13px;font-weight:800;color:#ffdf8a;margin-bottom:10px}
-.countdown-ring{width:116px;height:116px;margin:0 auto 9px;border-radius:50%;display:grid;place-items:center;border:5px solid #d8ad4f;box-shadow:0 0 0 7px #d8ad4f25,0 0 25px #d8ad4f55;animation:ringPulse 1s ease-in-out infinite}
-.countdown-ring span{font-size:54px;font-weight:1000;line-height:1;color:#ffdf8a;font-variant-numeric:tabular-nums;text-shadow:0 3px 14px #0008}
+.countdown-ring{width:clamp(148px,42vw,190px);height:clamp(148px,42vw,190px);margin:4px auto 12px;border-radius:50%;display:grid;place-items:center;border:7px solid #d8ad4f;box-shadow:0 0 0 10px #d8ad4f25,0 0 34px #d8ad4f66;animation:ringPulse 1s ease-in-out infinite}
+.countdown-ring span{font-size:clamp(76px,21vw,104px);font-weight:1000;line-height:1;color:#ffdf8a;font-variant-numeric:tabular-nums;text-shadow:0 3px 18px #0009}
+.countdown-stage{padding:22px 14px 18px;margin:14px 0;border-radius:22px}
+.countdown-caption{font-size:15px}
+.countdown-subtitle{font-size:14px}
 .countdown-ring.urgent{border-color:#ff806e;box-shadow:0 0 0 7px #ff806e25,0 0 28px #ff806e66}
 .countdown-ring.urgent span{color:#ff9a8d}
 .countdown-subtitle{font-size:12px;color:#c2d0e4}
@@ -152,8 +155,9 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 #homePage .card-picker-scroll{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;max-height: min(52vh,440px);min-height:240px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#d8ad4f #102548;padding:9px;border:1px solid #34547f;border-radius:14px;background:#07152f}
 #homePage .card-picker-scroll .tile{display:block!important;min-width:0;min-height:42px;aspect-ratio:auto;padding:7px 2px;border-radius:9px;font-size:14px;font-weight:800;cursor:pointer;touch-action:manipulation}
 #homePage .card-picker-scroll .tile:disabled{opacity:.55;cursor:not-allowed}
-#homePage .card-picker-scroll .tile.selected{background:#d8ad4f!important;color:#17233a!important;border:2px solid #ffdf8a}
-#homePage .card-picker-scroll .tile.taken{background:#555d6a!important;color:#ddd!important}
+#homePage .card-picker-scroll .tile{background:linear-gradient(145deg,#19365f,#07152f)!important;color:#eaf2ff!important;border:1px solid #34547f}
+#homePage .card-picker-scroll .tile.selected{background:linear-gradient(145deg,#f2d17b,#d8ad4f)!important;color:#17233a!important;border:2px solid #fff0b5;box-shadow:0 0 12px #d8ad4f88}
+#homePage .card-picker-scroll .tile.taken{background:#102548!important;color:#8fa4c2!important;border:1px solid #263e60;opacity:.65}
 #homePage .card-picker-scroll::-webkit-scrollbar{width:7px}
 #homePage .card-picker-scroll::-webkit-scrollbar-thumb{background:#d8ad4f;border-radius:8px}
 .card-scroll-hint{text-align:center;color:#c2d0e4;font-size:12px;margin:8px 0}
