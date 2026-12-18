@@ -329,11 +329,8 @@ var BingoRoom = class {
           id: g.id, roundId: g.roundId || g.id,
           startedAt: g.startedAt, finishedAt: g.finishedAt,
           calledCount: g.calledCount,
-          playersCount: (g.players || []).length,
-          winners: (g.winners || []).map(w => ({
-            name: w.name, pattern: w.pattern, cardId: w.cardId,
-            callsCount: w.callsCount, prize: w.prize
-          }))
+          playersCount: Array.isArray(g.players) ? g.players.length : Object.keys(g.players || {}).length,
+          winnersCount: (g.winners || []).length
         }))
       });
     }
