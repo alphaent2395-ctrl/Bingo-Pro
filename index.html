@@ -828,6 +828,15 @@ $("adminDenied").classList.toggle("hidden",isAuthorizedAdmin);
 if(!user){say("Telegram Bot ውስጥ ካለው Start ቁልፍ BINGO PRO ን ይክፈቱ።");}
 addCards();refresh();loadWallet();loadMyHistory();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();
 setInterval(refresh,2000);
+// Update the large countdown display locally every second between state refreshes.
+setInterval(()=>{
+  if(game.phase!=="countdown"||!game.countdownEndsAt)return;
+  const seconds=Math.max(0,Math.ceil((Number(game.countdownEndsAt)-Date.now())/1000));
+  const number=$("countdownNumber"),ring=$("countdownRing"),subtitle=$("countdownSubtitle");
+  if(number)number.textContent=String(seconds);
+  if(ring)ring.classList.toggle("urgent",seconds<=5);
+  if(subtitle)subtitle.textContent=seconds<=5?"ዝግጁ ሁኑ!":"Number Board እየተዘጋጀ ነው";
+},1000);
 setInterval(loadWallet,5000);
 window.addEventListener("focus",()=>{loadWallet();});
 window.addEventListener("pageshow",()=>{loadWallet();});
