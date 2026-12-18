@@ -79,6 +79,19 @@ body.game-live .mycard{background:#09182f;border-color:#38547a}body.game-live .c
 body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-live #bottomNav button{color:#aab8d0}body.game-live #bottomNav button.active{color:#ffdf8a;background:#19365f;border-color:#49678e}
 @media(max-width:390px){.flash-status{grid-template-columns:92px minmax(0,1fr) 66px;gap:7px;padding:8px}.flash-ball{width:84px;height:84px}.flash-ball strong{font-size:36px}.flash-meta b{font-size:16px}.flash-count{font-size:15px}}
 
+
+.round-results-hero{background:linear-gradient(145deg,#102548,#07152f);border:1px solid #49678e;border-radius:20px;padding:20px 14px;text-align:center;margin-bottom:12px}
+.round-results-kicker{font-size:11px;letter-spacing:2px;color:#d8ad4f;font-weight:900}
+.round-results-hero h2{margin:8px 0;color:#f4f6fb}
+.round-results-id{font-size:25px;font-weight:900;color:#ffdf8a;letter-spacing:1px}
+.round-results-hero p{margin:5px 0 0;color:#c2d0e4;font-size:13px}
+.round-history-title{margin:22px 4px 10px;color:#ffdf8a}
+.round-results-winner{background:linear-gradient(135deg,#153b42,#0c2639);border:1px solid #d8ad4f;border-radius:14px;padding:13px;margin:8px 0}
+.round-results-winner .trophy{font-size:26px}
+.round-results-winner b{color:#ffdf8a;font-size:16px}
+.round-history-item{background:#09182f;border:1px solid #29466d;border-radius:12px;padding:11px;margin:7px 0}
+.round-history-item b{color:#ffdf8a}
+
 </style>
 </head>
 <body>
@@ -121,7 +134,7 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 <div id="myCards"></div>
 </section>
 <section class="panel tab-page" id="homeResultsPage">
-<h2>🏆 የዙሩ አሸናፊዎች</h2><div id="winner" class="notice">እስካሁን አሸናፊ የለም።</div>
+<div class="round-results-hero"><div class="round-results-kicker">NBINGO PRO · OFFICIAL RESULTS</div><h2>🏆 የዙሩ ውጤት</h2><div class="round-results-id" id="resultRoundId">NB-000000</div><p>የዚህ ዙር አሸናፊዎች</p></div><div id="winner" class="notice">እስካሁን አሸናፊ የለም።</div><h3 class="round-history-title">📚 የተጠናቀቁ ዙሮች</h3><div id="publicGamesHistory" class="notice">ታሪክ በመጫን ላይ...</div>
 
 </section>
 
@@ -366,8 +379,9 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   $("history").innerHTML=(game.calledNumbers||[]).slice(-12).reverse().map(x=>`<span>${letters[Math.floor((x-1)/15)]}-${x}</span>`).join("");
   const winners=getWinners();
   if(game.phase==="finished"&&winners.length)announceWinners(winners);
+  $("resultRoundId").textContent=game.roundId||("NB-"+String(game.roundNumber||0).padStart(6,"0"));
   $("winner").innerHTML=winners.length
-    ? `<div class="winner-list">${winners.map((w,i)=>`<div class="winner-item">🏆 <b>አሸናፊ ${i+1}፦ ${escapeHtml(w.name||"Player")}</b><br>Card #${escapeHtml(w.cardId??"—")} · ${escapeHtml(w.pattern||"BINGO")}</div>`).join("")}</div>`
+    ? `<div class="winner-list">${winners.map((w,i)=>`<div class="round-results-winner"><span class="trophy">🏆</span><br><b>አሸናፊ ${i+1}፦ ${escapeHtml(w.name||"Player")}</b><br>ካርድ #${escapeHtml(w.cardId??"—")} · ${escapeHtml(w.pattern||"BINGO")}<br>የድል ሽልማት፦ ${Number(w.prize||0).toFixed(2)} ብር</div>`).join("")}</div>`
     : "እስካሁን አሸናፊ የለም።";
   // Admin histories are loaded separately through the protected endpoint.
   $("myCards").innerHTML=selected.map(id=>{
@@ -580,8 +594,13 @@ async function loadAdminHistory(){
       ? '<div class="winner-list">'+pastGames.map(g=>'<div class="notice"><b>ዙር '+escapeHtml(g.id||"—")+'</b><br>ተጫዋቾች፦ '+escapeHtml((g.players||[]).length)+' · ካርዶች፦ '+escapeHtml((g.players||[]).reduce((n,p)=>n+Number(p.cards||0),0))+' · ጥሪዎች፦ '+escapeHtml(g.calledCount??0)+' · አሸናፊዎች፦ '+escapeHtml((g.winners||[]).length)+(g.endedByAdmin?' · Admin Reset':'')+'</div>').join("")+'</div>'
       : "ገና የተጠናቀቀ ዙር የለም።";
     $("winnersHistory").innerHTML=pastWinners.length
-      ? '<div class="winner-list">'+pastWinners.map(w=>'<div class="winner-item"><b>'+escapeHtml(w.name||"Player")+'</b><br>Card #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+' · '+escapeHtml(w.callsCount??"—")+' ጥሪ</div>').join("")+'</div>'
+      ? '<div class="winner-list">'+pastWinners.map(w=>'<div class="winner-item"><b>'+escapeHtml(w.name||"Player")+'</b><br>ዙር '+escapeHtml(w.roundId||"—")+' · ካርድ #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+' · '+escapeHtml(w.callsCount??"—")+' ጥሪ · '+Number(w.prize||0).toFixed(2)+' ብር</div>').join("")+'</div>'
       : "ገና የአሸናፊ ታሪክ የለም።";
+    const publicGames=await api("/admin-history");
+    const publicList=Array.isArray(publicGames.gamesHistory)?publicGames.gamesHistory:[];
+    $("publicGamesHistory").innerHTML=publicList.length
+      ? publicList.map(g=>'<div class="round-history-item"><b>'+escapeHtml(g.roundId||g.id||"—")+'</b><br>ተጫዋቾች፦ '+escapeHtml((g.players||[]).length)+' · ጥሪዎች፦ '+escapeHtml(g.calledCount||0)+' · አሸናፊዎች፦ '+escapeHtml((g.winners||[]).length)+'</div>').join("")
+      : "ገና የተጠናቀቀ ዙር የለም።";
   }catch(e){$("gamesHistory").textContent="የAdmin ታሪክ መጫን አልተቻለም። "+e.message;}
 }
 function showTab(tab){
