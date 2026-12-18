@@ -593,7 +593,7 @@ var BingoRoom = class {
           wallets[req.playerId] = wallet;
           await txn.put("wallets", wallets);
         }
-        requests[idx] = { ...req, status: decision === "accept" ? "accepted" : "rejected", reviewedAt: Date.now(), reviewReason: reason };
+        requests[idx] = { ...req, status: decision === "accept" ? "accepted" : "rejected", reviewedAt: Date.now(), reviewedBy: userId, reviewReason: reason };
         await txn.put("withdrawalRequests", requests);
         return { ok: true, request: requests[idx], balance: wallet.balance || 0 };
       });
