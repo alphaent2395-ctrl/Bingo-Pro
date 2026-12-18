@@ -92,6 +92,21 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 .round-history-item{background:#09182f;border:1px solid #29466d;border-radius:12px;padding:11px;margin:7px 0}
 .round-history-item b{color:#ffdf8a}
 
+
+.home-brand-hero{position:relative;overflow:hidden;margin:4px 0 16px;padding:20px 16px 15px;border-radius:24px;border:1px solid #49678e;background:radial-gradient(circle at 90% 0%,#315b91 0,transparent 42%),linear-gradient(145deg,#102548,#07152f);box-shadow:0 12px 28px #0005;color:#f4f6fb}
+.home-brand-hero:after{content:"B I N G O";display:block;font-size:clamp(24px,8vw,42px);font-weight:1000;letter-spacing:clamp(3px,2vw,9px);color:#ffdf8a;text-align:center;margin:12px 0 2px;text-shadow:0 4px 14px #0006}
+.home-brand-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;letter-spacing:1.5px;color:#ffdf8a}
+.home-live-dot{font-size:10px;color:#a8e6bd;letter-spacing:1px}
+.home-brand-hero h2{text-align:center;font-size:21px;margin:10px 0 2px;color:#fff}
+.home-brand-hero>p{text-align:center;color:#c2d0e4;font-size:13px;margin:3px 0 14px}
+.home-round-strip{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:center;padding:11px 12px;border-radius:14px;background:#06152dbd;border:1px solid #49678e}
+.home-round-strip span{font-size:11px;color:#c2d0e4}.home-round-strip b{font-size:15px;color:#ffdf8a;letter-spacing:.5px}
+.home-round-strip span:last-child{grid-column:1/-1;color:#a8e6bd;font-size:12px}
+#homePage>h2{color:#ffdf8a;margin-top:18px}
+#homePage .grid{gap:8px}
+#homePage .tile{border-radius:12px;background:linear-gradient(145deg,#19365f,#0a1a34);border:1px solid #34547f;color:#f4f6fb}
+#homePage .tile.selected{background:linear-gradient(145deg,#d8ad4f,#f2d17b);color:#17233a;border-color:#fff0b5}
+
 </style>
 </head>
 <body>
@@ -112,6 +127,12 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 
 </section>
 <section class="panel tab-page" id="homePage">
+<div class="home-brand-hero">
+  <div class="home-brand-top"><span>✦ NBINGO PRO ✦</span><span class="home-live-dot">● LIVE</span></div>
+  <h2>የእርስዎ የBINGO ዓለም</h2>
+  <p>ይምረጡ · ይጫወቱ · ያሸንፉ</p>
+  <div class="home-round-strip"><span>የአሁኑ ዙር</span><b id="homeRoundId">NB-000000</b><span id="homeRoundPhase">ተጫዋቾችን በመጠበቅ ላይ</span></div>
+</div>
 <div class="notice" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px"><div><div class="muted">👛 የእኔ Balance</div><b id="homeBalance" style="font-size:24px;color:#ffdf8a">0.00 ETB</b><div class="muted" id="homeBalanceStatus">በመጫን ላይ...</div></div><button id="refreshHomeBalance" class="secondary" type="button">↻ አድስ</button></div>
 <h2>🎟 ካርድ ምረጥ (1–600)</h2><p class="muted">አንድ ካርድ 10 ETB ነው። ካርድ ሲመርጡ ከDEMO Balance ይቀነሳል።</p>
 <div class="row"><div class="notice">የእኔ ካርዶች፦ <b id="mine">0</b></div><div class="notice">ቀሪ ቆጠራ፦ <b id="timer">--</b></div><div class="notice">🏆 ደራሽ፦ <b id="homeJackpot">0.00 ETB</b></div></div>
@@ -357,6 +378,8 @@ function paintGame(){
   selected=(game.players?.[String(user?.id)]?.cards||[]).map(Number);
   $("mine").textContent=selected.length;$("claimed").textContent=Object.keys(game.cards||{}).length;
   if($("homeJackpot"))$("homeJackpot").textContent=Number(game.prizePool||0).toFixed(2)+" ETB";
+  if($("homeRoundId"))$("homeRoundId").textContent=game.roundId||("NB-"+String(game.roundNumber||0).padStart(6,"0"));
+  if($("homeRoundPhase"))$("homeRoundPhase").textContent=({waiting:"ተጫዋቾችን በመጠበቅ ላይ",countdown:"የመጀመሪያ ቆጠራ ተጀምሯል",playing:"ጨዋታው በቀጥታ እየተካሄደ ነው",paused:"ጨዋታው ለጊዜው ቆሟል",finished:"ዙሩ ተጠናቋል"})[game.phase]||"ዝግጁ";
   paintProfile();
   $("phase").textContent=game.phase==="finished"&&getWinners().length?"🏆 BINGO! ዙሩ ተጠናቋል":({waiting:"Waiting",countdown:"30 ሰከንድ ቆጠራ",playing:"Playing",paused:"⏸ ቆሟል",finished:"ዙሩ ተጠናቋል"})[game.phase]||game.phase;
 $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
