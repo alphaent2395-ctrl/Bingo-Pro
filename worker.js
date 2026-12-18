@@ -2,6 +2,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // worker.js
+var ADMIN_ID = "7838251296";
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -154,6 +155,8 @@ var worker_default = {
       "/wallet",
       "/deposit-request",
       "/admin-deposits",
+      "/admin-bans",
+      "/admin-ban",
       "/admin-wallet",
       "/review-deposit",
       "/withdraw-request",
@@ -164,7 +167,7 @@ var worker_default = {
     }
     try {
       const user = await authenticate(request, env);
-      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-ban", "/review-deposit", "/admin-withdrawals", "/review-withdrawal"].includes(url.pathname) && user.id !== String(env.ADMIN_TELEGRAM_ID || "7838251296")) {
+      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-ban", "/review-deposit", "/admin-withdrawals", "/review-withdrawal"].includes(url.pathname) && user.id !== ADMIN_ID) {
         return json({ error: "Admin only." }, 403);
       }
       const headers = new Headers(request.headers);
@@ -242,7 +245,7 @@ var BingoRoom = class {
     return Array.isArray(h) ? h : [];
   }
   publicGame(g, userId) {
-    const isAdmin = userId === String(this.env.ADMIN_TELEGRAM_ID || "7838251296");
+    const isAdmin = userId === ADMIN_ID;
     if (isAdmin) return g;
     const cards = Object.fromEntries(Object.entries(g.cards || {}).map(([cardId, owner]) => [
       cardId, String(owner) === userId ? userId : "taken"
@@ -277,7 +280,7 @@ var BingoRoom = class {
       const action = String(body.action || "");
       const reason = String(body.reason || "").trim().slice(0, 160);
       if (!/^\\d{4,20}$/.test(targetId) || !["ban", "unban"].includes(action)) return json({ error: "የተጫዋች ID ወይም ተግባር ትክክል አይደለም።" }, 400);
-      if (targetId === String(this.env.ADMIN_TELEGRAM_ID || "7838251296")) return json({ error: "Admin መለያን ማገድ አይቻልም።" }, 400);
+      if (targetId === ADMIN_ID) return json({ error: "Admin መለያን ማገድ አይቻልም።" }, 400);
       const bans = await this.state.storage.get("bannedPlayers") || {};
       if (action === "ban") bans[targetId] = { reason, bannedAt: Date.now() }; else delete bans[targetId];
       await this.state.storage.put("bannedPlayers", bans);
@@ -290,7 +293,7 @@ var BingoRoom = class {
       return json({ ok: true, playerId: targetId, banned: action === "ban", ban: bans[targetId] || null });
     }
     const bannedPlayers = await this.state.storage.get("bannedPlayers") || {};
-    if (bannedPlayers[userId] && userId !== String(this.env.ADMIN_TELEGRAM_ID || "7838251296")) return json({ error: "የBINGO PRO መለያዎ በAdmin ታግዷል።" }, 403);
+    if (bannedPlayers[userId] && userId !== ADMIN_ID) return json({ error: "የBINGO PRO መለያዎ በAdmin ታግዷል።" }, 403);
     if (method === "GET" && url.pathname === "/admin-history") {
       return json({
         ok: true,
