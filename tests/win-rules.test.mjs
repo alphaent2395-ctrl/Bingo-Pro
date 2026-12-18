@@ -19,3 +19,37 @@ test("Two Lines: two completed rows", () => assert.equal(evaluateWin(grid, calle
 test("Two Lines: row and column", () => assert.equal(evaluateWin(grid, called([[0,0],[0,1],[0,2],[0,3],[0,4],[1,1],[2,1],[3,1],[4,1]]), "two_lines"), "Two Lines"));
 test("Full House: every non-FREE cell called", () => assert.equal(evaluateWin(grid, called(grid.flatMap((row,r)=>row.map((_,c)=>[r,c]))), "full_house"), "Full House"));
 test("Configured line mode accepts a second line", () => assert.equal(evaluateWin(grid, called([[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,1],[1,2],[1,3],[1,4]]), "line"), "Single Line"));
+
+
+import { prepareCardJoin } from "../worker.js";
+
+test("join rejects missing, invalid, and out-of-range card IDs", () => {
+  for (const ids of [[], [0], [601], [1.5], ["not-a-card"]]) {
+    assert.equal(prepareCardJoin(ids, [], {}, "waiting", "p1").status, 400);
+  }
+});
+test("join deduplicates IDs and charges only newly owned cards", () => {
+  const result = prepareCardJoin([2, 2, 3], [2], { "2": "p1" }, "waiting", "p1");
+  assert.deepEqual(result.newCards, [3]);
+  assert.equal(result.charge, 10);
+});
+test("join enforces four-card maximum including existing cards", () => {
+  const result = prepareCardJoin([4, 5], [1, 2, 3], { "1": "p1", "2": "p1", "3": "p1" }, "countdown", "p1");
+  assert.match(result.error, /maximum of 4 cards/);
+  assert.equal(result.status, 409);
+});
+test("join refuses a card owned by another player", () => {
+  const result = prepareCardJoin([7], [], { "7": "p2" }, "waiting", "p1");
+  assert.match(result.error, /already taken/);
+  assert.equal(result.status, 409);
+});
+test("join refuses registration after round starts", () => {
+  const result = prepareCardJoin([7], [], {}, "playing", "p1");
+  assert.match(result.error, /already started/);
+  assert.equal(result.status, 409);
+});
+test("rejoining an already-owned card does not charge again", () => {
+  const result = prepareCardJoin(["7"], [7], { "7": "p1" }, "countdown", "p1");
+  assert.deepEqual(result.newCards, []);
+  assert.equal(result.charge, 0);
+});
