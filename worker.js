@@ -343,7 +343,12 @@ var BingoRoom = class {
       return json({ ok: true, requests: (await this.state.storage.get("depositRequests") || []).filter(r => r.status === "pending") });
     }
     if (method === "GET" && url.pathname === "/admin-withdrawals") {
-      return json({ ok: true, requests: (await this.state.storage.get("withdrawalRequests") || []).filter(r => r.status === "pending") });
+      const requests = (await this.state.storage.get("withdrawalRequests") || []).filter(r => r.status === "pending");
+      const wallets = await this.state.storage.get("wallets") || {};
+      return json({ ok: true, requests: requests.map(r => ({
+        ...r,
+        currentBalance: Math.round((Number(wallets[r.playerId]?.balance) || 0) * 100) / 100
+      })) });
     }
     if (method === "GET" && url.pathname === "/state") {
       const g = await this.game();
@@ -446,7 +451,7 @@ var BingoRoom = class {
         const id = crypto.randomUUID();
         wallet.transactions = [{ id, type: "withdrawal_pending", amount, note: "Withdrawal ጥያቄ በAdmin ግምገማ ላይ", createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
         wallets[userId] = wallet;
-        const request = { id, playerId: userId, playerName: userName, method: methodName, amount, account, accountName, status: "pending", createdAt: Date.now() };
+        const request = { id, playerId: userId, playerName: userName, method: methodName, amount, account, accountName, balanceAfterRequest: wallet.balance, status: "pending", createdAt: Date.now() };
         await txn.put("wallets", wallets);
         await txn.put("withdrawalRequests", [request, ...requests].slice(0, 300));
         return { ok: true, request, balance: wallet.balance };
