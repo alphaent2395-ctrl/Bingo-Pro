@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BingoRoom } from "../worker.js";
+import { BingoRoom, remainingDrawDelay, nextDrawDeadline } from "../worker.js";
 
 function makeRoom(initialGame, initialAlarm = null) {
   const data = new Map([["game", initialGame]]);
@@ -104,4 +104,25 @@ test("legacy playing state replaces a stale alarm with a fresh interval", async 
   await mock.room.reconcileAlarm();
   assert.ok(mock.getAlarm() >= Date.now() + 3900);
   assert.ok(mock.getAlarm() > Date.now() + 3000);
+});
+
+test("pause stores the exact remaining draw delay", () => {
+  const now = 50000;
+  assert.equal(remainingDrawDelay(53750, now, 4000), 3750);
+});
+
+test("pause clamps an overdue draw deadline to zero", () => {
+  assert.equal(remainingDrawDelay(49900, 50000, 4000), 0);
+});
+
+test("legacy playing state uses configured draw interval", () => {
+  assert.equal(remainingDrawDelay(null, 50000, 4000), 4000);
+});
+
+test("resume creates a deadline from the preserved remaining delay", () => {
+  assert.equal(nextDrawDeadline(80000, 3750), 83750);
+});
+
+test("resume with zero remaining delay is immediately due", () => {
+  assert.equal(nextDrawDeadline(80000, 0), 80000);
 });
