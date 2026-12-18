@@ -434,13 +434,17 @@ var BingoRoom = class {
         if (requests.some(r => r.playerId === userId && r.status === "pending")) {
           return { error: "አንድ ያልተመለሰ ጥያቄ አስቀድሞ አለዎት።" };
         }
-        const duplicateReference = requests.some(r =>
-          r.method === methodName &&
+        const referenceKey = methodName.toLowerCase() + ":" + normalizedReference;
+        const referenceIndex = await txn.get("depositReferenceIndex") || {};
+        const legacyDuplicate = requests.some(r =>
+          r.method === methodName && r.status !== "rejected" &&
           String(r.normalizedReference || String(r.reference || "").toLowerCase().replace(/\\s+/g, "")) === normalizedReference
         );
-        if (duplicateReference) {
+        if (referenceIndex[referenceKey] || legacyDuplicate) {
           return { error: "ይህ የግብይት Reference ቁጥር አስቀድሞ ተጠቅሟል።" };
         }
+        referenceIndex[referenceKey] = { requestId: request.id, status: "pending" };
+        await txn.put("depositReferenceIndex", referenceIndex);
         await txn.put("depositRequests", [request, ...requests].slice(0, 300));
         return { ok: true, request };
       });
@@ -478,6 +482,13 @@ var BingoRoom = class {
         if (idx < 0) return { error: "ጥያቄው አልተገኘም።" };
         const req = requests[idx];
         if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
+        const referenceKey = String(req.method || "").toLowerCase() + ":" +
+          String(req.normalizedReference || String(req.reference || "").toLowerCase().replace(/\\s+/g, ""));
+        const referenceIndex = await txn.get("depositReferenceIndex") || {};
+        const indexedReference = referenceIndex[referenceKey];
+        if (decision === "accept" && indexedReference && indexedReference.requestId !== req.id) {
+          return { error: "ይህ Reference ቁጥር በሌላ ጥያቄ ተጠቅሟል።" };
+        }
         const wallets = await txn.get("wallets") || {};
         const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
         if (decision === "accept") {
@@ -487,6 +498,12 @@ var BingoRoom = class {
           await txn.put("wallets", wallets);
         }
         requests[idx] = { ...req, status: decision === "accept" ? "accepted" : "rejected", reviewedAt: Date.now(), reviewReason: reason };
+        if (decision === "reject") {
+          if (indexedReference && indexedReference.requestId === req.id) delete referenceIndex[referenceKey];
+        } else {
+          referenceIndex[referenceKey] = { requestId: req.id, status: "accepted" };
+        }
+        await txn.put("depositReferenceIndex", referenceIndex);
         await txn.put("depositRequests", requests);
         return { ok: true, request: requests[idx], balance: wallet.balance || 0 };
       });
