@@ -176,6 +176,15 @@ var worker_default = {
     ].includes(url.pathname)) {
       return json({ error: "Not found" }, 404);
     }
+    // Public, read-only game history. Never trust identity headers supplied by callers.
+    if (request.method === "GET" && url.pathname === "/public-history") {
+      const headers = new Headers(request.headers);
+      headers.delete("X-Verified-Telegram-Id");
+      headers.delete("X-Verified-Telegram-Name");
+      const forwarded = new Request(request, { headers });
+      const id = env.BINGO_ROOM.idFromName("bingo-pro-demo-room");
+      return env.BINGO_ROOM.get(id).fetch(forwarded);
+    }
     try {
       const user = await authenticate(request, env);
       if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-ban", "/review-deposit", "/admin-withdrawals", "/review-withdrawal"].includes(url.pathname) && user.id !== ADMIN_ID) {
