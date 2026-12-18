@@ -631,7 +631,11 @@ var BingoRoom = class {
           wallets[req.playerId] = wallet;
           await txn.put("wallets", wallets);
         } else {
-          wallet.transactions = (wallet.transactions || []).map(t => t.id === req.id ? { ...t, type: "withdraw", reviewedBy: userId, reviewedAt: Date.now(), note: "Withdrawal Admin አጽድቆታል — ክፍያው በእጅ መፈጸም አለበት።" } : t);
+          const reviewedAt = Date.now();
+          const existingTransaction = (wallet.transactions || []).some(t => t.id === req.id);
+          wallet.transactions = existingTransaction
+            ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdraw", reviewedBy: userId, reviewedAt, note: "Withdrawal Admin አጽድቆታል — ክፍያው በእጅ መፈጸም አለበት።" } : t)
+            : [{ id: req.id, type: "withdraw", amount: req.amount, note: "Withdrawal Admin አጽድቆታል — ክፍያው በእጅ መፈጸም አለበት።", reviewedBy: userId, reviewedAt, createdAt: req.createdAt || reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[req.playerId] = wallet;
           await txn.put("wallets", wallets);
         }
