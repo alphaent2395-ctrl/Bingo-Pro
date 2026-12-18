@@ -454,10 +454,13 @@ var BingoRoom = class {
       const targetId = String(body.playerId || "").trim();
       const action = String(body.action || "");
       const amount = Math.round(Number(body.amount) * 100) / 100;
+      const operationId = String(body.operationId || "");
       if (!/^\d{4,20}$/.test(targetId) || !["get", "add", "subtract"].includes(action)) return json({ error: "የተጫዋች ID ወይም ተግባር ትክክል አይደለም።" }, 400);
-      if (action !== "get" && (!Number.isFinite(amount) || amount <= 0 || amount > 1000000)) return json({ error: "ትክክለኛ መጠን ያስገቡ።" }, 400);
+      if (action !== "get" && (!Number.isFinite(amount) || amount <= 0 || amount > 1000000 || !/^[a-f0-9-]{36}$/i.test(operationId))) return json({ error: "ትክክለኛ መጠን ወይም Operation ID ያስገቡ።" }, 400);
       const result = await this.state.storage.transaction(async txn => {
         const wallets = await txn.get("wallets") || {};
+        const processedOps = await txn.get("adminWalletOperations") || {};
+        if (action !== "get" && processedOps[operationId]) return processedOps[operationId];
         const wallet = wallets[targetId] || { balance: 0, transactions: [] };
         if (action === "get") return { ok: true, playerId: targetId, balance: wallet.balance || 0, transactions: wallet.transactions || [] };
         const delta = action === "add" ? amount : -amount;
@@ -467,7 +470,10 @@ var BingoRoom = class {
         wallet.transactions = [{ id: crypto.randomUUID(), type: action === "add" ? "admin_adjustment" : "withdraw", amount, note: (action === "add" ? "Admin DEMO credit" : "Admin DEMO debit"), createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
         wallets[targetId] = wallet;
         await txn.put("wallets", wallets);
-        return { ok: true, playerId: targetId, balance: wallet.balance, transactions: wallet.transactions };
+        const response = { ok: true, playerId: targetId, balance: wallet.balance, transactions: wallet.transactions };
+        processedOps[operationId] = response;
+        await txn.put("adminWalletOperations", processedOps);
+        return response;
       });
       return json(result, result.error ? 409 : 200);
     }
