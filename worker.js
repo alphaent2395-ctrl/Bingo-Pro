@@ -298,6 +298,22 @@ var BingoRoom = class {
         gamesHistory: await this.gamesHistory()
       });
     }
+    if (method === "GET" && url.pathname === "/public-history") {
+      const games = await this.gamesHistory();
+      return json({
+        ok: true,
+        gamesHistory: games.map(g => ({
+          id: g.id, roundId: g.roundId || g.id,
+          startedAt: g.startedAt, finishedAt: g.finishedAt,
+          calledCount: g.calledCount,
+          playersCount: (g.players || []).length,
+          winners: (g.winners || []).map(w => ({
+            name: w.name, pattern: w.pattern, cardId: w.cardId,
+            callsCount: w.callsCount, prize: w.prize
+          }))
+        }))
+      });
+    }
     if (method === "GET" && url.pathname === "/my-history") {
       const [allWinners, allGames] = await Promise.all([this.history(), this.gamesHistory()]);
       return json({
