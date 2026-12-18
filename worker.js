@@ -830,6 +830,7 @@ var BingoRoom = class {
       newlyWon.push(winner);
       winnerCards.add(String(cardId));
     }
+    let gamePersistedAtomically = false;
     if (newlyWon.length) {
       g.winners = [...existingWinners, ...newlyWon];
       g.winner = g.winners[0] || null;
@@ -873,6 +874,7 @@ var BingoRoom = class {
       });
       if (!committed) return;
       Object.assign(g, committed);
+      gamePersistedAtomically = true;
     }
 
     if (g.calledNumbers.length >= 75 && g.phase !== "finished") {
@@ -880,7 +882,9 @@ var BingoRoom = class {
       g.restartAt = Date.now() + 1e4;
     }
 
-    await this.state.storage.put("game", g);
+    if (!gamePersistedAtomically) {
+      await this.state.storage.put("game", g);
+    }
 
     if (g.phase === "playing") {
       await this.state.storage.setAlarm(
