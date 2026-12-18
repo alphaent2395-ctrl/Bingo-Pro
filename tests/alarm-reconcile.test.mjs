@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BingoRoom, remainingDrawDelay, nextDrawDeadline } from "../worker.js";
+import { BingoRoom, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline } from "../worker.js";
 
 function makeRoom(initialGame, initialAlarm = null) {
   const data = new Map([["game", initialGame]]);
@@ -125,4 +125,13 @@ test("resume creates a deadline from the preserved remaining delay", () => {
 
 test("resume with zero remaining delay is immediately due", () => {
   assert.equal(nextDrawDeadline(80000, 0), 80000);
+});
+
+
+test("stale alarm snapshot cannot draw after pause and resume change the deadline", () => {
+  const observedDeadline = 90000;
+  const resumedDeadline = 120000;
+  assert.equal(sameDrawDeadline(resumedDeadline, observedDeadline), false);
+  assert.equal(sameDrawDeadline(observedDeadline, observedDeadline), true);
+  assert.equal(sameDrawDeadline(undefined, undefined), true);
 });
