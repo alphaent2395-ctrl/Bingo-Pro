@@ -151,6 +151,7 @@ var worker_default = {
     }
     const url = new URL(request.url);
     if (![
+      "/public-history",
       "/state",
       "/admin-history",
       "/my-history",
