@@ -591,12 +591,12 @@ async function loadAdminHistory(){
     const pastGames=Array.isArray(data.gamesHistory)?data.gamesHistory:[];
     const pastWinners=Array.isArray(data.winnersHistory)?data.winnersHistory:[];
     $("gamesHistory").innerHTML=pastGames.length
-      ? '<div class="winner-list">'+pastGames.map(g=>'<div class="notice"><b>ዙር '+escapeHtml(g.id||"—")+'</b><br>ተጫዋቾች፦ '+escapeHtml((g.players||[]).length)+' · ካርዶች፦ '+escapeHtml((g.players||[]).reduce((n,p)=>n+Number(p.cards||0),0))+' · ጥሪዎች፦ '+escapeHtml(g.calledCount??0)+' · አሸናፊዎች፦ '+escapeHtml((g.winners||[]).length)+(g.endedByAdmin?' · Admin Reset':'')+'</div>').join("")+'</div>'
+      ? '<div class="winner-list">'+pastGames.map(g=>'<div class="notice"><b>ዙር '+escapeHtml(g.id||"—")+'</b><br>ተጫዋቾች፦ '+escapeHtml(g.playersCount??(g.players||[]).length)+' · ካርዶች፦ '+escapeHtml((g.players||[]).reduce((n,p)=>n+Number(p.cards||0),0))+' · ጥሪዎች፦ '+escapeHtml(g.calledCount??0)+' · አሸናፊዎች፦ '+escapeHtml((g.winners||[]).length)+(g.endedByAdmin?' · Admin Reset':'')+'</div>').join("")+'</div>'
       : "ገና የተጠናቀቀ ዙር የለም።";
     $("winnersHistory").innerHTML=pastWinners.length
       ? '<div class="winner-list">'+pastWinners.map(w=>'<div class="winner-item"><b>'+escapeHtml(w.name||"Player")+'</b><br>ዙር '+escapeHtml(w.roundId||"—")+' · ካርድ #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+' · '+escapeHtml(w.callsCount??"—")+' ጥሪ · '+Number(w.prize||0).toFixed(2)+' ብር</div>').join("")+'</div>'
       : "ገና የአሸናፊ ታሪክ የለም።";
-    const publicGames=await api("/admin-history");
+    const publicGames=await api("/public-history");
     const publicList=Array.isArray(publicGames.gamesHistory)?publicGames.gamesHistory:[];
     $("publicGamesHistory").innerHTML=publicList.length
       ? publicList.map(g=>'<div class="round-history-item"><b>'+escapeHtml(g.roundId||g.id||"—")+'</b><br>ተጫዋቾች፦ '+escapeHtml((g.players||[]).length)+' · ጥሪዎች፦ '+escapeHtml(g.calledCount||0)+' · አሸናፊዎች፦ '+escapeHtml((g.winners||[]).length)+'</div>').join("")
