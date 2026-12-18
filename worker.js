@@ -170,12 +170,12 @@ function prepareCardJoin(cardIds, ownedCardIds, cardOwners, phase, userId) {
 __name(prepareCardJoin, "prepareCardJoin");
 
 function isValidDepositAmount(amount) {
-  return Number.isFinite(amount) && amount > 40 && amount <= 1000000;
+  return Number.isFinite(amount) && amount >= 40 && amount <= 1000000;
 }
 __name(isValidDepositAmount, "isValidDepositAmount");
 
 function isValidWithdrawalAmount(amount) {
-  return Number.isFinite(amount) && amount > 0 && amount < 5000;
+  return Number.isFinite(amount) && amount > 0 && amount <= 5000;
 }
 __name(isValidWithdrawalAmount, "isValidWithdrawalAmount");
 
