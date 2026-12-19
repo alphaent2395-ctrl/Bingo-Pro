@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+
+test("referral attribution is read only from the verified Telegram start_param", () => {
+  const authStart = worker.indexOf("async function authenticate");
+  const authEnd = worker.indexOf("__name(authenticate", authStart);
+  const auth = worker.slice(authStart, authEnd);
+  assert.match(auth, /calculatedHash[\s\S]*safeEqual\(calculatedHash, receivedHash\.toLowerCase\(\)\)/);
+  assert.match(auth, /startParam:\s*String\(params\.get\("start_param"\)\s*\|\|\s*""\)/);
+  assert.ok(auth.indexOf("safeEqual(calculatedHash") < auth.indexOf('params.get("start_param")'));
+});
+
+test("client-supplied referralCode is not trusted by /register", () => {
+  const registerStart = worker.indexOf('if (url.pathname === "/register")');
+  const registerEnd = worker.indexOf('if (url.pathname === "/deposit-request")', registerStart);
+  const route = worker.slice(registerStart, registerEnd);
+  assert.match(route, /request\.headers\.get\("X-Verified-Referral-Start-Param"\)/);
+  assert.doesNotMatch(route, /body\.referralCode/);
+});
+
+test("verified referral header is overwritten by the Worker and stripped from public history", () => {
+  assert.match(worker, /headers\.delete\("X-Verified-Referral-Start-Param"\)[\s\S]*headers\.set\("X-Verified-Referral-Start-Param", user\.startParam\)/);
+  assert.match(worker, /headers\.delete\("X-Verified-Referral-Start-Param"\)[\s\S]*bingo-pro-demo-room/);
+});
