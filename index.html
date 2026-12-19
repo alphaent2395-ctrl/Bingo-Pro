@@ -127,7 +127,7 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 /* Compact countdown sits exactly between selected-card count and jackpot. */
 #homePage .home-card-stats{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap}
 #homePage .home-card-stats>span{min-width:0;flex:1;text-align:center;font-size:clamp(11px,3vw,14px)}
-#homePage .home-card-stats #countdownStage{display:none;flex:0 0 auto;min-width:64px;margin:0;padding:5px 9px;border:1px solid #d8ad4f;border-radius:13px;background:linear-gradient(145deg,#244b7d,#102548);box-shadow:0 0 14px #d8ad4f44;text-align:center}
+#homePage .home-card-stats #countdownStage{display:block;flex:0 0 auto;min-width:64px;margin:0;padding:5px 9px;border:1px solid #d8ad4f;border-radius:13px;background:linear-gradient(145deg,#244b7d,#102548);box-shadow:0 0 14px #d8ad4f44;text-align:center}
 #homePage .home-card-stats #countdownStage.active{display:block!important;visibility:visible!important;opacity:1!important}
 #homePage .home-card-stats #countdownCaption{font-size:9px;line-height:1.15;margin:0 0 2px;color:#ffdf8a}
 #homePage .home-card-stats #countdownRing{width:48px;height:48px;margin:0 auto;border:3px solid #d8ad4f;box-shadow:0 0 0 3px #d8ad4f22;animation:ringPulse 1s ease-in-out infinite}
@@ -533,10 +533,15 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
       $("countdownCaption").textContent="✦ NBINGO PRO · ጨዋታው በቅርቡ ይጀምራል ✦";
       $("countdownSubtitle").textContent=secondsLeft<=5?"ዝግጁ ሁኑ!":"Number Board እየተዘጋጀ ነው";
       countdownRing.classList.toggle("urgent",secondsLeft<=5);
+    }else if(game.phase==="playing"||game.phase==="finished"){
+      $("countdownNumber").textContent="✓";
+      $("countdownCaption").textContent="✦ NBINGO PRO ✦";
+      $("countdownSubtitle").textContent=game.phase==="finished"?"ዙሩ ተጠናቋል":"ጨዋታው በሂደት ላይ ነው";
+      countdownRing.classList.remove("urgent");
     }else{
       $("countdownNumber").textContent="30";
       $("countdownCaption").textContent="የመጀመሪያ ካርድ ሲመረጥ ቆጠራው ይጀምራል";
-      $("countdownSubtitle").textContent="ጨዋታው ሊጀምር ነው";
+      $("countdownSubtitle").textContent="ካርድ ሲመርጡ ይቆጥራል";
       countdownRing.classList.remove("urgent");
     }
   }
