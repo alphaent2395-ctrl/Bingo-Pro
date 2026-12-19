@@ -736,43 +736,40 @@ var BingoRoom = class {
       const reason = String(body.reason || "").trim().slice(0, 160);
       if (!requestId || !["accept", "reject"].includes(decision)) return json({ error: "Invalid review request." }, 400);
       const result = await this.state.storage.transaction(async txn => {
+        const agents = await txn.get("agents") || {};
+        const isAdmin = userId === ADMIN_ID;
+        if (!isAdmin && !agents[userId]?.active) return { error: "Not authorized to review finance requests." };
+        const assignments = await txn.get("agentCustomers") || {};
         const requests = await txn.get("depositRequests") || [];
         const idx = requests.findIndex(r => r.id === requestId);
         if (idx < 0) return { error: "ጥያቄው አልተገኘም።" };
         const req = requests[idx];
         if (!isAdmin && (String(req.playerId) === userId || assignments[String(req.playerId)]?.agentId !== userId)) return { error: "You can only review requests from your own customers." };
         if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
-        const referenceKey = String(req.method || "").toLowerCase() + ":" +
-          String(req.normalizedReference || String(req.reference || "").toLowerCase().replace(/\\s+/g, ""));
+        const referenceKey = String(req.method || "").toLowerCase() + ":" + String(req.normalizedReference || String(req.reference || "").toLowerCase().replace(/\\s+/g, ""));
         const referenceIndex = await txn.get("depositReferenceIndex") || {};
         const indexedReference = referenceIndex[referenceKey];
-        if (decision === "accept" && indexedReference && indexedReference.requestId !== req.id) {
-          return { error: "ይህ Reference ቁጥር በሌላ ጥያቄ ተጠቅሟል።" };
-        }
+        if (decision === "accept" && indexedReference && indexedReference.requestId !== req.id) return { error: "ይህ Reference ቁጥር በሌላ ጥያቄ ተጠቅሟል።" };
         const wallets = await txn.get("wallets") || {};
         const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
+        const reviewedAt = Date.now();
         if (decision === "accept") {
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
-          wallet.transactions = [{ id: req.id, type: "deposit", amount: req.amount, note: req.method + " DEMO request accepted", reviewedBy: userId, reviewedAt: Date.now(), createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+          wallet.transactions = [{ id: req.id, type: "deposit", amount: req.amount, note: req.method + " DEMO request accepted", reviewedBy: userId, reviewedAt, createdAt: reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[req.playerId] = wallet;
           await txn.put("wallets", wallets);
         }
-        const reviewedAt = Date.now();
         requests[idx] = { ...req, status: decision === "accept" ? "accepted" : "rejected", reviewedAt, reviewedBy: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reviewReason: reason };
-        const approvalHistory = await txn.get("agentApprovalHistory") || [];
-        approvalHistory.unshift({ id: crypto.randomUUID(), requestId: req.id, type: "deposit", playerId: req.playerId, playerName: req.playerName, amount: req.amount, decision, reviewerId: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reason, at: reviewedAt });
-        await txn.put("agentApprovalHistory", approvalHistory.slice(0, 1000));
-        if (decision === "reject") {
-          if (indexedReference && indexedReference.requestId === req.id) delete referenceIndex[referenceKey];
-        } else {
-          referenceIndex[referenceKey] = { requestId: req.id, status: "accepted" };
-        }
+        const history = await txn.get("agentApprovalHistory") || [];
+        history.unshift({ id: crypto.randomUUID(), requestId: req.id, type: "deposit", playerId: req.playerId, playerName: req.playerName, amount: req.amount, decision, reviewerId: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reason, at: reviewedAt });
+        await txn.put("agentApprovalHistory", history.slice(0, 1000));
+        if (decision === "reject") { if (indexedReference?.requestId === req.id) delete referenceIndex[referenceKey]; }
+        else referenceIndex[referenceKey] = { requestId: req.id, status: "accepted" };
         await txn.put("depositReferenceIndex", referenceIndex);
         await txn.put("depositRequests", requests);
         return { ok: true, request: requests[idx], balance: wallet.balance || 0 };
       });
-      if (result.error) return json(result, 409);
-      return json(result);
+      return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/withdraw-request") {
       const methodName = String(body.method || "");
@@ -783,10 +780,6 @@ var BingoRoom = class {
         return json({ error: "የWithdrawal መጠን ከ5,000 ETB በታች መሆን አለበት፤ ዘዴ፣ የሂሳብ ቁጥርና የተቀባይ ስም በትክክል ያስገቡ።" }, 400);
       }
       const result = await this.state.storage.transaction(async txn => {
-        const agents = await txn.get("agents") || {};
-        const isAdmin = userId === ADMIN_ID;
-        if (!isAdmin && !agents[userId]?.active) return { error: "Not authorized to review finance requests." };
-        const assignments = await txn.get("agentCustomers") || {};
         const requests = await txn.get("withdrawalRequests") || [];
         if (requests.some(r => r.playerId === userId && r.status === "pending")) return { error: "አንድ ያልተመለሰ Withdrawal ጥያቄ አስቀድሞ አለዎት።" };
         const wallets = await txn.get("wallets") || {};
@@ -810,6 +803,10 @@ var BingoRoom = class {
       const reason = String(body.reason || "").trim().slice(0, 160);
       if (!requestId || !["accept", "reject"].includes(decision)) return json({ error: "የጥያቄው ምርጫ ትክክል አይደለም።" }, 400);
       const result = await this.state.storage.transaction(async txn => {
+        const agents = await txn.get("agents") || {};
+        const isAdmin = userId === ADMIN_ID;
+        if (!isAdmin && !agents[userId]?.active) return { error: "Not authorized to review finance requests." };
+        const assignments = await txn.get("agentCustomers") || {};
         const requests = await txn.get("withdrawalRequests") || [];
         const idx = requests.findIndex(r => r.id === requestId);
         if (idx < 0) return { error: "ጥያቄው አልተገኘም።" };
@@ -818,25 +815,22 @@ var BingoRoom = class {
         if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
         const wallets = await txn.get("wallets") || {};
         const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
+        const reviewedAt = Date.now();
         if (decision === "reject") {
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
-          wallet.transactions = [{ id: req.id, type: "withdrawal_refund", amount: req.amount, note: "Withdrawal ተከልክሏል — ተመላሽ", reviewedBy: userId, reviewedAt: Date.now(), createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
-          wallets[req.playerId] = wallet;
-          await txn.put("wallets", wallets);
+          wallet.transactions = [{ id: req.id, type: "withdrawal_refund", amount: req.amount, note: "Withdrawal ተከልክሏል — ተመላሽ", reviewedBy: userId, reviewedAt, createdAt: reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
         } else {
-          const reviewedAt = Date.now();
-          const existingTransaction = (wallet.transactions || []).some(t => t.id === req.id);
-          wallet.transactions = existingTransaction
-            ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdraw", reviewedBy: userId, reviewedAt, note: "Withdrawal Admin አጽድቆታል — ክፍያው በእጅ መፈጸም አለበት።" } : t)
-            : [{ id: req.id, type: "withdraw", amount: req.amount, note: "Withdrawal Admin አጽድቆታል — ክፍያው በእጅ መፈጸም አለበት።", reviewedBy: userId, reviewedAt, createdAt: req.createdAt || reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
-          wallets[req.playerId] = wallet;
-          await txn.put("wallets", wallets);
+          const existing = (wallet.transactions || []).some(t => t.id === req.id);
+          wallet.transactions = existing
+            ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdraw", reviewedBy: userId, reviewedAt, note: "Withdrawal ተፈቅዷል — ክፍያው በእጅ ይፈጸማል።" } : t)
+            : [{ id: req.id, type: "withdraw", amount: req.amount, note: "Withdrawal ተፈቅዷል — ክፍያው በእጅ ይፈጸማል።", reviewedBy: userId, reviewedAt, createdAt: req.createdAt || reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
         }
-        const reviewedAt = Date.now();
+        wallets[req.playerId] = wallet;
+        await txn.put("wallets", wallets);
         requests[idx] = { ...req, status: decision === "accept" ? "accepted" : "rejected", reviewedAt, reviewedBy: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reviewReason: reason };
-        const approvalHistory = await txn.get("agentApprovalHistory") || [];
-        approvalHistory.unshift({ id: crypto.randomUUID(), requestId: req.id, type: "withdrawal", playerId: req.playerId, playerName: req.playerName, amount: req.amount, decision, reviewerId: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reason, at: reviewedAt });
-        await txn.put("agentApprovalHistory", approvalHistory.slice(0, 1000));
+        const history = await txn.get("agentApprovalHistory") || [];
+        history.unshift({ id: crypto.randomUUID(), requestId: req.id, type: "withdrawal", playerId: req.playerId, playerName: req.playerName, amount: req.amount, decision, reviewerId: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reason, at: reviewedAt });
+        await txn.put("agentApprovalHistory", history.slice(0, 1000));
         await txn.put("withdrawalRequests", requests);
         return { ok: true, request: requests[idx], balance: wallet.balance || 0 };
       });
