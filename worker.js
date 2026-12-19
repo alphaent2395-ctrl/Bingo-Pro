@@ -427,7 +427,7 @@ var BingoRoom = class {
       try { assignmentBody = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
       const playerId = String(assignmentBody.playerId || "").trim();
       const agentId = String(assignmentBody.agentId || "").trim();
-      if (!/^\\d{4,20}$/.test(playerId) || !/^\\d{4,20}$/.test(agentId) || playerId === agentId) {
+      if (!/^\d{4,20}$/.test(playerId) || !/^\d{4,20}$/.test(agentId) || playerId === agentId) {
         return json({ error: "የደንበኛው ወይም Agent Telegram ID ትክክል አይደለም።" }, 400);
       }
       const result = await this.state.storage.transaction(async txn => {
