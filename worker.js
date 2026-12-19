@@ -460,12 +460,26 @@ var BingoRoom = class {
       // Durable Object alarms remain the primary scheduler; this fallback
       // prevents a missed/delayed alarm from leaving countdown or draws stuck.
       let g = await this.game();
-      const now = Date.now();
+      let now = Date.now();
+
+      // Repair missing deadlines before reconciling alarms. A playing round
+      // without nextDrawAt otherwise gets an alarm scheduled in the future
+      // but may never execute a draw if the alarm delivery is delayed.
+      if (g.phase === "playing" &&
+          (!Number.isFinite(Number(g.nextDrawAt)) || Number(g.nextDrawAt) <= 0)) {
+        g.nextDrawAt = now;
+        await this.state.storage.put("game", g);
+      }
+      if (g.phase === "countdown" &&
+          (!Number.isFinite(Number(g.countdownEndsAt)) || Number(g.countdownEndsAt) <= 0)) {
+        g.countdownEndsAt = now + 3e4;
+        await this.state.storage.put("game", g);
+      }
+
+      now = Date.now();
       const countdownDue = g.phase === "countdown" &&
-        Number.isFinite(Number(g.countdownEndsAt)) &&
         Number(g.countdownEndsAt) <= now;
       const drawDue = g.phase === "playing" &&
-        Number.isFinite(Number(g.nextDrawAt)) &&
         Number(g.nextDrawAt) <= now;
       const restartDue = g.phase === "finished" &&
         Number.isFinite(Number(g.restartAt)) &&
@@ -474,7 +488,6 @@ var BingoRoom = class {
         await this.alarm();
         g = await this.game();
       } else if (["countdown", "playing", "finished"].includes(g.phase)) {
-        // Reconcile a missing alarm while the round is active.
         await this.reconcileAlarm();
       }
       return json(this.publicGame(g, userId));
