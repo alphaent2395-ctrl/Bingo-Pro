@@ -29,3 +29,22 @@ test("financial request retention handles empty and invalid inputs", () => {
   assert.deepEqual(retainFinancialRequests(null), []);
   assert.deepEqual(retainFinancialRequests([]), []);
 });
+
+
+import { isValidDepositAmount, isValidWithdrawalAmount } from "../worker.js";
+
+test("deposit amount boundaries are enforced in ETB", () => {
+  assert.equal(isValidDepositAmount(40), true);
+  assert.equal(isValidDepositAmount(1000000), true);
+  for (const amount of [39.99, 1000000.01, 0, -1, NaN, Infinity]) {
+    assert.equal(isValidDepositAmount(amount), false);
+  }
+});
+
+test("withdrawal amount boundaries are enforced in ETB", () => {
+  assert.equal(isValidWithdrawalAmount(0.01), true);
+  assert.equal(isValidWithdrawalAmount(5000), true);
+  for (const amount of [0, -1, 5000.01, NaN, Infinity]) {
+    assert.equal(isValidWithdrawalAmount(amount), false);
+  }
+});
