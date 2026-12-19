@@ -141,6 +141,7 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 #homePage .home-card-stats #countdownSubtitle{font-size:8px;line-height:1.1;margin-top:2px}
 @media(max-width:390px){#homePage .home-card-stats{gap:4px}#homePage .home-card-stats #countdownStage{min-width:56px;padding:4px 6px}#homePage .home-card-stats #countdownRing{width:42px;height:42px}#homePage .home-card-stats #countdownRing span{font-size:22px}}
 
+.deposit-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.deposit-close{display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;height:38px;min-height:38px;padding:0;border:1px solid #8a4250;border-radius:50%;background:#3a1724;color:#fff;font-size:27px;font-weight:800;line-height:1;cursor:pointer}
 /* Animated BINGO 30-second start countdown */
 #homePage>.home-brand-hero,#homePage>#message{display:none!important}
 #homePage>#homeBalancePanel{display:flex!important;justify-content:flex-end;align-items:center;visibility:visible!important;opacity:1!important;position:absolute;top:8px;right:10px;z-index:5;margin:0;padding:2px 7px;background:#102548cc;border:1px solid #34547f;border-radius:8px;box-shadow:none;color:#ffdf8a;max-width:max-content}
@@ -278,7 +279,7 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 <div id="demoTransactions" class="wallet-history-panel">ገና የDEMO ግብይት የለም።</div>
 </section>
 <section class="panel tab-page hidden" id="depositPage">
-<div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromDeposit">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💳 DEPOSIT</h2></div>
+<div class="deposit-heading"><div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromDeposit">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💳 DEPOSIT</h2></div><button type="button" id="closeDeposit" class="deposit-close" aria-label="Close deposit" title="Close">×</button></div>
 <div id="walletDepositPanel" class="wallet-extra"><h2 style="margin-top:16px">💳 የክፍያ መረጃ</h2>
 <div class="notice">
   <b>የተቀባይ ስም፦ Alfa Tewele Tesfay</b>
@@ -893,6 +894,7 @@ $("walletDepositJump")?.addEventListener("click",()=>showWalletSubpage("deposit"
 $("homeDepositPlus")?.addEventListener("click",()=>showWalletSubpage("deposit"));
 $("walletWithdrawJump")?.addEventListener("click",()=>showWalletSubpage("withdraw"));
 $("backFromDeposit")?.addEventListener("click",()=>showWalletSubpage("wallet"));
+$("closeDeposit")?.addEventListener("click",()=>showTab("home"));
 $("backFromWithdraw")?.addEventListener("click",()=>showWalletSubpage("wallet"));
 $("walletHelp")?.addEventListener("click",()=>alert("እርዳታ ለማግኘት Admin ያነጋግሩ።"));
 
