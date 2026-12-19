@@ -55,29 +55,35 @@ body.wallet-view #bottomNav{background:#07152ff2;border-color:#34547f}
 body.wallet-view #bottomNav button.active{color:#ffdf8a;background:#19365f;border-color:#49678e}
 @media(max-width:380px){.wallet-balance-card{padding:11px 9px}.wallet-balance-card b{font-size:13px}.wallet-balance-card strong{font-size:22px}.wallet-actions button{font-size:14px}}
 
-/* ALPHA BINGO PRO original live-game identity and ordered B-I-N-G-O rows */
-body.game-live{background:radial-gradient(circle at top,#15345d,#061126 58%,#030916);color:#f4f6fb}
-body.game-live header{background:#07152f;border-color:#29466d}
-body.game-live .brand{color:#ffdf8a;letter-spacing:2px}
+/* Flash Bingo-inspired live board: green field, silver called numbers, compact wallet header */
+body.game-live{background:radial-gradient(circle at 50% 0%,#103c23 0,#062414 48%,#03170d 100%);color:#f5fff7}
+body.game-live header{background:#071d12;border-color:#174b2c}
+body.game-live .brand{color:#e9f7e9;letter-spacing:1.5px}
 body.game-live main{max-width:760px;padding:8px 10px 94px}
 body.game-live #gamePage{background:transparent;border:0;padding:0;margin:0;box-shadow:none}
 body.game-live #gamePage>.row:first-child{display:none}
 body.game-live #gameStatusNotice{display:none}
-.flash-board{display:flex;flex-direction:column;gap:4px;background:#07152d;border:1px solid #34547f;border-radius:16px;padding:8px;margin:4px 0 10px}
-.flash-row{display:grid;grid-template-columns:24px repeat(15,minmax(0,1fr));gap:3px;align-items:center}
-.flash-letter{display:flex;align-items:center;justify-content:center;color:#ffdf8a;font-weight:900;font-size:20px}
-.flash-cell{min-width:0;text-align:center;padding:4px 0;border-radius:4px;background:#19365f;border:1px solid #34547f;color:#d7e2f2;font-size:clamp(8px,2.2vw,12px);font-weight:700}
-.flash-cell.called{background:#315b91;color:#fff;border-color:#789ac5}.flash-cell.current{background:#f2d17b;color:#17233a;border-color:#fff0b5}
-.flash-status{display:grid;grid-template-columns:110px minmax(0,1fr) 76px;align-items:center;gap:10px;background:linear-gradient(145deg,#102548,#07152f);border:1px solid #34547f;border-radius:20px;padding:10px;margin:8px 0}
-.flash-ball{width:100px;height:100px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#fff0b5,#d6a943);color:#17233a;box-shadow:0 4px 12px #0007}
-.flash-ball small{font-size:12px;font-weight:900}.flash-ball strong{font-size:42px;line-height:1.05}
-.flash-meta{min-width:0;display:flex;flex-direction:column;gap:7px}.flash-meta b{font-size:18px;overflow-wrap:anywhere;color:#ffdf8a}.flash-meta strong{font-size:clamp(16px,4vw,23px);white-space:nowrap}
-.flash-count{border-left:1px solid #49678e;padding-left:10px;text-align:center;font-size:17px}.flash-count small{display:block;font-size:12px;color:#aab8d0}
-.flash-message{background:#102548;border:1px solid #34547f;border-radius:18px;padding:22px 14px;text-align:center;margin:10px 0;color:#f4f6fb;font-size:14px;line-height:1.8}
+.flash-top{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:7px;align-items:center;margin:5px 0 12px}
+.flash-wallet{min-width:0;text-align:center;padding:9px 5px;border:1px solid #245a36;border-radius:15px;background:linear-gradient(145deg,#123a23,#071d12);box-shadow:inset 0 0 12px #a6d6a011}
+.flash-wallet b{display:block;font-size:clamp(11px,3.2vw,15px);color:#e6f4e8;white-space:nowrap}
+.flash-wallet strong{display:block;font-size:clamp(15px,4vw,21px);color:#fff;margin-top:3px;white-space:nowrap}
+.flash-prize{text-align:center;padding:8px 4px;border:1px solid #b49b37;border-radius:17px;background:#082316}
+.flash-prize b{display:block;font-size:12px;color:#f4e68b}.flash-prize strong{display:block;font-size:clamp(17px,4.5vw,23px);color:#fff}.flash-prize small{display:block;color:#d7e6d8;font-weight:700;font-size:11px}
+.flash-board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;background:transparent;border:0;border-radius:0;padding:3px;margin:8px 0 12px}
+.flash-cell{min-width:0;aspect-ratio:1;display:grid;place-items:center;text-align:center;border-radius:11px;background:linear-gradient(145deg,#0b3b20,#082b18);border:1px solid #14512b;color:#f3fff5;font-size:clamp(12px,3.7vw,18px);font-weight:800;box-shadow:inset 0 1px 2px #ffffff0b}
+.flash-cell.called{background:linear-gradient(145deg,#c4cbca,#7f8987);border-color:#d5dedb;color:#34413c;text-decoration:line-through;box-shadow:inset 0 2px 5px #fff8}
+.flash-cell.current{background:linear-gradient(145deg,#f5dc76,#c49c32);border:2px solid #fff2b5;color:#182514;text-decoration:none;transform:scale(1.04)}
+.flash-status{display:grid;grid-template-columns:78px minmax(0,1fr) 60px;align-items:center;gap:9px;background:#082316;border:1px solid #245a36;border-radius:15px;padding:8px;margin:8px 0}
+.flash-ball{width:72px;height:72px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#fff0b5,#d6a943);color:#17233a;box-shadow:0 4px 12px #0007}
+.flash-ball small{font-size:11px;font-weight:900}.flash-ball strong{font-size:32px;line-height:1.05}
+.flash-meta{min-width:0;display:flex;flex-direction:column;gap:5px}.flash-meta b{font-size:14px;overflow-wrap:anywhere;color:#f2df83}.flash-meta strong{font-size:clamp(16px,4vw,22px);white-space:nowrap;color:#fff}
+.flash-count{border-left:1px solid #356c44;padding-left:7px;text-align:center;font-size:15px}.flash-count small{display:block;font-size:11px;color:#b7cdbb}
+.flash-message{background:#082316;border:1px solid #245a36;border-radius:15px;padding:13px 10px;text-align:center;margin:8px 0;color:#f4fff5;font-size:13px;line-height:1.6}
 body.game-live #history{display:none}body.game-live #myCards{margin-top:12px}
-body.game-live .mycard{background:#09182f;border-color:#38547a}body.game-live .cell{background:#10294b;border-color:#29466d}body.game-live .cell.hit{background:#d8ad4f;color:#17233a}
-body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-live #bottomNav button{color:#aab8d0}body.game-live #bottomNav button.active{color:#ffdf8a;background:#19365f;border-color:#49678e}
-@media(max-width:390px){.flash-status{grid-template-columns:92px minmax(0,1fr) 66px;gap:7px;padding:8px}.flash-ball{width:84px;height:84px}.flash-ball strong{font-size:36px}.flash-meta b{font-size:16px}.flash-count{font-size:15px}}
+body.game-live .mycard{background:#091f12;border-color:#245a36}body.game-live .cell{background:#102e1b;border-color:#245a36}body.game-live .cell.hit{background:#d8ad4f;color:#17233a}
+body.game-live #enableAlerts{background:#0b321b;color:#eaf7eb;border:1px solid #2c6940;padding:8px 10px}
+body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-live #bottomNav button{color:#8ca996}body.game-live #bottomNav button.active{color:#f4df73;background:#0d321b;border-color:#28623a}
+@media(max-width:390px){.flash-top{gap:5px}.flash-wallet{padding:7px 3px}.flash-prize{padding:7px 3px}.flash-status{grid-template-columns:70px minmax(0,1fr) 55px;gap:6px;padding:7px}.flash-ball{width:64px;height:64px}.flash-ball strong{font-size:29px}.flash-meta b{font-size:12px}.flash-count{font-size:13px}.flash-board{gap:5px}.flash-cell{border-radius:9px}}
 
 
 .round-results-hero{background:linear-gradient(145deg,#102548,#07152f);border:1px solid #49678e;border-radius:20px;padding:20px 14px;text-align:center;margin-bottom:12px}
@@ -210,18 +216,26 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 <div id="message" class="notice">Telegram የጋራ DEMO ጨዋታ በመገናኘት ላይ...</div>
 </section>
 <section class="panel tab-page" id="gamePage">
-<div class="row"><h2 style="margin:0">✦ NINGO PRO LIVE</h2><b id="phase">Waiting</b></div
+<div class="flash-top">
+  <div class="flash-wallet"><b>🎮 PLAY</b><strong id="livePlayBalance">0.00</strong></div>
+  <div class="flash-prize"><b>🏆 ደራሽ</b><strong id="liveJackpot">0.00</strong><small>ተጫዋቾች፦ <span id="livePlayers">0</span></small></div>
+  <div class="flash-wallet"><b>🏆 WIN</b><strong id="liveWinBalance">0.00</strong></div>
+</div>
+<div class="row" style="justify-content:space-between;align-items:center;margin:5px 0 8px">
+  <b style="color:#f0df78;letter-spacing:1px">FLASH · BINGO</b>
+  <b id="phase" style="border:1px solid #b49b37;border-radius:10px;padding:5px 10px;color:#fff;font-size:18px">--</b>
+</div>
 <div class="flash-board" id="flashBoard" aria-label="Bingo numbers 1 to 75"></div>
 <div class="flash-status">
   <div class="flash-ball" id="flashBall"><small id="currentLetter">B</small><strong id="current">--</strong></div>
-  <div class="flash-meta"><b>ዙር <span id="liveGameId">#------</span></b><strong id="liveJackpot">0.00 ብር</strong></div>
-  <div class="flash-count"><small>ጥሪ</small><b id="calls">0/75</b></div>
+  <div class="flash-meta"><b>ዙር <span id="liveGameId">#------</span></b><strong id="calls">0/75</strong></div>
+  <div class="flash-count"><small>የተያዙ</small><b id="claimed">0</b></div>
 </div>
 <div class="flash-message" id="liveGameMessage">ጨዋታው እስኪጀምር ይጠብቁ።</div>
-<div class="notice" id="gameStatusNotice">የተያዙ ካርዶች፦ <b id="claimed">0</b></div>
 <div id="history" class="history"></div>
-<div class="row" style="margin:10px 0"><button id="enableAlerts" class="secondary">🔔 ድምፅና ማሳወቂያ አብራ</button><span id="alertStatus" class="muted">ማሳወቂያ ገና አልተነቃም</span></div>
+<div class="row" style="margin:10px 0"><button id="enableAlerts" class="secondary">🔊</button><span id="alertStatus" class="muted">ድምፅና ማሳወቂያ ማብራት</span></div>
 <div id="myCards"></div>
+<div id="gameStatusNotice" hidden>የተያዙ ካርዶች፦ <b>0</b></div>
 </section>
 <section class="panel tab-page" id="homeResultsPage">
 <div class="round-results-hero"><div class="round-results-kicker">NBINGO PRO · OFFICIAL RESULTS</div><h2>🏆 የዙሩ ውጤት</h2><div class="round-results-id" id="resultRoundId">NB-000000</div><p>የዚህ ዙር አሸናፊዎች</p></div><div id="winner" class="notice">እስካሁን አሸናፊ የለም።</div><h3 class="round-history-title">📚 የተጠናቀቁ ዙሮች</h3><div id="publicGamesHistory" class="notice">ታሪክ በመጫን ላይ...</div>
@@ -490,7 +504,8 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   $("liveGameId").textContent=game.roundId||("NB-"+String(game.roundNumber||0).padStart(6,"0"));
   $("liveJackpot").textContent=Number(game.prizePool||0).toFixed(2)+" ብር";
   $("calls").textContent=(game.calledNumbers||[]).length+"/75";
-  $("flashBoard").innerHTML=letters.map((letter,row)=>'<div class="flash-row"><div class="flash-letter">'+letter+'</div>'+Array.from({length:15},(_,col)=>{const value=row*15+col+1;return '<div class="flash-cell '+((game.calledNumbers||[]).includes(value)?'called':'')+(Number(n)===value?' current':'')+'">'+value+'</div>';}).join("")+'</div>').join("");
+  $("flashBoard").innerHTML=Array.from({length:75},(_,i)=>{const value=i+1;return '<div class="flash-cell '+((game.calledNumbers||[]).includes(value)?'called':'')+(Number(n)===value?' current':'')+'">'+value+'</div>';}).join("");
+  if($("livePlayers"))$("livePlayers").textContent=Object.keys(game.players||{}).length;
   $("liveGameMessage").textContent=game.phase==="countdown"?"ቆጠራው ተጀምሯል፤ ጨዋታው በቅርቡ ይጀምራል።":game.phase==="playing"?"በተጠራው ቁጥር ካርድዎን ይከታተሉ።":game.phase==="paused"?"ጨዋታው ለጊዜው ቆሟል።":game.phase==="finished"?"ዙሩ ተጠናቋል።":"ተጫዋቾች ካርድ እስኪመርጡ ይጠብቁ።";
   document.body.classList.toggle("game-live",game.phase==="playing"||game.phase==="paused"||game.phase==="finished");
   if(lastAnnouncedNumber===null)lastAnnouncedNumber=n??null;
@@ -684,6 +699,8 @@ async function loadWallet(){
     const balanceText=Number(data.balance||0).toFixed(2)+" ETB";
     if($("demoBalance"))$("demoBalance").textContent=balanceText;
     if($("demoWinBalance"))$("demoWinBalance").textContent="0.00 ETB";
+    if($("livePlayBalance"))$("livePlayBalance").textContent=Number(data.balance||0).toFixed(2);
+    if($("liveWinBalance"))$("liveWinBalance").textContent="0.00";
     if($("homeBalance"))$("homeBalance").textContent=balanceText;
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="✓ የመጨረሻ ማደሻ፦ "+new Date().toLocaleTimeString();
     const tx=Array.isArray(data.transactions)?data.transactions:[];
