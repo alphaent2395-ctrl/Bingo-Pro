@@ -989,6 +989,8 @@ var BingoRoom = class {
       return;
     }
 
+    // Preserve the deadline used to authorize this draw before scheduling the next one.
+    const expectedDrawAt = g.nextDrawAt;
     const next = remaining[
       Math.floor(Math.random() * remaining.length)
     ];
@@ -1033,7 +1035,7 @@ var BingoRoom = class {
             currentGame.roundId !== g.roundId ||
             (currentGame.calledNumbers || []).length !== g.calledNumbers.length - 1 ||
             currentGame.currentNumber !== (g.calledNumbers.length > 1 ? g.calledNumbers[g.calledNumbers.length - 2] : null) ||
-            !sameDrawDeadline(currentGame.nextDrawAt, g.nextDrawAt)) {
+            !sameDrawDeadline(currentGame.nextDrawAt, expectedDrawAt)) {
           return false;
         }
         const wallets = await txn.get("wallets") || {};
@@ -1086,7 +1088,7 @@ var BingoRoom = class {
             current.roundId !== g.roundId ||
             (current.calledNumbers || []).length !== g.calledNumbers.length - 1 ||
             current.currentNumber !== (g.calledNumbers.length > 1 ? g.calledNumbers[g.calledNumbers.length - 2] : null) ||
-            !sameDrawDeadline(current.nextDrawAt, g.nextDrawAt)) return false;
+            !sameDrawDeadline(current.nextDrawAt, expectedDrawAt)) return false;
         await txn.put("game", g);
         return true;
       });
