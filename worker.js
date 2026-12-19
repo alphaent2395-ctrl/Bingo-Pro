@@ -249,6 +249,8 @@ var worker_default = {
       "/admin-agents",
       "/admin-agent",
       "/admin-agent-history",
+      "/admin-agent-commission-payout",
+      "/agent-commission-history",
       "/agent-inbox"
     ].includes(url.pathname)) {
       return json({ error: "Not found" }, 404);
@@ -488,6 +490,41 @@ var BingoRoom = class {
       await this.state.storage.put("agentCommissionRate", Math.round(rate * 100) / 100);
       await this.state.storage.put("agentCommissionRateUpdatedAt", Date.now());
       return json({ ok: true, rate: Math.round(rate * 100) / 100 });
+    }
+    if (method === "POST" && url.pathname === "/admin-agent-commission-payout") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      let payoutBody = {};
+      try { payoutBody = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+      const agentId = String(payoutBody.agentId || "").trim();
+      const amount = Math.round(Number(payoutBody.amount) * 100) / 100;
+      const reference = String(payoutBody.reference || "").trim().slice(0, 100);
+      if (!/^\\d{4,20}$/.test(agentId) || !Number.isFinite(amount) || amount <= 0 || !reference) return json({ error: "Agent ID, positive amount and payment reference are required." }, 400);
+      const result = await this.state.storage.transaction(async txn => {
+        const agents = await txn.get("agents") || {};
+        if (!agents[agentId]) return { error: "Agent not found." };
+        const assignments = await txn.get("agentCustomers") || {};
+        const deposits = await txn.get("depositRequests") || [];
+        const rateValue = await txn.get("agentCommissionRate");
+        const rate = Number.isFinite(Number(rateValue)) ? Number(rateValue) : 0;
+        const customerIds = new Set(Object.entries(assignments).filter(([, a]) => String(a?.agentId) === agentId).map(([id]) => String(id)));
+        const depositTotal = deposits.filter(r => r.status === "accepted" && (r.agentId ? String(r.agentId) === agentId : customerIds.has(String(r.playerId)))).reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+        const accrued = Math.round(depositTotal * rate) / 100;
+        const payouts = await txn.get("agentCommissionPayouts") || [];
+        const paid = Math.round(payouts.filter(p => p.agentId === agentId).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
+        const outstanding = Math.round((accrued - paid) * 100) / 100;
+        if (amount > outstanding + 0.001) return { error: "Payout exceeds unpaid commission balance (" + outstanding.toFixed(2) + " ETB)." };
+        const record = { id: crypto.randomUUID(), agentId, agentName: agents[agentId].name || ("Agent " + agentId), amount, reference, paidBy: userId, paidByName: userName, paidAt: Date.now() };
+        payouts.unshift(record);
+        await txn.put("agentCommissionPayouts", payouts.slice(0, 2000));
+        return { ok: true, payout: record, outstanding: Math.round((outstanding - amount) * 100) / 100 };
+      });
+      return json(result, result.error ? 400 : 200);
+    }
+    if (method === "GET" && url.pathname === "/agent-commission-history") {
+      const agents = await this.state.storage.get("agents") || {};
+      if (!agents[userId]?.active) return json({ error: "Active agent access required." }, 403);
+      const payouts = await this.state.storage.get("agentCommissionPayouts") || [];
+      return json({ ok: true, payouts: payouts.filter(p => String(p.agentId) === userId) });
     }
     if (method === "GET" && url.pathname === "/admin-agent-report") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
