@@ -370,15 +370,20 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 <div id="gamesHistory" class="notice">ገና የተጠናቀቀ ዙር የለም።</div>
 <h3 style="margin-top:18px">🏆 የዙሩ አሸናፊዎች</h3>
 <div id="winnersHistory" class="notice">ገና የአሸናፊ ታሪክ የለም።</div>
+<h3>🧑‍💼 Agent Management</h3>
+<div class="notice"><label>Agent Telegram ID</label><input id="newAgentId" inputmode="numeric" placeholder="Telegram ID"><label>Agent name</label><input id="newAgentName" placeholder="Name"><button id="addAgentBtn" class="success">＋ Agent ጨምር</button></div>
+<div id="adminAgents" class="notice">Agent ዝርዝር</div>
+<h3>🧾 Agent Approval History</h3><div id="agentApprovalHistory" class="notice">History</div>
 </div><div id="adminDenied" class="notice">ይህ ገጽ ለአስተዳዳሪ ብቻ ነው።</div>
 </section>
+<section class="panel tab-page hidden" id="agentPage"><h2>🧑‍💼 Agent Dashboard</h2><button id="agentRefresh" class="secondary">↻ አድስ</button><div id="agentSummary" class="notice"></div><h3>Deposit Requests</h3><div id="agentDepositRequests" class="notice"></div><h3>Withdrawal Requests</h3><div id="agentWithdrawalRequests" class="notice"></div></section>
 <p class="foot">የጨዋታ መረጃ በCloudflare ላይ ይቀመጣል። ሁሉም ተጫዋቾች አንድ የDEMO ዙር ይጋራሉ።</p>
 </main>
 <nav id="bottomNav" aria-label="Main navigation">
 <button data-tab="home" class="active">⌂<small>Home</small></button>
 <button data-tab="wallet">▣<small>Wallet</small></button>
 <button data-tab="profile">●<small>Profile</small></button>
-<button data-tab="admin" class="hidden">⚙<small>Admin</small></button>
+<button data-tab="admin" class="hidden">⚙<small>Admin</small></button><button data-tab="agent" class="hidden">🧑‍💼<small>Agent</small></button>
 </nav>
 <script>
 "use strict";
@@ -621,6 +626,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   $("adminArea").classList.toggle("hidden",!isAdmin);
   $("adminDenied").classList.toggle("hidden",isAdmin);
   $("bottomNav").querySelector('[data-tab="admin"]').classList.toggle("hidden",!isAdmin);
+  if(isAdmin){loadAdminAgents();loadAgentApprovalHistory();}
   if(isAdmin){
     $("adminPlayers").textContent=Object.keys(game.players||{}).length;
     $("adminCards").textContent=Object.keys(game.cards||{}).length;
@@ -862,7 +868,26 @@ async function loadAdminHistory(){
       : "ገና የተጠናቀቀ ዙር የለም።";
   }catch(e){$("gamesHistory").textContent="የAdmin ታሪክ መጫን አልተቻለም። "+e.message;}
 }
+async function loadAdminAgents(){
+ try{const d=await api("/admin-agents");const a=d.agents||[];$("adminAgents").innerHTML=a.length?a.map(x=>'<div class="notice"><b>'+escapeHtml(x.name||"Agent")+'</b> · '+escapeHtml(x.id)+' · '+(x.active?"Active":"Inactive")+'<div class="row"><button data-agent-action="activate" data-id="'+escapeHtml(x.id)+'">Activate</button><button data-agent-action="deactivate" data-id="'+escapeHtml(x.id)+'">Deactivate</button><button data-agent-action="remove" data-id="'+escapeHtml(x.id)+'" class="danger">Remove</button></div><small>https://t.me/AlphaBingoProBot?startapp=agent_'+escapeHtml(x.id)+'</small></div>').join(""):"No agents";}
+ catch(e){$("adminAgents").textContent=e.message;}
+}
+async function loadAgentApprovalHistory(){
+ try{const d=await api("/admin-agent-history");const a=d.history||[];$("agentApprovalHistory").innerHTML=a.length?a.map(x=>'<div class="notice">'+escapeHtml(x.type)+' · '+escapeHtml(x.decision)+' · '+Number(x.amount||0).toFixed(2)+' ETB<br>Customer: '+escapeHtml(x.playerName||x.playerId)+'<br>Approved by: '+escapeHtml(x.reviewerName||x.reviewerId)+' ('+escapeHtml(x.reviewerRole||"")+')<br>'+new Date(x.at).toLocaleString()+'</div>').join(""):"No approval history";}
+ catch(e){$("agentApprovalHistory").textContent=e.message;}
+}
+async function loadAgentInbox(){
+ try{const d=await api("/agent-inbox");$("agentSummary").textContent="Customers: "+Number(d.customerCount||0);
+ const render=(a,t)=>a.length?a.map(x=>'<div class="notice"><b>'+escapeHtml(x.playerName||"Customer")+'</b> · '+escapeHtml(x.playerId)+'<br>'+escapeHtml(x.method)+' · '+Number(x.amount||0).toFixed(2)+' ETB<div class="row"><button data-agent-review="'+t+'" data-decision="accept" data-id="'+escapeHtml(x.id)+'" class="success">Accept</button><button data-agent-review="'+t+'" data-decision="reject" data-id="'+escapeHtml(x.id)+'" class="danger">Reject</button></div></div>').join(""):"No pending requests";
+ $("agentDepositRequests").innerHTML=render(d.deposits||[],"deposit");$("agentWithdrawalRequests").innerHTML=render(d.withdrawals||[],"withdrawal");}
+ catch(e){$("agentSummary").textContent=e.message;}
+}
+$("addAgentBtn")?.addEventListener("click",async()=>{const playerId=$("newAgentId").value.trim(),name=$("newAgentName").value.trim();if(!/^\\d{4,20}$/.test(playerId)){say("Telegram ID ትክክል ያስገቡ");return;}try{await api("/admin-agent",{playerId,name,action:"add"});await loadAdminAgents();}catch(e){say(e.message);}});
+$("adminAgents")?.addEventListener("click",async e=>{const b=e.target.closest("[data-agent-action]");if(!b)return;try{await api("/admin-agent",{playerId:b.dataset.id,action:b.dataset.agentAction});await loadAdminAgents();}catch(x){say(x.message);}});
+$("agentPage")?.addEventListener("click",async e=>{const b=e.target.closest("[data-agent-review]");if(!b)return;const decision=b.dataset.decision,type=b.dataset.agentReview;if(decision==="accept"&&type==="withdrawal"&&!confirm("Confirm manual payout before approval?"))return;const reason=decision==="reject"?(prompt("Reason (optional)")||""):"";b.disabled=true;try{await api(type==="deposit"?"/review-deposit":"/review-withdrawal",{id:b.dataset.id,decision,reason});await loadAgentInbox();}catch(x){alert(x.message);b.disabled=false;}});
+$("agentRefresh")?.addEventListener("click",loadAgentInbox);
 function showTab(tab){
+  if(tab==="agent"&&!window.__bingoIsAgent){showTab("home");return;}
   if(tab==="admin" && String(user?.id||"")!==ADMIN_TELEGRAM_ID){
     showTab("home");
     say("ይህ ገጽ ለአስተዳዳሪ ብቻ ነው።");
@@ -871,18 +896,20 @@ function showTab(tab){
   document.body.classList.toggle("wallet-view",tab==="wallet");
   const groups={
     home:["homePage","gamePage","homeResultsPage"],
-    wallet:["walletPage"],profile:["profilePage"],admin:["adminPage"]
+    wallet:["walletPage"],profile:["profilePage"],admin:["adminPage"],agent:["agentPage"]
   };
   document.querySelectorAll(".tab-page").forEach(el=>el.classList.add("hidden"));
   (groups[tab]||groups.home).forEach(id=>$(id)?.classList.remove("hidden"));
   if(tab==="home"){const homeMode=["waiting","countdown"].includes(game.phase);$("homePage").classList.toggle("hidden",!homeMode);$("gamePage").classList.toggle("hidden",homeMode);$("homeResultsPage").classList.toggle("hidden",game.phase!=="finished");}
   document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
   if(tab==="home"){refresh();loadWallet();}
-  if(tab==="admin"){loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadBannedPlayers();}
+  if(tab==="admin"){loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadBannedPlayers();loadAdminAgents();loadAgentApprovalHistory();}
+  if(tab==="agent")loadAgentInbox();
   if(tab==="wallet"){loadWallet();loadMyDepositRequests();loadMyWithdrawalRequests();}
   if(tab==="profile") loadMyHistory();
 }
 $("refreshHomeBalance")?.addEventListener("click",loadWallet);
+(async()=>{if(!user?.id||String(user.id)===ADMIN_TELEGRAM_ID)return;try{await api("/agent-inbox");window.__bingoIsAgent=true;$("bottomNav").querySelector('[data-tab="agent"]').classList.remove("hidden");}catch{window.__bingoIsAgent=false;}})();
 $("bottomNav").addEventListener("click",e=>{
   const b=e.target.closest("button[data-tab]");
   if(b&&!b.classList.contains("hidden"))showTab(b.dataset.tab);
