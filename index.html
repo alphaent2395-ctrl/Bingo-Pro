@@ -372,11 +372,12 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 <div id="winnersHistory" class="notice">ገና የአሸናፊ ታሪክ የለም።</div>
 <h3>🧑‍💼 Agent Management</h3>
 <div class="notice"><label>Agent Telegram ID</label><input id="newAgentId" inputmode="numeric" placeholder="Telegram ID"><label>Agent name</label><input id="newAgentName" placeholder="Name"><button id="addAgentBtn" class="success">＋ Agent ጨምር</button></div>
-<div id="adminAgents" class="notice">Agent ዝርዝር</div>
+<div class="notice" style="margin-top:10px"><b>ደንበኛን ለAgent መመደብ</b><label>Customer Telegram ID</label><input id="assignCustomerId" inputmode="numeric" placeholder="Customer ID"><label>Agent Telegram ID</label><input id="assignAgentId" inputmode="numeric" placeholder="Agent ID"><button id="assignCustomerBtn" class="success">ደንበኛን መድብ</button></div>
+<div id="adminAgents" class="notice">Agent ዝርዝር</div><h3>Agent Management History</h3><div id="agentManagementHistory" class="notice">Management history</div>
 <h3>🧾 Agent Approval History</h3><div id="agentApprovalHistory" class="notice">History</div>
 </div><div id="adminDenied" class="notice">ይህ ገጽ ለአስተዳዳሪ ብቻ ነው።</div>
 </section>
-<section class="panel tab-page hidden" id="agentPage"><h2>🧑‍💼 Agent Dashboard</h2><button id="agentRefresh" class="secondary">↻ አድስ</button><div id="agentSummary" class="notice"></div><h3>Deposit Requests</h3><div id="agentDepositRequests" class="notice"></div><h3>Withdrawal Requests</h3><div id="agentWithdrawalRequests" class="notice"></div></section>
+<section class="panel tab-page hidden" id="agentPage"><h2>🧑‍💼 Agent Dashboard</h2><button id="agentRefresh" class="secondary">↻ አድስ</button><div id="agentSummary" class="notice"></div><h3>የእኔ ደንበኞች</h3><div id="agentCustomers" class="notice">ደንበኞችን በመጫን ላይ...</div><h3>Deposit Requests</h3><div id="agentDepositRequests" class="notice"></div><h3>Withdrawal Requests</h3><div id="agentWithdrawalRequests" class="notice"></div></section>
 <p class="foot">የጨዋታ መረጃ በCloudflare ላይ ይቀመጣል። ሁሉም ተጫዋቾች አንድ የDEMO ዙር ይጋራሉ።</p>
 </main>
 <nav id="bottomNav" aria-label="Main navigation">
@@ -873,16 +874,24 @@ async function loadAdminAgents(){
  catch(e){$("adminAgents").textContent=e.message;}
 }
 async function loadAgentApprovalHistory(){
- try{const d=await api("/admin-agent-history");const a=d.history||[];$("agentApprovalHistory").innerHTML=a.length?a.map(x=>'<div class="notice">'+escapeHtml(x.type)+' · '+escapeHtml(x.decision)+' · '+Number(x.amount||0).toFixed(2)+' ETB<br>Customer: '+escapeHtml(x.playerName||x.playerId)+'<br>Approved by: '+escapeHtml(x.reviewerName||x.reviewerId)+' ('+escapeHtml(x.reviewerRole||"")+')<br>'+new Date(x.at).toLocaleString()+'</div>').join(""):"No approval history";}
- catch(e){$("agentApprovalHistory").textContent=e.message;}
+ try{
+ const d=await api("/admin-agent-history");const a=d.history||[];
+ $("agentApprovalHistory").innerHTML=a.length?a.map(x=>'<div class="notice">'+escapeHtml(x.type)+' · '+escapeHtml(x.decision)+' · '+Number(x.amount||0).toFixed(2)+' ETB<br>Customer: '+escapeHtml(x.playerName||x.playerId)+'<br>Approved by: '+escapeHtml(x.reviewerName||x.reviewerId)+' ('+escapeHtml(x.reviewerRole||"")+')<br>'+new Date(x.at).toLocaleString()+'</div>').join(""):"No approval history";
+ const m=d.management||[];
+ $("agentManagementHistory").innerHTML=m.length?m.map(x=>'<div class="notice">'+escapeHtml(x.action)+' · Agent: '+escapeHtml(x.agentId)+'<br>'+(x.playerId?'Customer: '+escapeHtml(x.playerId)+'<br>':'')+(x.previousAgentId?'Previous Agent: '+escapeHtml(x.previousAgentId)+'<br>':'')+'By: '+escapeHtml(x.adminName||x.adminId)+'<br>'+new Date(x.at).toLocaleString()+'</div>').join(""):"No management history";
+ }catch(e){$("agentApprovalHistory").textContent=e.message;$("agentManagementHistory").textContent=e.message;}
 }
 async function loadAgentInbox(){
- try{const d=await api("/agent-inbox");$("agentSummary").textContent="Customers: "+Number(d.customerCount||0);
+ try{
+ const [d,c]=await Promise.all([api("/agent-inbox"),api("/agent-customers")]);
+ $("agentSummary").textContent="የደንበኞች ብዛት: "+Number(d.customerCount||0);
+ $("agentCustomers").innerHTML=(c.customers||[]).length?c.customers.map(x=>'<div class="notice">Customer ID: <b>'+escapeHtml(x.playerId)+'</b><br>Balance: '+Number(x.balance||0).toFixed(2)+' ETB<br>Assigned: '+(x.assignedAt?new Date(x.assignedAt).toLocaleDateString():"—")+'</div>').join(""):"ገና ደንበኛ አልተመደበልዎትም።";
  const render=(a,t)=>a.length?a.map(x=>'<div class="notice"><b>'+escapeHtml(x.playerName||"Customer")+'</b> · '+escapeHtml(x.playerId)+'<br>'+escapeHtml(x.method)+' · '+Number(x.amount||0).toFixed(2)+' ETB<div class="row"><button data-agent-review="'+t+'" data-decision="accept" data-id="'+escapeHtml(x.id)+'" class="success">Accept</button><button data-agent-review="'+t+'" data-decision="reject" data-id="'+escapeHtml(x.id)+'" class="danger">Reject</button></div></div>').join(""):"No pending requests";
- $("agentDepositRequests").innerHTML=render(d.deposits||[],"deposit");$("agentWithdrawalRequests").innerHTML=render(d.withdrawals||[],"withdrawal");}
- catch(e){$("agentSummary").textContent=e.message;}
+ $("agentDepositRequests").innerHTML=render(d.deposits||[],"deposit");$("agentWithdrawalRequests").innerHTML=render(d.withdrawals||[],"withdrawal");
+ }catch(e){$("agentSummary").textContent=e.message;}
 }
 $("addAgentBtn")?.addEventListener("click",async()=>{const playerId=$("newAgentId").value.trim(),name=$("newAgentName").value.trim();if(!/^\d{4,20}$/.test(playerId)){say("Telegram ID ትክክል ያስገቡ");return;}try{await api("/admin-agent",{playerId,name,action:"add"});await loadAdminAgents();}catch(e){say(e.message);}});
+$("assignCustomerBtn")?.addEventListener("click",async()=>{const playerId=$("assignCustomerId").value.trim(),agentId=$("assignAgentId").value.trim();if(!/^\\d{4,20}$/.test(playerId)||!/^\\d{4,20}$/.test(agentId)){say("ሁለቱንም Telegram ID በትክክል ያስገቡ");return;}try{await api("/admin-agent-assign",{playerId,agentId});say("ደንበኛው ለAgent ተመድቧል");$("assignCustomerId").value="";await loadAgentApprovalHistory();}catch(e){say(e.message);}});
 $("adminAgents")?.addEventListener("click",async e=>{const b=e.target.closest("[data-agent-action]");if(!b)return;try{await api("/admin-agent",{playerId:b.dataset.id,action:b.dataset.agentAction});await loadAdminAgents();}catch(x){say(x.message);}});
 $("agentPage")?.addEventListener("click",async e=>{const b=e.target.closest("[data-agent-review]");if(!b)return;const decision=b.dataset.decision,type=b.dataset.agentReview;if(decision==="accept"&&type==="withdrawal"&&!confirm("Confirm manual payout before approval?"))return;const reason=decision==="reject"?(prompt("Reason (optional)")||""):"";b.disabled=true;try{await api(type==="deposit"?"/review-deposit":"/review-withdrawal",{id:b.dataset.id,decision,reason});await loadAgentInbox();}catch(x){alert(x.message);b.disabled=false;}});
 $("agentRefresh")?.addEventListener("click",loadAgentInbox);
