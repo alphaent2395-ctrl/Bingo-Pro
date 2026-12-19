@@ -327,6 +327,8 @@ const user = tg?.initDataUnsafe?.user || null;
 const $ = id => document.getElementById(id);
 let game = {phase:"waiting",cards:{},players:{},calledNumbers:[],currentNumber:null,countdownEndsAt:null,winner:null,winners:[],winnersHistory:[],gamesHistory:[]};
 let rendered = 0, selected = [], busy = false;
+// Keep a card visibly selected immediately while the server confirms the join.
+const pendingSelected = new Set();
 let lastWinnerKey = "";
 let audioContext = null;
 let lastAnnouncedNumber = null;
@@ -368,7 +370,7 @@ function addCards(){
   grid.appendChild(frag);rendered=600;paintCards();
 }
 function paintCards(){
-  const owned=new Set((selected||[]).map(Number)),taken=game.cards||{};
+  const owned=new Set([...(selected||[]).map(Number),...pendingSelected].map(Number)),taken=game.cards||{};
   document.querySelectorAll("#cardGrid .tile").forEach(b=>{
     const id=Number(b.dataset.id),isSelected=owned.has(id),isTaken=!!taken[id]&&!isSelected;
     b.classList.toggle("selected",isSelected);
@@ -387,7 +389,7 @@ function paintCards(){
       b.style.removeProperty("box-shadow");
     }
     b.setAttribute("aria-pressed",String(isSelected));
-    b.disabled=isTaken||!["waiting","countdown"].includes(game.phase)||selected.length>=MAX_CARDS&&!isSelected;
+    b.disabled=isTaken||!["waiting","countdown"].includes(game.phase)||(selected.length+pendingSelected.size)>=MAX_CARDS&&!isSelected;
   });
 }
 function getWinners(){
@@ -561,10 +563,26 @@ async function refresh(){
   finally{busy=false;}
 }
 async function choose(id){
-  if(selected.includes(id))return say("ይህን ካርድ አስቀድመው መርጠዋል።");
-  if(selected.length>=MAX_CARDS)return say("ከፍተኛው 4 ካርዶች ብቻ ነው።");
-  try{const joined=await api("/join",{cardIds:[id]});await Promise.all([refresh(),loadWallet()]);say("✓ ካርድ #"+id+" ተመዝግቧል። 10 ETB ተቀንሷል። ቀሪ Balance: "+Number(joined.balance||0).toFixed(2)+" ETB");}
-  catch(e){say("❌ "+e.message);await Promise.all([refresh(),loadWallet()]);}
+  if(selected.includes(id)||pendingSelected.has(id))return say("ይህን ካርድ አስቀድመው መርጠዋል።");
+  if(selected.length+pendingSelected.size>=MAX_CARDS)return say("ከፍተኛው 4 ካርዶች ብቻ ነው።");
+  // Paint immediately on tap; do not wait for the network round trip.
+  pendingSelected.add(id);
+  paintCards();
+  paintProfile();
+  try{
+    const joined=await api("/join",{cardIds:[id]});
+    await Promise.all([refresh(),loadWallet()]);
+    // If the state endpoint has not reflected the join yet, retain the visible selection.
+    if(selected.includes(id))pendingSelected.delete(id);
+    paintCards();
+    say("✓ ካርድ #"+id+" ተመዝግቧል። 10 ETB ተቀንሷል። ቀሪ Balance: "+Number(joined.balance||0).toFixed(2)+" ETB");
+  }catch(e){
+    pendingSelected.delete(id);
+    paintCards();
+    paintProfile();
+    say("❌ "+e.message);
+    await Promise.all([refresh(),loadWallet()]);
+  }
 }
 async function claim(id){
   try{const r=await api("/bingo",{cardId:id});game=r.game||game;await refresh();say("🎉 BINGO! ጥያቄዎ ተልኳል።");}
