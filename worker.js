@@ -440,7 +440,12 @@ var BingoRoom = class {
       const wallet = wallets[userId] || { balance: 0, transactions: [] };
       const requests = await this.state.storage.get("depositRequests") || [];
       const withdrawals = await this.state.storage.get("withdrawalRequests") || [];
+      const legacyWinTotal = (wallet.transactions || []).filter(t => t.type === "bingo_prize")
+        .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+      const totalBingoWinnings = Number.isFinite(Number(wallet.totalBingoWinnings))
+        ? Number(wallet.totalBingoWinnings) : Math.round(legacyWinTotal * 100) / 100;
       return json({ ok: true, balance: wallet.balance || 0, transactions: wallet.transactions || [],
+        totalBingoWinnings,
         requests: requests.filter(r => r.playerId === userId),
         withdrawals: withdrawals.filter(r => r.playerId === userId) });
     }
@@ -1043,6 +1048,11 @@ var BingoRoom = class {
           const wallet = wallets[playerId] || { balance: 0, transactions: [] };
           const amount = cents / 100;
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + amount) * 100) / 100;
+          const priorWinTotal = Number.isFinite(Number(wallet.totalBingoWinnings))
+            ? Number(wallet.totalBingoWinnings)
+            : (wallet.transactions || []).filter(t => t.type === "bingo_prize")
+                .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+          wallet.totalBingoWinnings = Math.round((priorWinTotal + amount) * 100) / 100;
           wallet.transactions = [{
             id: `bingo-prize-${g.roundId}-${playerId}`,
             type: "bingo_prize", amount,
