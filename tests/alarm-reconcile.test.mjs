@@ -206,3 +206,69 @@ test("due playing alarm draws exactly one uncalled number and schedules the next
   assert.equal(saved.calledNumbers[0], saved.currentNumber);
   assert.ok(saved.nextDrawAt > Date.now());
 });
+
+
+test("history endpoints return private player history and safe public summaries", async () => {
+  const data = new Map([
+    ["game", {
+      phase: "waiting", roundId: "NB-000100", roundNumber: 100,
+      cards: {}, players: {}, winners: []
+    }],
+    ["winnersHistory", [
+      { playerId: "player-1", name: "One", roundId: "NB-000099", cardId: 12, pattern: "FULL HOUSE", prize: 80 },
+      { playerId: "player-2", name: "Two", roundId: "NB-000098", cardId: 8, pattern: "LINE", prize: 20 }
+    ]],
+    ["gamesHistory", [
+      {
+        id: "NB-000099", roundId: "NB-000099", startedAt: 1000, finishedAt: 2000,
+        calledCount: 35,
+        players: [
+          { playerId: "player-1", name: "One", cards: 2 },
+          { playerId: "player-2", name: "Two", cards: 1 }
+        ],
+        winners: [
+          { playerId: "player-1", name: "One", cardId: 12, pattern: "FULL HOUSE" },
+          { playerId: "player-2", name: "Two", cardId: 8, pattern: "LINE" }
+        ]
+      }
+    ]]
+  ]);
+  const storage = {
+    async get(key) { return data.get(key); },
+    async put(key, value) { data.set(key, value); },
+    async getAlarm() { return null; },
+    async setAlarm() {},
+    async deleteAlarm() {},
+    async transaction(callback) {
+      return callback({
+        get: async key => data.get(key),
+        put: async (key, value) => { data.set(key, value); }
+      });
+    }
+  };
+  const room = new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000" });
+  const myResponse = await room.fetch(new Request("https://bingo.test/my-history", {
+    headers: { "X-Verified-Telegram-Id": "player-1" }
+  }));
+  const myHistory = await myResponse.json();
+  assert.equal(myResponse.status, 200);
+  assert.equal(myHistory.winners.length, 1);
+  assert.equal(myHistory.winners[0].playerId, "player-1");
+  assert.equal(myHistory.games.length, 1);
+  assert.deepEqual(myHistory.games[0].players.map(p => p.playerId), ["player-1"]);
+  assert.deepEqual(myHistory.games[0].winners.map(w => w.playerId), ["player-1"]);
+
+  const publicResponse = await room.fetch(new Request("https://bingo.test/public-history"));
+  const publicHistory = await publicResponse.json();
+  assert.equal(publicResponse.status, 200);
+  assert.deepEqual(publicHistory.gamesHistory[0], {
+    id: "NB-000099", roundId: "NB-000099", startedAt: 1000, finishedAt: 2000,
+    calledCount: 35, playersCount: 2, winnersCount: 2
+  });
+
+  const adminResponse = await room.fetch(new Request("https://bingo.test/admin-history"));
+  const adminHistory = await adminResponse.json();
+  assert.equal(adminResponse.status, 200);
+  assert.equal(adminHistory.gamesHistory.length, 1);
+  assert.equal(adminHistory.winnersHistory.length, 2);
+});
