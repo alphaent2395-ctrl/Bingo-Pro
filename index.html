@@ -133,8 +133,9 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 #homePage>p.muted{display:block!important;text-align:center;color:#c2d0e4;font-size:12px;margin:6px 0}
 #homePage>.row:has(#more){justify-content:center}
 #homePage>#cardGrid{margin-top:12px}
+#homePage #countdownStage.active{display:block!important;visibility:visible!important;position:relative;z-index:2}
 .countdown-stage{display:none;position:relative;overflow:hidden;text-align:center;padding:17px 12px 14px;margin:12px 0;border-radius:20px;border:1px solid #49678e;background:radial-gradient(circle at 50% 40%,#244b7d 0,#102548 48%,#07152f 100%);color:#fff;box-shadow:0 10px 25px #0005}
-.countdown-stage.active{display:block;animation:countdownAppear .35s ease-out}
+.countdown-stage.active{display:block!important;visibility:visible!important;opacity:1!important;animation:countdownAppear .35s ease-out}
 .countdown-caption{font-size:13px;font-weight:800;color:#ffdf8a;margin-bottom:10px}
 .countdown-ring{width:clamp(148px,42vw,190px);height:clamp(148px,42vw,190px);margin:4px auto 12px;border-radius:50%;display:grid;place-items:center;border:7px solid #d8ad4f;box-shadow:0 0 0 10px #d8ad4f25,0 0 34px #d8ad4f66;animation:ringPulse 1s ease-in-out infinite}
 .countdown-ring span{font-size:clamp(76px,21vw,104px);font-weight:1000;line-height:1;color:#ffdf8a;font-variant-numeric:tabular-nums;text-shadow:0 3px 18px #0009}
@@ -511,7 +512,8 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
     const grid=makeCard(id),called=new Set(game.calledNumbers||[]);
     return `<div class="mycard"><div class="row"><b>🎟 CARD #${id}</b><span class="muted">${game.phase==="finished"?"ዙሩ ተጠናቋል":"ራስ-ሰር አሸናፊ ማረጋገጫ"}</span></div><div class="board">${letters.map(l=>`<div class="head">${l}</div>`).join("")}${grid.flat().map(x=>`<div class="cell ${x==="FREE"?"free":called.has(x)?"hit":""}">${x}</div>`).join("")}</div></div>`;
   }).join("")||'<div class="muted">እስካሁን ካርድ አልመረጡም።</div>';
-  const secondsLeft=game.phase==="countdown"&&game.countdownEndsAt?Math.max(0,Math.ceil((game.countdownEndsAt-Date.now())/1000)):null;
+  const countdownDeadline=typeof game.countdownEndsAt==="number"?game.countdownEndsAt:Date.parse(game.countdownEndsAt||"");
+  const secondsLeft=game.phase==="countdown"&&Number.isFinite(countdownDeadline)?Math.max(0,Math.ceil((countdownDeadline-Date.now())/1000)):null;
   $("timer").textContent=secondsLeft===null?"--":secondsLeft;
   const countdownStage=$("countdownStage"),countdownRing=$("countdownRing");
   if(countdownStage){
@@ -869,7 +871,9 @@ setInterval(refresh,2000);
 // Update the large countdown display locally every second between state refreshes.
 setInterval(()=>{
   if(game.phase!=="countdown"||!game.countdownEndsAt)return;
-  const seconds=Math.max(0,Math.ceil((Number(game.countdownEndsAt)-Date.now())/1000));
+  const deadline=typeof game.countdownEndsAt==="number"?game.countdownEndsAt:Date.parse(game.countdownEndsAt);
+  if(!Number.isFinite(deadline))return;
+  const seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));
   const number=$("countdownNumber"),ring=$("countdownRing"),subtitle=$("countdownSubtitle");
   if(number)number.textContent=String(seconds);
   if(ring)ring.classList.toggle("urgent",seconds<=5);
