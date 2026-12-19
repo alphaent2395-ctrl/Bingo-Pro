@@ -222,6 +222,8 @@ var worker_default = {
     const url = new URL(request.url);
     if (![
       "/public-history",
+      "/register",
+      "/referrals",
       "/state",
       "/admin-history",
       "/my-history",
@@ -439,6 +441,11 @@ var BingoRoom = class {
         }))
       });
     }
+    if (method === "GET" && url.pathname === "/referrals") {
+      const referrals = await this.state.storage.get("referrals") || {};
+      const entries = Object.values(referrals).filter(r => String(r.inviterId) === userId);
+      return json({ ok: true, count: entries.length, reward: Math.round(entries.length * 20 * 100) / 100, referrals: entries.map(r => ({ registeredAt: r.registeredAt })) });
+    }
     if (method === "GET" && url.pathname === "/wallet") {
       const wallets = await this.state.storage.get("wallets") || {};
       const wallet = wallets[userId] || { balance: 0, transactions: [] };
@@ -517,6 +524,52 @@ var BingoRoom = class {
       body = await request.json();
     } catch {
       return json({ error: "Invalid JSON" }, 400);
+    }
+    if (url.pathname === "/register") {
+      const rawCode = String(body.referralCode || "").trim();
+      const inviterId = rawCode.startsWith("ref_") ? rawCode.slice(4) : "";
+      if (inviterId && (!/^\\d{4,20}$/.test(inviterId) || inviterId === userId)) {
+        return json({ error: "የመጋበዣ ኮዱ ትክክል አይደለም።" }, 400);
+      }
+      const result = await this.state.storage.transaction(async txn => {
+        const registered = await txn.get("registeredUsers") || {};
+        if (registered[userId]) return { ok: true, alreadyRegistered: true, rewarded: false };
+        const g = await this.gameInTransaction(txn);
+        const wallets = await txn.get("wallets") || {};
+        const winners = await txn.get("winnersHistory") || [];
+        const games = await txn.get("gamesHistory") || [];
+        const deposits = await txn.get("depositRequests") || [];
+        const withdrawals = await txn.get("withdrawalRequests") || [];
+        const existedBefore = !!wallets[userId] ||
+          Object.values(g.cards || {}).some(owner => String(owner) === userId) ||
+          !!g.players?.[userId] ||
+          winners.some(x => String(x.playerId) === userId) ||
+          games.some(x => (x.players || []).some(p => String(p.playerId) === userId)) ||
+          deposits.some(x => String(x.playerId) === userId) ||
+          withdrawals.some(x => String(x.playerId) === userId);
+        registered[userId] = { registeredAt: Date.now(), inviterId: null };
+        let rewarded = false;
+        if (!existedBefore && inviterId) {
+          const referrals = await txn.get("referrals") || {};
+          if (!referrals[userId] && inviterId !== userId) {
+            const inviterWallet = wallets[inviterId] || { balance: 0, transactions: [] };
+            inviterWallet.balance = Math.round(((Number(inviterWallet.balance) || 0) + 20) * 100) / 100;
+            inviterWallet.transactions = [{
+              id: "referral-" + userId, type: "referral_bonus", amount: 20,
+              note: "የጓደኛ መጋበዣ ሽልማት", createdAt: Date.now()
+            }, ...(inviterWallet.transactions || [])].slice(0, 100);
+            wallets[inviterId] = inviterWallet;
+            referrals[userId] = { inviterId, registeredAt: Date.now(), reward: 20 };
+            registered[userId].inviterId = inviterId;
+            await txn.put("referrals", referrals);
+            await txn.put("wallets", wallets);
+            rewarded = true;
+          }
+        }
+        await txn.put("registeredUsers", registered);
+        return { ok: true, alreadyRegistered: false, rewarded };
+      });
+      return json(result);
     }
     if (url.pathname === "/deposit-request") {
       const methodName = String(body.method || "");
