@@ -397,7 +397,7 @@ var BingoRoom = class {
       const targetId = String(body.playerId || "").trim();
       const action = String(body.action || "");
       const reason = String(body.reason || "").trim().slice(0, 160);
-      if (!/^\\d{4,20}$/.test(targetId) || !["ban", "unban"].includes(action)) return json({ error: "የተጫዋች ID ወይም ተግባር ትክክል አይደለም።" }, 400);
+      if (!/^\d{4,20}$/.test(targetId) || !["ban", "unban"].includes(action)) return json({ error: "የተጫዋች ID ወይም ተግባር ትክክል አይደለም።" }, 400);
       if (targetId === ADMIN_ID) return json({ error: "Admin መለያን ማገድ አይቻልም።" }, 400);
       const bans = await this.state.storage.get("bannedPlayers") || {};
       if (action === "ban") bans[targetId] = { reason, bannedAt: Date.now() }; else delete bans[targetId];
@@ -534,7 +534,7 @@ var BingoRoom = class {
       // Never trust a referral code supplied in the client-controlled JSON body.
       const rawCode = String(request.headers.get("X-Verified-Referral-Start-Param") || "").trim();
       const inviterId = rawCode.startsWith("ref_") ? rawCode.slice(4) : "";
-      if (inviterId && (!/^\\d{4,20}$/.test(inviterId) || inviterId === userId)) {
+      if (inviterId && (!/^\d{4,20}$/.test(inviterId) || inviterId === userId)) {
         return json({ error: "የመጋበዣ ኮዱ ትክክል አይደለም።" }, 400);
       }
       const result = await this.state.storage.transaction(async txn => {
