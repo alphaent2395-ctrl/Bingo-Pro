@@ -245,7 +245,10 @@ var worker_default = {
       "/review-deposit",
       "/withdraw-request",
       "/admin-withdrawals",
-      "/review-withdrawal"
+      "/review-withdrawal",
+      "/admin-agents",
+      "/admin-agent",
+      "/admin-agent-history"
     ].includes(url.pathname)) {
       return json({ error: "Not found" }, 404);
     }
@@ -261,7 +264,7 @@ var worker_default = {
     }
     try {
       const user = await authenticate(request, env);
-      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-ban", "/review-deposit", "/admin-withdrawals", "/review-withdrawal"].includes(url.pathname) && user.id !== ADMIN_ID) {
+      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-ban", "/review-deposit", "/admin-withdrawals", "/review-withdrawal", "/admin-agents", "/admin-agent", "/admin-agent-history"].includes(url.pathname) && user.id !== ADMIN_ID) {
         return json({ error: "Admin only." }, 403);
       }
       const headers = new Headers(request.headers);
@@ -388,6 +391,40 @@ var BingoRoom = class {
     const userId = request.headers.get("X-Verified-Telegram-Id") || "";
     const userName = request.headers.get("X-Verified-Telegram-Name") || "Player";
     const method = request.method;
+    if (method === "GET" && url.pathname === "/admin-agents") {
+      const agents = await this.state.storage.get("agents") || {};
+      return json({ ok: true, agents: Object.values(agents).map(a => ({ ...a })) });
+    }
+    if (method === "POST" && url.pathname === "/admin-agent") {
+      const targetId = String(body.playerId || "").trim();
+      const action = String(body.action || "add");
+      const name = String(body.name || "").trim().slice(0, 60);
+      if (!/^\d{4,20}$/.test(targetId) || targetId === ADMIN_ID || !["add", "activate", "deactivate", "remove"].includes(action)) {
+        return json({ error: "የAgent Telegram ID ወይም ተግባር ትክክል አይደለም።" }, 400);
+      }
+      const result = await this.state.storage.transaction(async txn => {
+        const agents = await txn.get("agents") || {};
+        const now = Date.now();
+        if (action === "add") {
+          if (agents[targetId]) return { error: "ይህ Agent አስቀድሞ ተመዝግቧል።" };
+          agents[targetId] = { id: targetId, name: name || ("Agent " + targetId), active: true, createdAt: now, createdBy: userId };
+        } else {
+          if (!agents[targetId]) return { error: "Agent አልተገኘም።" };
+          if (action === "activate") agents[targetId] = { ...agents[targetId], active: true, updatedAt: now };
+          if (action === "deactivate") agents[targetId] = { ...agents[targetId], active: false, updatedAt: now };
+          if (action === "remove") agents[targetId] = { ...agents[targetId], active: false, removedAt: now, removedBy: userId };
+        }
+        await txn.put("agents", agents);
+        const logs = await txn.get("agentManagementHistory") || [];
+        logs.unshift({ id: crypto.randomUUID(), agentId: targetId, action, adminId: userId, adminName: userName, at: now });
+        await txn.put("agentManagementHistory", logs.slice(0, 1000));
+        return { ok: true, agent: agents[targetId] };
+      });
+      return json(result, result.error ? 409 : 200);
+    }
+    if (method === "GET" && url.pathname === "/admin-agent-history") {
+      return json({ ok: true, history: await this.state.storage.get("agentApprovalHistory") || [], management: await this.state.storage.get("agentManagementHistory") || [] });
+    }
     if (method === "GET" && url.pathname === "/admin-bans") {
       return json({ ok: true, bans: await this.state.storage.get("bannedPlayers") || {} });
     }
