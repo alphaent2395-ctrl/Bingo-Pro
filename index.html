@@ -211,7 +211,7 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 #profilePage #myGamesHistory .notice b{color:#ffdf8a}
 @media(max-width:360px){#profilePage{padding:13px 10px 24px}#profile img{width:64px!important;height:64px!important}#profile .row>div b{font-size:17px}#profilePage>.row>.notice b{font-size:24px}}
 
-</style>
+\n/* Tap-to-open personal win history */\n#profilePage .profile-history{margin:14px 0;border:1px solid #9b7c3d;border-radius:16px;background:linear-gradient(145deg,#142d4d,#091a32);overflow:hidden}\n#profilePage .profile-history>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:15px 13px;color:#ffdf8a;font-weight:900;font-size:16px;cursor:pointer;touch-action:manipulation}\n#profilePage .profile-history>summary::-webkit-details-marker{display:none}\n#profilePage .profile-history>summary span{font-size:11px;font-weight:600;color:#c4d2e6;text-align:right}\n#profilePage .profile-history[open]>summary{border-bottom:1px solid #9b7c3d;background:#1b3b62}\n#profilePage .profile-history[open]>summary span{color:#ffdf8a}\n#profilePage #myWinHistory{margin:10px;max-height:320px;overflow-y:auto}\n</style>
 </head>
 <body>
 <header><div class="brand">✦ ALPHA BINGO PRO ✦</div></header>
@@ -224,7 +224,7 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 <div id="profile" class="notice">የTelegram መረጃ በመጫን ላይ...</div>
 <div class="row"><div class="notice">🏆 ድምር ድሎች፦ <b id="profileWins">0</b></div><div class="notice">🎟 የአሁኑ ካርዶች፦ <b id="profileCards">0</b></div></div>
 <div class="notice">ይህ መገለጫ ከTelegram የመጣ መረጃና በWorker የተመዘገቡ ድሎችን ብቻ ያሳያል።</div>
-<h2 style="margin-top:14px">📚 የእኔ የድል ታሪክ</h2><div id="myWinHistory" class="notice">ገና ድል የለም።</div>
+<details id="myWinHistoryDetails" class="profile-history"><summary>📚 የእኔ የድል ታሪክ <span>ዝርዝሩን ለማየት ይጫኑ　⌄</span></summary><div id="myWinHistory" class="notice">ገና ድል የለም።</div></details>
 <h2 style="margin-top:14px">🎮 የተሳተፍኩባቸው ዙሮች</h2><div id="myGamesHistory" class="notice">ገና የተሳተፉበት ዙር የለም።</div>
 
 </section>
