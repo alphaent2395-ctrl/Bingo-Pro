@@ -183,6 +183,34 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 #homePage .card-picker-scroll::-webkit-scrollbar-thumb{background:#d8ad4f;border-radius:8px}
 .card-scroll-hint{text-align:center;color:#c2d0e4;font-size:12px;margin:8px 0}
 
+
+/* Premium legendary player profile */
+#profilePage{background:linear-gradient(160deg,#142e52 0%,#091a34 52%,#071329 100%);border:1px solid #9c7935;border-radius:26px;padding:16px 13px 28px;box-shadow:0 16px 38px #0008,inset 0 1px 0 #fff2}
+#profilePage>h2:first-child{text-align:center;font-size:20px;letter-spacing:.6px;margin:4px 0 16px;text-shadow:0 2px 12px #d8ad4f55}
+#profileLogoutArea{justify-content:center!important;gap:10px!important;margin:0 0 14px!important}
+#profileLogoutArea button{flex:1;min-height:42px;border-radius:13px;font-size:12px}
+#profileLogoutArea #logoutBtn{background:linear-gradient(135deg,#294d78,#142c4c);border:1px solid #6484aa!important;color:#f4f6fb!important}
+#profileLogoutArea #deleteAccountBtn{background:linear-gradient(135deg,#7c3443,#421b2a);border:1px solid #bd6877;color:#ffe8eb}
+#profile{position:relative;overflow:hidden;min-height:112px;padding:20px 15px;margin:8px 0 14px;border:1px solid #c6a34d;border-radius:22px;background:radial-gradient(circle at 90% 0%,#87672d66,transparent 42%),linear-gradient(135deg,#1a3d68,#0a1b34 70%);box-shadow:0 10px 24px #0005}
+#profile:before{content:"✦ LEGENDARY PLAYER ✦";display:block;color:#f5d77f;font-size:10px;font-weight:900;letter-spacing:2.2px;margin-bottom:12px;text-align:center}
+#profile .row{justify-content:center!important;gap:14px!important}
+#profile img{width:76px!important;height:76px!important;border:3px solid #f0ce70!important;box-shadow:0 0 0 4px #f0ce7026,0 5px 14px #0008}
+#profile .row>div{min-width:0}
+#profile .row>div b{display:inline-block;color:#fff;font-size:20px;margin-bottom:5px;overflow-wrap:anywhere}
+#profile .muted{display:inline-block;color:#c4d2e6;font-size:12px;line-height:1.8}
+#profilePage>.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+#profilePage>.row>.notice{margin:0;min-width:0;text-align:center;padding:15px 8px;border:1px solid #9b7c3d;border-radius:17px;background:linear-gradient(145deg,#1b3b62,#0b1d36);box-shadow:0 7px 17px #0004;color:#cbd7e8}
+#profilePage>.row>.notice b{display:block;font-size:28px;color:#ffdf8a;margin-top:5px;text-shadow:0 2px 12px #d8ad4f44}
+#profilePage>.notice:not(.winner-item){background:#0b1b33;border:1px solid #2e4c70;border-radius:14px;color:#aebfd7;line-height:1.6}
+#profilePage>h2:not(:first-child){display:flex;align-items:center;gap:8px;margin:22px 2px 10px;padding-bottom:9px;border-bottom:1px solid #49678e;font-size:16px}
+#profilePage #myWinHistory,#profilePage #myGamesHistory{max-height:300px;padding:10px;background:#07152c;border:1px solid #29466d;border-radius:17px;scrollbar-color:#c49b42 #07152c}
+#profilePage .winner-list{gap:9px}
+#profilePage .winner-item{border:1px solid #b28d3e;border-radius:14px;background:linear-gradient(135deg,#123b39,#0b292d);padding:13px;color:#e8f5ed;line-height:1.8;box-shadow:0 5px 14px #0003}
+#profilePage .winner-item b{color:#ffdf8a;font-size:15px}
+#profilePage #myGamesHistory .notice{border:1px solid #385a82;border-radius:13px;background:linear-gradient(145deg,#142f50,#0a1a31);padding:12px;line-height:1.8}
+#profilePage #myGamesHistory .notice b{color:#ffdf8a}
+@media(max-width:360px){#profilePage{padding:13px 10px 24px}#profile img{width:64px!important;height:64px!important}#profile .row>div b{font-size:17px}#profilePage>.row>.notice b{font-size:24px}}
+
 </style>
 </head>
 <body>
