@@ -698,7 +698,7 @@ async function loadWallet(){
     const data=await api("/wallet");
     const tx=Array.isArray(data.transactions)?data.transactions:[];
     // WIN shows recorded Bingo prize payouts present in the wallet transaction history.
-    const winTotal=tx.filter(t=>t.type==="bingo_prize").reduce((n,t)=>n+Number(t.amount||0),0);
+    const winTotal=Number.isFinite(Number(data.totalBingoWinnings))?Number(data.totalBingoWinnings):tx.filter(t=>t.type==="bingo_prize").reduce((n,t)=>n+Number(t.amount||0),0);
     const balanceText=Number(data.balance||0).toFixed(2)+" ETB";
     if($("demoBalance"))$("demoBalance").textContent=balanceText;
     if($("demoWinBalance"))$("demoWinBalance").textContent=winTotal.toFixed(2)+" ETB";
