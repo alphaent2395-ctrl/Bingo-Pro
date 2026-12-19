@@ -490,6 +490,8 @@ $("enableAlerts").addEventListener("click",async()=>{
 });
 function paintGame(){
   selected=(game.players?.[String(user?.id)]?.cards||[]).map(Number);
+  // Reconcile optimistic taps once the authoritative state confirms ownership.
+  selected.forEach(id=>pendingSelected.delete(id));
   $("mine").textContent=selected.length;$("claimed").textContent=Object.keys(game.cards||{}).length;
   if($("homeJackpot"))$("homeJackpot").textContent=Number(game.prizePool||0).toFixed(2)+" ETB";
   if($("homeRoundId"))$("homeRoundId").textContent=game.roundId||("NB-"+String(game.roundNumber||0).padStart(6,"0"));
