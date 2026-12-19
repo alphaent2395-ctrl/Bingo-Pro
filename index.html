@@ -226,6 +226,13 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 <div class="notice">ይህ መገለጫ ከTelegram የመጣ መረጃና በWorker የተመዘገቡ ድሎችን ብቻ ያሳያል።</div>
 <details id="myWinHistoryDetails" class="profile-history"><summary>📚 የእኔ የድል ታሪክ <span>ዝርዝሩን ለማየት ይጫኑ　⌄</span></summary><div id="myWinHistory" class="notice">ገና ድል የለም።</div></details>
 <details id="myGamesHistoryDetails" class="profile-history"><summary>🎮 የተሳተፍኩባቸው ዙሮች <span>ዝርዝሩን ለማየት ይጫኑ　⌄</span></summary><div id="myGamesHistory" class="notice">ገና የተሳተፉበት ዙር የለም።</div></details>
+<div class="profile-history" id="referralPanel" style="padding:15px">
+<b style="color:#ffdf8a;font-size:17px">👥 ጓደኛ ጋብዝ — 20 ETB</b>
+<p style="margin:8px 0;color:#d5e0ef">በእርስዎ ሊንክ አዲስ መለያ የፈጠረ እያንዳንዱ ጓደኛ 20 ብር ያስገኝልዎታል።</p>
+<div class="row"><div class="notice">የጋበዝኳቸው፦ <b id="referralCount">0</b></div><div class="notice">ሽልማት፦ <b id="referralReward">0.00 ETB</b></div></div>
+<input id="referralLink" readonly style="width:100%;margin:8px 0;padding:11px;border-radius:10px;background:#07152c;color:#ffdf8a;border:1px solid #9b7c3d">
+<div class="row"><button id="copyReferralLink" type="button">🔗 ሊንኩን ቅዳ</button><button id="shareReferralLink" class="secondary" type="button">📤 አጋራ</button></div>
+<div id="referralMessage" class="muted" style="margin-top:7px"></div></div>
 
 </section>
 <section class="panel tab-page" id="homePage">
@@ -452,8 +459,20 @@ function getWinners(){
   if(Array.isArray(game.winners)&&game.winners.length)return game.winners;
   return game.winner?[game.winner]:[];
 }
+function getReferralLink(){return user?.id?"https://t.me/AlphaBingoProBot?startapp=ref_"+encodeURIComponent(user.id):"";}
+async function loadReferralStats(){
+  try{const d=await api("/referrals");$("referralCount").textContent=String(d.count||0);$("referralReward").textContent=Number(d.reward||0).toFixed(2)+" ETB";}
+  catch(e){$("referralMessage").textContent="የመጋበዣ መረጃ አልተጫነም።";}
+}
+async function registerReferral(){
+  try{const p=String(tg?.initDataUnsafe?.start_param||"");await api("/register",{referralCode:p.startsWith("ref_")?p:""});await loadReferralStats();}
+  catch(e){console.warn("Referral registration:",e.message);}
+}
+$("copyReferralLink")?.addEventListener("click",async()=>{const link=getReferralLink();try{await navigator.clipboard.writeText(link);$("referralMessage").textContent="ሊንኩ ተቀድቷል።";}catch(e){$("referralLink").select();$("referralMessage").textContent="ሊንኩን በረጅሙ በመጫን Copy ይምረጡ።";}});
+$("shareReferralLink")?.addEventListener("click",()=>{const link=getReferralLink();const u="https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent("BINGO PRO ይቀላቀሉ፤ አብረን እንጫወት!");if(tg?.openTelegramLink)tg.openTelegramLink(u);else window.open(u,"_blank");});
 function paintProfile(){
   const photo=user?.photo_url;
+  if($("referralLink")) $("referralLink").value=getReferralLink();
   const displayName=[user?.first_name,user?.last_name].filter(Boolean).join(" ")||"Telegram Player";
   const username=user?.username?("@"+user.username):"";
   const wins=Array.isArray(myHistory.winners)?myHistory.winners:[];
@@ -938,7 +957,7 @@ adminTabButton?.classList.toggle("hidden",!isAuthorizedAdmin);
 $("adminArea").classList.toggle("hidden",!isAuthorizedAdmin);
 $("adminDenied").classList.toggle("hidden",isAuthorizedAdmin);
 if(!user){say("Telegram Bot ውስጥ ካለው Start ቁልፍ BINGO PRO ን ይክፈቱ።");}
-addCards();refresh();loadWallet();loadMyHistory();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();
+addCards();refresh();loadWallet();loadMyHistory();registerReferral();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();
 setInterval(refresh,2000);
 // Update the large countdown display locally every second between state refreshes.
 setInterval(()=>{
