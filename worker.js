@@ -555,7 +555,14 @@ var BingoRoom = class {
           withdrawals.some(x => String(x.playerId) === userId);
         registered[userId] = { registeredAt: Date.now(), inviterId: null };
         let rewarded = false;
-        if (!existedBefore && inviterId) {
+        const inviterExists = !!registered[inviterId] || !!wallets[inviterId] ||
+          Object.values(g.cards || {}).some(owner => String(owner) === inviterId) ||
+          !!g.players?.[inviterId] ||
+          winners.some(x => String(x.playerId) === inviterId) ||
+          games.some(x => (x.players || []).some(p => String(p.playerId) === inviterId)) ||
+          deposits.some(x => String(x.playerId) === inviterId) ||
+          withdrawals.some(x => String(x.playerId) === inviterId);
+        if (!existedBefore && inviterId && inviterExists) {
           const referrals = await txn.get("referrals") || {};
           if (!referrals[userId] && inviterId !== userId) {
             const inviterWallet = wallets[inviterId] || { balance: 0, transactions: [] };
