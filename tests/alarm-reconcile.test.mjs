@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BingoRoom, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline } from "../worker.js";
+import { BingoRoom, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, HISTORY_LIMIT, retainHistory } from "../worker.js";
 
 function makeRoom(initialGame, initialAlarm = null) {
   const data = new Map([["game", initialGame]]);
@@ -271,4 +271,14 @@ test("history endpoints return private player history and safe public summaries"
   assert.equal(adminResponse.status, 200);
   assert.equal(adminHistory.gamesHistory.length, 1);
   assert.equal(adminHistory.winnersHistory.length, 2);
+});
+
+
+test("history retention keeps the newest 1000 records", () => {
+  const records = Array.from({ length: HISTORY_LIMIT + 25 }, (_, i) => ({ id: i }));
+  const retained = retainHistory(records);
+  assert.equal(retained.length, HISTORY_LIMIT);
+  assert.equal(retained[0].id, 0);
+  assert.equal(retained.at(-1).id, HISTORY_LIMIT - 1);
+  assert.deepEqual(retainHistory(null), []);
 });
