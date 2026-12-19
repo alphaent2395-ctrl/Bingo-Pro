@@ -506,8 +506,10 @@ var BingoRoom = class {
         const ownsCustomer = new Set(customerIds);
         // Commission is attributed to the agent currently assigned to the depositing customer,
         // regardless of whether the deposit was approved by the agent or by the admin.
-        const acceptedDeposits = depositRows.filter(r => r.status === "accepted" && ownsCustomer.has(String(r.playerId)));
-        const acceptedWithdrawals = withdrawalRows.filter(r => r.status === "accepted" && ownsCustomer.has(String(r.playerId)));
+        const acceptedDeposits = depositRows.filter(r => r.status === "accepted" &&
+          (r.agentId ? String(r.agentId) === String(agentId) : ownsCustomer.has(String(r.playerId))));
+        const acceptedWithdrawals = withdrawalRows.filter(r => r.status === "accepted" &&
+          (r.agentId ? String(r.agentId) === String(agentId) : ownsCustomer.has(String(r.playerId))));
         const depositTotal = Math.round(acceptedDeposits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
         const withdrawalTotal = Math.round(acceptedWithdrawals.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
         return {
@@ -743,6 +745,8 @@ var BingoRoom = class {
       const request = { id: crypto.randomUUID(), playerId: userId, playerName: userName, method: methodName, amount, reference, normalizedReference, status: "pending", createdAt: Date.now() };
       const result = await this.state.storage.transaction(async txn => {
         const requests = await txn.get("depositRequests") || [];
+        const assignments = await txn.get("agentCustomers") || {};
+        request.agentId = assignments[userId]?.agentId || null;
         if (requests.some(r => r.playerId === userId && r.status === "pending")) {
           return { error: "አንድ ያልተመለሰ ጥያቄ አስቀድሞ አለዎት።" };
         }
@@ -878,7 +882,8 @@ var BingoRoom = class {
         const id = crypto.randomUUID();
         wallet.transactions = [{ id, type: "withdrawal_pending", amount, note: "Withdrawal ጥያቄ በAdmin ግምገማ ላይ", createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
         wallets[userId] = wallet;
-        const request = { id, playerId: userId, playerName: userName, method: methodName, amount, account, accountName, balanceAfterRequest: wallet.balance, status: "pending", createdAt: Date.now() };
+        const assignments = await txn.get("agentCustomers") || {};
+        const request = { id, playerId: userId, playerName: userName, method: methodName, amount, account, accountName, balanceAfterRequest: wallet.balance, agentId: assignments[userId]?.agentId || null, status: "pending", createdAt: Date.now() };
         await txn.put("wallets", wallets);
         await txn.put("withdrawalRequests", retainFinancialRequests([request, ...requests]));
         return { ok: true, request, balance: wallet.balance };
