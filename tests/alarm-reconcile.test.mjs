@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BingoRoom, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, HISTORY_LIMIT, retainHistory } from "../worker.js";
+import { BingoRoom, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, HISTORY_LIMIT, retainHistory, prepareCardJoin } from "../worker.js";
 
 function makeRoom(initialGame, initialAlarm = null) {
   const data = new Map([["game", initialGame]]);
@@ -281,4 +281,24 @@ test("history retention keeps the newest 1000 records", () => {
   assert.equal(retained[0].id, 0);
   assert.equal(retained.at(-1).id, HISTORY_LIMIT - 1);
   assert.deepEqual(retainHistory(null), []);
+});
+
+
+test("card registration charges only new cards and enforces ownership and limits", () => {
+  const valid = prepareCardJoin([3, 3, 8], [3], { "3": "player-1" }, "waiting", "player-1");
+  assert.deepEqual(valid.ids, [3, 8]);
+  assert.deepEqual(valid.newCards, [8]);
+  assert.equal(valid.charge, 10);
+
+  const duplicateOwner = prepareCardJoin([12], [], { "12": "player-2" }, "waiting", "player-1");
+  assert.equal(duplicateOwner.status, 409);
+
+  const overLimit = prepareCardJoin([1, 2], [3, 4, 5], {}, "waiting", "player-1");
+  assert.equal(overLimit.status, 409);
+
+  const lateJoin = prepareCardJoin([9], [], {}, "playing", "player-1");
+  assert.equal(lateJoin.status, 409);
+
+  const invalidCard = prepareCardJoin([0], [], {}, "waiting", "player-1");
+  assert.equal(invalidCard.status, 400);
 });
