@@ -434,7 +434,7 @@ function paintProfile(){
   $("profileWins").textContent=wins.length;
   $("profileCards").textContent=selected.length;
   $("myWinHistory").innerHTML=wins.length
-    ? '<div class="winner-list">'+wins.map(w=>'<div class="winner-item"><b>'+escapeHtml(w.pattern||"BINGO")+'</b><br>Card #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.callsCount??"—")+' ጥሪ</div>').join("")+'</div>'
+    ? '<div class="winner-list">'+wins.map(w=>'<div class="winner-item"><b>'+escapeHtml(w.pattern||"BINGO")+'</b><br>🏅 አሸናፊ ካርድ #'+escapeHtml(w.cardId??"—")+'<br>ጥሪዎች፦ '+escapeHtml(w.callsCount??"—")+'<br>💰 የዚህ ካርድ ድርሻ፦ '+escapeHtml(Number(w.prize||0).toFixed(2))+' ETB</div>').join("")+'</div>'
     : "ገና ድል የለም።";
   const participated=Array.isArray(myHistory.games)?myHistory.games:[];
   $("myGamesHistory").innerHTML=participated.length
