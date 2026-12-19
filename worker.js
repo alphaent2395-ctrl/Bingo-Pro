@@ -536,7 +536,7 @@ var BingoRoom = class {
     }
     if (method === "GET" && url.pathname === "/admin-agent-report") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
-      const [agents, assignments, deposits, withdrawals, rate, payoutRows] = await Promise.all([
+      const [agents, assignments, deposits, withdrawals, rate, payoutRows, rateHistory] = await Promise.all([
         this.state.storage.get("agents"), this.state.storage.get("agentCustomers"),
         this.state.storage.get("depositRequests"), this.state.storage.get("withdrawalRequests"),
         this.state.storage.get("agentCommissionRate"), this.state.storage.get("agentCommissionPayouts"),
@@ -567,7 +567,7 @@ var BingoRoom = class {
           commission, paidCommission, unpaidCommission: Math.max(0, Math.round((commission - paidCommission) * 100) / 100)
         };
       }).sort((a, b) => b.depositTotal - a.depositTotal);
-      return json({ ok: true, commissionRate, rateConfigured: rate !== undefined && rate !== null, agents: report, payouts: payouts.slice(0, 300), rateHistory: (arguments[0], await this.state.storage.get("agentCommissionRateHistory")) || [] });
+      return json({ ok: true, commissionRate, rateConfigured: rate !== undefined && rate !== null, agents: report, payouts: payouts.slice(0, 300), rateHistory: rateHistory || [] });
     }
     if (method === "GET" && url.pathname === "/admin-agent-history") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
