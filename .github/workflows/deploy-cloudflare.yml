@@ -1,6 +1,13 @@
 name: Deploy Bingo Pro Worker
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "worker.js"
+      - "wrangler.toml"
+      - ".github/workflows/deploy-cloudflare.yml"
   workflow_dispatch:
 
 jobs:
