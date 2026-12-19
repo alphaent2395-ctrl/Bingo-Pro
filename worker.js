@@ -528,13 +528,13 @@ var BingoRoom = class {
     }
     if (method === "GET" && url.pathname === "/admin-agent-report") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
-      const [agents, assignments, deposits, withdrawals, rate] = await Promise.all([
+      const [agents, assignments, deposits, withdrawals, rate, payoutRows] = await Promise.all([
         this.state.storage.get("agents"), this.state.storage.get("agentCustomers"),
         this.state.storage.get("depositRequests"), this.state.storage.get("withdrawalRequests"),
-        this.state.storage.get("agentCommissionRate")
+        this.state.storage.get("agentCommissionRate"), this.state.storage.get("agentCommissionPayouts")
       ]);
       const agentMap = agents || {}, assigned = assignments || {};
-      const depositRows = deposits || [], withdrawalRows = withdrawals || [];
+      const depositRows = deposits || [], withdrawalRows = withdrawals || [], payouts = payoutRows || [];
       const commissionRate = Number.isFinite(Number(rate)) ? Number(rate) : 0;
       const report = Object.entries(agentMap).map(([agentId, agent]) => {
         const customerIds = Object.entries(assigned)
@@ -549,14 +549,16 @@ var BingoRoom = class {
           (r.agentId ? String(r.agentId) === String(agentId) : ownsCustomer.has(String(r.playerId))));
         const depositTotal = Math.round(acceptedDeposits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
         const withdrawalTotal = Math.round(acceptedWithdrawals.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
+        const commission = Math.round(depositTotal * commissionRate) / 100;
+        const paidCommission = Math.round(payouts.filter(p => String(p.agentId) === String(agentId)).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
         return {
           agentId, agentName: agent.name || ("Agent " + agentId), active: !!agent.active,
           customerCount: customerIds.length, depositCount: acceptedDeposits.length, depositTotal,
           withdrawalCount: acceptedWithdrawals.length, withdrawalTotal,
-          commission: Math.round(depositTotal * commissionRate) / 100
+          commission, paidCommission, unpaidCommission: Math.max(0, Math.round((commission - paidCommission) * 100) / 100)
         };
       }).sort((a, b) => b.depositTotal - a.depositTotal);
-      return json({ ok: true, commissionRate, rateConfigured: rate !== undefined && rate !== null, agents: report });
+      return json({ ok: true, commissionRate, rateConfigured: rate !== undefined && rate !== null, agents: report, payouts: payouts.slice(0, 300) });
     }
     if (method === "GET" && url.pathname === "/admin-agent-history") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
