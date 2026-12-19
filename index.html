@@ -374,6 +374,7 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 <div class="notice"><label>Agent Telegram ID</label><input id="newAgentId" inputmode="numeric" placeholder="Telegram ID"><label>Agent name</label><input id="newAgentName" placeholder="Name"><button id="addAgentBtn" class="success">＋ Agent ጨምር</button></div>
 <div class="notice" style="margin-top:10px"><b>ደንበኛን ለAgent መመደብ</b><label>Customer Telegram ID</label><input id="assignCustomerId" inputmode="numeric" placeholder="Customer ID"><label>Agent Telegram ID</label><input id="assignAgentId" inputmode="numeric" placeholder="Agent ID"><button id="assignCustomerBtn" class="success">ደንበኛን መድብ</button></div>
 <div id="adminAgents" class="notice">Agent ዝርዝር</div><h3>Agent Management History</h3><div id="agentManagementHistory" class="notice">Management history</div>
+<h3>📊 Agent Commission & Performance Report</h3><div class="notice"><label for="agentCommissionRate">Deposit commission rate (%)</label><input id="agentCommissionRate" type="number" min="0" max="100" step="0.01" value="0" inputmode="decimal"><small>0% = not configured. This setting only calculates the report; it does not transfer or deduct money.</small><button id="saveAgentCommissionRate" class="success">Save commission rate</button></div><div id="agentCommissionReport" class="notice">Report will appear here.</div>
 <h3>🧾 Agent Approval History</h3><div id="agentApprovalHistory" class="notice">History</div>
 </div><div id="adminDenied" class="notice">ይህ ገጽ ለአስተዳዳሪ ብቻ ነው።</div>
 </section>
@@ -873,8 +874,18 @@ async function loadAdminAgents(){
  try{const d=await api("/admin-agents");const a=d.agents||[];$("adminAgents").innerHTML=a.length?a.map(x=>'<div class="notice"><b>'+escapeHtml(x.name||"Agent")+'</b> · '+escapeHtml(x.id)+' · '+(x.active?"Active":"Inactive")+'<div class="row"><button data-agent-action="activate" data-id="'+escapeHtml(x.id)+'">Activate</button><button data-agent-action="deactivate" data-id="'+escapeHtml(x.id)+'">Deactivate</button><button data-agent-action="remove" data-id="'+escapeHtml(x.id)+'" class="danger">Remove</button></div><small>https://t.me/AlphaBingoProBot?startapp=agent_'+escapeHtml(x.id)+'</small></div>').join(""):"No agents";}
  catch(e){$("adminAgents").textContent=e.message;}
 }
+async function loadAgentCommissionReport(){
+ try{
+  const d=await api("/admin-agent-report");
+  const rate=Number(d.commissionRate||0);
+  $("agentCommissionRate").value=rate;
+  const rows=d.agents||[];
+  $("agentCommissionReport").innerHTML=rows.length?'<div class="notice"><b>Rate:</b> '+rate.toFixed(2)+'% · '+(d.rateConfigured?'Configured':'Not configured — commission shown as 0')+'</div>'+rows.map(x=>'<div class="notice"><b>'+escapeHtml(x.agentName)+'</b> · '+escapeHtml(x.agentId)+'<br>Current customers: '+Number(x.customerCount||0)+'<br>Accepted deposits: '+Number(x.depositCount||0)+' · '+Number(x.depositTotal||0).toFixed(2)+' ETB<br>Accepted withdrawals: '+Number(x.withdrawalCount||0)+' · '+Number(x.withdrawalTotal||0).toFixed(2)+' ETB<br><b>Calculated commission: '+Number(x.commission||0).toFixed(2)+' ETB</b></div>').join(""):"No agents found.";
+ }catch(e){$("agentCommissionReport").textContent=e.message;}
+}
 async function loadAgentApprovalHistory(){
  try{
+ await loadAgentCommissionReport();
  const d=await api("/admin-agent-history");const a=d.history||[];
  $("agentApprovalHistory").innerHTML=a.length?a.map(x=>'<div class="notice">'+escapeHtml(x.type)+' · '+escapeHtml(x.decision)+' · '+Number(x.amount||0).toFixed(2)+' ETB<br>Customer: '+escapeHtml(x.playerName||x.playerId)+'<br>Approved by: '+escapeHtml(x.reviewerName||x.reviewerId)+' ('+escapeHtml(x.reviewerRole||"")+')<br>'+new Date(x.at).toLocaleString()+'</div>').join(""):"No approval history";
  const m=d.management||[];
@@ -890,6 +901,7 @@ async function loadAgentInbox(){
  $("agentDepositRequests").innerHTML=render(d.deposits||[],"deposit");$("agentWithdrawalRequests").innerHTML=render(d.withdrawals||[],"withdrawal");
  }catch(e){$("agentSummary").textContent=e.message;}
 }
+$("saveAgentCommissionRate")?.addEventListener("click",async()=>{const rate=Number($("agentCommissionRate").value);if(!Number.isFinite(rate)||rate<0||rate>100){say("Commission rate 0% እስከ 100% መሆን አለበት");return;}try{await api("/admin-agent-commission-rate",{rate});say("Commission rate ተቀምጧል");await loadAgentCommissionReport();}catch(e){say(e.message);}});
 $("addAgentBtn")?.addEventListener("click",async()=>{const playerId=$("newAgentId").value.trim(),name=$("newAgentName").value.trim();if(!/^\d{4,20}$/.test(playerId)){say("Telegram ID ትክክል ያስገቡ");return;}try{await api("/admin-agent",{playerId,name,action:"add"});await loadAdminAgents();}catch(e){say(e.message);}});
 $("assignCustomerBtn")?.addEventListener("click",async()=>{const playerId=$("assignCustomerId").value.trim(),agentId=$("assignAgentId").value.trim();if(!/^\d{4,20}$/.test(playerId)||!/^\d{4,20}$/.test(agentId)){say("ሁለቱንም Telegram ID በትክክል ያስገቡ");return;}try{await api("/admin-agent-assign",{playerId,agentId});say("ደንበኛው ለAgent ተመድቧል");$("assignCustomerId").value="";await loadAgentApprovalHistory();}catch(e){say(e.message);}});
 $("adminAgents")?.addEventListener("click",async e=>{const b=e.target.closest("[data-agent-action]");if(!b)return;try{await api("/admin-agent",{playerId:b.dataset.id,action:b.dataset.agentAction});await loadAdminAgents();}catch(x){say(x.message);}});
