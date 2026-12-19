@@ -696,14 +696,16 @@ async function loadWallet(){
   walletLoading=true;
   try{
     const data=await api("/wallet");
+    const tx=Array.isArray(data.transactions)?data.transactions:[];
+    // WIN shows recorded Bingo prize payouts present in the wallet transaction history.
+    const winTotal=tx.filter(t=>t.type==="bingo_prize").reduce((n,t)=>n+Number(t.amount||0),0);
     const balanceText=Number(data.balance||0).toFixed(2)+" ETB";
     if($("demoBalance"))$("demoBalance").textContent=balanceText;
-    if($("demoWinBalance"))$("demoWinBalance").textContent="0.00 ETB";
+    if($("demoWinBalance"))$("demoWinBalance").textContent=winTotal.toFixed(2)+" ETB";
     if($("livePlayBalance"))$("livePlayBalance").textContent=Number(data.balance||0).toFixed(2);
-    if($("liveWinBalance"))$("liveWinBalance").textContent="0.00";
+    if($("liveWinBalance"))$("liveWinBalance").textContent=winTotal.toFixed(2);
     if($("homeBalance"))$("homeBalance").textContent=balanceText;
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="✓ የመጨረሻ ማደሻ፦ "+new Date().toLocaleTimeString();
-    const tx=Array.isArray(data.transactions)?data.transactions:[];
     if($("Income"))$("Income").textContent=tx.filter(t=>t.type==="deposit").reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
     if($("Expense"))$("Expense").textContent=tx.filter(t=>["withdraw","withdrawal_pending"].includes(t.type)).reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
     const transactions=$("demoTransactions");
