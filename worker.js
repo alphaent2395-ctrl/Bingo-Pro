@@ -499,15 +499,20 @@ var BingoRoom = class {
       const agentMap = agents || {}, assigned = assignments || {};
       const depositRows = deposits || [], withdrawalRows = withdrawals || [];
       const commissionRate = Number.isFinite(Number(rate)) ? Number(rate) : 0;
-      const report = Object.values(agentMap).map(agent => {
-        const customerCount = Object.values(assigned).filter(a => a.agentId === agent.id).length;
-        const acceptedDeposits = depositRows.filter(r => r.status === "accepted" && String(r.reviewedBy) === String(agent.id));
-        const acceptedWithdrawals = withdrawalRows.filter(r => r.status === "accepted" && String(r.reviewedBy) === String(agent.id));
+      const report = Object.entries(agentMap).map(([agentId, agent]) => {
+        const customerIds = Object.entries(assigned)
+          .filter(([, assignment]) => String(assignment?.agentId) === String(agentId))
+          .map(([customerId]) => String(customerId));
+        const ownsCustomer = new Set(customerIds);
+        // Commission is attributed to the agent currently assigned to the depositing customer,
+        // regardless of whether the deposit was approved by the agent or by the admin.
+        const acceptedDeposits = depositRows.filter(r => r.status === "accepted" && ownsCustomer.has(String(r.playerId)));
+        const acceptedWithdrawals = withdrawalRows.filter(r => r.status === "accepted" && ownsCustomer.has(String(r.playerId)));
         const depositTotal = Math.round(acceptedDeposits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
         const withdrawalTotal = Math.round(acceptedWithdrawals.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
         return {
-          agentId: agent.id, agentName: agent.name || ("Agent " + agent.id), active: !!agent.active,
-          customerCount, depositCount: acceptedDeposits.length, depositTotal,
+          agentId, agentName: agent.name || ("Agent " + agentId), active: !!agent.active,
+          customerCount: customerIds.length, depositCount: acceptedDeposits.length, depositTotal,
           withdrawalCount: acceptedWithdrawals.length, withdrawalTotal,
           commission: Math.round(depositTotal * commissionRate) / 100
         };
