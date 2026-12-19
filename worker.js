@@ -487,9 +487,16 @@ var BingoRoom = class {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const rate = Number(body.rate);
       if (!Number.isFinite(rate) || rate < 0 || rate > 100) return json({ error: "Commission rate must be between 0 and 100 percent." }, 400);
-      await this.state.storage.put("agentCommissionRate", Math.round(rate * 100) / 100);
-      await this.state.storage.put("agentCommissionRateUpdatedAt", Date.now());
-      return json({ ok: true, rate: Math.round(rate * 100) / 100 });
+      const normalizedRate = Math.round(rate * 100) / 100;
+      const changedAt = Date.now();
+      await this.state.storage.transaction(async txn => {
+        const history = await txn.get("agentCommissionRateHistory") || [];
+        history.unshift({ rate: normalizedRate, changedAt, changedBy: userId, changedByName: userName });
+        await txn.put("agentCommissionRateHistory", history.slice(0, 500));
+        await txn.put("agentCommissionRate", normalizedRate);
+        await txn.put("agentCommissionRateUpdatedAt", changedAt);
+      });
+      return json({ ok: true, rate: normalizedRate });
     }
     if (method === "POST" && url.pathname === "/admin-agent-commission-payout") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
@@ -532,7 +539,8 @@ var BingoRoom = class {
       const [agents, assignments, deposits, withdrawals, rate, payoutRows] = await Promise.all([
         this.state.storage.get("agents"), this.state.storage.get("agentCustomers"),
         this.state.storage.get("depositRequests"), this.state.storage.get("withdrawalRequests"),
-        this.state.storage.get("agentCommissionRate"), this.state.storage.get("agentCommissionPayouts")
+        this.state.storage.get("agentCommissionRate"), this.state.storage.get("agentCommissionPayouts"),
+        this.state.storage.get("agentCommissionRateHistory")
       ]);
       const agentMap = agents || {}, assigned = assignments || {};
       const depositRows = deposits || [], withdrawalRows = withdrawals || [], payouts = payoutRows || [];
@@ -559,7 +567,7 @@ var BingoRoom = class {
           commission, paidCommission, unpaidCommission: Math.max(0, Math.round((commission - paidCommission) * 100) / 100)
         };
       }).sort((a, b) => b.depositTotal - a.depositTotal);
-      return json({ ok: true, commissionRate, rateConfigured: rate !== undefined && rate !== null, agents: report, payouts: payouts.slice(0, 300) });
+      return json({ ok: true, commissionRate, rateConfigured: rate !== undefined && rate !== null, agents: report, payouts: payouts.slice(0, 300), rateHistory: (arguments[0], await this.state.storage.get("agentCommissionRateHistory")) || [] });
     }
     if (method === "GET" && url.pathname === "/admin-agent-history") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
