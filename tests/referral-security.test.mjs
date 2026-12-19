@@ -25,3 +25,11 @@ test("verified referral header is overwritten by the Worker and stripped from pu
   assert.match(worker, /headers\.delete\("X-Verified-Referral-Start-Param"\)[\s\S]*headers\.set\("X-Verified-Referral-Start-Param", user\.startParam\)/);
   assert.match(worker, /headers\.delete\("X-Verified-Referral-Start-Param"\)[\s\S]*bingo-pro-demo-room/);
 });
+
+test("referral rewards require an inviter with an existing account footprint", () => {
+  const registerStart = worker.indexOf('if (url.pathname === "/register")');
+  const registerEnd = worker.indexOf('if (url.pathname === "/deposit-request")', registerStart);
+  const route = worker.slice(registerStart, registerEnd);
+  assert.match(route, /const inviterExists = !!registered\[inviterId\] \|\| !!wallets\[inviterId\]/);
+  assert.match(route, /if \(!existedBefore && inviterId && inviterExists\)/);
+});
