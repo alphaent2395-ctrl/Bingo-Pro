@@ -923,7 +923,7 @@ var BingoRoom = class {
             calledCount: (current.calledNumbers || []).length,
             winners: Array.isArray(current.winners) ? current.winners : (current.winner ? [current.winner] : [])
           };
-          await txn.put("gamesHistory", [record, ...games].slice(0, 100));
+          await txn.put("gamesHistory", retainHistory([record, ...games]));
           current.historyRecorded = true;
         }
         if (!current.restartAt) current.restartAt = restartAt;
