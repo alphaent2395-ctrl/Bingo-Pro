@@ -481,6 +481,39 @@ var BingoRoom = class {
       });
       return json(result, result.error ? 409 : 200);
     }
+    if (method === "POST" && url.pathname === "/admin-agent-commission-rate") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      const rate = Number(body.rate);
+      if (!Number.isFinite(rate) || rate < 0 || rate > 100) return json({ error: "Commission rate must be between 0 and 100 percent." }, 400);
+      await this.state.storage.put("agentCommissionRate", Math.round(rate * 100) / 100);
+      await this.state.storage.put("agentCommissionRateUpdatedAt", Date.now());
+      return json({ ok: true, rate: Math.round(rate * 100) / 100 });
+    }
+    if (method === "GET" && url.pathname === "/admin-agent-report") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      const [agents, assignments, deposits, withdrawals, rate] = await Promise.all([
+        this.state.storage.get("agents"), this.state.storage.get("agentCustomers"),
+        this.state.storage.get("depositRequests"), this.state.storage.get("withdrawalRequests"),
+        this.state.storage.get("agentCommissionRate")
+      ]);
+      const agentMap = agents || {}, assigned = assignments || {};
+      const depositRows = deposits || [], withdrawalRows = withdrawals || [];
+      const commissionRate = Number.isFinite(Number(rate)) ? Number(rate) : 0;
+      const report = Object.values(agentMap).map(agent => {
+        const customerCount = Object.values(assigned).filter(a => a.agentId === agent.id).length;
+        const acceptedDeposits = depositRows.filter(r => r.status === "accepted" && String(r.reviewedBy) === String(agent.id));
+        const acceptedWithdrawals = withdrawalRows.filter(r => r.status === "accepted" && String(r.reviewedBy) === String(agent.id));
+        const depositTotal = Math.round(acceptedDeposits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
+        const withdrawalTotal = Math.round(acceptedWithdrawals.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
+        return {
+          agentId: agent.id, agentName: agent.name || ("Agent " + agent.id), active: !!agent.active,
+          customerCount, depositCount: acceptedDeposits.length, depositTotal,
+          withdrawalCount: acceptedWithdrawals.length, withdrawalTotal,
+          commission: Math.round(depositTotal * commissionRate) / 100
+        };
+      }).sort((a, b) => b.depositTotal - a.depositTotal);
+      return json({ ok: true, commissionRate, rateConfigured: rate !== undefined && rate !== null, agents: report });
+    }
     if (method === "GET" && url.pathname === "/admin-agent-history") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       return json({ ok: true, history: await this.state.storage.get("agentApprovalHistory") || [], management: await this.state.storage.get("agentManagementHistory") || [] });
