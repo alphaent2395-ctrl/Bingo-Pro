@@ -181,3 +181,29 @@ test("alarm refuses to start countdown when its snapshot deadline is stale", asy
   assert.equal(mock.getStoredGame().countdownEndsAt, extendedDeadline);
   assert.equal(mock.getAlarm(), null);
 });
+
+test("due playing alarm draws exactly one uncalled number and schedules the next draw", async () => {
+  const mock = makeRoom({
+    phase: "playing",
+    nextDrawAt: Date.now() - 1,
+    roundId: "r-draw-test",
+    roundNumber: 99,
+    cards: {},
+    players: {},
+    winners: [],
+    calledNumbers: [],
+    currentNumber: null,
+    prizePool: 0
+  });
+
+  await mock.room.alarm();
+
+  const saved = mock.getStoredGame();
+  assert.equal(saved.phase, "playing");
+  assert.equal(saved.calledNumbers.length, 1);
+  assert.ok(Number.isInteger(saved.currentNumber));
+  assert.ok(saved.currentNumber >= 1 && saved.currentNumber <= 75);
+  assert.equal(saved.calledNumbers[0], saved.currentNumber);
+  assert.ok(saved.nextDrawAt > Date.now());
+  assert.equal(mock.getAlarm(), saved.nextDrawAt);
+});
