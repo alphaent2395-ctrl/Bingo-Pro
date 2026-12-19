@@ -723,7 +723,7 @@ $("refreshBans").onclick=loadBannedPlayers;
 async function adminWalletAction(action){
   const playerId=$("walletUserId").value.trim();
   const amount=Number($("walletAdminAmount").value);
-  if(!/^\\d{4,20}$/.test(playerId)){say("❌ ትክክለኛ Telegram ID ያስገቡ።");return;}
+  if(!/^\d{4,20}$/.test(playerId)){say("❌ ትክክለኛ Telegram ID ያስገቡ።");return;}
   const buttons=[$("walletAdminAdd"),$("walletAdminSubtract"),$("walletAdminRefresh")];buttons.forEach(b=>b.disabled=true);
   try{
     const operationId=action==="get"?"":crypto.randomUUID();
@@ -882,7 +882,7 @@ async function loadAgentInbox(){
  $("agentDepositRequests").innerHTML=render(d.deposits||[],"deposit");$("agentWithdrawalRequests").innerHTML=render(d.withdrawals||[],"withdrawal");}
  catch(e){$("agentSummary").textContent=e.message;}
 }
-$("addAgentBtn")?.addEventListener("click",async()=>{const playerId=$("newAgentId").value.trim(),name=$("newAgentName").value.trim();if(!/^\\d{4,20}$/.test(playerId)){say("Telegram ID ትክክል ያስገቡ");return;}try{await api("/admin-agent",{playerId,name,action:"add"});await loadAdminAgents();}catch(e){say(e.message);}});
+$("addAgentBtn")?.addEventListener("click",async()=>{const playerId=$("newAgentId").value.trim(),name=$("newAgentName").value.trim();if(!/^\d{4,20}$/.test(playerId)){say("Telegram ID ትክክል ያስገቡ");return;}try{await api("/admin-agent",{playerId,name,action:"add"});await loadAdminAgents();}catch(e){say(e.message);}});
 $("adminAgents")?.addEventListener("click",async e=>{const b=e.target.closest("[data-agent-action]");if(!b)return;try{await api("/admin-agent",{playerId:b.dataset.id,action:b.dataset.agentAction});await loadAdminAgents();}catch(x){say(x.message);}});
 $("agentPage")?.addEventListener("click",async e=>{const b=e.target.closest("[data-agent-review]");if(!b)return;const decision=b.dataset.decision,type=b.dataset.agentReview;if(decision==="accept"&&type==="withdrawal"&&!confirm("Confirm manual payout before approval?"))return;const reason=decision==="reject"?(prompt("Reason (optional)")||""):"";b.disabled=true;try{await api(type==="deposit"?"/review-deposit":"/review-withdrawal",{id:b.dataset.id,decision,reason});await loadAgentInbox();}catch(x){alert(x.message);b.disabled=false;}});
 $("agentRefresh")?.addEventListener("click",loadAgentInbox);
