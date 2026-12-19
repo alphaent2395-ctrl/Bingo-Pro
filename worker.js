@@ -441,9 +441,11 @@ var BingoRoom = class {
       return json({ ok: true, history: await this.state.storage.get("agentApprovalHistory") || [], management: await this.state.storage.get("agentManagementHistory") || [] });
     }
     if (method === "GET" && url.pathname === "/admin-bans") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       return json({ ok: true, bans: await this.state.storage.get("bannedPlayers") || {} });
     }
     if (method === "POST" && url.pathname === "/admin-ban") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       let body = {};
       try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
       const targetId = String(body.playerId || "").trim();
@@ -465,6 +467,7 @@ var BingoRoom = class {
     const bannedPlayers = await this.state.storage.get("bannedPlayers") || {};
     if (bannedPlayers[userId] && userId !== ADMIN_ID) return json({ error: "የBINGO PRO መለያዎ በAdmin ታግዷል።" }, 403);
     if (method === "GET" && url.pathname === "/admin-history") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       return json({
         ok: true,
         winnersHistory: await this.history(),
@@ -517,9 +520,11 @@ var BingoRoom = class {
         withdrawals: withdrawals.filter(r => r.playerId === userId) });
     }
     if (method === "GET" && url.pathname === "/admin-deposits") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       return json({ ok: true, requests: (await this.state.storage.get("depositRequests") || []).filter(r => r.status === "pending") });
     }
     if (method === "GET" && url.pathname === "/admin-withdrawals") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const requests = (await this.state.storage.get("withdrawalRequests") || []).filter(r => r.status === "pending");
       const wallets = await this.state.storage.get("wallets") || {};
       return json({ ok: true, requests: requests.map(r => ({
@@ -675,6 +680,7 @@ var BingoRoom = class {
       return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/admin-wallet") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const targetId = String(body.playerId || "").trim();
       const action = String(body.action || "");
       const amount = Math.round(Number(body.amount) * 100) / 100;
