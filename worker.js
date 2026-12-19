@@ -484,11 +484,12 @@ var BingoRoom = class {
       const restartDue = g.phase === "finished" &&
         Number.isFinite(Number(g.restartAt)) &&
         Number(g.restartAt) <= now;
-      if (countdownDue || drawDue || restartDue) {
+      // Run the scheduler from the regular state poll as well as from
+      // Durable Object alarms. This keeps countdowns and number draws moving
+      // even if the platform alarm delivery is delayed or missed.
+      if (["countdown", "playing", "finished"].includes(g.phase)) {
         await this.alarm();
         g = await this.game();
-      } else if (["countdown", "playing", "finished"].includes(g.phase)) {
-        await this.reconcileAlarm();
       }
       return json(this.publicGame(g, userId));
     }
