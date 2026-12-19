@@ -3,6 +3,10 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 
 // worker.js
 var ADMIN_ID = "7838251296";
+var HISTORY_LIMIT = 1000;
+function retainHistory(records) {
+  return (Array.isArray(records) ? records : []).slice(0, HISTORY_LIMIT);
+}
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -878,7 +882,7 @@ var BingoRoom = class {
             calledCount: (previous.calledNumbers || []).length,
             winners: Array.isArray(previous.winners) ? previous.winners : (previous.winner ? [previous.winner] : [])
           };
-          await txn.put("gamesHistory", [record, ...games].slice(0, 100));
+          await txn.put("gamesHistory", retainHistory([record, ...games]));
         }
         const next = this.newGame(await this.nextRoundNumber(txn));
         await txn.put("game", next);
@@ -1063,7 +1067,7 @@ var BingoRoom = class {
         }
         const saved = await txn.get("winnersHistory") || [];
         const ids = new Set(saved.map(w => w.id));
-        const combined = [...payout.paidWinners.filter(w => !ids.has(w.id)), ...saved].slice(0, 100);
+        const combined = retainHistory([...payout.paidWinners.filter(w => !ids.has(w.id)), ...saved]);
         const finishedGame = {
           ...g,
           winners: [...existingWinners, ...payout.paidWinners],
