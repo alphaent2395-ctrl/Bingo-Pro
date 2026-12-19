@@ -440,8 +440,11 @@ function paintProfile(){
   $("myGamesHistory").innerHTML=participated.length
     ? '<div class="winner-list">'+participated.map(g=>{
         const me=(g.players||[]).find(p=>String(p.playerId)===String(user?.id));
-        const won=(g.winners||[]).some(w=>String(w.playerId)===String(user?.id));
-        return '<div class="notice"><b>ዙር '+escapeHtml(g.id||"—")+'</b><br>ካርዶች፦ '+escapeHtml(me?.cards??0)+' · ጥሪዎች፦ '+escapeHtml(g.calledCount??0)+' · '+(won?'🏆 አሸንፈዋል':'ተሳትፈዋል')+'</div>';
+        const wonCards=(g.winners||[]).filter(w=>String(w.playerId)===String(user?.id));
+        const wonText=wonCards.length
+          ? '🏆 አሸናፊ ካርድ(ዎች)፦ '+wonCards.map(w=>'#'+escapeHtml(w.cardId??"—")+' ('+escapeHtml(Number(w.prize||0).toFixed(2))+' ETB)').join(' · ')
+          : 'ተሳትፈዋል';
+        return '<div class="notice"><b>ዙር '+escapeHtml(g.id||"—")+'</b><br>ካርዶች፦ '+escapeHtml(me?.cards??0)+' · ጥሪዎች፦ '+escapeHtml(g.calledCount??0)+'<br>'+wonText+'</div>';
       }).join("")+'</div>'
     : "ገና የተሳተፉበት የተጠናቀቀ ዙር የለም።";
 }
