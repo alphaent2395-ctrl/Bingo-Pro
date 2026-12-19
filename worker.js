@@ -99,7 +99,8 @@ async function authenticate(request, env) {
   }
   return {
     id: String(user.id),
-    name: String(user.first_name || "Player").slice(0, 40)
+    name: String(user.first_name || "Player").slice(0, 40),
+    startParam: String(params.get("start_param") || "").slice(0, 128)
   };
 }
 __name(authenticate, "authenticate");
@@ -253,6 +254,7 @@ var worker_default = {
       const headers = new Headers(request.headers);
       headers.delete("X-Verified-Telegram-Id");
       headers.delete("X-Verified-Telegram-Name");
+      headers.delete("X-Verified-Referral-Start-Param");
       const forwarded = new Request(request, { headers });
       const id = env.BINGO_ROOM.idFromName("bingo-pro-demo-room");
       return env.BINGO_ROOM.get(id).fetch(forwarded);
@@ -263,8 +265,10 @@ var worker_default = {
         return json({ error: "Admin only." }, 403);
       }
       const headers = new Headers(request.headers);
+      headers.delete("X-Verified-Referral-Start-Param");
       headers.set("X-Verified-Telegram-Id", user.id);
       headers.set("X-Verified-Telegram-Name", user.name);
+      headers.set("X-Verified-Referral-Start-Param", user.startParam);
       const forwarded = new Request(request, { headers });
       const id = env.BINGO_ROOM.idFromName("bingo-pro-demo-room");
       return env.BINGO_ROOM.get(id).fetch(forwarded);
@@ -526,7 +530,9 @@ var BingoRoom = class {
       return json({ error: "Invalid JSON" }, 400);
     }
     if (url.pathname === "/register") {
-      const rawCode = String(body.referralCode || "").trim();
+      // Referral attribution comes only from Telegram initData after HMAC verification.
+      // Never trust a referral code supplied in the client-controlled JSON body.
+      const rawCode = String(request.headers.get("X-Verified-Referral-Start-Param") || "").trim();
       const inviterId = rawCode.startsWith("ref_") ? rawCode.slice(4) : "";
       if (inviterId && (!/^\\d{4,20}$/.test(inviterId) || inviterId === userId)) {
         return json({ error: "የመጋበዣ ኮዱ ትክክል አይደለም።" }, 400);
