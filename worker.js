@@ -396,9 +396,11 @@ var BingoRoom = class {
       return json({ ok: true, agents: Object.values(agents).map(a => ({ ...a })) });
     }
     if (method === "POST" && url.pathname === "/admin-agent") {
-      const targetId = String(body.playerId || "").trim();
-      const action = String(body.action || "add");
-      const name = String(body.name || "").trim().slice(0, 60);
+      let agentBody = {};
+      try { agentBody = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+      const targetId = String(agentBody.playerId || "").trim();
+      const action = String(agentBody.action || "add");
+      const name = String(agentBody.name || "").trim().slice(0, 60);
       if (!/^\d{4,20}$/.test(targetId) || targetId === ADMIN_ID || !["add", "activate", "deactivate", "remove"].includes(action)) {
         return json({ error: "የAgent Telegram ID ወይም ተግባር ትክክል አይደለም።" }, 400);
       }
