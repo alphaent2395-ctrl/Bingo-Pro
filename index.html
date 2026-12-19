@@ -124,6 +124,17 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 #homePage>#more,#homePage>#refresh{min-height:42px}
 
 
+/* Compact countdown sits exactly between selected-card count and jackpot. */
+#homePage .home-card-stats{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap}
+#homePage .home-card-stats>span{min-width:0;flex:1;text-align:center;font-size:clamp(11px,3vw,14px)}
+#homePage .home-card-stats #countdownStage{display:none;flex:0 0 auto;min-width:64px;margin:0;padding:5px 9px;border:1px solid #d8ad4f;border-radius:13px;background:linear-gradient(145deg,#244b7d,#102548);box-shadow:0 0 14px #d8ad4f44;text-align:center}
+#homePage .home-card-stats #countdownStage.active{display:block!important;visibility:visible!important;opacity:1!important}
+#homePage .home-card-stats #countdownCaption{font-size:9px;line-height:1.15;margin:0 0 2px;color:#ffdf8a}
+#homePage .home-card-stats #countdownRing{width:48px;height:48px;margin:0 auto;border:3px solid #d8ad4f;box-shadow:0 0 0 3px #d8ad4f22;animation:ringPulse 1s ease-in-out infinite}
+#homePage .home-card-stats #countdownRing span{font-size:25px;line-height:1}
+#homePage .home-card-stats #countdownSubtitle{font-size:8px;line-height:1.1;margin-top:2px}
+@media(max-width:390px){#homePage .home-card-stats{gap:4px}#homePage .home-card-stats #countdownStage{min-width:56px;padding:4px 6px}#homePage .home-card-stats #countdownRing{width:42px;height:42px}#homePage .home-card-stats #countdownRing span{font-size:22px}}
+
 /* Animated BINGO 30-second start countdown */
 #homePage>.home-brand-hero,#homePage>#message{display:none!important}
 #homePage>#homeBalancePanel{display:flex!important;justify-content:flex-end;align-items:center;visibility:visible!important;opacity:1!important;position:absolute;top:8px;right:10px;z-index:5;margin:0;padding:2px 7px;background:#102548cc;border:1px solid #34547f;border-radius:8px;box-shadow:none;color:#ffdf8a;max-width:max-content}
@@ -189,12 +200,11 @@ body.game-live #bottomNav{background:#07152ff2;border-color:#34547f}body.game-li
 </div>
 <div id="homeBalancePanel" class="home-balance-only"><b id="homeBalance">0.00 ETB</b><span id="homeBalanceStatus" hidden></span><button id="refreshHomeBalance" type="button" hidden aria-hidden="true" tabindex="-1"></button></div>
 <h2>🎟 ካርድ ምረጥ (1–600)</h2><p class="muted">አንድ ካርድ 10 ETB ነው። ካርድ ሲመርጡ ከDEMO Balance ይቀነሳል።</p>
-<div class="countdown-stage" id="countdownStage" aria-live="polite">
+<div class="home-card-stats"><span>የእኔ ካርዶች፦ <b id="mine">0</b></span><div class="countdown-stage" id="countdownStage" aria-live="polite">
   <div class="countdown-caption" id="countdownCaption">የመጀመሪያ ካርድ ሲመረጥ ቆጠራው ይጀምራል</div>
   <div class="countdown-ring" id="countdownRing"><span id="countdownNumber">30</span></div>
   <div class="countdown-subtitle" id="countdownSubtitle">ጨዋታው ሊጀምር ነው</div>
-</div>
-<div class="home-card-stats"><span>የእኔ ካርዶች፦ <b id="mine">0</b></span><span>🏆 ደራሽ፦ <b id="homeJackpot">0.00 ETB</b></span><span hidden id="timer">--</span></div>
+</div><span>🏆 ደራሽ፦ <b id="homeJackpot">0.00 ETB</b></span><span hidden id="timer">--</span></div>
 <p class="muted">የመጀመሪያው ካርድ ሲመረጥ 30 ሰከንድ ቆጠራ ይጀምራል። ከፍተኛው 4 ካርዶች ነው።</p>
 <div class="card-scroll-hint">ከ1–600 ያሉትን ካርዶች በስክሮል ይመልከቱ፤ ለመምረጥ ካርዱን ይጫኑ።</div><div id="cardGrid" class="grid card-picker-scroll"></div><div class="row"><button id="refresh" class="secondary">አድስ</button></div>
 <div id="message" class="notice">Telegram የጋራ DEMO ጨዋታ በመገናኘት ላይ...</div>
