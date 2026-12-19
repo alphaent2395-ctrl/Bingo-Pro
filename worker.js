@@ -248,7 +248,8 @@ var worker_default = {
       "/review-withdrawal",
       "/admin-agents",
       "/admin-agent",
-      "/admin-agent-history"
+      "/admin-agent-history",
+      "/agent-inbox"
     ].includes(url.pathname)) {
       return json({ error: "Not found" }, 404);
     }
@@ -391,6 +392,15 @@ var BingoRoom = class {
     const userId = request.headers.get("X-Verified-Telegram-Id") || "";
     const userName = request.headers.get("X-Verified-Telegram-Name") || "Player";
     const method = request.method;
+    if (method === "GET" && url.pathname === "/agent-inbox") {
+      const agents = await this.state.storage.get("agents") || {};
+      if (!agents[userId]?.active) return json({ error: "Active agent access required." }, 403);
+      const assignments = await this.state.storage.get("agentCustomers") || {};
+      const customerIds = new Set(Object.entries(assignments).filter(([, a]) => a.agentId === userId).map(([id]) => id));
+      const deposits = (await this.state.storage.get("depositRequests") || []).filter(r => customerIds.has(String(r.playerId)) && r.status === "pending");
+      const withdrawals = (await this.state.storage.get("withdrawalRequests") || []).filter(r => customerIds.has(String(r.playerId)) && r.status === "pending");
+      return json({ ok: true, deposits, withdrawals, customerCount: customerIds.size });
+    }
     if (method === "GET" && url.pathname === "/admin-agents") {
       const agents = await this.state.storage.get("agents") || {};
       return json({ ok: true, agents: Object.values(agents).map(a => ({ ...a })) });
@@ -572,6 +582,7 @@ var BingoRoom = class {
       // Referral attribution comes only from Telegram initData after HMAC verification.
       // Never trust a referral code supplied in the client-controlled JSON body.
       const rawCode = String(request.headers.get("X-Verified-Referral-Start-Param") || "").trim();
+      const agentId = rawCode.startsWith("agent_") ? rawCode.slice(6) : "";
       const inviterId = rawCode.startsWith("ref_") ? rawCode.slice(4) : "";
       if (inviterId && (!/^\d{4,20}$/.test(inviterId) || inviterId === userId)) {
         return json({ error: "የመጋበዣ ኮዱ ትክክል አይደለም።" }, 400);
@@ -592,7 +603,14 @@ var BingoRoom = class {
           games.some(x => (x.players || []).some(p => String(p.playerId) === userId)) ||
           deposits.some(x => String(x.playerId) === userId) ||
           withdrawals.some(x => String(x.playerId) === userId);
-        registered[userId] = { registeredAt: Date.now(), inviterId: null };
+        registered[userId] = { registeredAt: Date.now(), inviterId: null, agentId: null };
+        const agents = await txn.get("agents") || {};
+        if (!existedBefore && agentId && /^\d{4,20}$/.test(agentId) && agentId !== userId && agents[agentId]?.active) {
+          registered[userId].agentId = agentId;
+          const assignments = await txn.get("agentCustomers") || {};
+          assignments[userId] = { agentId, assignedAt: Date.now() };
+          await txn.put("agentCustomers", assignments);
+        }
         let rewarded = false;
         const inviterExists = !!registered[inviterId] || !!wallets[inviterId] ||
           Object.values(g.cards || {}).some(owner => String(owner) === inviterId) ||
