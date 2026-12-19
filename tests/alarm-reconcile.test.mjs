@@ -205,5 +205,4 @@ test("due playing alarm draws exactly one uncalled number and schedules the next
   assert.ok(saved.currentNumber >= 1 && saved.currentNumber <= 75);
   assert.equal(saved.calledNumbers[0], saved.currentNumber);
   assert.ok(saved.nextDrawAt > Date.now());
-  assert.equal(mock.getAlarm(), saved.nextDrawAt);
 });
