@@ -507,10 +507,11 @@ var BingoRoom = class {
         const rateValue = await txn.get("agentCommissionRate");
         const rate = Number.isFinite(Number(rateValue)) ? Number(rateValue) : 0;
         const customerIds = new Set(Object.entries(assignments).filter(([, a]) => String(a?.agentId) === agentId).map(([id]) => String(id)));
-        const depositTotal = deposits.filter(r => r.status === "accepted" && (r.agentId ? String(r.agentId) === agentId : customerIds.has(String(r.playerId)))).reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
-        const accrued = Math.round(depositTotal * rate) / 100;
+        const agentDeposits = deposits.filter(r => r.status === "accepted" && (r.agentId ? String(r.agentId) === agentId : customerIds.has(String(r.playerId))));
+        const accrued = Math.round(agentDeposits.reduce((sum, r) => sum + (Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : (Number(r.amount) || 0) * rate / 100), 0) * 100) / 100;
         const payouts = await txn.get("agentCommissionPayouts") || [];
-        const paid = Math.round(payouts.filter(p => p.agentId === agentId).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
+        const paid = Math.round(payouts.filter(p => String(p.agentId) === agentId).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
+        if (payouts.some(p => String(p.reference || "").trim().toLowerCase() === reference.toLowerCase())) return { error: "This payment reference has already been recorded." };
         const outstanding = Math.round((accrued - paid) * 100) / 100;
         if (amount > outstanding + 0.001) return { error: "Payout exceeds unpaid commission balance (" + outstanding.toFixed(2) + " ETB)." };
         const record = { id: crypto.randomUUID(), agentId, agentName: agents[agentId].name || ("Agent " + agentId), amount, reference, paidBy: userId, paidByName: userName, paidAt: Date.now() };
@@ -549,7 +550,7 @@ var BingoRoom = class {
           (r.agentId ? String(r.agentId) === String(agentId) : ownsCustomer.has(String(r.playerId))));
         const depositTotal = Math.round(acceptedDeposits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
         const withdrawalTotal = Math.round(acceptedWithdrawals.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
-        const commission = Math.round(depositTotal * commissionRate) / 100;
+        const commission = Math.round(acceptedDeposits.reduce((sum, r) => sum + (Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : (Number(r.amount) || 0) * commissionRate / 100), 0) * 100) / 100;
         const paidCommission = Math.round(payouts.filter(p => String(p.agentId) === String(agentId)).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
         return {
           agentId, agentName: agent.name || ("Agent " + agentId), active: !!agent.active,
@@ -890,7 +891,18 @@ var BingoRoom = class {
           wallets[req.playerId] = wallet;
           await txn.put("wallets", wallets);
         }
-        requests[idx] = { ...req, status: decision === "accept" ? "accepted" : "rejected", reviewedAt, reviewedBy: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reviewReason: reason };
+        let commissionFields = {};
+        if (decision === "accept") {
+          const rateValue = await txn.get("agentCommissionRate");
+          const appliedRate = Number.isFinite(Number(rateValue)) ? Number(rateValue) : 0;
+          const assignedAgentId = req.agentId || assignments[String(req.playerId)]?.agentId || null;
+          commissionFields = {
+            agentId: assignedAgentId ? String(assignedAgentId) : null,
+            commissionRateApplied: appliedRate,
+            commissionAmount: assignedAgentId ? Math.round(Number(req.amount || 0) * appliedRate) / 100 : 0
+          };
+        }
+        requests[idx] = { ...req, ...commissionFields, status: decision === "accept" ? "accepted" : "rejected", reviewedAt, reviewedBy: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reviewReason: reason };
         const history = await txn.get("agentApprovalHistory") || [];
         history.unshift({ id: crypto.randomUUID(), requestId: req.id, type: "deposit", playerId: req.playerId, playerName: req.playerName, amount: req.amount, decision, reviewerId: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reason, at: reviewedAt });
         await txn.put("agentApprovalHistory", history.slice(0, 1000));
