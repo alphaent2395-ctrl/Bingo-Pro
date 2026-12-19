@@ -456,7 +456,27 @@ var BingoRoom = class {
       })) });
     }
     if (method === "GET" && url.pathname === "/state") {
-      const g = await this.game();
+      // Self-heal scheduled game transitions during normal client polling.
+      // Durable Object alarms remain the primary scheduler; this fallback
+      // prevents a missed/delayed alarm from leaving countdown or draws stuck.
+      let g = await this.game();
+      const now = Date.now();
+      const countdownDue = g.phase === "countdown" &&
+        Number.isFinite(Number(g.countdownEndsAt)) &&
+        Number(g.countdownEndsAt) <= now;
+      const drawDue = g.phase === "playing" &&
+        Number.isFinite(Number(g.nextDrawAt)) &&
+        Number(g.nextDrawAt) <= now;
+      const restartDue = g.phase === "finished" &&
+        Number.isFinite(Number(g.restartAt)) &&
+        Number(g.restartAt) <= now;
+      if (countdownDue || drawDue || restartDue) {
+        await this.alarm();
+        g = await this.game();
+      } else if (["countdown", "playing", "finished"].includes(g.phase)) {
+        // Reconcile a missing alarm while the round is active.
+        await this.reconcileAlarm();
+      }
       return json(this.publicGame(g, userId));
     }
     if (method === "GET" && url.pathname === "/winners") {
