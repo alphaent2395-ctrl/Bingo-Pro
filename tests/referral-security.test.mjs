@@ -33,3 +33,8 @@ test("referral rewards require an inviter with an existing account footprint", (
   assert.match(route, /const inviterExists = !!registered\[inviterId\] \|\| !!wallets\[inviterId\]/);
   assert.match(route, /if \(!existedBefore && inviterId && inviterExists\)/);
 });
+
+test("referral and admin Telegram IDs use a real digit character class", () => {
+  assert.match(worker, /!\/^\\d\{4,20\}\$\//);
+  assert.doesNotMatch(worker, /!\/^\\\\d\{4,20\}\$\//);
+});
