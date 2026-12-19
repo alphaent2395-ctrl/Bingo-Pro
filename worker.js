@@ -402,10 +402,12 @@ var BingoRoom = class {
       return json({ ok: true, deposits, withdrawals, customerCount: customerIds.size });
     }
     if (method === "GET" && url.pathname === "/admin-agents") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const agents = await this.state.storage.get("agents") || {};
       return json({ ok: true, agents: Object.values(agents).map(a => ({ ...a })) });
     }
     if (method === "POST" && url.pathname === "/admin-agent") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       let agentBody = {};
       try { agentBody = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
       const targetId = String(agentBody.playerId || "").trim();
@@ -435,6 +437,7 @@ var BingoRoom = class {
       return json(result, result.error ? 409 : 200);
     }
     if (method === "GET" && url.pathname === "/admin-agent-history") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       return json({ ok: true, history: await this.state.storage.get("agentApprovalHistory") || [], management: await this.state.storage.get("agentManagementHistory") || [] });
     }
     if (method === "GET" && url.pathname === "/admin-bans") {
@@ -651,10 +654,6 @@ var BingoRoom = class {
       const normalizedReference = reference.toLowerCase().replace(/\\s+/g, "");
       const request = { id: crypto.randomUUID(), playerId: userId, playerName: userName, method: methodName, amount, reference, normalizedReference, status: "pending", createdAt: Date.now() };
       const result = await this.state.storage.transaction(async txn => {
-        const agents = await txn.get("agents") || {};
-        const isAdmin = userId === ADMIN_ID;
-        if (!isAdmin && !agents[userId]?.active) return { error: "Not authorized to review finance requests." };
-        const assignments = await txn.get("agentCustomers") || {};
         const requests = await txn.get("depositRequests") || [];
         if (requests.some(r => r.playerId === userId && r.status === "pending")) {
           return { error: "አንድ ያልተመለሰ ጥያቄ አስቀድሞ አለዎት።" };
