@@ -515,7 +515,7 @@ var BingoRoom = class {
         const rate = Number.isFinite(Number(rateValue)) ? Number(rateValue) : 0;
         const customerIds = new Set(Object.entries(assignments).filter(([, a]) => String(a?.agentId) === agentId).map(([id]) => String(id)));
         const agentDeposits = deposits.filter(r => r.status === "accepted" && (r.agentId ? String(r.agentId) === agentId : customerIds.has(String(r.playerId))));
-        const accrued = Math.round(agentDeposits.reduce((sum, r) => sum + (Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : (Number(r.amount) || 0) * rate / 100), 0) * 100) / 100;
+        const accrued = Math.round(agentDeposits.reduce((sum, r) => sum + (r.commissionAmount !== undefined && Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : 0), 0) * 100) / 100;
         const payouts = await txn.get("agentCommissionPayouts") || [];
         const paid = Math.round(payouts.filter(p => String(p.agentId) === agentId).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
         if (payouts.some(p => String(p.reference || "").trim().toLowerCase() === reference.toLowerCase())) return { error: "This payment reference has already been recorded." };
@@ -558,13 +558,16 @@ var BingoRoom = class {
           (r.agentId ? String(r.agentId) === String(agentId) : ownsCustomer.has(String(r.playerId))));
         const depositTotal = Math.round(acceptedDeposits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
         const withdrawalTotal = Math.round(acceptedWithdrawals.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
-        const commission = Math.round(acceptedDeposits.reduce((sum, r) => sum + (Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : (Number(r.amount) || 0) * commissionRate / 100), 0) * 100) / 100;
+        const legacyUnratedDeposits = acceptedDeposits.filter(r => r.commissionAmount === undefined || !Number.isFinite(Number(r.commissionAmount)));
+        const legacyUnratedDepositTotal = Math.round(legacyUnratedDeposits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
+        const commission = Math.round(acceptedDeposits.reduce((sum, r) => sum + (r.commissionAmount !== undefined && Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : 0), 0) * 100) / 100;
         const paidCommission = Math.round(payouts.filter(p => String(p.agentId) === String(agentId)).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
         return {
           agentId, agentName: agent.name || ("Agent " + agentId), active: !!agent.active,
           customerCount: customerIds.length, depositCount: acceptedDeposits.length, depositTotal,
           withdrawalCount: acceptedWithdrawals.length, withdrawalTotal,
-          commission, paidCommission, unpaidCommission: Math.max(0, Math.round((commission - paidCommission) * 100) / 100)
+          commission, paidCommission, unpaidCommission: Math.max(0, Math.round((commission - paidCommission) * 100) / 100),
+          legacyUnratedDepositCount: legacyUnratedDeposits.length, legacyUnratedDepositTotal
         };
       }).sort((a, b) => b.depositTotal - a.depositTotal);
       return json({ ok: true, commissionRate, rateConfigured: rate !== undefined && rate !== null, agents: report, payouts: payouts.slice(0, 300), rateHistory: rateHistory || [] });
