@@ -505,7 +505,7 @@ var BingoRoom = class {
       const agentId = String(payoutBody.agentId || "").trim();
       const amount = Math.round(Number(payoutBody.amount) * 100) / 100;
       const reference = String(payoutBody.reference || "").trim().slice(0, 100);
-      if (!/^\\d{4,20}$/.test(agentId) || !Number.isFinite(amount) || amount <= 0 || !reference) return json({ error: "Agent ID, positive amount and payment reference are required." }, 400);
+      if (!/^\d{4,20}$/.test(agentId) || !Number.isFinite(amount) || amount <= 0 || !reference) return json({ error: "Agent ID, positive amount and payment reference are required." }, 400);
       const result = await this.state.storage.transaction(async txn => {
         const agents = await txn.get("agents") || {};
         if (!agents[agentId]) return { error: "Agent not found." };
