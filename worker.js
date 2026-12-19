@@ -392,6 +392,21 @@ var BingoRoom = class {
     const userId = request.headers.get("X-Verified-Telegram-Id") || "";
     const userName = request.headers.get("X-Verified-Telegram-Name") || "Player";
     const method = request.method;
+    if (method === "GET" && url.pathname === "/agent-customers") {
+      const agents = await this.state.storage.get("agents") || {};
+      if (!agents[userId]?.active) return json({ error: "Active agent access required." }, 403);
+      const assignments = await this.state.storage.get("agentCustomers") || {};
+      const wallets = await this.state.storage.get("wallets") || {};
+      const customers = Object.entries(assignments)
+        .filter(([, assignment]) => assignment.agentId === userId)
+        .map(([playerId, assignment]) => ({
+          playerId,
+          assignedAt: assignment.assignedAt || null,
+          balance: Math.round((Number(wallets[playerId]?.balance) || 0) * 100) / 100
+        }))
+        .sort((a, b) => (b.assignedAt || 0) - (a.assignedAt || 0));
+      return json({ ok: true, customers });
+    }
     if (method === "GET" && url.pathname === "/agent-inbox") {
       const agents = await this.state.storage.get("agents") || {};
       if (!agents[userId]?.active) return json({ error: "Active agent access required." }, 403);
@@ -405,6 +420,36 @@ var BingoRoom = class {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const agents = await this.state.storage.get("agents") || {};
       return json({ ok: true, agents: Object.values(agents).map(a => ({ ...a })) });
+    }
+    if (method === "POST" && url.pathname === "/admin-agent-assign") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      let assignmentBody = {};
+      try { assignmentBody = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+      const playerId = String(assignmentBody.playerId || "").trim();
+      const agentId = String(assignmentBody.agentId || "").trim();
+      if (!/^\\d{4,20}$/.test(playerId) || !/^\\d{4,20}$/.test(agentId) || playerId === agentId) {
+        return json({ error: "የደንበኛው ወይም Agent Telegram ID ትክክል አይደለም።" }, 400);
+      }
+      const result = await this.state.storage.transaction(async txn => {
+        const agents = await txn.get("agents") || {};
+        if (!agents[agentId]?.active) return { error: "Active Agent አልተገኘም።" };
+        const registered = await txn.get("registeredUsers") || {};
+        const wallets = await txn.get("wallets") || {};
+        const game = await this.gameInTransaction(txn);
+        const exists = !!registered[playerId] || !!wallets[playerId] ||
+          !!game.players?.[playerId] ||
+          Object.values(game.cards || {}).some(owner => String(owner) === playerId);
+        if (!exists) return { error: "ደንበኛው በስርዓቱ አልተገኘም።" };
+        const assignments = await txn.get("agentCustomers") || {};
+        const previous = assignments[playerId]?.agentId || null;
+        assignments[playerId] = { agentId, assignedAt: Date.now(), assignedBy: userId, previousAgentId: previous };
+        await txn.put("agentCustomers", assignments);
+        const logs = await txn.get("agentManagementHistory") || [];
+        logs.unshift({ id: crypto.randomUUID(), agentId, playerId, action: "assign_customer", previousAgentId: previous, adminId: userId, adminName: userName, at: Date.now() });
+        await txn.put("agentManagementHistory", logs.slice(0, 1000));
+        return { ok: true, playerId, agentId, previousAgentId: previous };
+      });
+      return json(result, result.error ? 400 : 200);
     }
     if (method === "POST" && url.pathname === "/admin-agent") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
