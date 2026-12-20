@@ -731,3 +731,91 @@ test("first assignment marks prior accepted legacy deposits as unassigned, not a
   assert.equal(data.depositCount, 0);
   assert.equal(data.commission, 0);
 });
+
+
+test("deactivating and removing an agent preserves assignments, commission, payouts and audit history", async () => {
+  const mock = makeRoom({
+    agents: { "11111111": { id: "11111111", name: "Agent One", active: true } },
+    agentCustomers: { "33333333": { agentId: "11111111", assignedAt: 1000 } },
+    depositRequests: [{
+      id: "dep-kept", playerId: "33333333", amount: 200, status: "accepted",
+      agentId: "11111111", commissionAmount: 20
+    }],
+    agentCommissionPayouts: [{
+      id: "payout-kept", agentId: "11111111", amount: 5,
+      reference: "PAY-KEEP", paidBy: "7838251296", paidByName: "Admin", paidAt: 2000
+    }],
+    agentApprovalHistory: [{
+      id: "approval-kept", reviewerId: "11111111", reviewerRole: "agent",
+      playerId: "33333333", type: "deposit", decision: "accept"
+    }],
+    agentManagementHistory: []
+  });
+
+  const adminAction = async action => mock.room.fetch(new Request("https://bingo.test/admin-agent", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "7838251296",
+      "X-Verified-Telegram-Name": "Admin"
+    },
+    body: JSON.stringify({ playerId: "11111111", action })
+  }));
+
+  const inactive = await adminAction("deactivate");
+  assert.equal(inactive.status, 200);
+  assert.equal(mock.data.get("agents")["11111111"].active, false);
+  assert.equal(mock.data.get("agentCustomers")["33333333"].agentId, "11111111");
+  assert.equal(mock.data.get("depositRequests")[0].agentId, "11111111");
+  assert.equal(mock.data.get("agentCommissionPayouts")[0].id, "payout-kept");
+  assert.equal(mock.data.get("agentApprovalHistory")[0].id, "approval-kept");
+
+  const deniedReport = await mock.room.fetch(new Request("https://bingo.test/agent-commission-report", {
+    headers: { "X-Verified-Telegram-Id": "11111111" }
+  }));
+  assert.equal(deniedReport.status, 403);
+
+  const adminReport = await mock.room.fetch(new Request("https://bingo.test/admin-agent-report", {
+    headers: { "X-Verified-Telegram-Id": "7838251296" }
+  }));
+  assert.equal(adminReport.status, 200);
+  let row = (await adminReport.json()).agents.find(x => x.agentId === "11111111");
+  assert.equal(row.active, false);
+  assert.equal(row.depositTotal, 200);
+  assert.equal(row.commission, 20);
+  assert.equal(row.paidCommission, 5);
+  assert.equal(row.unpaidCommission, 15);
+
+  const reactivated = await adminAction("activate");
+  assert.equal(reactivated.status, 200);
+  const restoredReport = await mock.room.fetch(new Request("https://bingo.test/agent-commission-report", {
+    headers: { "X-Verified-Telegram-Id": "11111111" }
+  }));
+  assert.equal(restoredReport.status, 200);
+  const restored = await restoredReport.json();
+  assert.equal(restored.depositTotal, 200);
+  assert.equal(restored.commission, 20);
+  assert.equal(restored.paidCommission, 5);
+
+  const removed = await adminAction("remove");
+  assert.equal(removed.status, 200);
+  assert.equal(mock.data.get("agents")["11111111"].active, false);
+  assert.ok(mock.data.get("agents")["11111111"].removedAt);
+  assert.equal(mock.data.get("agentCustomers")["33333333"].agentId, "11111111");
+  assert.equal(mock.data.get("depositRequests")[0].agentId, "11111111");
+  assert.equal(mock.data.get("agentCommissionPayouts")[0].id, "payout-kept");
+  assert.equal(mock.data.get("agentApprovalHistory")[0].id, "approval-kept");
+  assert.deepEqual(
+    mock.data.get("agentManagementHistory").map(x => x.action),
+    ["remove", "activate", "deactivate"]
+  );
+
+  const removedReport = await mock.room.fetch(new Request("https://bingo.test/admin-agent-report", {
+    headers: { "X-Verified-Telegram-Id": "7838251296" }
+  }));
+  assert.equal(removedReport.status, 200);
+  row = (await removedReport.json()).agents.find(x => x.agentId === "11111111");
+  assert.equal(row.active, false);
+  assert.equal(row.commission, 20);
+  assert.equal(row.paidCommission, 5);
+});
