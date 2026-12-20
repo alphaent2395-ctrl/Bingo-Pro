@@ -956,7 +956,7 @@ var BingoRoom = class {
       if (!["Telebirr", "CBE Birr", "CBE Bank"].includes(methodName) || !isValidDepositAmount(amount) || reference.length < 3) {
         return json({ error: "የDeposit መጠን ከ40 ETB በላይ (እስከ 1,000,000 ETB) መሆን አለበት፤ የክፍያ ዘዴና Reference በትክክል ያስገቡ።" }, 400);
       }
-      const normalizedReference = reference.toLowerCase().replace(/\\s+/g, "");
+      const normalizedReference = reference.toLowerCase().replace(/\s+/g, "");
       const request = { id: crypto.randomUUID(), playerId: userId, playerName: userName, method: methodName, amount, reference, normalizedReference, status: "pending", createdAt: Date.now() };
       const result = await this.state.storage.transaction(async txn => {
         const requests = await txn.get("depositRequests") || [];
@@ -969,7 +969,7 @@ var BingoRoom = class {
         const referenceIndex = await txn.get("depositReferenceIndex") || {};
         const legacyDuplicate = requests.some(r =>
           r.method === methodName && r.status !== "rejected" &&
-          String(r.normalizedReference || String(r.reference || "").toLowerCase().replace(/\\s+/g, "")) === normalizedReference
+          String(r.normalizedReference || String(r.reference || "").toLowerCase().replace(/\s+/g, "")) === normalizedReference
         );
         if (referenceIndex[referenceKey] || legacyDuplicate) {
           return { error: "ይህ የግብይት Reference ቁጥር አስቀድሞ ተጠቅሟል።" };
