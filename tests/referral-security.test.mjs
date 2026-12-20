@@ -77,3 +77,13 @@ test("referral profile total is summed from recorded reward amounts", () => {
   assert.match(route, /entries\.reduce\(\(sum, entry\) => sum \+ \(Number\(entry\.reward\) \|\| 20\), 0\)/);
   assert.doesNotMatch(route, /entries\.length \* 20/);
 });
+
+test("ledger summary reconstructs wallet credits and debits including referral bonuses", () => {
+  const start = worker.indexOf("function summarizePlatformLedger(ledger)");
+  const end = worker.indexOf("__name(summarizePlatformLedger", start);
+  const fn = worker.slice(start, end);
+  assert.match(fn, /sum\.walletLedgerCredits \+= walletCredits/);
+  assert.match(fn, /sum\.walletLedgerDebits \+= walletDebits/);
+  assert.match(fn, /sum\.walletLedgerNet = Math\.round\(\(totals\.walletLedgerCredits - totals\.walletLedgerDebits\)/);
+  assert.match(fn, /"referral_bonus"/);
+});
