@@ -1290,6 +1290,45 @@ body.game-live #gamePage #history{
     font-size:14px!important;
   }
 }
+
+/* Home page final palette/layout lock: restore Navy Blue + Gold without changing other tabs. */
+#homePage>h2,#homePage h3{color:#ffdf8a!important}
+#homePage .home-round-strip b,#homePage #homeBalance{color:#ffdf8a!important}
+#homePage #cardGrid.card-picker-scroll{
+  display:grid!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:7px!important;
+  background:#07152d!important;
+  border:1px solid #34547f!important;
+}
+#homePage #cardGrid.card-picker-scroll .tile{
+  background:linear-gradient(145deg,#19365f,#0a1a34)!important;
+  color:#f4f6fb!important;
+  border:1px solid #34547f!important;
+}
+#homePage #cardGrid.card-picker-scroll .tile.selected{
+  background:linear-gradient(145deg,#f2d17b,#d8ad4f)!important;
+  color:#17233a!important;
+  border:2px solid #fff0b5!important;
+  box-shadow:0 0 12px #d8ad4f88!important;
+}
+#homePage #cardGrid.card-picker-scroll .tile.taken{
+  background:#101827!important;color:#68758b!important;border-color:#202b40!important;
+}
+#homePage .home-card-stats span{background:#102548!important;border-color:#34547f!important;color:#dce5f4!important}
+#homePage .home-card-stats b{color:#ffdf8a!important}
+#homePage .home-countdown{
+  background:linear-gradient(145deg,#17365f,#0b1e3b)!important;
+  border-color:#d8ad4f!important;color:#ffdf8a!important;
+}
+#homePage .home-countdown strong{
+  background:#102548!important;border-color:#d8ad4f!important;color:#fff!important;
+}
+@media(max-width:360px){
+  #homePage #cardGrid.card-picker-scroll{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important}
+  #homePage #cardGrid.card-picker-scroll .tile{min-height:52px!important;font-size:14px!important}
+}
+
 </style>
 </head>
 <body>
