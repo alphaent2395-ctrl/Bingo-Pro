@@ -536,6 +536,113 @@ body.game-live .flash-cell.current{animation:alphaCurrentPulse 1.15s ease-in-out
   to{filter:brightness(1.18);box-shadow:0 0 18px #f5d779!important;}
 }
 
+
+/* ALPHA VIVID LUXURY PALETTE V2 */
+:root{
+ --bg:#080d24;--panel:#141d3d;--gold:#ffd76a;--text:#fffaff;--muted:#c1c9e8;--line:#6554a5;
+}
+body{
+ background:
+ radial-gradient(ellipse at 12% 0%,#552a83 0%,transparent 38%),
+ radial-gradient(ellipse at 92% 18%,#075d72 0%,transparent 34%),
+ linear-gradient(150deg,#090d26 0%,#10183b 48%,#070b20 100%)!important;
+ color:#fffaff!important;
+}
+header{
+ background:linear-gradient(100deg,#32145e,#142e65 48%,#075c68)!important;
+ border-bottom:2px solid #f6cb65!important;
+ box-shadow:0 8px 30px #0008,0 2px 18px #9b63ff55!important;
+}
+.brand{color:#ffe69a!important;text-shadow:0 0 14px #ffd76a88!important;letter-spacing:1.5px}
+.panel{
+ background:linear-gradient(145deg,#1b2850f5,#111a39f5 60%,#10152f)!important;
+ border:1px solid #7562b8!important;
+ border-radius:20px!important;
+ box-shadow:0 14px 34px #0008,inset 0 1px 0 #ffffff18,0 0 18px #7e54cf20!important;
+}
+h1,h2,h3{color:#ffe6a0!important;text-shadow:0 2px 12px #e6a93a33}
+button:not(.secondary){
+ background:linear-gradient(120deg,#ffdf83,#e8ad3f 55%,#b97920)!important;
+ color:#211536!important;border:1px solid #fff0b2!important;
+ box-shadow:0 5px 16px #e8ad3f44,inset 0 1px 0 #fff9!important;
+ font-weight:900!important;
+}
+button.secondary{
+ background:linear-gradient(120deg,#263c72,#26305b)!important;
+ color:#f4edff!important;border:1px solid #8e80d0!important;
+}
+#homePage .card-picker-scroll{
+ background:linear-gradient(145deg,#101a3d,#10102c)!important;
+ border:1px solid #8b70c9!important;
+ box-shadow:inset 0 0 25px #0008,0 6px 20px #0005!important;
+}
+#homePage .card-picker-scroll .tile{
+ background:linear-gradient(145deg,#244c83 0%,#24316b 55%,#35245e 100%)!important;
+ color:#ffffff!important;border:1px solid #668ee0!important;
+ border-radius:12px!important;
+ box-shadow:inset 0 1px 0 #ffffff30,0 4px 9px #0006!important;
+ transition:transform .15s ease,filter .15s ease,box-shadow .15s ease!important;
+}
+#homePage .card-picker-scroll .tile.selected{
+ background:linear-gradient(145deg,#fff4b8 0%,#ffd65f 42%,#f39b32 100%)!important;
+ color:#27143d!important;border:2px solid #fff9d8!important;
+ box-shadow:0 0 0 2px #ffd65f66,0 0 22px #ffca4dcc,inset 0 2px 0 #fff!important;
+ transform:scale(1.045)!important;filter:saturate(1.2)!important;
+}
+#homePage .card-picker-scroll .tile.taken{
+ background:linear-gradient(145deg,#34394f,#20263d)!important;
+ color:#9ca8c3!important;border:1px solid #596078!important;
+ opacity:.7!important;filter:grayscale(.45)!important;
+}
+body.game-live .flash-board{
+ background:linear-gradient(145deg,#172b59,#121536 58%,#21133d)!important;
+ border:1px solid #a78ae8!important;
+ box-shadow:0 14px 34px #0009,inset 0 0 30px #a46cff18!important;
+}
+body.game-live .flash-row{border:1px solid #ffffff24!important}
+body.game-live .bingo-row-b{background:linear-gradient(90deg,#075b43,#103d52)!important}
+body.game-live .bingo-row-i{background:linear-gradient(90deg,#174e91,#202c68)!important}
+body.game-live .bingo-row-n{background:linear-gradient(90deg,#8a4b18,#55321b)!important}
+body.game-live .bingo-row-g{background:linear-gradient(90deg,#71358b,#3c245f)!important}
+body.game-live .bingo-row-o{background:linear-gradient(90deg,#8b294b,#4e1d48)!important}
+body.game-live .flash-cell{
+ background:linear-gradient(145deg,#263e70,#182448)!important;
+ border:1px solid #8a9ed1!important;color:#fff!important;
+}
+body.game-live .flash-cell.called{
+ background:linear-gradient(145deg,#d9e8f7,#8faac9)!important;
+ color:#17243e!important;border:1px solid #fff!important;
+}
+body.game-live .flash-cell.current{
+ background:linear-gradient(145deg,#fff7c9,#ffd65e 55%,#ed922e)!important;
+ color:#29163a!important;border:2px solid #fff9d9!important;
+ box-shadow:0 0 20px #ffd65fcc!important;
+}
+#myCards .mycard{
+ background:linear-gradient(145deg,#193c68,#17234b 58%,#261744)!important;
+ border:1px solid #d9b75c!important;
+ box-shadow:0 10px 24px #0008,inset 0 1px 0 #ffffff20!important;
+}
+#myCards .mycard .head{
+ background:linear-gradient(145deg,#304c83,#282653)!important;
+ color:#ffe6a0!important;border:1px solid #8d83c7!important;
+}
+#myCards .mycard .cell{
+ background:linear-gradient(145deg,#243d69,#172448)!important;
+ color:#fff!important;border:1px solid #6079b1!important;
+}
+#myCards .mycard .cell.hit{
+ background:linear-gradient(145deg,#c7f2e1,#54b99a)!important;
+ color:#103c36!important;border-color:#e6fff5!important;
+}
+#myCards .mycard .cell.free,#myCards .mycard .cell.just-called{
+ background:linear-gradient(145deg,#fff4b8,#ffd65f 55%,#e99a35)!important;
+ color:#29163a!important;border-color:#fff8d5!important;
+}
+input,select,textarea{
+ background:#101a39!important;color:#fff!important;border:1px solid #7669ae!important;
+}
+
 </style>
 </head>
 <body>
