@@ -1184,3 +1184,56 @@ test("bulk agent transfer freezes accepted commission history and reroutes pendi
   assert.equal(newAgent.pendingDepositCount, 1);
   assert.equal(newAgent.pendingWithdrawalCount, 1);
 });
+
+
+test("commission payouts support split payments and reject invalid amounts or missing references", async () => {
+  const mock = makeRoom({
+    agents: { "12345678": { name: "Agent One", active: true } },
+    agentCustomers: { "87654321": { agentId: "12345678" } },
+    depositRequests: [{
+      id: "dep-split", playerId: "87654321", amount: 200,
+      status: "accepted", agentId: "12345678",
+      commissionRateApplied: 10, commissionAmount: 20
+    }],
+    agentCommissionPayouts: []
+  });
+  const headers = {
+    "Content-Type": "application/json",
+    "X-Verified-Telegram-Id": "7838251296",
+    "X-Verified-Telegram-Name": "Admin"
+  };
+  const pay = (amount, reference) => mock.room.fetch(new Request("https://bingo.test/admin-agent-commission-payout", {
+    method: "POST", headers,
+    body: JSON.stringify({ agentId: "12345678", amount, reference })
+  }));
+
+  const zero = await pay(0, "SPLIT-0");
+  assert.equal(zero.status, 400);
+  const negative = await pay(-1, "SPLIT-NEG");
+  assert.equal(negative.status, 400);
+  const missingReference = await pay(5, "   ");
+  assert.equal(missingReference.status, 400);
+  assert.equal((mock.data.get("agentCommissionPayouts") || []).length, 0);
+
+  const first = await pay(7.25, "SPLIT-001");
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).outstanding, 12.75);
+
+  const second = await pay(5, "SPLIT-002");
+  assert.equal(second.status, 200);
+  assert.equal((await second.json()).outstanding, 7.75);
+
+  const reportResponse = await mock.room.fetch(new Request("https://bingo.test/agent-commission-report", {
+    headers: { "X-Verified-Telegram-Id": "12345678" }
+  }));
+  assert.equal(reportResponse.status, 200);
+  const report = await reportResponse.json();
+  assert.equal(report.commission, 20);
+  assert.equal(report.paidCommission, 12.25);
+  assert.equal(report.unpaidCommission, 7.75);
+  assert.deepEqual(
+    mock.data.get("agentCommissionPayouts").map(p => p.reference),
+    ["SPLIT-002", "SPLIT-001"]
+  );
+  assert.equal(mock.data.get("agentCommissionPayoutTotals")["12345678"], 12.25);
+});
