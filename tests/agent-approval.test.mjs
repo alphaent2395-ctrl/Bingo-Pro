@@ -364,6 +364,10 @@ test("admin commission report separates accrued, paid, unpaid and legacy deposit
       {
         id: "dep-legacy", playerId: "87654321", amount: 200,
         status: "accepted", agentId: "12345678"
+      },
+      {
+        id: "dep-null-commission", playerId: "87654321", amount: 25,
+        status: "accepted", agentId: "12345678", commissionRateApplied: null, commissionAmount: null
       }
     ],
     withdrawalRequests: [{
@@ -392,16 +396,16 @@ test("admin commission report separates accrued, paid, unpaid and legacy deposit
   const result = await response.json();
   assert.equal(result.commissionRate, 10);
   assert.equal(result.agents.length, 1);
-  assert.equal(result.agents[0].depositCount, 3);
-  assert.equal(result.agents[0].depositTotal, 350);
+  assert.equal(result.agents[0].depositCount, 4);
+  assert.equal(result.agents[0].depositTotal, 375);
   assert.equal(result.agents[0].withdrawalTotal, 20);
   assert.equal(result.agents[0].commission, 15);
   assert.equal(result.agents[0].paidCommission, 4);
   assert.equal(result.agents[0].unpaidCommission, 11);
-  assert.equal(result.agents[0].legacyUnratedDepositCount, 1);
-  assert.equal(result.agents[0].legacyUnratedDepositTotal, 200);
-  assert.equal(result.agents[0].depositDetails.length, 3);
-  assert.equal(result.agents[0].depositDetailTotalCount, 3);
+  assert.equal(result.agents[0].legacyUnratedDepositCount, 2);
+  assert.equal(result.agents[0].legacyUnratedDepositTotal, 225);
+  assert.equal(result.agents[0].depositDetails.length, 4);
+  assert.equal(result.agents[0].depositDetailTotalCount, 4);
   const ratedDetail = result.agents[0].depositDetails.find(x => x.requestId === "dep-rated-1");
   assert.equal(ratedDetail.commissionRateApplied, 10);
   assert.equal(ratedDetail.commissionAmount, 10);
@@ -416,6 +420,9 @@ test("admin commission report separates accrued, paid, unpaid and legacy deposit
   assert.equal(legacyDetail.commissionLocked, false);
   assert.equal(legacyDetail.commissionAmount, null);
   assert.equal(legacyDetail.acceptedAt, null);
+  const nullCommissionDetail = result.agents[0].depositDetails.find(x => x.requestId === "dep-null-commission");
+  assert.equal(nullCommissionDetail.commissionLocked, false);
+  assert.equal(nullCommissionDetail.commissionAmount, null);
   assert.equal(result.payouts.length, 1);
   assert.equal(result.rateHistory.length, 1);
 });
