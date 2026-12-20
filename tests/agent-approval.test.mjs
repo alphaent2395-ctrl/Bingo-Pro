@@ -896,6 +896,7 @@ test("deactivating and removing an agent preserves assignments, commission, payo
       "11111111": { id: "11111111", name: "Agent One", active: true },
       "22222222": { id: "22222222", name: "Agent Two", active: true }
     },
+    registeredUsers: { "33333333": { id: "33333333", name: "Customer" } },
     agentCustomers: { "33333333": { agentId: "11111111", assignedAt: 1000 } },
     depositRequests: [{
       id: "dep-kept", playerId: "33333333", amount: 200, status: "accepted",
