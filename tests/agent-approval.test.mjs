@@ -131,3 +131,63 @@ test("repeated deposit approval cannot credit the wallet twice", async () => {
   assert.equal(mock.data.get("wallets")["87654321"].balance, 100);
   assert.equal(mock.data.get("agentApprovalHistory").length, 1);
 });
+
+
+test("agent cannot review another agent's withdrawal request", async () => {
+  const mock = makeRoom({
+    agents: {
+      "12345678": { name: "Agent One", active: true },
+      "22223333": { name: "Agent Two", active: true }
+    },
+    agentCustomers: { "87654321": { agentId: "22223333" } },
+    withdrawalRequests: [{
+      id: "wd-other", playerId: "87654321", playerName: "Customer",
+      amount: 25, status: "pending", agentId: "22223333", createdAt: 1000
+    }],
+    wallets: { "87654321": { balance: 75, transactions: [{ id: "wd-other", type: "withdrawal_pending", amount: 25 }] } }
+  });
+  const response = await mock.room.fetch(new Request("https://bingo.test/review-withdrawal", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "12345678",
+      "X-Verified-Telegram-Name": "Agent One"
+    },
+    body: JSON.stringify({ id: "wd-other", decision: "accept" })
+  }));
+  assert.equal(response.status, 409);
+  assert.equal(mock.data.get("withdrawalRequests")[0].status, "pending");
+  assert.equal(mock.data.get("wallets")["87654321"].balance, 75);
+});
+
+test("rejecting an assigned customer's withdrawal refunds once and records the reviewer", async () => {
+  const mock = makeRoom({
+    agents: { "12345678": { name: "Agent One", active: true } },
+    agentCustomers: { "87654321": { agentId: "12345678" } },
+    withdrawalRequests: [{
+      id: "wd-refund", playerId: "87654321", playerName: "Customer",
+      amount: 25, status: "pending", agentId: "12345678", createdAt: 1000
+    }],
+    wallets: { "87654321": { balance: 75, transactions: [{ id: "wd-refund", type: "withdrawal_pending", amount: 25 }] } }
+  });
+  const request = () => mock.room.fetch(new Request("https://bingo.test/review-withdrawal", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "12345678",
+      "X-Verified-Telegram-Name": "Agent One"
+    },
+    body: JSON.stringify({ id: "wd-refund", decision: "reject", reason: "Demo review" })
+  }));
+  const first = await request();
+  assert.equal(first.status, 200);
+  const result = await first.json();
+  assert.equal(result.request.reviewerRole, "agent");
+  assert.equal(result.request.reviewedBy, "12345678");
+  assert.equal(mock.data.get("wallets")["87654321"].balance, 100);
+  assert.equal(mock.data.get("agentApprovalHistory").length, 1);
+  const second = await request();
+  assert.equal(second.status, 409);
+  assert.equal(mock.data.get("wallets")["87654321"].balance, 100);
+  assert.equal(mock.data.get("agentApprovalHistory").length, 1);
+});
