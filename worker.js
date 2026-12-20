@@ -420,6 +420,13 @@ var BingoRoom = class {
         r.status === "pending" && (r.agentId ? String(r.agentId) === userId : customerIds.has(String(r.playerId))));
       return json({ ok: true, deposits, withdrawals, customerCount: customerIds.size });
     }
+    if (method === "GET" && url.pathname === "/agent-approval-history") {
+      const agents = await this.state.storage.get("agents") || {};
+      if (!agents[userId]?.active) return json({ error: "Active agent access required." }, 403);
+      const history = await this.state.storage.get("agentApprovalHistory") || [];
+      const ownHistory = history.filter(item => String(item.reviewerId) === userId);
+      return json({ ok: true, history: ownHistory.slice(0, 300) });
+    }
     if (method === "GET" && url.pathname === "/admin-agents") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const agents = await this.state.storage.get("agents") || {};
