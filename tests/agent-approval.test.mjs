@@ -1058,6 +1058,9 @@ test("reassignment freezes accepted legacy deposit attribution and reroutes pend
       normalizedReference: "tx-legacy", status: "accepted", createdAt: 500
     }],
     withdrawalRequests: [{
+      id: "wd-legacy", playerId: "87654321", playerName: "Customer",
+      amount: 15, method: "CBE Bank", status: "accepted", createdAt: 600
+    }, {
       id: "wd-reroute", playerId: "87654321", playerName: "Customer",
       amount: 20, method: "CBE Bank", status: "pending", createdAt: 700,
       agentId: "12345678"
@@ -1074,7 +1077,11 @@ test("reassignment freezes accepted legacy deposit attribution and reroutes pend
   assert.equal(deposit.agentId, "12345678");
   assert.equal(deposit.commissionAmount, undefined);
   assert.ok(deposit.agentAttributionLockedAt);
-  const withdrawal = mock.data.get("withdrawalRequests")[0];
+  const withdrawalRequests = mock.data.get("withdrawalRequests");
+  const legacyWithdrawal = withdrawalRequests.find(item => item.id === "wd-legacy");
+  assert.equal(legacyWithdrawal.agentId, "12345678");
+  assert.ok(legacyWithdrawal.agentAttributionLockedAt);
+  const withdrawal = withdrawalRequests.find(item => item.id === "wd-reroute");
   assert.equal(withdrawal.agentId, "12345678");
   assert.equal(withdrawal.reviewAgentId, "22223333");
 
