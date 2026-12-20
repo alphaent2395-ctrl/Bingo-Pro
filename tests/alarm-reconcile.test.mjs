@@ -182,6 +182,31 @@ test("alarm refuses to start countdown when its snapshot deadline is stale", asy
   assert.equal(mock.getAlarm(), null);
 });
 
+test("expired countdown transitions to playing and schedules first draw after the configured interval", async () => {
+  const mock = makeRoom({
+    phase: "countdown",
+    countdownEndsAt: Date.now() - 1,
+    roundId: "r-countdown-expired",
+    roundNumber: 98,
+    cards: {},
+    players: {},
+    winners: [],
+    calledNumbers: [],
+    currentNumber: null
+  });
+
+  await mock.room.alarm();
+
+  const saved = mock.getStoredGame();
+  assert.equal(saved.phase, "playing");
+  assert.equal(saved.countdownEndsAt, null);
+  assert.equal(saved.calledNumbers.length, 0);
+  assert.ok(saved.startedAt >= 0);
+  assert.ok(saved.nextDrawAt >= Date.now() + 3900);
+  assert.equal(mock.getAlarm(), saved.nextDrawAt);
+});
+
+
 test("due playing alarm draws exactly one uncalled number and schedules the next draw", async () => {
   const mock = makeRoom({
     phase: "playing",
