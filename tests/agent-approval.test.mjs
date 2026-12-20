@@ -593,3 +593,60 @@ test("agent approval history returns only the authenticated agent's own decision
   }));
   assert.equal(inactive.status, 403);
 });
+
+
+test("admin and agent commission reports agree on accepted deposit attribution and payouts", async () => {
+  const mock = makeRoom({
+    agents: {
+      "11111111": { name: "Agent One", active: true },
+      "22222222": { name: "Agent Two", active: true }
+    },
+    agentCustomers: {
+      "33333333": { agentId: "11111111" },
+      "44444444": { agentId: "22222222" }
+    },
+    depositRequests: [
+      { id: "captured-one", playerId: "33333333", amount: 100, status: "accepted", agentId: "11111111", commissionAmount: 10 },
+      { id: "legacy-one", playerId: "33333333", amount: 50, status: "accepted" },
+      { id: "captured-two", playerId: "33333333", amount: 70, status: "accepted", agentId: "22222222", commissionAmount: 7 },
+      { id: "pending-one", playerId: "33333333", amount: 90, status: "pending", agentId: "11111111", commissionAmount: 9 }
+    ],
+    withdrawalRequests: [],
+    agentCommissionPayouts: [
+      { id: "pay-one", agentId: "11111111", amount: 4, reference: "PAY-1" }
+    ],
+    agentCommissionRate: 10
+  });
+
+  const agentResponse = await mock.room.fetch(new Request("https://bingo.test/agent-commission-report", {
+    headers: { "X-Verified-Telegram-Id": "11111111" }
+  }));
+  assert.equal(agentResponse.status, 200);
+  const agentReport = await agentResponse.json();
+
+  const adminResponse = await mock.room.fetch(new Request("https://bingo.test/admin-agent-report", {
+    headers: { "X-Verified-Telegram-Id": "7838251296" }
+  }));
+  assert.equal(adminResponse.status, 200);
+  const adminReport = await adminResponse.json();
+  const adminAgent = adminReport.agents.find(row => row.agentId === "11111111");
+
+  assert.equal(adminAgent.depositCount, agentReport.depositCount);
+  assert.equal(adminAgent.depositTotal, agentReport.depositTotal);
+  assert.equal(adminAgent.commission, agentReport.commission);
+  assert.equal(adminAgent.paidCommission, agentReport.paidCommission);
+  assert.equal(adminAgent.unpaidCommission, agentReport.unpaidCommission);
+  assert.equal(adminAgent.legacyUnratedDepositCount, agentReport.legacyUnratedDepositCount);
+
+  assert.equal(agentReport.depositCount, 2);
+  assert.equal(agentReport.depositTotal, 150);
+  assert.equal(agentReport.commission, 10);
+  assert.equal(agentReport.paidCommission, 4);
+  assert.equal(agentReport.unpaidCommission, 6);
+  assert.equal(agentReport.legacyUnratedDepositCount, 1);
+
+  const denied = await mock.room.fetch(new Request("https://bingo.test/admin-agent-report", {
+    headers: { "X-Verified-Telegram-Id": "11111111" }
+  }));
+  assert.equal(denied.status, 403);
+});
