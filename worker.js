@@ -547,6 +547,58 @@ var BingoRoom = class {
       });
       return json(result, result.error ? 400 : 200);
     }
+    if (method === "POST" && url.pathname === "/admin-agent-transfer-all") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      let body = {};
+      try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+      const fromAgentId = String(body.fromAgentId || "").trim();
+      const toAgentId = String(body.toAgentId || "").trim();
+      const reason = String(body.reason || "").trim().slice(0, 500);
+      if (!/^\\d{4,20}$/.test(fromAgentId) || !/^\\d{4,20}$/.test(toAgentId) || fromAgentId === toAgentId || !reason) {
+        return json({ error: "የAgent ID ወይም የዝውውር ምክንያት ትክክል አይደለም።" }, 400);
+      }
+      const result = await this.state.storage.transaction(async txn => {
+        const agents = await txn.get("agents") || {};
+        if (!agents[fromAgentId]) return { error: "የቀድሞ Agent አልተገኘም።" };
+        if (!agents[toAgentId]?.active) return { error: "አዲሱ Active Agent አልተገኘም።" };
+        const assignments = await txn.get("agentCustomers") || {};
+        const customerIds = Object.entries(assignments).filter(([, a]) => String(a?.agentId || "") === fromAgentId).map(([id]) => String(id));
+        const deposits = await txn.get("depositRequests") || [];
+        const withdrawals = await txn.get("withdrawalRequests") || [];
+        let lockedHistoricalDepositCount = 0, reroutedDepositCount = 0, reroutedWithdrawalCount = 0;
+        const now = Date.now();
+        for (const playerId of customerIds) {
+          for (const deposit of deposits) {
+            if (String(deposit.playerId) !== playerId || deposit.status !== "accepted" || deposit.agentId) continue;
+            deposit.agentId = fromAgentId;
+            deposit.agentAttributionLockedAt = now;
+            deposit.agentAttributionLockedBy = userId;
+            lockedHistoricalDepositCount++;
+          }
+          assignments[playerId] = { agentId: toAgentId, assignedAt: now, assignedBy: userId, previousAgentId: fromAgentId };
+          for (const request of deposits) {
+            if (String(request.playerId) === playerId && request.status === "pending") {
+              request.reviewAgentId = toAgentId;
+              reroutedDepositCount++;
+            }
+          }
+          for (const request of withdrawals) {
+            if (String(request.playerId) === playerId && request.status === "pending") {
+              request.reviewAgentId = toAgentId;
+              reroutedWithdrawalCount++;
+            }
+          }
+        }
+        await txn.put("agentCustomers", assignments);
+        if (deposits.length) await txn.put("depositRequests", deposits);
+        if (withdrawals.length) await txn.put("withdrawalRequests", withdrawals);
+        const logs = await txn.get("agentManagementHistory") || [];
+        logs.unshift({ id: crypto.randomUUID(), agentId: toAgentId, previousAgentId: fromAgentId, action: "bulk_reassign_customers", reason, affectedCustomerCount: customerIds.length, lockedHistoricalDepositCount, reroutedDepositCount, reroutedWithdrawalCount, adminId: userId, adminName: userName, at: now });
+        await txn.put("agentManagementHistory", logs.slice(0, 1000));
+        return { ok: true, affectedCustomerCount: customerIds.length, lockedHistoricalDepositCount, reroutedDepositCount, reroutedWithdrawalCount };
+      });
+      return json(result, result.error ? 400 : 200);
+    }
     if (method === "POST" && url.pathname === "/admin-agent") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       let agentBody = {};
