@@ -570,6 +570,41 @@ test("only the originally captured agent can review a pending deposit after cust
 });
 
 
+
+test("admin agent management history enriches assignment rows with current agent and customer names", async () => {
+  const mock = makeRoom({
+    agents: {
+      "11111111": { id: "11111111", name: "Former Agent", active: false },
+      "22222222": { id: "22222222", name: "Current Agent", active: true }
+    },
+    agentCustomers: { "33333333": { agentId: "22222222" } },
+    registeredUsers: { "33333333": { name: "Customer Three" } },
+    depositRequests: [{
+      id: "dep-name", playerId: "33333333", playerName: "Customer Three",
+      amount: 50, status: "accepted", agentId: "11111111"
+    }],
+    agentManagementHistory: [{
+      id: "assign-name", action: "assign_customer", agentId: "22222222",
+      previousAgentId: "11111111", playerId: "33333333",
+      adminId: "7838251296", adminName: "Admin", at: 1000
+    }]
+  });
+
+  const response = await mock.room.fetch(new Request("https://bingo.test/admin-agent-history", {
+    headers: { "X-Verified-Telegram-Id": "7838251296" }
+  }));
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.management[0].agentName, "Current Agent");
+  assert.equal(data.management[0].previousAgentName, "Former Agent");
+  assert.equal(data.management[0].customerName, "Customer Three");
+
+  const denied = await mock.room.fetch(new Request("https://bingo.test/admin-agent-history", {
+    headers: { "X-Verified-Telegram-Id": "11111111" }
+  }));
+  assert.equal(denied.status, 403);
+});
+
 test("agent approval history returns only the authenticated agent's own decisions", async () => {
   const mock = makeRoom({
     agents: {
