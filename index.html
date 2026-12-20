@@ -292,6 +292,24 @@ body.game-live .flash-row .flash-cell.current{background:linear-gradient(145deg,
 #homePage #countdownStage.active .countdown-ring.urgent span{color:#ff9c91}
 @media(max-width:390px){#homePage #countdownStage.active{padding:16px 9px 14px;margin:9px 0 13px}#homePage #countdownStage.active .countdown-ring{width:148px;height:148px}}
 
+
+/* Full-screen winner reveal with the actual winning card and prize */
+.winner-spotlight{display:none;position:fixed;inset:0;z-index:99999;overflow-y:auto;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 50% 20%,#174a2c,#020a05 78%);backdrop-filter:blur(9px)}
+.winner-spotlight.show{display:flex}
+.winner-spotlight-panel{width:min(100%,430px);max-height:94dvh;overflow:auto;text-align:center;padding:20px 15px;border:1px solid #d8b64d;border-radius:24px;background:linear-gradient(155deg,#102f1c,#06170e);box-shadow:0 18px 65px #000b,inset 0 0 28px #e4c45a12;color:#f5fff5}
+.winner-spotlight-kicker{color:#f4d978;font-size:11px;font-weight:1000;letter-spacing:2px}
+.winner-spotlight-trophy{font-size:48px;margin:7px 0 0}
+.winner-spotlight-panel h2{margin:2px 0 8px;color:#ffe58a;font-size:25px}
+.winner-spotlight-name{display:block;font-size:18px}
+.winner-spotlight-prize{margin:9px auto 14px;color:#ffe17b;font-size:clamp(25px,7vw,36px);font-weight:1000;text-shadow:0 2px 14px #d9ad3d66}
+.winner-spotlight-card-title{margin:8px 0;color:#d8e8dc;font-size:12px;font-weight:900;letter-spacing:1px}
+.winner-spotlight-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:9px;border:1px solid #b99839;border-radius:14px;background:#04150b}
+.winner-spotlight-grid b{padding:7px 2px;color:#ffe58a;font-size:15px}
+.winner-spotlight-grid span{display:grid;place-items:center;min-height:clamp(34px,9vw,46px);border-radius:6px;background:#123b24;color:#e8f5e9;font-size:clamp(12px,3.5vw,17px);font-weight:900}
+.winner-spotlight-grid span.free{background:#c7a43a;color:#142316}
+.winner-spotlight-close{width:100%;margin-top:15px;padding:13px;border:1px solid #e9cf75;border-radius:12px;background:linear-gradient(135deg,#f4dc82,#bd922b);color:#182315;font-weight:1000;font-size:15px}
+@media(max-height:650px){.winner-spotlight-panel{padding:12px}.winner-spotlight-trophy{font-size:34px}.winner-spotlight-grid{gap:2px;padding:5px}.winner-spotlight-grid span{min-height:28px}}
+
 </style>
 </head>
 <body>
@@ -668,6 +686,14 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   $("history").innerHTML=(game.calledNumbers||[]).slice(-12).reverse().map(x=>`<span>${letters[Math.floor((x-1)/15)]}-${x}</span>`).join("");
   const winners=getWinners();
   if(game.phase==="finished"&&winners.length)announceWinners(winners);
+  let spotlight=document.getElementById("winnerSpotlight");
+  if(!spotlight){spotlight=document.createElement("div");spotlight.id="winnerSpotlight";spotlight.className="winner-spotlight";spotlight.setAttribute("role","dialog");spotlight.setAttribute("aria-modal","true");document.body.appendChild(spotlight);}
+  if(game.phase==="finished"&&winners.length){
+    const winner=winners[0],cardId=Number(winner.cardId),winnerGrid=Number.isInteger(cardId)&&cardId>0?makeCard(cardId):null;
+    spotlight.innerHTML='<div class="winner-spotlight-panel"><div class="winner-spotlight-kicker">✦ ALPHA BINGO PRO · WINNER ✦</div><div class="winner-spotlight-trophy">🏆</div><h2>🎉 BINGO! አሸናፊ</h2><b class="winner-spotlight-name">'+escapeHtml(winner.name||"Player")+'</b><div class="winner-spotlight-prize">'+Number(winner.prize||0).toFixed(2)+' ብር</div><div class="winner-spotlight-card-title">WINNING CARD #'+escapeHtml(winner.cardId??"—")+'</div>'+(winnerGrid?'<div class="winner-spotlight-grid">'+letters.map(l=>'<b>'+l+'</b>').join("")+winnerGrid.flat().map(v=>'<span class="'+(v==="FREE"?"free":"")+'">'+v+'</span>').join("")+'</div>':'')+'<button type="button" class="winner-spotlight-close" id="closeWinnerSpotlight">ዝጋ</button></div>';
+    spotlight.classList.add("show");
+    const close=document.getElementById("closeWinnerSpotlight");if(close)close.onclick=()=>spotlight.classList.remove("show");
+  }else if(spotlight)spotlight.classList.remove("show");
   $("resultRoundId").textContent=game.roundId||("NB-"+String(game.roundNumber||0).padStart(6,"0"));
   $("winner").innerHTML=winners.length
     ? `<div class="winner-list">${winners.map((w,i)=>`<div class="round-results-winner"><span class="trophy">🏆</span><br><b>አሸናፊ ${i+1}፦ ${escapeHtml(w.name||"Player")}</b><br>ካርድ #${escapeHtml(w.cardId??"—")} · ${escapeHtml(w.pattern||"BINGO")}<br>የድል ሽልማት፦ ${Number(w.prize||0).toFixed(2)} ብር</div>`).join("")}</div>`
