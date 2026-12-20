@@ -1164,11 +1164,18 @@ var BingoRoom = class {
     if (url.pathname === "/admin-platform-ledger") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const ledger = await this.state.storage.get("platformLedger") || [];
-      const totals = ledger.reduce((sum, item) => ({
-        grossAmount: Math.round((sum.grossAmount + (Number(item.grossAmount) || 0)) * 100) / 100,
-        prizeContribution: Math.round((sum.prizeContribution + (Number(item.prizeContribution) || 0)) * 100) / 100,
-        serviceFee: Math.round((sum.serviceFee + (Number(item.serviceFee) || 0)) * 100) / 100
-      }), { grossAmount: 0, prizeContribution: 0, serviceFee: 0 });
+      const totals = ledger.reduce((sum, item) => {
+        const amount = Number(item.amount) || 0;
+        if (item.type === "deposit_accepted") sum.depositCredits += amount;
+        if (item.type === "withdrawal_accepted") sum.withdrawalPaid += amount;
+        if (item.type === "withdrawal_refunded") sum.withdrawalRefunds += amount;
+        if (item.type === "withdrawal_pending") sum.pendingWithdrawals += amount;
+        sum.grossAmount += Number(item.grossAmount) || 0;
+        sum.prizeContribution += Number(item.prizeContribution) || 0;
+        sum.serviceFee += Number(item.serviceFee) || 0;
+        return sum;
+      }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0 });
+      for (const key of Object.keys(totals)) totals[key] = Math.round(totals[key] * 100) / 100;
       return json({ ok: true, totals, entries: ledger.slice(0, 500) });
     }
     if (url.pathname === "/admin-wallet") {
@@ -1255,6 +1262,9 @@ var BingoRoom = class {
           wallet.transactions = [{ id: req.id, type: "deposit", amount: req.amount, note: req.method + " DEMO request accepted", reviewedBy: userId, reviewedAt, createdAt: reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[req.playerId] = wallet;
           await txn.put("wallets", wallets);
+          const platformLedger = await txn.get("platformLedger") || [];
+          platformLedger.unshift({ id: crypto.randomUUID(), type: "deposit_accepted", playerId: req.playerId, requestId: req.id, amount: req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
+          await txn.put("platformLedger", platformLedger.slice(0, 5000));
         }
         let commissionFields = {};
         if (decision === "accept") {
@@ -1307,6 +1317,9 @@ var BingoRoom = class {
         const request = { id, playerId: userId, playerName: userName, method: methodName, amount, account, accountName, balanceAfterRequest: wallet.balance, agentId: assignments[userId]?.agentId || null, status: "pending", createdAt: Date.now() };
         await txn.put("wallets", wallets);
         await txn.put("withdrawalRequests", retainFinancialRequests([request, ...requests]));
+        const platformLedger = await txn.get("platformLedger") || [];
+        platformLedger.unshift({ id: crypto.randomUUID(), type: "withdrawal_pending", playerId: userId, requestId: id, amount, method: methodName, createdAt: Date.now() });
+        await txn.put("platformLedger", platformLedger.slice(0, 5000));
         return { ok: true, request, balance: wallet.balance };
       });
       return json(result, result.error ? 409 : 200);
@@ -1355,6 +1368,9 @@ var BingoRoom = class {
         }
         wallets[req.playerId] = wallet;
         await txn.put("wallets", wallets);
+        const platformLedger = await txn.get("platformLedger") || [];
+        platformLedger.unshift({ id: crypto.randomUUID(), type: decision === "accept" ? "withdrawal_accepted" : "withdrawal_refunded", playerId: req.playerId, requestId: req.id, amount: req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
+        await txn.put("platformLedger", platformLedger.slice(0, 5000));
         const assignmentAtReview = assignments[String(req.playerId)] || {};
         const assignedAgentIdAtReview = String(req.reviewAgentId || req.agentId || assignmentAtReview.agentId || "");
         requests[idx] = {
