@@ -1465,10 +1465,17 @@ var BingoRoom = class {
             error: "Cards cannot be removed after the game starts."
           };
         }
-        for (const card of ids) {
-          if (g.cards[String(card)] === userId) {
-            delete g.cards[String(card)];
-          }
+        const removed = ids.filter(card => g.cards[String(card)] === userId);
+        for (const card of removed) delete g.cards[String(card)];
+        if (removed.length) {
+          const wallets = await txn.get("wallets") || {};
+          const wallet = wallets[userId] || { balance: 0, transactions: [] };
+          const refund = removed.length * 10;
+          wallet.balance = Math.round(((Number(wallet.balance) || 0) + refund) * 100) / 100;
+          wallet.transactions = [{ id: crypto.randomUUID(), type: "deposit", amount: refund, note: `Bingo card removal refund: ${removed.length} × 10 ETB`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+          wallets[userId] = wallet;
+          g.prizePool = Math.max(0, Math.round(((Number(g.prizePool) || 0) - removed.length * 8) * 100) / 100);
+          await txn.put("wallets", wallets);
         }
         const remaining = Object.keys(g.cards).filter((k) => g.cards[k] === userId).map(Number);
         if (remaining.length) {
