@@ -978,6 +978,17 @@ test("reassignment freezes accepted legacy deposit attribution and reroutes pend
   }));
   assert.equal((await newInbox.json()).withdrawals.length, 1);
 
+  const reviewWithdrawal = agentId => mock.room.fetch(new Request("https://bingo.test/review-withdrawal", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": agentId },
+    body: JSON.stringify({ id: "wd-reroute", decision: "accept" })
+  }));
+  assert.equal((await reviewWithdrawal("12345678")).status, 409);
+  const newAgentDecision = await reviewWithdrawal("22223333");
+  assert.equal(newAgentDecision.status, 200);
+  assert.equal(mock.data.get("withdrawalRequests")[0].reviewedBy, "22223333");
+  assert.equal(mock.data.get("withdrawalRequests")[0].reviewerRole, "agent");
+
   const report = await mock.room.fetch(new Request("https://bingo.test/admin-agent-report", {
     headers: { "X-Verified-Telegram-Id": "7838251296" }
   }));
