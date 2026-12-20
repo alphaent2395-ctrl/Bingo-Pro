@@ -1329,6 +1329,70 @@ body.game-live #gamePage #history{
   #homePage #cardGrid.card-picker-scroll .tile{min-height:52px!important;font-size:14px!important}
 }
 
+
+/* Desktop Admin workspace: spacious dashboard while preserving the mobile layout. */
+@media (min-width: 900px) {
+  body:has(#adminPage:not(.hidden)) main {
+    width: min(96vw, 1680px);
+    max-width: 1680px;
+    padding: 24px 28px 110px;
+  }
+  body:has(#adminPage:not(.hidden)) #adminPage {
+    padding: 26px 30px 34px;
+    border-radius: 22px;
+    min-height: calc(100vh - 150px);
+  }
+  #adminPage .admin-heading {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:24px;
+    padding: 8px 4px 22px;
+  }
+  #adminPage .admin-heading h2 {font-size:32px!important;margin:8px 0}
+  #adminPage .admin-heading p {font-size:16px}
+  #adminPage .admin-heading #adminRefresh {font-size:16px;padding:14px 22px}
+  #adminPage #adminArea {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:20px;
+    align-items:start;
+  }
+  #adminPage #adminArea.hidden {display:none!important}
+  #adminPage .admin-section {
+    margin:0;
+    padding:22px;
+    border-radius:18px;
+    min-width:0;
+  }
+  #adminPage .admin-section:nth-child(1),
+  #adminPage .admin-section:nth-child(3) {grid-column:1 / -1}
+  #adminPage .admin-section>h3 {font-size:21px!important;margin-bottom:18px}
+  #adminPage .admin-section>h4 {font-size:16px!important}
+  #adminPage .admin-stats {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:12px;
+  }
+  #adminPage .admin-stats .notice {font-size:15px;padding:16px;min-height:78px}
+  #adminPage .admin-stats b {font-size:23px}
+  #adminPage .admin-section .notice {font-size:15px;padding:15px}
+  #adminPage .admin-section button {font-size:15px;padding:12px 17px}
+  #adminPage .admin-section input,
+  #adminPage .admin-section select {font-size:16px!important;min-height:46px}
+  #adminPage .admin-two-col {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  #adminPage .admin-collapsible summary {font-size:17px;padding:10px 2px}
+  #adminPage .admin-collapse-content {padding-top:14px}
+  #adminPage .winner-list {max-height:560px;overflow:auto}
+  #bottomNav {max-width:760px;left:50%;right:auto;transform:translateX(-50%);width:min(760px,96vw);border:1px solid #34547f;border-bottom:0;border-radius:16px 16px 0 0}
+}
+@media (min-width: 1400px) {
+  body:has(#adminPage:not(.hidden)) main {width:min(97vw,1840px);max-width:1840px}
+  #adminPage #adminArea {gap:24px}
+  #adminPage .admin-section {padding:26px}
+  #adminPage .admin-stats {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
 </style>
 </head>
 <body>
