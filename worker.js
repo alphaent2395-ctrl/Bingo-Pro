@@ -664,6 +664,7 @@ var BingoRoom = class {
           withdrawalCount: acceptedWithdrawals.length, withdrawalTotal,
           commission, paidCommission, unpaidCommission: Math.max(0, Math.round((commission - paidCommission) * 100) / 100),
           legacyUnratedDepositCount: legacyUnratedDeposits.length, legacyUnratedDepositTotal,
+          depositDetailTotalCount: acceptedDeposits.length,
           depositDetails: acceptedDeposits.map(r => ({
             requestId: String(r.id || ""),
             customerId: String(r.playerId || ""),
