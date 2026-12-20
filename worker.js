@@ -252,10 +252,18 @@ function addPlatformLedgerEntry(totals, item) {
 }
 async function appendPlatformLedger(txn, item) {
   const ledger = await txn.get("platformLedger") || [];
+  // A request may be retried by the client or reviewed twice concurrently.
+  // Keep both the ledger row and its aggregate totals idempotent.
+  const duplicate = ledger.some(entry =>
+    (item.id && entry.id === item.id) ||
+    (item.requestId && entry.requestId === item.requestId && entry.type === item.type)
+  );
+  if (duplicate) return false;
   ledger.unshift(item);
   await txn.put("platformLedger", ledger.slice(0, 5000));
   const totals = addPlatformLedgerEntry(await txn.get("platformLedgerTotals"), item);
   await txn.put("platformLedgerTotals", totals);
+  return true;
 }
 __name(addPlatformLedgerEntry, "addPlatformLedgerEntry");
 __name(appendPlatformLedger, "appendPlatformLedger");
