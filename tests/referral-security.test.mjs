@@ -84,6 +84,6 @@ test("ledger summary reconstructs wallet credits and debits including referral b
   const fn = worker.slice(start, end);
   assert.match(fn, /sum\.walletLedgerCredits \+= walletCredits/);
   assert.match(fn, /sum\.walletLedgerDebits \+= walletDebits/);
-  assert.match(fn, /sum\.walletLedgerNet = Math\.round\(\(totals\.walletLedgerCredits - totals\.walletLedgerDebits\)/);
+  assert.match(fn, /totals\.walletLedgerNet = Math\.round\(\(totals\.walletLedgerCredits - totals\.walletLedgerDebits\)/);
   assert.match(fn, /"referral_bonus"/);
 });
