@@ -2350,20 +2350,33 @@ $("exportPlatformLedgerExcel")?.addEventListener("click",()=>{
   say("✓ 2 የExcel ሉሆች (Summary እና Transactions) ተዘጋጅተዋል።");
 });
 
-function loadSinglePlayerLedger(){
+async function loadSinglePlayerLedger(){
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){say("Admin ብቻ ይህን ማየት ይችላል።");return;}
   const playerId=String($("singlePlayerLedgerId")?.value||"").trim();
   if(!/^\\d{4,20}$/.test(playerId)){$("singlePlayerLedgerEntries").textContent="ትክክለኛ Telegram Player ID ያስገቡ።";return;}
-  const entries=(window.adminLedgerEntries||[]).filter(e=>String(e.playerId||"")===playerId).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
-  const sum=type=>entries.filter(e=>e.type===type).reduce((n,e)=>n+Number(e.amount??e.grossAmount??0),0);
-  $("singlePlayerTxCount").textContent=entries.length;
-  $("singlePlayerDeposits").textContent=sum("deposit_accepted").toFixed(2);
-  $("singlePlayerWithdrawals").textContent=sum("withdrawal_accepted").toFixed(2);
-  $("singlePlayerReferral").textContent=sum("referral_bonus").toFixed(2);
-  $("singlePlayerPrize").textContent=sum("bingo_prize_paid").toFixed(2);
-  $("singlePlayerCardSpend").textContent=sum("card_sale").toFixed(2);
-  const labels={card_sale:"የካርድ ግዢ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት",admin_wallet_credit:"Admin ገንዘብ ጨመረ",admin_wallet_debit:"Admin ገንዘብ ቀነሰ",referral_bonus:"Referral ሽልማት"};
-  $("singlePlayerLedgerEntries").innerHTML=entries.length?entries.map(e=>'<div class="notice"><b>'+escapeHtml(labels[e.type]||e.type)+'</b> · '+Number(e.amount??e.grossAmount??0).toFixed(2)+' ETB<br><span class="muted">'+(e.method?'ዘዴ: '+escapeHtml(e.method)+' · ':"")+(e.requestId?'Request: '+escapeHtml(e.requestId)+' · ':"")+(e.roundId?'Round: '+escapeHtml(e.roundId)+' · ':"")+(e.id?'Transaction: '+escapeHtml(e.id)+' · ':"")+new Date(e.createdAt||0).toLocaleString()+'</span></div>').join(""):"በአሁኑ የተጫነ የLedger/Archive መዝገብ ውስጥ ለዚህ ID ግብይት አልተገኘም።";
+  $("singlePlayerLedgerEntries").textContent="የተጫዋቹን እስከ 36 ወር የArchive ታሪክ በመጫን ላይ...";
+  try{
+    const now=new Date(),fromDate=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-35,1));
+    const from=fromDate.getTime(),to=now.getTime();
+    const data=await api("/admin-platform-ledger?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to));
+    const allEntries=Array.isArray(data.entries)?data.entries:[];
+    const entries=allEntries.filter(e=>String(e.playerId||"")===playerId).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+    window.singlePlayerLedgerEntries=entries;
+    window.singlePlayerLedgerPlayerId=playerId;
+    const sum=type=>entries.filter(e=>e.type===type).reduce((n,e)=>n+Number(e.amount??e.grossAmount??0),0);
+    $("singlePlayerTxCount").textContent=entries.length;
+    $("singlePlayerDeposits").textContent=sum("deposit_accepted").toFixed(2);
+    $("singlePlayerWithdrawals").textContent=sum("withdrawal_accepted").toFixed(2);
+    $("singlePlayerReferral").textContent=sum("referral_bonus").toFixed(2);
+    $("singlePlayerPrize").textContent=sum("bingo_prize_paid").toFixed(2);
+    $("singlePlayerCardSpend").textContent=sum("card_sale").toFixed(2);
+    const labels={card_sale:"የካርድ ግዢ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት",admin_wallet_credit:"Admin ገንዘብ ጨመረ",admin_wallet_debit:"Admin ገንዘብ ቀነሰ",referral_bonus:"Referral ሽልማት"};
+    $("singlePlayerLedgerEntries").innerHTML=entries.length?entries.map(e=>'<div class="notice"><b>'+escapeHtml(labels[e.type]||e.type)+'</b> · '+Number(e.amount??e.grossAmount??0).toFixed(2)+' ETB<br><span class="muted">'+(e.method?'ዘዴ: '+escapeHtml(e.method)+' · ':"")+(e.requestId?'Request: '+escapeHtml(e.requestId)+' · ':"")+(e.roundId?'Round: '+escapeHtml(e.roundId)+' · ':"")+(e.id?'Transaction: '+escapeHtml(e.id)+' · ':"")+new Date(e.createdAt||0).toLocaleString()+'</span></div>').join(""):"በ36 ወር የArchive መዝገብ ውስጥ ለዚህ ID ግብይት አልተገኘም።";
+    $("singlePlayerLedgerEntries").insertAdjacentHTML("afterbegin",'<div class="muted">የተፈተሸው ክልል: '+fromDate.toLocaleDateString()+' – '+now.toLocaleDateString()+' · የተገኙ መዝገቦች: '+entries.length+'</div>');
+  }catch(e){
+    window.singlePlayerLedgerEntries=[];
+    $("singlePlayerLedgerEntries").textContent="የArchive ታሪክ መጫን አልተቻለም፦ "+(e?.message||e);
+  }
 }
 $("loadSinglePlayerLedger")?.addEventListener("click",loadSinglePlayerLedger);
 $("singlePlayerLedgerId")?.addEventListener("keydown",e=>{if(e.key==="Enter")loadSinglePlayerLedger();});
@@ -2371,7 +2384,7 @@ $("exportSinglePlayerLedgerExcel")?.addEventListener("click",()=>{
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){say("Admin ብቻ ይህን ሪፖርት ማውረድ ይችላል።");return;}
   const playerId=String($("singlePlayerLedgerId")?.value||"").trim();
   if(!/^\\d{4,20}$/.test(playerId)){say("ትክክለኛ Telegram Player ID ያስገቡ።");return;}
-  const entries=(window.adminLedgerEntries||[]).filter(e=>String(e.playerId||"")===playerId).sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
+  const entries=(String(window.singlePlayerLedgerPlayerId||"")===playerId?window.singlePlayerLedgerEntries:[])||[];\n  entries.sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
   if(!entries.length){say("ለዚህ ተጫዋች የሚወርድ ግብይት አልተገኘም።");return;}
   const sum=type=>entries.filter(e=>e.type===type).reduce((n,e)=>n+Number(e.amount??e.grossAmount??0),0);
   const xmlEsc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
