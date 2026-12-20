@@ -296,7 +296,7 @@ body.game-live .flash-row .flash-cell.current{background:linear-gradient(145deg,
 /* Full-screen winner reveal with the actual winning card and prize */
 .winner-spotlight{display:none;position:fixed;inset:0;z-index:99999;overflow-y:auto;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 50% 20%,#174a2c,#020a05 78%);backdrop-filter:blur(9px)}
 .winner-spotlight.show{display:flex}
-.winner-spotlight-panel{width:min(100%,430px);max-height:94dvh;overflow:auto;text-align:center;padding:20px 15px;border:1px solid #d8b64d;border-radius:24px;background:linear-gradient(155deg,#102f1c,#06170e);box-shadow:0 18px 65px #000b,inset 0 0 28px #e4c45a12;color:#f5fff5}
+.winner-spotlight-panel{width:min(96vw,920px);max-height:94dvh;overflow:auto;text-align:center;padding:20px 15px;border:1px solid #d8b64d;border-radius:24px;background:linear-gradient(155deg,#102f1c,#06170e);box-shadow:0 18px 65px #000b,inset 0 0 28px #e4c45a12;color:#f5fff5}
 .winner-spotlight-kicker{color:#f4d978;font-size:11px;font-weight:1000;letter-spacing:2px}
 .winner-spotlight-trophy{font-size:48px;margin:7px 0 0}
 .winner-spotlight-panel h2{margin:2px 0 8px;color:#ffe58a;font-size:25px}
@@ -1209,7 +1209,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadWallet
 </body></html>
 
 /* Winner reveal: show every winning card side by side, highlight completed lines, and list all calls. */
-.winner-cards-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;align-items:start;margin:10px 0}
+.winner-cards-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;align-items:start;margin:10px 0}
 .winner-card-wrap{min-width:0;padding:8px;border:1px solid #8c793d;border-radius:14px;background:#06170e}
 .winner-card-wrap .winner-spotlight-card-title{margin:2px 0 7px;font-size:11px}
 .winner-card-prize{display:block;margin:7px 0 2px;color:#ffe17b;font-size:14px}
