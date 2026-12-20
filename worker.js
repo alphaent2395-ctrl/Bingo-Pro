@@ -555,7 +555,7 @@ var BingoRoom = class {
       const fromAgentId = String(body.fromAgentId || "").trim();
       const toAgentId = String(body.toAgentId || "").trim();
       const reason = String(body.reason || "").trim().slice(0, 500);
-      if (!/^\\d{4,20}$/.test(fromAgentId) || !/^\\d{4,20}$/.test(toAgentId) || fromAgentId === toAgentId || !reason) {
+      if (!/^\d{4,20}$/.test(fromAgentId) || !/^\d{4,20}$/.test(toAgentId) || fromAgentId === toAgentId || !reason) {
         return json({ error: "የAgent ID ወይም የዝውውር ምክንያት ትክክል አይደለም።" }, 400);
       }
       const result = await this.state.storage.transaction(async txn => {
@@ -594,7 +594,7 @@ var BingoRoom = class {
         if (deposits.length) await txn.put("depositRequests", deposits);
         if (withdrawals.length) await txn.put("withdrawalRequests", withdrawals);
         const logs = await txn.get("agentManagementHistory") || [];
-        logs.unshift({ id: crypto.randomUUID(), agentId: toAgentId, previousAgentId: fromAgentId, action: "bulk_reassign_customers", reason, affectedCustomerCount: customerIds.length, lockedHistoricalDepositCount, reroutedDepositCount, reroutedWithdrawalCount, adminId: userId, adminName: userName, at: now });
+        logs.unshift({ id: crypto.randomUUID(), agentId: toAgentId, previousAgentId: fromAgentId, action: "bulk_reassign_customers", reason, customerIds, affectedCustomerCount: customerIds.length, lockedHistoricalDepositCount, reroutedDepositCount, reroutedWithdrawalCount, adminId: userId, adminName: userName, at: now });
         await txn.put("agentManagementHistory", logs.slice(0, 1000));
         return { ok: true, affectedCustomerCount: customerIds.length, lockedHistoricalDepositCount, reroutedDepositCount, reroutedWithdrawalCount };
       });
@@ -777,9 +777,15 @@ var BingoRoom = class {
           String(r.reviewAgentId || r.agentId || assigned[String(r.playerId)]?.agentId || "") === String(agentId)).length;
         const historicalCustomerIds = new Set();
         for (const item of managementRows || []) {
-          if (item.action !== "assign_customer" || !item.playerId) continue;
-          if (String(item.agentId) === String(agentId) || String(item.previousAgentId || "") === String(agentId)) {
-            historicalCustomerIds.add(String(item.playerId));
+          if (item.action === "assign_customer" && item.playerId) {
+            if (String(item.agentId) === String(agentId) || String(item.previousAgentId || "") === String(agentId)) {
+              historicalCustomerIds.add(String(item.playerId));
+            }
+          }
+          if (item.action === "bulk_reassign_customers" && Array.isArray(item.customerIds)) {
+            if (String(item.agentId) === String(agentId) || String(item.previousAgentId || "") === String(agentId)) {
+              for (const customerId of item.customerIds) historicalCustomerIds.add(String(customerId));
+            }
           }
         }
         for (const row of depositRows) {
