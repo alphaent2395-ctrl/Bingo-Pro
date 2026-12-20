@@ -462,7 +462,22 @@ var BingoRoom = class {
     if (method === "GET" && url.pathname === "/admin-agents") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const agents = await this.state.storage.get("agents") || {};
-      return json({ ok: true, agents: Object.values(agents).map(a => ({ ...a })) });
+      const assignments = await this.state.storage.get("agentCustomers") || {};
+      const deposits = await this.state.storage.get("depositRequests") || [];
+      const withdrawals = await this.state.storage.get("withdrawalRequests") || [];
+      const nameByPlayer = {};
+      const game = await this.state.storage.get("game");
+      for (const [playerId, player] of Object.entries(game?.players || {})) nameByPlayer[playerId] = player.name || "";
+      for (const req of [...deposits, ...withdrawals]) if (req.playerName && !nameByPlayer[String(req.playerId)]) nameByPlayer[String(req.playerId)] = req.playerName;
+      const agentRows = Object.values(agents).map(agent => {
+        const agentId = String(agent.id);
+        const customerIds = Object.entries(assignments).filter(([, a]) => String(a?.agentId || "") === agentId).map(([id]) => id);
+        const pendingDeposits = deposits.filter(req => req.status === "pending" && String(req.reviewAgentId || req.agentId || assignments[String(req.playerId)]?.agentId || "") === agentId);
+        const pendingWithdrawals = withdrawals.filter(req => req.status === "pending" && String(req.reviewAgentId || req.agentId || assignments[String(req.playerId)]?.agentId || "") === agentId);
+        return { ...agent, affectedCustomerCount: customerIds.length, pendingDepositCount: pendingDeposits.length, pendingWithdrawalCount: pendingWithdrawals.length,
+          customers: customerIds.slice(0, 300).map(playerId => ({ playerId, playerName: nameByPlayer[playerId] || "ደንበኛ", assignedAt: assignments[playerId]?.assignedAt || null })) };
+      });
+      return json({ ok: true, agents: agentRows });
     }
     if (method === "POST" && url.pathname === "/admin-agent-assign") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
