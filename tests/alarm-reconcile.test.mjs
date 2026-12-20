@@ -233,6 +233,36 @@ test("due playing alarm draws exactly one uncalled number and schedules the next
 });
 
 
+test("successive due alarms call distinct numbers and preserve the four-second cadence", async () => {
+  const mock = makeRoom({
+    phase: "playing",
+    nextDrawAt: Date.now() - 1,
+    roundId: "r-sequential-draws",
+    roundNumber: 100,
+    cards: {},
+    players: {},
+    winners: [],
+    calledNumbers: [],
+    currentNumber: null,
+    prizePool: 0
+  });
+
+  await mock.room.alarm();
+  const first = mock.getStoredGame();
+  assert.equal(first.calledNumbers.length, 1);
+  assert.equal(new Set(first.calledNumbers).size, 1);
+  assert.ok(first.nextDrawAt >= Date.now() + 3900);
+
+  mock.setGame({ ...first, nextDrawAt: Date.now() - 1 });
+  await mock.room.alarm();
+  const second = mock.getStoredGame();
+  assert.equal(second.calledNumbers.length, 2);
+  assert.equal(new Set(second.calledNumbers).size, 2);
+  assert.notEqual(second.currentNumber, first.currentNumber);
+  assert.ok(second.nextDrawAt >= Date.now() + 3900);
+});
+
+
 test("history endpoints return private player history and safe public summaries", async () => {
   const data = new Map([
     ["game", {
