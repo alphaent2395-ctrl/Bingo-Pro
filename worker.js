@@ -1337,7 +1337,12 @@ var BingoRoom = class {
         entries = [...byId.values()].sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0, 20000);
       }
       const storedTotals = await this.state.storage.get("platformLedgerTotals");
-      const totals = storedTotals || summarizePlatformLedger(ledger);
+      const rebuiltTotals = summarizePlatformLedger(ledger);
+      // Older stored totals predate walletLedgerCredits/Debits; rebuild missing fields from ledger entries.
+      const totals = { ...rebuiltTotals, ...(storedTotals || {}) };
+      for (const key of ["walletLedgerCredits", "walletLedgerDebits", "walletLedgerNet"]) {
+        if (!storedTotals || !Number.isFinite(Number(storedTotals[key]))) totals[key] = rebuiltTotals[key];
+      }
       const wallets = await this.state.storage.get("wallets") || {};
       let walletBalanceTotal = 0;
       let negativeBalanceCount = 0;
