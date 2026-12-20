@@ -466,6 +466,7 @@ var BingoRoom = class {
       const assignments = await this.state.storage.get("agentCustomers") || {};
       const deposits = await this.state.storage.get("depositRequests") || [];
       const withdrawals = await this.state.storage.get("withdrawalRequests") || [];
+      const wallets = await this.state.storage.get("wallets") || {};
       const nameByPlayer = {};
       const game = await this.state.storage.get("game");
       for (const [playerId, player] of Object.entries(game?.players || {})) nameByPlayer[playerId] = player.name || "";
