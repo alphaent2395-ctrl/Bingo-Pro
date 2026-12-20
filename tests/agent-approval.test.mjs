@@ -415,6 +415,7 @@ test("admin commission report separates accrued, paid, unpaid and legacy deposit
   const legacyDetail = result.agents[0].depositDetails.find(x => x.requestId === "dep-legacy");
   assert.equal(legacyDetail.commissionLocked, false);
   assert.equal(legacyDetail.commissionAmount, null);
+  assert.equal(legacyDetail.acceptedAt, null);
   assert.equal(result.payouts.length, 1);
   assert.equal(result.rateHistory.length, 1);
 });
