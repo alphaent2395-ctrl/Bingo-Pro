@@ -1533,7 +1533,7 @@ function addCards(){
     rendered=600;
     grid.querySelectorAll(".tile").forEach(b=>{
       const id=Number(b.dataset.id);
-      b.onclick=()=>{if(!b.disabled)choose(id);};
+      b.onclick=()=>{if(!b.disabled){if(selected.includes(id))removeCard(id);else choose(id);}};
     });
     paintCards();
     return true;
@@ -1544,7 +1544,7 @@ function addCards(){
     const b=document.createElement("button");
     b.type="button";b.className="tile";b.textContent=String(id);b.dataset.id=String(id);
     b.setAttribute("aria-label","ካርድ "+id);
-    b.addEventListener("click",()=>{if(!b.disabled)choose(id);});
+    b.addEventListener("click",()=>{if(!b.disabled){if(selected.includes(id))removeCard(id);else choose(id);}});
     frag.appendChild(b);
   }
   grid.innerHTML="";
@@ -1839,6 +1839,25 @@ async function refresh(){
   try{game=await api("/state");paintGame();say("✓ ከCloudflare የጋራ DEMO ጨዋታ ጋር ተገናኝቷል።");}
   catch(e){say("❌ "+e.message);}
   finally{busy=false;}
+}
+async function removeCard(id){
+  if(!selected.includes(id))return;
+  if(!["waiting","countdown"].includes(game.phase))return say("ጨዋታው ከጀመረ በኋላ ካርድ መቀየር አይቻልም።");
+  pendingSelected.add(id);
+  paintCards();
+  try{
+    const result=await api("/leave",{cardIds:[id]});
+    if(result.game)game=result.game;
+    selected=Array.isArray(game.myCards)?game.myCards.map(Number):selected.filter(card=>card!==id);
+    pendingSelected.delete(id);
+    paintGame();
+    await loadWallet();
+    say("✓ ካርድ #"+id+" ተወግዷል፤ 10 ETB ወደ Balance ተመልሷል።");
+  }catch(e){
+    pendingSelected.delete(id);
+    await refresh();
+    say("❌ "+e.message);
+  }
 }
 async function choose(id){
   if(selected.includes(id)||pendingSelected.has(id))return say("ይህን ካርድ አስቀድመው መርጠዋል።");
