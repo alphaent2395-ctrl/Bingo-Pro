@@ -72,3 +72,62 @@ test("admin agent approval history is restricted to the configured admin", async
   const result = await adminResponse.json();
   assert.equal(result.history[0].reviewerId, "12345678");
 });
+
+
+test("agent cannot approve a deposit belonging to another agent's customer", async () => {
+  const mock = makeRoom({
+    agents: {
+      "12345678": { name: "Agent One", active: true },
+      "22223333": { name: "Agent Two", active: true }
+    },
+    agentCustomers: { "87654321": { agentId: "22223333" } },
+    depositRequests: [{
+      id: "dep-other", playerId: "87654321", amount: 100,
+      method: "Telebirr", reference: "TX-OTHER", normalizedReference: "tx-other",
+      status: "pending", agentId: "22223333"
+    }],
+    wallets: { "87654321": { balance: 0, transactions: [] } }
+  });
+  const response = await mock.room.fetch(new Request("https://bingo.test/review-deposit", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "12345678",
+      "X-Verified-Telegram-Name": "Agent One"
+    },
+    body: JSON.stringify({ id: "dep-other", decision: "accept" })
+  }));
+  assert.equal(response.status, 403);
+  assert.equal(mock.data.get("wallets")["87654321"].balance, 0);
+  assert.equal(mock.data.get("depositRequests")[0].status, "pending");
+});
+
+test("repeated deposit approval cannot credit the wallet twice", async () => {
+  const mock = makeRoom({
+    agents: { "12345678": { name: "Agent One", active: true } },
+    agentCustomers: { "87654321": { agentId: "12345678" } },
+    depositRequests: [{
+      id: "dep-once", playerId: "87654321", amount: 100,
+      method: "Telebirr", reference: "TX-ONCE", normalizedReference: "tx-once",
+      status: "pending", agentId: "12345678"
+    }],
+    depositReferenceIndex: {},
+    wallets: { "87654321": { balance: 0, transactions: [] } },
+    agentCommissionRate: 10
+  });
+  const request = () => mock.room.fetch(new Request("https://bingo.test/review-deposit", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "12345678",
+      "X-Verified-Telegram-Name": "Agent One"
+    },
+    body: JSON.stringify({ id: "dep-once", decision: "accept" })
+  }));
+  const first = await request();
+  assert.equal(first.status, 200);
+  const second = await request();
+  assert.equal(second.status, 400);
+  assert.equal(mock.data.get("wallets")["87654321"].balance, 100);
+  assert.equal(mock.data.get("agentApprovalHistory").length, 1);
+});
