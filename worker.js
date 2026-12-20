@@ -215,6 +215,24 @@ function isValidWithdrawalAmount(amount) {
 }
 __name(isValidWithdrawalAmount, "isValidWithdrawalAmount");
 
+function summarizePlatformLedger(ledger) {
+  const totals = (Array.isArray(ledger) ? ledger : []).reduce((sum, item) => {
+    const amount = Number(item.amount) || 0;
+    if (item.type === "deposit_accepted") sum.depositCredits += amount;
+    if (item.type === "withdrawal_accepted") sum.withdrawalPaid += amount;
+    if (item.type === "withdrawal_refunded") sum.withdrawalRefunds += amount;
+    if (item.type === "withdrawal_pending") sum.pendingWithdrawals += amount;
+    if (item.type === "withdrawal_accepted" || item.type === "withdrawal_refunded") sum.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0;
+    sum.grossAmount += Number(item.grossAmount) || 0;
+    sum.prizeContribution += Number(item.prizeContribution) || 0;
+    sum.serviceFee += Number(item.serviceFee) || 0;
+    return sum;
+  }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0 });
+  for (const key of Object.keys(totals)) totals[key] = Math.round(totals[key] * 100) / 100;
+  return totals;
+}
+__name(summarizePlatformLedger, "summarizePlatformLedger");
+
 function retainFinancialRequests(requests, limit = 300) {
   const all = Array.isArray(requests) ? requests : [];
   const pending = all.filter(request => request && request.status === "pending");
@@ -1164,18 +1182,7 @@ var BingoRoom = class {
     if (url.pathname === "/admin-platform-ledger") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const ledger = await this.state.storage.get("platformLedger") || [];
-      const totals = ledger.reduce((sum, item) => {
-        const amount = Number(item.amount) || 0;
-        if (item.type === "deposit_accepted") sum.depositCredits += amount;
-        if (item.type === "withdrawal_accepted") sum.withdrawalPaid += amount;
-        if (item.type === "withdrawal_refunded") sum.withdrawalRefunds += amount;
-        if (item.type === "withdrawal_pending") sum.pendingWithdrawals += amount;
-        sum.grossAmount += Number(item.grossAmount) || 0;
-        sum.prizeContribution += Number(item.prizeContribution) || 0;
-        sum.serviceFee += Number(item.serviceFee) || 0;
-        return sum;
-      }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0 });
-      for (const key of Object.keys(totals)) totals[key] = Math.round(totals[key] * 100) / 100;
+      const totals = summarizePlatformLedger(ledger);
       return json({ ok: true, totals, entries: ledger.slice(0, 500) });
     }
     if (url.pathname === "/admin-wallet") {
@@ -1369,7 +1376,7 @@ var BingoRoom = class {
         wallets[req.playerId] = wallet;
         await txn.put("wallets", wallets);
         const platformLedger = await txn.get("platformLedger") || [];
-        platformLedger.unshift({ id: crypto.randomUUID(), type: decision === "accept" ? "withdrawal_accepted" : "withdrawal_refunded", playerId: req.playerId, requestId: req.id, amount: req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
+        platformLedger.unshift({ id: crypto.randomUUID(), type: decision === "accept" ? "withdrawal_accepted" : "withdrawal_refunded", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
         await txn.put("platformLedger", platformLedger.slice(0, 5000));
         const assignmentAtReview = assignments[String(req.playerId)] || {};
         const assignedAgentIdAtReview = String(req.reviewAgentId || req.agentId || assignmentAtReview.agentId || "");
@@ -1830,7 +1837,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
