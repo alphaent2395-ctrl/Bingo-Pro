@@ -1188,11 +1188,15 @@ addCards();refresh();loadWallet();loadMyHistory();registerReferral();if(String(u
 setInterval(refresh,2000);
 // Update the large countdown display locally every second between state refreshes.
 setInterval(()=>{
-  if(game.phase!=="countdown"||!game.countdownEndsAt)return;
-  const deadline=typeof game.countdownEndsAt==="number"?game.countdownEndsAt:Date.parse(game.countdownEndsAt);
+  const number=$("countdownNumber"),ring=$("countdownRing"),subtitle=$("countdownSubtitle");
+  if(game.phase!=="countdown"||!game.countdownEndsAt){
+    if(game.phase==="waiting"&&number)number.textContent="30";
+    return;
+  }
+  const raw=Number(game.countdownEndsAt);
+  const deadline=Number.isFinite(raw)?(raw<1e12?raw*1000:raw):Date.parse(game.countdownEndsAt);
   if(!Number.isFinite(deadline))return;
   const seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));
-  const number=$("countdownNumber"),ring=$("countdownRing"),subtitle=$("countdownSubtitle");
   if(number)number.textContent=String(seconds);
   if(ring)ring.classList.toggle("urgent",seconds<=5);
   if(subtitle)subtitle.textContent=seconds<=5?"ዝግጁ ሁኑ!":"Number Board እየተዘጋጀ ነው";
