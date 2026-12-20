@@ -492,3 +492,79 @@ test("commission rate endpoint rejects values outside zero to one hundred percen
   }
   assert.equal(mock.data.get("agentCommissionRate"), undefined);
 });
+
+
+test("pending finance requests remain visible only to the agent captured at request creation after reassignment", async () => {
+  const mock = makeRoom({
+    agents: {
+      "11111111": { name: "Former Agent", active: true },
+      "22222222": { name: "New Agent", active: true }
+    },
+    agentCustomers: { "33333333": { agentId: "22222222" } },
+    depositRequests: [{
+      id: "dep-reassigned", playerId: "33333333", playerName: "Customer",
+      amount: 100, method: "Telebirr", reference: "TX-REASSIGNED",
+      normalizedReference: "tx-reassigned", status: "pending", createdAt: 1000,
+      agentId: "11111111"
+    }],
+    withdrawalRequests: [{
+      id: "wd-reassigned", playerId: "33333333", playerName: "Customer",
+      amount: 20, method: "Telebirr", status: "pending", createdAt: 1000,
+      agentId: "11111111"
+    }]
+  });
+  for (const agentId of ["11111111", "22222222"]) {
+    const response = await mock.room.fetch(new Request("https://bingo.test/agent-inbox", {
+      headers: { "X-Verified-Telegram-Id": agentId, "X-Verified-Telegram-Name": "Agent" }
+    }));
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    if (agentId === "11111111") {
+      assert.deepEqual(data.deposits.map(x => x.id), ["dep-reassigned"]);
+      assert.deepEqual(data.withdrawals.map(x => x.id), ["wd-reassigned"]);
+    } else {
+      assert.equal(data.deposits.length, 0);
+      assert.equal(data.withdrawals.length, 0);
+    }
+  }
+});
+
+test("only the originally captured agent can review a pending deposit after customer reassignment", async () => {
+  const mock = makeRoom({
+    agents: {
+      "11111111": { name: "Former Agent", active: true },
+      "22222222": { name: "New Agent", active: true }
+    },
+    agentCustomers: { "33333333": { agentId: "22222222" } },
+    depositRequests: [{
+      id: "dep-review-reassigned", playerId: "33333333", playerName: "Customer",
+      amount: 100, method: "Telebirr", reference: "TX-REVIEW-REASSIGNED",
+      normalizedReference: "tx-review-reassigned", status: "pending", createdAt: 1000,
+      agentId: "11111111"
+    }],
+    depositReferenceIndex: {},
+    wallets: { "33333333": { balance: 0, transactions: [] } }
+  });
+  const newAgent = await mock.room.fetch(new Request("https://bingo.test/review-deposit", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "22222222",
+      "X-Verified-Telegram-Name": "New Agent"
+    },
+    body: JSON.stringify({ id: "dep-review-reassigned", decision: "accept" })
+  }));
+  assert.equal(newAgent.status, 403);
+
+  const formerAgent = await mock.room.fetch(new Request("https://bingo.test/review-deposit", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "11111111",
+      "X-Verified-Telegram-Name": "Former Agent"
+    },
+    body: JSON.stringify({ id: "dep-review-reassigned", decision: "accept" })
+  }));
+  assert.equal(formerAgent.status, 200);
+  assert.equal(mock.data.get("wallets")["33333333"].balance, 100);
+});
