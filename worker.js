@@ -418,9 +418,9 @@ var BingoRoom = class {
       const assignments = await this.state.storage.get("agentCustomers") || {};
       const customerIds = new Set(Object.entries(assignments).filter(([, a]) => a.agentId === userId).map(([id]) => id));
       const deposits = (await this.state.storage.get("depositRequests") || []).filter(r =>
-        r.status === "pending" && (r.agentId ? String(r.agentId) === userId : customerIds.has(String(r.playerId))));
+        r.status === "pending" && String(r.reviewAgentId || r.agentId || assignments[String(r.playerId)]?.agentId || "") === userId);
       const withdrawals = (await this.state.storage.get("withdrawalRequests") || []).filter(r =>
-        r.status === "pending" && (r.agentId ? String(r.agentId) === userId : customerIds.has(String(r.playerId))));
+        r.status === "pending" && String(r.reviewAgentId || r.agentId || assignments[String(r.playerId)]?.agentId || "") === userId);
       return json({ ok: true, deposits, withdrawals, customerCount: customerIds.size });
     }
     if (method === "GET" && url.pathname === "/agent-approval-history") {
@@ -472,8 +472,26 @@ var BingoRoom = class {
         }
         assignments[playerId] = { agentId, assignedAt: Date.now(), assignedBy: userId, previousAgentId: previous };
         await txn.put("agentCustomers", assignments);
+        // Re-route pending reviews to the newly assigned agent without rewriting
+        // the original agent attribution used for historical commission reporting.
+        let reroutedDepositCount = 0;
+        let reroutedWithdrawalCount = 0;
+        const pendingDeposits = await txn.get("depositRequests") || [];
+        for (const request of pendingDeposits) {
+          if (String(request.playerId) !== playerId || request.status !== "pending") continue;
+          request.reviewAgentId = agentId;
+          reroutedDepositCount++;
+        }
+        if (reroutedDepositCount) await txn.put("depositRequests", pendingDeposits);
+        const pendingWithdrawals = await txn.get("withdrawalRequests") || [];
+        for (const request of pendingWithdrawals) {
+          if (String(request.playerId) !== playerId || request.status !== "pending") continue;
+          request.reviewAgentId = agentId;
+          reroutedWithdrawalCount++;
+        }
+        if (reroutedWithdrawalCount) await txn.put("withdrawalRequests", pendingWithdrawals);
         const logs = await txn.get("agentManagementHistory") || [];
-        logs.unshift({ id: crypto.randomUUID(), agentId, playerId, action: "assign_customer", previousAgentId: previous, lockedHistoricalDepositCount, adminId: userId, adminName: userName, at: Date.now() });
+        logs.unshift({ id: crypto.randomUUID(), agentId, playerId, action: "assign_customer", previousAgentId: previous, lockedHistoricalDepositCount, reroutedDepositCount, reroutedWithdrawalCount, adminId: userId, adminName: userName, at: Date.now() });
         await txn.put("agentManagementHistory", logs.slice(0, 1000));
         return { ok: true, playerId, agentId, previousAgentId: previous };
       });
@@ -976,8 +994,8 @@ var BingoRoom = class {
         const idx = requests.findIndex(r => r.id === requestId);
         if (idx < 0) return { error: "ጥያቄው አልተገኘም።" };
         const req = requests[idx];
-        const requestAgentId = req.agentId ? String(req.agentId) : assignments[String(req.playerId)]?.agentId;
-        if (!isAdmin && (String(req.playerId) === userId || requestAgentId !== userId)) return { error: "You can only review requests assigned to you when they were created." };
+        const requestAgentId = req.reviewAgentId ? String(req.reviewAgentId) : (req.agentId ? String(req.agentId) : assignments[String(req.playerId)]?.agentId);
+        if (!isAdmin && (String(req.playerId) === userId || requestAgentId !== userId)) return { error: "You can only review requests currently assigned to you." };
         if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
         const referenceKey = String(req.method || "").toLowerCase() + ":" + String(req.normalizedReference || String(req.reference || "").toLowerCase().replace(/\\s+/g, ""));
         const referenceIndex = await txn.get("depositReferenceIndex") || {};
@@ -1056,8 +1074,8 @@ var BingoRoom = class {
         const idx = requests.findIndex(r => r.id === requestId);
         if (idx < 0) return { error: "ጥያቄው አልተገኘም።" };
         const req = requests[idx];
-        const requestAgentId = req.agentId ? String(req.agentId) : assignments[String(req.playerId)]?.agentId;
-        if (!isAdmin && (String(req.playerId) === userId || requestAgentId !== userId)) return { error: "You can only review requests assigned to you when they were created." };
+        const requestAgentId = req.reviewAgentId ? String(req.reviewAgentId) : (req.agentId ? String(req.agentId) : assignments[String(req.playerId)]?.agentId);
+        if (!isAdmin && (String(req.playerId) === userId || requestAgentId !== userId)) return { error: "You can only review requests currently assigned to you." };
         if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
         const wallets = await txn.get("wallets") || {};
         const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
