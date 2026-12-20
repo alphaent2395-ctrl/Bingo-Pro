@@ -31,7 +31,6 @@ test("financial request retention handles empty and invalid inputs", () => {
 });
 
 
-import { isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger } from "../worker.js";
 
 test("deposit amount boundaries are enforced in ETB", () => {
   assert.equal(isValidDepositAmount(40), true);
