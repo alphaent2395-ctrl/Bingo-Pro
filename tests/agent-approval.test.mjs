@@ -883,3 +883,53 @@ test("deactivating and removing an agent preserves assignments, commission, payo
   assert.equal(row.commission, 20);
   assert.equal(row.paidCommission, 5);
 });
+
+
+test("reassigning a customer revokes the previous agent's pending-review access and reroutes requests", async () => {
+  const mock = makeRoom({
+    agents: {
+      "12345678": { id: "12345678", name: "Old Agent", active: true },
+      "22223333": { id: "22223333", name: "New Agent", active: true }
+    },
+    registeredUsers: { "87654321": { id: "87654321", name: "Customer" } },
+    agentCustomers: { "87654321": { agentId: "12345678", assignedAt: 100 } },
+    depositRequests: [{
+      id: "dep-reroute", playerId: "87654321", playerName: "Customer",
+      amount: 100, method: "Telebirr", reference: "TX-REROUTE",
+      normalizedReference: "tx-reroute", status: "pending", createdAt: 1000,
+      agentId: "12345678"
+    }],
+    depositReferenceIndex: {},
+    wallets: { "87654321": { balance: 0, transactions: [] } },
+    agentCommissionRate: 10
+  });
+  const assign = await mock.room.fetch(new Request("https://bingo.test/admin-agent-assign", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": "7838251296" },
+    body: JSON.stringify({ playerId: "87654321", agentId: "22223333" })
+  }));
+  assert.equal(assign.status, 200);
+  assert.equal(mock.data.get("depositRequests")[0].agentId, "12345678");
+  assert.equal(mock.data.get("depositRequests")[0].reviewAgentId, "22223333");
+
+  const oldInbox = await mock.room.fetch(new Request("https://bingo.test/agent-inbox", {
+    headers: { "X-Verified-Telegram-Id": "12345678" }
+  }));
+  assert.equal((await oldInbox.json()).deposits.length, 0);
+  const newInbox = await mock.room.fetch(new Request("https://bingo.test/agent-inbox", {
+    headers: { "X-Verified-Telegram-Id": "22223333" }
+  }));
+  assert.equal((await newInbox.json()).deposits.length, 1);
+
+  const review = agentId => mock.room.fetch(new Request("https://bingo.test/review-deposit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": agentId },
+    body: JSON.stringify({ id: "dep-reroute", decision: "accept" })
+  }));
+  assert.equal((await review("12345678")).status, 409);
+  const accepted = await review("22223333");
+  assert.equal(accepted.status, 200);
+  assert.equal(mock.data.get("depositRequests")[0].agentId, "12345678");
+  assert.equal(mock.data.get("depositRequests")[0].reviewAgentId, "22223333");
+  assert.equal(mock.data.get("depositRequests")[0].commissionAmount, 10);
+});
