@@ -434,6 +434,42 @@ test("admin commission report separates accrued, paid, unpaid and legacy deposit
 });
 
 
+test("commission payout totals remain accurate after payout history is capped", async () => {
+  const oldPayouts = Array.from({ length: 2000 }, (_, i) => ({
+    id: "old-" + i, agentId: "12345678", amount: 0.01,
+    reference: "OLD-" + i, paidBy: "7838251296", paidAt: i
+  }));
+  const mock = makeRoom({
+    agents: { "12345678": { name: "Agent One", active: true } },
+    depositRequests: [{
+      id: "dep-long-ledger", playerId: "87654321", amount: 300,
+      status: "accepted", agentId: "12345678",
+      commissionRateApplied: 10, commissionAmount: 30
+    }],
+    agentCommissionPayouts: oldPayouts
+  });
+  const adminHeaders = {
+    "Content-Type": "application/json",
+    "X-Verified-Telegram-Id": "7838251296",
+    "X-Verified-Telegram-Name": "Admin"
+  };
+  const first = await mock.room.fetch(new Request("https://bingo.test/admin-agent-commission-payout", {
+    method: "POST", headers: adminHeaders,
+    body: JSON.stringify({ agentId: "12345678", amount: 10, reference: "NEW-001" })
+  }));
+  assert.equal(first.status, 200);
+  assert.equal((mock.data.get("agentCommissionPayouts") || []).length, 2000);
+  assert.equal(mock.data.get("agentCommissionPayoutTotals")["12345678"], 30);
+
+  const second = await mock.room.fetch(new Request("https://bingo.test/admin-agent-commission-payout", {
+    method: "POST", headers: adminHeaders,
+    body: JSON.stringify({ agentId: "12345678", amount: 0.01, reference: "NEW-002" })
+  }));
+  assert.equal(second.status, 400);
+  assert.match((await second.json()).error, /0\\.00 ETB/);
+});
+
+
 test("multiple partial commission payouts cannot exceed the remaining balance", async () => {
   const mock = makeRoom({
     agents: { "12345678": { name: "Agent One", active: true } },
