@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateWin, pickNextNumber } from "../worker.js";
+import { evaluateWin, pickNextNumber, isValidDepositAmount, isValidWithdrawalAmount } from "../worker.js";
 
 const grid = Array.from({ length: 5 }, (_, r) =>
   Array.from({ length: 5 }, (_, c) => r * 5 + c + 1)
@@ -138,4 +138,17 @@ test("draw never repeats a number and respects the random selection range", () =
   assert.equal(picked, 6);
   assert.equal(calledNumbers.includes(picked), false);
   assert.equal(pickNextNumber(calledNumbers, () => 0.999999), 75);
+});
+
+
+test("deposit amount accepts the 40 ETB minimum and rejects lower values", () => {
+  assert.equal(isValidDepositAmount(40), true);
+  assert.equal(isValidDepositAmount(39.99), false);
+  assert.equal(isValidDepositAmount(0), false);
+});
+
+test("withdrawal amount accepts the 5000 ETB maximum and rejects higher values", () => {
+  assert.equal(isValidWithdrawalAmount(5000), true);
+  assert.equal(isValidWithdrawalAmount(5000.01), false);
+  assert.equal(isValidWithdrawalAmount(0), false);
 });
