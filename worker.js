@@ -1764,7 +1764,7 @@ var BingoRoom = class {
   }
 };
 
-export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
