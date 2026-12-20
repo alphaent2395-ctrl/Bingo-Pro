@@ -358,7 +358,7 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 <div class="notice"><label for="depositMethod">የክፍያ ዘዴ</label><select id="depositMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
 <label for="depositAmount">መጠን (ETB)</label><input id="depositAmount" type="number" min="40" max="1000000" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
 <label for="depositReference">የግብይት ማጣቀሻ / የሙከራ ቁጥር</label><input id="depositReference" maxlength="100" placeholder="የሙከራ reference ያስገቡ" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<button id="submitDeposit" type="button">ጥያቄ ላክ</button><div id="depositMessage" class="muted" style="margin-top:8px">ይህ የDEM/div></div>
+<button id="submitDeposit" type="button">ጥያቄ ላክ</button><div id="depositMessage" class="muted" role="status" aria-live="polite" style="margin-top:8px">ይህ የDEMO ጥያቄ ነው፤ ክፍያው Admin እስኪያረጋግጥ ድረስ Wallet አይጨምርም።</div></div>
 <h2 style="margin-top:16px">የጥያቄ ሁኔታ</h2><div id="myDepositRequests" class="notice">ጥያቄዎች የሉም።</div>
 <p class="foot">የDEMO ቁጥሮቹ በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ፤ የእውነተኛ ገንዘብ ዋጋ የላቸውም።</p>
 </div>
@@ -366,15 +366,7 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 <section class="panel tab-page hidden" id="withdrawPage">
 <div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromWithdraw">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💸 WITHDRAW</h2></div>
 <div id="walletWithdrawPanel" class="wallet-extra"><h2 style="margin-top:16px">💸 Withdrawal ጥያቄ</h2>
-<div class="notice"><label for="withdrawMethod">የመቀበያ ዘዴ</label><select id="withdrawMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
-<label for="withdrawAmount">የሚወጣ መጠን (ETB)</label><input id="withdrawAmount" type="number" min="0.01" max="5000" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<label for="withdrawAccount">የመቀበያ ሂሳብ / ስልክ ቁጥር</label><input id="withdrawAccount" maxlength="80" placeholder="የሂሳብ ቁጥር" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<label for="withdrawAccountName">የሂሳብ ባለቤት ስም</label><input id="withdrawAccountName" maxlength="80" placeholder="ሙሉ ስም" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<button id="submitWithdrawal" type="button">Withdrawal ጥያቄ ላክ</button><div id="withdrawMessage" class="muted" style="margin-top:8px">ጥያቄው Admin እስኪያጸድቅ ድረስ መጠኑ ከDEMO Balance ይያዛል።</div></div>
-<h3>የWithdrawal ጥያቄዎቼ</h3><div id="myWithdrawalRequests" class="notice">ጥያቄዎች የሉም።</div>
-</div>
-<div id="walletWithdrawPanel" class="wallet-extra hidden"><h2 style="margin-top:16px">💸 Withdrawal ጥያቄ</h2>
-<div class="notice"><label for="withdrawMethod">የመቀበያ ዘዴ</label><select id="withdrawMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
+<div class="notice"><div class="muted" style="margin-bottom:10px">ያለዎት DEMO ቀሪ ሂሳብ፦ <b id="withdrawAvailableBalance">0.00 ETB</b></div><label for="withdrawMethod">የመቀበያ ዘዴ</label><select id="withdrawMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
 <label for="withdrawAmount">የሚወጣ መጠን (ETB)</label><input id="withdrawAmount" type="number" min="0.01" max="5000" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
 <label for="withdrawAccount">የመቀበያ ሂሳብ / ስልክ ቁጥር</label><input id="withdrawAccount" maxlength="80" placeholder="የሂሳብ ቁጥር" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
 <label for="withdrawAccountName">የሂሳብ ባለቤት ስም</label><input id="withdrawAccountName" maxlength="80" placeholder="ሙሉ ስም" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
@@ -796,6 +788,7 @@ async function loadWallet(){
     // WIN shows recorded Bingo prize payouts present in the wallet transaction history.
     const winTotal=Number.isFinite(Number(data.totalBingoWinnings))?Number(data.totalBingoWinnings):tx.filter(t=>t.type==="bingo_prize").reduce((n,t)=>n+Number(t.amount||0),0);
     const balanceText=Number(data.balance||0).toFixed(2)+" ETB";
+    if($("withdrawAvailableBalance"))$("withdrawAvailableBalance").textContent=balanceText;
     if($("demoBalance"))$("demoBalance").textContent=balanceText;
     if($("demoWinBalance"))$("demoWinBalance").textContent=winTotal.toFixed(2)+" ETB";
     if($("livePlayBalance"))$("livePlayBalance").textContent=Number(data.balance||0).toFixed(2);
@@ -820,9 +813,13 @@ async function loadMyWithdrawalRequests(){
   }catch(e){$("myWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም።";}
 }
 $("submitWithdrawal")?.addEventListener("click",async()=>{
-  const btn=$("submitWithdrawal");btn.disabled=true;
+  const btn=$("submitWithdrawal");
+  const amount=Number($("withdrawAmount").value);
+  if(!Number.isFinite(amount)||amount<=0||amount>5000){$("withdrawMessage").textContent="❌ የሚወጣው መጠን ከ0 በላይ እና ከ5,000 ETB መብለጥ የለበትም።";return;}
+  if(!$("withdrawAccount").value.trim()||!$("withdrawAccountName").value.trim()){$("withdrawMessage").textContent="❌ የሂሳብ ቁጥርና የባለቤት ስም ያስገቡ።";return;}
+  btn.disabled=true;
   try{
-    const result=await api("/withdraw-request",{method:$("withdrawMethod").value,amount:Number($("withdrawAmount").value),account:$("withdrawAccount").value,accountName:$("withdrawAccountName").value});
+    await api("/withdraw-request",{method:$("withdrawMethod").value,amount,account:$("withdrawAccount").value.trim(),accountName:$("withdrawAccountName").value.trim()});
     $("withdrawMessage").textContent="✓ ጥያቄው ተልኳል። Admin እስኪመልስ ይጠብቁ።";
     $("withdrawAmount").value="";$("withdrawAccount").value="";$("withdrawAccountName").value="";
     await Promise.all([loadWallet(),loadMyWithdrawalRequests()]);
@@ -854,9 +851,13 @@ async function loadMyDepositRequests(){
   }catch(e){$("myDepositRequests").textContent="ጥያቄ መጫን አልተቻለም።";}
 }
 $("submitDeposit").onclick=async()=>{
-  const btn=$("submitDeposit");btn.disabled=true;
+  const btn=$("submitDeposit");
+  const amount=Number($("depositAmount").value);
+  if(!Number.isFinite(amount)||amount<40){$("depositMessage").textContent="❌ ዝቅተኛው Deposit 40 ETB ነው።";return;}
+  if(!$("depositReference").value.trim()){$("depositMessage").textContent="❌ የግብይት ማጣቀሻ ያስገቡ።";return;}
+  btn.disabled=true;
   try{
-    const result=await api("/deposit-request",{method:$("depositMethod").value,amount:Number($("depositAmount").value),reference:$("depositReference").value});
+    await api("/deposit-request",{method:$("depositMethod").value,amount,reference:$("depositReference").value.trim()});
     $("depositMessage").textContent="✓ የDEMO ጥያቄዎ ተልኳል። Admin እስኪመልስ ይጠብቁ።";
     $("depositAmount").value="";$("depositReference").value="";
     await loadWallet();await loadMyDepositRequests();await loadMyWithdrawalRequests();
