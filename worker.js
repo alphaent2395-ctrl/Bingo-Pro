@@ -487,6 +487,9 @@ var BingoRoom = class {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       let rateBody = {};
       try { rateBody = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+      if (rateBody.rate === null || rateBody.rate === undefined || (typeof rateBody.rate === "string" && !rateBody.rate.trim())) {
+        return json({ error: "Commission rate must be between 0 and 100 percent." }, 400);
+      }
       const rate = Number(rateBody.rate);
       if (!Number.isFinite(rate) || rate < 0 || rate > 100) return json({ error: "Commission rate must be between 0 and 100 percent." }, 400);
       const normalizedRate = Math.round(rate * 100) / 100;
