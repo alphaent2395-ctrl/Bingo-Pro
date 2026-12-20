@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateWin, pickNextNumber, isValidDepositAmount, isValidWithdrawalAmount } from "../worker.js";
+import { evaluateWin, pickNextNumber, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError } from "../worker.js";
 
 const grid = Array.from({ length: 5 }, (_, r) =>
   Array.from({ length: 5 }, (_, c) => r * 5 + c + 1)
@@ -151,4 +151,44 @@ test("withdrawal amount accepts the 5000 ETB maximum and rejects higher values",
   assert.equal(isValidWithdrawalAmount(5000), true);
   assert.equal(isValidWithdrawalAmount(5000.01), false);
   assert.equal(isValidWithdrawalAmount(0), false);
+});
+
+
+const reviewAssignments = { "customer-1": { agentId: "agent-1" } };
+const reviewAgents = {
+  "agent-1": { active: true },
+  "agent-2": { active: true },
+  "agent-off": { active: false }
+};
+const reviewRequest = { id: "request-1", playerId: "customer-1", agentId: "agent-1" };
+
+test("finance review: admin can review any request", () => {
+  assert.equal(financeReviewAuthorizationError("admin-1", reviewRequest, {}, {}, "admin-1"), null);
+});
+
+test("finance review: assigned active agent can review assigned customer request", () => {
+  assert.equal(financeReviewAuthorizationError("agent-1", reviewRequest, reviewAssignments, reviewAgents), null);
+});
+
+test("finance review: inactive and unknown users cannot review", () => {
+  assert.match(financeReviewAuthorizationError("agent-off", reviewRequest, reviewAssignments, reviewAgents), /Not authorized/);
+  assert.match(financeReviewAuthorizationError("random-user", reviewRequest, reviewAssignments, reviewAgents), /Not authorized/);
+});
+
+test("finance review: active agent cannot review another agent's request", () => {
+  assert.match(financeReviewAuthorizationError("agent-2", reviewRequest, reviewAssignments, reviewAgents), /currently assigned/);
+});
+
+test("finance review: active agent cannot review an unassigned request", () => {
+  assert.match(financeReviewAuthorizationError("agent-1", { ...reviewRequest, agentId: null }, {}, reviewAgents), /currently assigned/);
+});
+
+test("finance review: active agent cannot approve their own request", () => {
+  assert.match(financeReviewAuthorizationError("agent-1", { ...reviewRequest, playerId: "agent-1" }, {}, reviewAgents), /currently assigned/);
+});
+
+test("finance review: current review assignment takes precedence over historical agent", () => {
+  const reassigned = { ...reviewRequest, reviewAgentId: "agent-2" };
+  assert.equal(financeReviewAuthorizationError("agent-2", reassigned, reviewAssignments, reviewAgents), null);
+  assert.match(financeReviewAuthorizationError("agent-1", reassigned, reviewAssignments, reviewAgents), /currently assigned/);
 });
