@@ -66,6 +66,21 @@ test("platform ledger totals clear pending withdrawals when accepted or refunded
   assert.equal(totals.serviceFee, 2);
 });
 
+test("paid bingo prizes match between ledger history and lifetime totals", () => {
+  const entries = [
+    { type: "card_sale", grossAmount: 20, prizeContribution: 16, serviceFee: 4 },
+    { type: "bingo_prize_paid", amount: 12.34 },
+    { type: "bingo_prize_paid", amount: 3.66 }
+  ];
+  const fromHistory = summarizePlatformLedger(entries);
+  const lifetime = entries.reduce((totals, entry) => addPlatformLedgerEntry(totals, entry), summarizePlatformLedger([]));
+  assert.equal(fromHistory.prizesPaid, 16);
+  assert.equal(lifetime.prizesPaid, 16);
+  assert.equal(fromHistory.grossAmount, lifetime.grossAmount);
+  assert.equal(fromHistory.prizeContribution, lifetime.prizeContribution);
+  assert.equal(fromHistory.serviceFee, lifetime.serviceFee);
+});
+
 test("platform ledger totals support legacy withdrawal review records", () => {
   const totals = summarizePlatformLedger([
     { type: "withdrawal_pending", amount: 500 },
