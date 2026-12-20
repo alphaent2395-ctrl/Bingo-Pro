@@ -752,7 +752,7 @@ var BingoRoom = class {
         const logs = await txn.get("agentManagementHistory") || [];
         logs.unshift({ id: crypto.randomUUID(), agentId: targetId, action, reason: action === "add" ? "" : reason, affectedCustomerCount, pendingDepositCount, pendingWithdrawalCount, adminId: userId, adminName: userName, at: now });
         await txn.put("agentManagementHistory", logs.slice(0, 1000));
-        return { ok: true, agent: agents[targetId] };
+        return { ok: true, agent: agents[targetId], affectedCustomerCount, pendingDepositCount, pendingWithdrawalCount };
       });
       return json(result, result.error ? 409 : 200);
     }
