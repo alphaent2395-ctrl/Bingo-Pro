@@ -696,10 +696,18 @@ function playBingoSound(){
   }catch(e){console.warn("BINGO sound unavailable",e);}
 }
 function announceCalledNumber(number){
-  if(!number||!("speechSynthesis" in window))return;
-  const letterAmharic={B:"ቢ",I:"አይ",N:"ኤን",G:"ጂ",O:"ኦ"}[letters[Math.floor((number-1)/15)]];
-  const utterance=new SpeechSynthesisUtterance(letterAmharic+" "+number+" ቁጥር");
-  utterance.lang="am-ET";utterance.rate=0.82;
+  if(!Number.isInteger(Number(number))||Number(number)<1||Number(number)>75)return;
+  // Always provide a local audio cue; speech support varies by device and installed voices.
+  playBingoSound();
+  if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined")return;
+  const value=Number(number);
+  const letterAmharic={B:"ቢ",I:"አይ",N:"ኤን",G:"ጂ",O:"ኦ"}[letters[Math.floor((value-1)/15)]];
+  const utterance=new SpeechSynthesisUtterance(letterAmharic+" "+value+" ቁጥር");
+  utterance.lang="am-ET";utterance.rate=0.82;utterance.pitch=1;
+  // Prefer an installed Amharic voice when the device provides one.
+  const voices=window.speechSynthesis.getVoices?.()||[];
+  const amharicVoice=voices.find(voice=>/^am([_-]|$)/i.test(voice.lang));
+  if(amharicVoice)utterance.voice=amharicVoice;
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utterance);
 }
