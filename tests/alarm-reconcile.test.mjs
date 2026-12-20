@@ -266,7 +266,7 @@ test("history endpoints return private player history and safe public summaries"
     calledCount: 35, playersCount: 2, winnersCount: 2
   });
 
-  const adminResponse = await room.fetch(new Request("https://bingo.test/admin-history"));
+  const adminResponse = await room.fetch(new Request("https://bingo.test/admin-history", { headers: { "X-Verified-Telegram-Id": "7838251296" } }));
   const adminHistory = await adminResponse.json();
   assert.equal(adminResponse.status, 200);
   assert.equal(adminHistory.gamesHistory.length, 1);
