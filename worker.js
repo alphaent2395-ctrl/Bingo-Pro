@@ -982,7 +982,21 @@ var BingoRoom = class {
         const reviewedAt = Date.now();
         if (decision === "reject") {
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
-          wallet.transactions = [{ id: req.id, type: "withdrawal_refund", amount: req.amount, note: "Withdrawal ተከልክሏል — ተመላሽ", reviewedBy: userId, reviewedAt, createdAt: reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
+          const refundTransaction = {
+            id: req.id,
+            type: "withdrawal_refund",
+            amount: req.amount,
+            note: "Withdrawal ተከልክሏል — ተመላሽ",
+            reviewedBy: userId,
+            reviewedAt,
+            createdAt: reviewedAt
+          };
+          // Replace the original pending transaction instead of showing two rows
+          // with the same request ID in the player's wallet history.
+          const existingIndex = (wallet.transactions || []).findIndex(t => t.id === req.id);
+          wallet.transactions = existingIndex >= 0
+            ? wallet.transactions.map((t, i) => i === existingIndex ? refundTransaction : t).slice(0, 100)
+            : [refundTransaction, ...(wallet.transactions || [])].slice(0, 100);
         } else {
           const existing = (wallet.transactions || []).some(t => t.id === req.id);
           wallet.transactions = existing
