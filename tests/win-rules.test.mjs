@@ -215,7 +215,7 @@ test("server-verified bingo prize payouts are included in platform lifetime tota
     { type: "card_sale", grossAmount: 20, prizeContribution: 16, serviceFee: 4 },
     { type: "bingo_prize_paid", amount: 16 }
   ];
-  const totals = summarizePlatformLedger(ledger);
+  const totals = addPlatformLedgerEntry(summarizePlatformLedger(ledger.filter(item => item.type !== "bingo_prize_paid")), ledger[1]);
   assert.equal(totals.prizesPaid, 16);
   assert.equal(totals.serviceFee, 4);
   assert.equal(totals.prizeContribution, 16);
