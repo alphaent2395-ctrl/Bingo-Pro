@@ -130,7 +130,7 @@ test("finance review authorization is limited to the assigned active agent or ad
   assert.equal(financeReviewAuthorizationError("3001", request, assignments, activeAgents), null);
   assert.match(financeReviewAuthorizationError("3002", request, assignments, activeAgents), /assigned/i);
   assert.match(financeReviewAuthorizationError("3003", request, assignments, activeAgents), /Not authorized/i);
-  assert.match(financeReviewAuthorizationError("2001", request, assignments, activeAgents), /assigned/i);
+  assert.match(financeReviewAuthorizationError("2001", request, assignments, activeAgents), /Not authorized/i);
 });
 
 test("finance review follows explicit reassignment and blocks inactive prior agent", () => {
