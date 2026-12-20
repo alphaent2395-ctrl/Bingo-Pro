@@ -1079,6 +1079,26 @@ body.game-live #gamePage #myCards .mycard .cell.just-called{
 
 
 
+/* FORCE Home picker to five columns, including Telegram Android WebView. */
+(function(){
+ function applyFiveColumns(){
+  const grid=document.getElementById("cardGrid");
+  if(!grid)return;
+  grid.style.setProperty("display","grid","important");
+  grid.style.setProperty("grid-template-columns","repeat(5,minmax(0,1fr))","important");
+  grid.style.setProperty("gap","7px","important");
+  grid.querySelectorAll(".tile").forEach(tile=>{
+   tile.style.setProperty("min-width","0","important");
+   tile.style.setProperty("width","100%","important");
+   tile.style.setProperty("box-sizing","border-box","important");
+  });
+ }
+ applyFiveColumns();
+ document.addEventListener("DOMContentLoaded",applyFiveColumns);
+ window.addEventListener("resize",applyFiveColumns);
+ setInterval(applyFiveColumns,1000);
+})();
+ 
 /* Dark / Light appearance switch */
 #appearanceSettings{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:14px;border:1px solid #33435e;border-radius:15px;background:#10192a;color:#e8edf6}
 #themeToggle{min-width:118px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #38d6a5;border-radius:999px;padding:10px 14px;background:#123c37;color:#b9ffe9;font-weight:900}
