@@ -687,6 +687,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   if($("livePlayers"))$("livePlayers").textContent=Object.keys(game.players||{}).length;
   $("liveGameMessage").textContent=game.phase==="countdown"?"ቆጠራው ተጀምሯል፤ ጨዋታው በቅርቡ ይጀምራል።":game.phase==="playing"?"በተጠራው ቁጥር ካርድዎን ይከታተሉ።":game.phase==="paused"?"ጨዋታው ለጊዜው ቆሟል።":game.phase==="finished"?"ዙሩ ተጠናቋል።":"ተጫዋቾች ካርድ እስኪመርጡ ይጠብቁ።";
   document.body.classList.toggle("game-live",game.phase==="playing"||game.phase==="paused"||game.phase==="finished");
+  if(typeof updateCountdownDisplay==="function")updateCountdownDisplay();
   if(lastAnnouncedNumber===null)lastAnnouncedNumber=n??null;
   else if(n&&n!==lastAnnouncedNumber){
     lastAnnouncedNumber=n;
