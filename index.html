@@ -310,6 +310,27 @@ body.game-live .flash-row .flash-cell.current{background:linear-gradient(145deg,
 .winner-spotlight-close{width:100%;margin-top:15px;padding:13px;border:1px solid #e9cf75;border-radius:12px;background:linear-gradient(135deg,#f4dc82,#bd922b);color:#182315;font-weight:1000;font-size:15px}
 @media(max-height:650px){.winner-spotlight-panel{padding:12px}.winner-spotlight-trophy{font-size:34px}.winner-spotlight-grid{gap:2px;padding:5px}.winner-spotlight-grid span{min-height:28px}}
 
+
+/* Personal cards inherit the same distinct B-I-N-G-O color identity */
+#myCards .mycard{border-color:#b99a37;background:linear-gradient(145deg,#0b2818,#06170e);box-shadow:0 5px 18px #0005}
+#myCards .mycard .board{gap:4px}
+#myCards .mycard .head{background:#0a1d12;color:#f2fff3;border:1px solid #31583b;border-radius:5px}
+#myCards .mycard .head.card-col-b{color:#8ce7a2;border-color:#286c3d}
+#myCards .mycard .head.card-col-i{color:#8fc8ff;border-color:#285b91}
+#myCards .mycard .head.card-col-n{color:#ffd18b;border-color:#95602b}
+#myCards .mycard .head.card-col-g{color:#e6a5f4;border-color:#844293}
+#myCards .mycard .head.card-col-o{color:#ffaaaa;border-color:#944040}
+#myCards .mycard .cell{background:#0a2114;border-color:#254a31;color:#e7f4e9}
+#myCards .mycard .cell.card-col-b{border-color:#286c3d}
+#myCards .mycard .cell.card-col-i{border-color:#285b91}
+#myCards .mycard .cell.card-col-n{border-color:#95602b}
+#myCards .mycard .cell.card-col-g{border-color:#844293}
+#myCards .mycard .cell.card-col-o{border-color:#944040}
+#myCards .mycard .cell.hit{background:linear-gradient(145deg,#d8e0db,#84938a);border-color:#f1f5f2;color:#263b2d;text-decoration:line-through}
+#myCards .mycard .cell.free{background:linear-gradient(145deg,#ffe88d,#c59c2e);border-color:#fff0aa;color:#172316;text-decoration:none}
+#myCards .mycard .cell.just-called{background:linear-gradient(145deg,#fff1a6,#d3a52c);border:2px solid #fff3b5;color:#152315;text-decoration:none;box-shadow:0 0 12px #f2d17b99;animation:cardCallPop .65s ease-out}
+@keyframes cardCallPop{0%{transform:scale(.78)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
+
 </style>
 </head>
 <body>
@@ -701,7 +722,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   // Admin histories are loaded separately through the protected endpoint.
   $("myCards").innerHTML=selected.map(id=>{
     const grid=makeCard(id),called=new Set(game.calledNumbers||[]);
-    return `<div class="mycard"><div class="row"><b>🎟 CARD #${id}</b><span class="muted">${game.phase==="finished"?"ዙሩ ተጠናቋል":"ራስ-ሰር አሸናፊ ማረጋገጫ"}</span></div><div class="board">${letters.map(l=>`<div class="head">${l}</div>`).join("")}${grid.flat().map(x=>`<div class="cell ${x==="FREE"?"free":called.has(x)?"hit":""}">${x}</div>`).join("")}</div></div>`;
+    return `<div class="mycard"><div class="row"><b>🎟 CARD #${id}</b><span class="muted">${game.phase==="finished"?"ዙሩ ተጠናቋል":"ራስ-ሰር አሸናፊ ማረጋገጫ"}</span></div><div class="board">${letters.map((l,c)=>`<div class="head card-col-${l.toLowerCase()}">${l}</div>`).join("")}${grid.flatMap((row,r)=>row.map((x,c)=>{const hit=x!=="FREE"&&called.has(x);return `<div class="cell card-col-${letters[c].toLowerCase()} ${x==="FREE"?"free":hit?"hit":""} ${hit&&Number(x)===Number(game.currentNumber)?"just-called":""}" aria-label="${letters[c]} ${x}">${x}</div>`;})).join("")}</div></div>`;
   }).join("")||'<div class="muted">እስካሁን ካርድ አልመረጡም።</div>';
   const countdownDeadline=typeof game.countdownEndsAt==="number"?game.countdownEndsAt:Date.parse(game.countdownEndsAt||"");
   const secondsLeft=game.phase==="countdown"&&Number.isFinite(countdownDeadline)?Math.max(0,Math.ceil((countdownDeadline-Date.now())/1000)):null;
