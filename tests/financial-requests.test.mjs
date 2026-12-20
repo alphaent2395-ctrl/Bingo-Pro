@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, addPlatformLedgerEntry } from "../worker.js";
 
 test("financial request retention never drops pending requests", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -72,5 +72,18 @@ test("platform ledger totals support legacy withdrawal review records", () => {
     { type: "withdrawal_pending", amount: 500 },
     { type: "withdrawal_accepted", amount: 500 }
   ]);
+  assert.equal(totals.pendingWithdrawals, 0);
+});
+
+test("incremental lifetime ledger totals remain accurate when detailed history is capped", () => {
+  let totals = summarizePlatformLedger([]);
+  totals = addPlatformLedgerEntry(totals, { type: "card_sale", grossAmount: 10, prizeContribution: 8, serviceFee: 2 });
+  totals = addPlatformLedgerEntry(totals, { type: "deposit_accepted", amount: 100 });
+  totals = addPlatformLedgerEntry(totals, { type: "withdrawal_pending", amount: 40 });
+  totals = addPlatformLedgerEntry(totals, { type: "withdrawal_accepted", amount: 40, pendingDelta: -40 });
+  assert.equal(totals.grossAmount, 10);
+  assert.equal(totals.serviceFee, 2);
+  assert.equal(totals.depositCredits, 100);
+  assert.equal(totals.withdrawalPaid, 40);
   assert.equal(totals.pendingWithdrawals, 0);
 });
