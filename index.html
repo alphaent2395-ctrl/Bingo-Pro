@@ -2180,7 +2180,7 @@ $("adminWithdrawalRequests")?.addEventListener("click",async e=>{
   const reason=decision==="reject"?(prompt("የመከልከያ ምክንያት (አማራጭ):")||""):"";
   if(decision==="accept"&&!confirm("ክፍያውን በእጅ እንደፈጸሙ ያረጋግጡ። ጥያቄውን ማጽደቅ ይፈልጋሉ?"))return;
   btn.disabled=true;
-  try{await api("/review-withdrawal",{id:btn.dataset.id,decision,reason});await Promise.all([loadAdminWithdrawals(),loadAdminHistory()]);say("✓ Withdrawal ጥያቄው ተመልሷል።");}
+  try{await api("/review-withdrawal",{id:btn.dataset.id,decision,reason});await Promise.all([loadAdminWithdrawals(),loadAdminHistory(),loadAdminPlatformLedger()]);say("✓ Withdrawal ጥያቄው ተመልሷል።");}
   catch(e){alert("ማስተናገድ አልተቻለም፦ "+e.message);btn.disabled=false;}
 });
 async function loadMyDepositRequests(){
@@ -2217,7 +2217,7 @@ $("adminDepositRequests")?.addEventListener("click",async e=>{
   const btn=e.target.closest("[data-review]");if(!btn)return;
   const reason=btn.dataset.review==="reject"?(prompt("የመከልከያ ምክንያት (አማራጭ):")||""):"";
   btn.disabled=true;
-  try{await api("/review-deposit",{id:btn.dataset.id,decision:btn.dataset.review,reason});await loadAdminDeposits();say("✓ የክፍያ ጥያቄው ተመልሷል።");}
+  try{await api("/review-deposit",{id:btn.dataset.id,decision:btn.dataset.review,reason});await Promise.all([loadAdminDeposits(),loadAdminHistory(),loadAdminPlatformLedger()]);say("✓ የክፍያ ጥያቄው ተመልሷል።");}
   catch(e){alert("ማስተናገድ አልተቻለም፦ "+e.message);btn.disabled=false;}
 });
 async function loadMyHistory(){
