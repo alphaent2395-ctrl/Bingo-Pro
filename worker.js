@@ -570,12 +570,17 @@ var BingoRoom = class {
         const agentDeposits = deposits.filter(r => r.status === "accepted" && (r.agentId ? String(r.agentId) === agentId : customerIds.has(String(r.playerId))));
         const accrued = Math.round(agentDeposits.reduce((sum, r) => sum + (r.commissionAmount !== undefined && r.commissionAmount !== null && Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : 0), 0) * 100) / 100;
         const payouts = await txn.get("agentCommissionPayouts") || [];
-        const paid = Math.round(payouts.filter(p => String(p.agentId) === agentId).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
+        const payoutTotals = await txn.get("agentCommissionPayoutTotals") || {};
+        const paid = Object.prototype.hasOwnProperty.call(payoutTotals, agentId) && Number.isFinite(Number(payoutTotals[agentId]))
+          ? Math.round(Number(payoutTotals[agentId]) * 100) / 100
+          : Math.round(payouts.filter(p => String(p.agentId) === agentId).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
         if (payouts.some(p => String(p.reference || "").trim().toLowerCase() === reference.toLowerCase())) return { error: "This payment reference has already been recorded." };
         const outstanding = Math.round((accrued - paid) * 100) / 100;
         if (amount > outstanding + 0.001) return { error: "Payout exceeds unpaid commission balance (" + outstanding.toFixed(2) + " ETB)." };
         const record = { id: crypto.randomUUID(), agentId, agentName: agents[agentId].name || ("Agent " + agentId), amount, reference, paidBy: userId, paidByName: userName, paidAt: Date.now() };
         payouts.unshift(record);
+        payoutTotals[agentId] = Math.round((paid + amount) * 100) / 100;
+        await txn.put("agentCommissionPayoutTotals", payoutTotals);
         await txn.put("agentCommissionPayouts", payouts.slice(0, 2000));
         return { ok: true, payout: record, outstanding: Math.round((outstanding - amount) * 100) / 100 };
       });
@@ -584,8 +589,9 @@ var BingoRoom = class {
     if (method === "GET" && url.pathname === "/agent-commission-report") {
       const agents = await this.state.storage.get("agents") || {};
       if (!agents[userId]?.active) return json({ error: "Active agent access required." }, 403);
-      const [allDeposits, assignments] = await Promise.all([
-        this.state.storage.get("depositRequests"), this.state.storage.get("agentCustomers")
+      const [allDeposits, assignments, payoutTotals] = await Promise.all([
+        this.state.storage.get("depositRequests"), this.state.storage.get("agentCustomers"),
+        this.state.storage.get("agentCommissionPayoutTotals")
       ]);
       const assignedCustomerIds = new Set(Object.entries(assignments || {})
         .filter(([, assignment]) => String(assignment?.agentId) === userId)
@@ -598,7 +604,9 @@ var BingoRoom = class {
         String(p.agentId) === userId);
       const commission = Math.round(deposits.reduce((sum, r) =>
         sum + (r.commissionAmount !== undefined && r.commissionAmount !== null && Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : 0), 0) * 100) / 100;
-      const paidCommission = Math.round(payouts.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) * 100) / 100;
+      const paidCommission = payoutTotals && Object.prototype.hasOwnProperty.call(payoutTotals, userId) && Number.isFinite(Number(payoutTotals[userId]))
+        ? Math.round(Number(payoutTotals[userId]) * 100) / 100
+        : Math.round(payouts.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) * 100) / 100;
       const legacy = deposits.filter(r => r.commissionAmount === undefined || r.commissionAmount === null || !Number.isFinite(Number(r.commissionAmount)));
       return json({
         ok: true,
@@ -619,14 +627,15 @@ var BingoRoom = class {
     }
     if (method === "GET" && url.pathname === "/admin-agent-report") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
-      const [agents, assignments, deposits, withdrawals, rate, payoutRows, rateHistory, managementRows] = await Promise.all([
+      const [agents, assignments, deposits, withdrawals, rate, payoutRows, rateHistory, managementRows, payoutTotalRows] = await Promise.all([
         this.state.storage.get("agents"), this.state.storage.get("agentCustomers"),
         this.state.storage.get("depositRequests"), this.state.storage.get("withdrawalRequests"),
         this.state.storage.get("agentCommissionRate"), this.state.storage.get("agentCommissionPayouts"),
-        this.state.storage.get("agentCommissionRateHistory"), this.state.storage.get("agentManagementHistory")
+        this.state.storage.get("agentCommissionRateHistory"), this.state.storage.get("agentManagementHistory"),
+        this.state.storage.get("agentCommissionPayoutTotals")
       ]);
       const agentMap = agents || {}, assigned = assignments || {};
-      const depositRows = deposits || [], withdrawalRows = withdrawals || [], payouts = payoutRows || [];
+      const depositRows = deposits || [], withdrawalRows = withdrawals || [], payouts = payoutRows || [], payoutTotals = payoutTotalRows || {};
       const commissionRate = Number.isFinite(Number(rate)) ? Number(rate) : 0;
       const report = Object.entries(agentMap).map(([agentId, agent]) => {
         const customerIds = Object.entries(assigned)
@@ -654,7 +663,9 @@ var BingoRoom = class {
         const legacyUnratedDeposits = acceptedDeposits.filter(r => r.commissionAmount === undefined || r.commissionAmount === null || !Number.isFinite(Number(r.commissionAmount)));
         const legacyUnratedDepositTotal = Math.round(legacyUnratedDeposits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
         const commission = Math.round(acceptedDeposits.reduce((sum, r) => sum + (r.commissionAmount !== undefined && r.commissionAmount !== null && Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : 0), 0) * 100) / 100;
-        const paidCommission = Math.round(payouts.filter(p => String(p.agentId) === String(agentId)).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
+        const paidCommission = Object.prototype.hasOwnProperty.call(payoutTotals, String(agentId)) && Number.isFinite(Number(payoutTotals[String(agentId)]))
+          ? Math.round(Number(payoutTotals[String(agentId)]) * 100) / 100
+          : Math.round(payouts.filter(p => String(p.agentId) === String(agentId)).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
         return {
           agentId, agentName: agent.name || ("Agent " + agentId), active: !!agent.active,
           customerCount: customerIds.length, currentAssignedCustomerCount: customerIds.length,
