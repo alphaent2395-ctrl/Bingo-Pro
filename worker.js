@@ -456,10 +456,24 @@ var BingoRoom = class {
         if (!exists) return { error: "ደንበኛው በስርዓቱ አልተገኘም።" };
         const assignments = await txn.get("agentCustomers") || {};
         const previous = assignments[playerId]?.agentId || null;
+        let lockedHistoricalDepositCount = 0;
+        if (previous !== agentId) {
+          // Freeze accepted legacy deposits before changing ownership. Existing
+          // agentId values are immutable; only unattributed history is locked.
+          const deposits = await txn.get("depositRequests") || [];
+          for (const deposit of deposits) {
+            if (String(deposit.playerId) !== playerId || deposit.status !== "accepted" || deposit.agentId) continue;
+            deposit.agentId = previous || "unassigned";
+            deposit.agentAttributionLockedAt = Date.now();
+            deposit.agentAttributionLockedBy = userId;
+            lockedHistoricalDepositCount++;
+          }
+          if (lockedHistoricalDepositCount) await txn.put("depositRequests", deposits);
+        }
         assignments[playerId] = { agentId, assignedAt: Date.now(), assignedBy: userId, previousAgentId: previous };
         await txn.put("agentCustomers", assignments);
         const logs = await txn.get("agentManagementHistory") || [];
-        logs.unshift({ id: crypto.randomUUID(), agentId, playerId, action: "assign_customer", previousAgentId: previous, adminId: userId, adminName: userName, at: Date.now() });
+        logs.unshift({ id: crypto.randomUUID(), agentId, playerId, action: "assign_customer", previousAgentId: previous, lockedHistoricalDepositCount, adminId: userId, adminName: userName, at: Date.now() });
         await txn.put("agentManagementHistory", logs.slice(0, 1000));
         return { ok: true, playerId, agentId, previousAgentId: previous };
       });
