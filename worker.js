@@ -712,11 +712,16 @@ var BingoRoom = class {
           }
         }
         const payoutTotals = await txn.get("agentCommissionPayoutTotals") || {};
-        const paid = Object.prototype.hasOwnProperty.call(payoutTotals, agentId) && Number.isFinite(Number(payoutTotals[agentId]))
-          ? Math.round(Number(payoutTotals[agentId]) * 100) / 100
-          : Math.round(payouts.filter(p => String(p.agentId) === agentId).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
+        const recordedPayoutTotal = Math.round(payouts.filter(p => String(p.agentId) === agentId)
+          .reduce((sum, p) => sum + (Number.isFinite(Number(p.amount)) && Number(p.amount) > 0 ? Number(p.amount) : 0), 0) * 100) / 100;
+        const storedPayoutTotal = Object.prototype.hasOwnProperty.call(payoutTotals, agentId) && Number.isFinite(Number(payoutTotals[agentId]))
+          ? Math.max(0, Math.round(Number(payoutTotals[agentId]) * 100) / 100)
+          : 0;
+        // Never let a stale/understated aggregate permit a duplicate commission payout.
+        const paid = Math.max(recordedPayoutTotal, storedPayoutTotal);
+        payoutTotals[agentId] = paid;
         const normalizedReference = reference.replace(/\s+/g, "").toLowerCase();
-        if (payoutReferences[normalizedReference] || payouts.some(p => String(p.reference || "").trim().toLowerCase() === normalizedReference)) return { error: "This payment reference has already been recorded." };
+        if (payoutReferences[normalizedReference] || payouts.some(p => String(p.reference || "").replace(/\\s+/g, "").toLowerCase() === normalizedReference)) return { error: "This payment reference has already been recorded." };
         const outstanding = Math.round((accrued - paid) * 100) / 100;
         if (amount > outstanding + 0.001) return { error: "Payout exceeds unpaid commission balance (" + outstanding.toFixed(2) + " ETB)." };
         const record = { id: crypto.randomUUID(), agentId, agentName: agents[agentId].name || ("Agent " + agentId), amount, reference, paidBy: userId, paidByName: userName, paidAt: Date.now() };
