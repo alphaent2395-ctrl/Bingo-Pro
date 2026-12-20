@@ -466,7 +466,7 @@ test("commission payout totals remain accurate after payout history is capped", 
     body: JSON.stringify({ agentId: "12345678", amount: 0.01, reference: "NEW-002" })
   }));
   assert.equal(second.status, 400);
-  assert.match((await second.json()).error, /0\\.00 ETB/);
+  assert.ok((await second.json()).error.includes("(0.00 ETB)"));
 });
 
 
