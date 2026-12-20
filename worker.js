@@ -272,13 +272,23 @@ function retainFinancialRequests(requests, limit = 300) {
 __name(retainFinancialRequests, "retainFinancialRequests");
 
 function calculatePrizePayouts(prizePool, winners) {
+  const uniqueWinners = [];
+  const seenCards = new Set();
+  for (const winner of Array.isArray(winners) ? winners : []) {
+    const cardKey = winner?.id != null
+      ? String(winner.id)
+      : `${String(winner?.playerId || "")}:${String(winner?.cardId ?? "")}`;
+    if (seenCards.has(cardKey)) continue;
+    seenCards.add(cardKey);
+    uniqueWinners.push(winner);
+  }
   const rawPool = Number(prizePool);
   const poolCents = Number.isFinite(rawPool)
     ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.round(rawPool * 100)))
     : 0;
-  const shareCents = winners.length ? Math.floor(poolCents / winners.length) : 0;
-  let remainderCents = winners.length ? poolCents - shareCents * winners.length : 0;
-  const paidWinners = winners.map(winner => {
+  const shareCents = uniqueWinners.length ? Math.floor(poolCents / uniqueWinners.length) : 0;
+  let remainderCents = uniqueWinners.length ? poolCents - shareCents * uniqueWinners.length : 0;
+  const paidWinners = uniqueWinners.map(winner => {
     const cents = shareCents + (remainderCents-- > 0 ? 1 : 0);
     return { ...winner, prize: cents / 100 };
   });
