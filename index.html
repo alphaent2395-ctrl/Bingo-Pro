@@ -416,7 +416,7 @@ body.game-live .flash-row .flash-cell.current{background:linear-gradient(145deg,
 <div class="row"><div class="notice">የጋበዝኳቸው፦ <b id="referralCount">0</b></div><div class="notice">ሽልማት፦ <b id="referralReward">0.00 ETB</b></div></div>
 <input id="referralLink" readonly style="width:100%;margin:8px 0;padding:11px;border-radius:10px;background:#07152c;color:#ffdf8a;border:1px solid #9b7c3d">
 <div class="row"><button id="copyReferralLink" type="button">🔗 ሊንኩን ቅዳ</button><button id="shareReferralLink" class="secondary" type="button">📤 አጋራ</button></div>
-<div id="referralMessage" class="muted" style="margin-top:7px"></div></div>
+<div id="referralMessage" class="muted" style="margin-top:7px"></div><details class="profile-history" style="margin-top:12px"><summary>📋 የጋበዝኳቸው ታሪክ <span>ዝርዝሩን ለማየት ይጫኑ　⌄</span></summary><div id="referralHistory" class="notice" style="margin:10px">ገና ማንም አልተመዘገበም።</div></details></div>
 <div class="notice">ይህ መገለጫ ከTelegram የመጣ መረጃና በWorker የተመዘገቡ ድሎችን ብቻ ያሳያል።</div>
 <details id="myWinHistoryDetails" class="profile-history"><summary>📚 የእኔ የድል ታሪክ <span>ዝርዝሩን ለማየት ይጫኑ　⌄</span></summary><div id="myWinHistory" class="notice">ገና ድል የለም።</div></details>
 <details id="myGamesHistoryDetails" class="profile-history"><summary>🎮 የተሳተፍኩባቸው ዙሮች <span>ዝርዝሩን ለማየት ይጫኑ　⌄</span></summary><div id="myGamesHistory" class="notice">ገና የተሳተፉበት ዙር የለም።</div></details>
@@ -682,7 +682,7 @@ function getWinners(){
 }
 function getReferralLink(){return user?.id?"https://t.me/AlphaBingoProBot?startapp=ref_"+encodeURIComponent(user.id):"";}
 async function loadReferralStats(){
-  try{const d=await api("/referrals");$("referralCount").textContent=String(d.count||0);$("referralReward").textContent=Number(d.reward||0).toFixed(2)+" ETB";}
+  try{const d=await api("/referrals");$("referralCount").textContent=String(d.count||0);$("referralReward").textContent=Number(d.reward||0).toFixed(2)+" ETB";const rows=Array.isArray(d.referrals)?d.referrals:[];$("referralHistory").innerHTML=rows.length?rows.map(r=>{const dt=r.registeredAt?new Date(r.registeredAt).toLocaleString():"—";return '<div class="notice" style="margin:7px 0;border:1px solid #385a82;border-radius:12px;padding:10px"><b style="color:#ffdf8a">+'+escapeHtml(Number(r.reward||20).toFixed(2))+' ETB</b><br>ተጋባዥ፦ '+escapeHtml(r.invitee||"••••")+'<br>የተመዘገበበት፦ '+escapeHtml(dt)+'</div>';}).join(""):"ገና ማንም አልተመዘገበም።";}
   catch(e){$("referralMessage").textContent="የመጋበዣ መረጃ አልተጫነም።";}
 }
 async function registerReferral(){
