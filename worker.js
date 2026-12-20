@@ -270,6 +270,12 @@ async function appendPlatformLedger(txn, item) {
   if (duplicate) return false;
   ledger.unshift(item);
   await txn.put("platformLedger", ledger.slice(0, 5000));
+  const createdAt = Number(item.createdAt) || Date.now();
+  const stamp = new Date(createdAt);
+  const archiveKey = "platformLedgerArchive:" + stamp.getUTCFullYear() + "-" + String(stamp.getUTCMonth() + 1).padStart(2, "0");
+  const monthArchive = await txn.get(archiveKey) || [];
+  monthArchive.unshift(item);
+  await txn.put(archiveKey, monthArchive);
   const totals = addPlatformLedgerEntry(await txn.get("platformLedgerTotals"), item);
   await txn.put("platformLedgerTotals", totals);
   return true;
@@ -1273,6 +1279,30 @@ var BingoRoom = class {
     if (url.pathname === "/admin-platform-ledger") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const ledger = await this.state.storage.get("platformLedger") || [];
+      const from = Number(url.searchParams.get("from"));
+      const to = Number(url.searchParams.get("to"));
+      let entries = ledger;
+      if (Number.isFinite(from) && Number.isFinite(to) && from <= to) {
+        const first = new Date(from);
+        const last = new Date(to);
+        const monthKeys = [];
+        let cursor = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1));
+        const lastMonth = Date.UTC(last.getUTCFullYear(), last.getUTCMonth(), 1);
+        while (cursor.getTime() <= lastMonth && monthKeys.length < 36) {
+          monthKeys.push("platformLedgerArchive:" + cursor.getUTCFullYear() + "-" + String(cursor.getUTCMonth() + 1).padStart(2, "0"));
+          cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+        }
+        const archived = [];
+        for (const key of monthKeys) archived.push(...(await this.state.storage.get(key) || []));
+        const byId = new Map();
+        for (const item of [...archived, ...ledger]) {
+          const itemTime = Number(item.createdAt) || 0;
+          if (itemTime < from || itemTime > to) continue;
+          const identity = item.id || item.requestId || [item.type, item.playerId, itemTime, item.amount].join(":");
+          if (!byId.has(identity)) byId.set(identity, item);
+        }
+        entries = [...byId.values()].sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0, 20000);
+      }
       const storedTotals = await this.state.storage.get("platformLedgerTotals");
       const totals = storedTotals || summarizePlatformLedger(ledger);
       const wallets = await this.state.storage.get("wallets") || {};
@@ -1303,7 +1333,7 @@ var BingoRoom = class {
         checkedAt: Date.now(),
         note: "Read-only comparison. Opening balances and historical ledger entries before tracking may create a residual; this is not proof of a discrepancy."
       };
-      return json({ ok: true, totals, walletAudit, entries: ledger.slice(0, 5000) });
+      return json({ ok: true, totals, walletAudit, entries: entries.slice(0, 20000), archiveRangeLoaded: entries !== ledger });
     }
     if (url.pathname === "/admin-wallet") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
