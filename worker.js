@@ -1014,7 +1014,9 @@ var BingoRoom = class {
         if (decision === "accept") {
           const rateValue = await txn.get("agentCommissionRate");
           const appliedRate = Number.isFinite(Number(rateValue)) ? Number(rateValue) : 0;
-          const assignedAgentId = req.agentId || assignments[String(req.playerId)]?.agentId || null;
+          // If an unapproved request was reassigned, commission follows the current review owner.
+          // Otherwise retain the agent captured when the request was created.
+          const assignedAgentId = req.reviewAgentId || req.agentId || assignments[String(req.playerId)]?.agentId || null;
           commissionFields = {
             agentId: assignedAgentId ? String(assignedAgentId) : null,
             commissionRateApplied: appliedRate,
