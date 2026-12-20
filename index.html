@@ -2358,7 +2358,7 @@ $("exportPlatformLedgerExcel")?.addEventListener("click",()=>{
 async function loadSinglePlayerLedger(){
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){say("Admin ብቻ ይህን ማየት ይችላል።");return;}
   const playerId=String($("singlePlayerLedgerId")?.value||"").trim();
-  if(!/^\\d{4,20}$/.test(playerId)){$("singlePlayerLedgerEntries").textContent="ትክክለኛ Telegram Player ID ያስገቡ።";return;}
+  if(!/^\d{4,20}$/.test(playerId)){$("singlePlayerLedgerEntries").textContent="ትክክለኛ Telegram Player ID ያስገቡ።";return;}
   $("singlePlayerLedgerEntries").textContent="የተጫዋቹን እስከ 36 ወር የArchive ታሪክ በመጫን ላይ...";
   try{
     const now=new Date(),fromDate=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-35,1));
@@ -2388,7 +2388,7 @@ $("singlePlayerLedgerId")?.addEventListener("keydown",e=>{if(e.key==="Enter")loa
 $("exportSinglePlayerLedgerExcel")?.addEventListener("click",()=>{
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){say("Admin ብቻ ይህን ሪፖርት ማውረድ ይችላል።");return;}
   const playerId=String($("singlePlayerLedgerId")?.value||"").trim();
-  if(!/^\\d{4,20}$/.test(playerId)){say("ትክክለኛ Telegram Player ID ያስገቡ።");return;}
+  if(!/^\d{4,20}$/.test(playerId)){say("ትክክለኛ Telegram Player ID ያስገቡ።");return;}
   const entries=(String(window.singlePlayerLedgerPlayerId||"")===playerId?window.singlePlayerLedgerEntries:[])||[];
   entries.sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
   if(!entries.length){say("ለዚህ ተጫዋች የሚወርድ ግብይት አልተገኘም።");return;}
