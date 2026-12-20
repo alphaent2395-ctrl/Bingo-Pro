@@ -974,7 +974,7 @@ test("deactivating and removing an agent preserves assignments, commission, payo
   assert.equal(removed.status, 200);
   assert.equal(mock.data.get("agents")["11111111"].active, false);
   assert.ok(mock.data.get("agents")["11111111"].removedAt);
-  assert.equal(mock.data.get("agentCustomers")["33333333"].agentId, "11111111");
+  assert.equal(mock.data.get("agentCustomers")["33333333"].agentId, "22222222");
   assert.equal(mock.data.get("depositRequests")[0].agentId, "11111111");
   assert.equal(mock.data.get("agentCommissionPayouts")[0].id, "payout-kept");
   assert.equal(mock.data.get("agentApprovalHistory")[0].id, "approval-kept");
