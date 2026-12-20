@@ -489,6 +489,8 @@ var BingoRoom = class {
       try { assignmentBody = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
       const playerId = String(assignmentBody.playerId || "").trim();
       const agentId = String(assignmentBody.agentId || "").trim();
+      const reason = String(assignmentBody.reason || "").trim().slice(0, 500);
+      if (!reason) return json({ error: "ለደንበኛ ዝውውር ምክንያት ያስፈልጋል።" }, 400);
       if (!/^\d{4,20}$/.test(playerId) || !/^\d{4,20}$/.test(agentId) || playerId === agentId) {
         return json({ error: "የደንበኛው ወይም Agent Telegram ID ትክክል አይደለም።" }, 400);
       }
@@ -539,7 +541,7 @@ var BingoRoom = class {
         }
         if (reroutedWithdrawalCount) await txn.put("withdrawalRequests", pendingWithdrawals);
         const logs = await txn.get("agentManagementHistory") || [];
-        logs.unshift({ id: crypto.randomUUID(), agentId, playerId, action: "assign_customer", previousAgentId: previous, lockedHistoricalDepositCount, reroutedDepositCount, reroutedWithdrawalCount, adminId: userId, adminName: userName, at: Date.now() });
+        logs.unshift({ id: crypto.randomUUID(), agentId, playerId, action: "assign_customer", previousAgentId: previous, reason, lockedHistoricalDepositCount, reroutedDepositCount, reroutedWithdrawalCount, adminId: userId, adminName: userName, at: Date.now() });
         await txn.put("agentManagementHistory", logs.slice(0, 1000));
         return { ok: true, playerId, agentId, previousAgentId: previous };
       });
