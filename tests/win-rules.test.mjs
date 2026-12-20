@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateWin, pickNextNumber, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, parseReferralInviterId, shouldAwardReferralBonus } from "../worker.js";
+import { evaluateWin, pickNextNumber, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, parseReferralInviterId, shouldAwardReferralBonus, addPlatformLedgerEntry, summarizePlatformLedger } from "../worker.js";
 
 const grid = Array.from({ length: 5 }, (_, r) =>
   Array.from({ length: 5 }, (_, c) => r * 5 + c + 1)
@@ -208,4 +208,17 @@ test("Referral protection: bonus is awarded only once to a new invitee with an e
   assert.equal(shouldAwardReferralBonus({ ...base, inviterExists: false }), false);
   assert.equal(shouldAwardReferralBonus({ ...base, alreadyRewarded: true }), false);
   assert.equal(shouldAwardReferralBonus({ ...base, inviterId: "654321" }), false);
+});
+
+test("server-verified bingo prize payouts are included in platform lifetime totals", () => {
+  const ledger = [
+    { type: "card_sale", grossAmount: 20, prizeContribution: 16, serviceFee: 4 },
+    { type: "bingo_prize_paid", amount: 16 }
+  ];
+  const totals = summarizePlatformLedger(ledger);
+  assert.equal(totals.prizesPaid, 16);
+  assert.equal(totals.serviceFee, 4);
+  assert.equal(totals.prizeContribution, 16);
+  const updated = addPlatformLedgerEntry(totals, { type: "bingo_prize_paid", amount: 8 });
+  assert.equal(updated.prizesPaid, 24);
 });
