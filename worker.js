@@ -316,6 +316,7 @@ var worker_default = {
       "/admin-bans",
       "/admin-ban",
       "/admin-wallet",
+      "/admin-platform-ledger",
       "/review-deposit",
       "/withdraw-request",
       "/admin-withdrawals",
