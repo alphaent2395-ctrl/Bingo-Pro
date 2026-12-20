@@ -1564,10 +1564,10 @@ var BingoRoom = class {
   async alarm() {
     const g = await this.game();
 
-    // ዙሩ ከተጠናቀቀ ከ40 ሰከንድ በኋላ አዲስ ዙር
+    // ዙሩ ከተጠናቀቀ ከ5 ሰከንድ በኋላ አዲስ ዙር
     if (g.phase === "finished") {
       const now = Date.now();
-      const restartAt = Number(g.restartAt) || (now + 4e4);
+      const restartAt = Number(g.restartAt) || (now + 5e3);
       const transition = await this.state.storage.transaction(async txn => {
         const current = await txn.get("game");
         if (!current || current.phase !== "finished" || current.roundId !== g.roundId) return "stale";
@@ -1649,7 +1649,7 @@ var BingoRoom = class {
             current.currentNumber !== g.currentNumber) return false;
         current.phase = "finished";
         delete current.nextDrawAt;
-        current.restartAt = Date.now() + 4e4;
+        current.restartAt = Date.now() + 5e3;
         await txn.put("game", current);
         return current.restartAt;
       });
@@ -1731,7 +1731,7 @@ var BingoRoom = class {
           prizePool: 0,
           phase: "finished",
           nextDrawAt: null,
-          restartAt: Date.now() + 4e4
+          restartAt: Date.now() + 5e3
         };
         await txn.put("wallets", wallets);
         await txn.put("winnersHistory", combined);
@@ -1746,7 +1746,7 @@ var BingoRoom = class {
     if (g.calledNumbers.length >= 75 && g.phase !== "finished") {
       g.phase = "finished";
       g.nextDrawAt = null;
-      g.restartAt = Date.now() + 4e4;
+      g.restartAt = Date.now() + 5e3;
     }
 
     if (g.phase === "playing") g.nextDrawAt = Date.now() + this.interval();
