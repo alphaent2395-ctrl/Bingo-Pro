@@ -1239,6 +1239,19 @@ body.game-live #gamePage #history{
  justify-content:flex-start!important;max-height:88px;overflow-y:auto;
 }
 
+
+
+/* Restore the Home card picker to the original three-cards-per-row layout on all mobile widths. */
+#homePage #cardGrid.card-picker-scroll{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:9px!important;
+}
+@media(max-width:360px){
+  #homePage #cardGrid.card-picker-scroll{
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:6px!important;
+  }
+}
 </style>
 </head>
 <body>
