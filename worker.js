@@ -1312,7 +1312,8 @@ var BingoRoom = class {
         const monthKeys = [];
         let cursor = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1));
         const lastMonth = Date.UTC(last.getUTCFullYear(), last.getUTCMonth(), 1);
-        while (cursor.getTime() <= lastMonth && monthKeys.length < 36) {
+        while (cursor.getTime() <= lastMonth) {
+          if (monthKeys.length >= 36) return json({ error: "የቀን ክልሉ ከ36 ወር በላይ ነው። እባክዎ በ36 ወር ወይም ከዚያ በታች ይምረጡ።" }, 400);
           monthKeys.push("platformLedgerArchive:" + cursor.getUTCFullYear() + "-" + String(cursor.getUTCMonth() + 1).padStart(2, "0"));
           cursor.setUTCMonth(cursor.getUTCMonth() + 1);
         }
