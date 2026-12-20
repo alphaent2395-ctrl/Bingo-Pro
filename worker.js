@@ -249,6 +249,7 @@ var worker_default = {
       "/admin-agents",
       "/admin-agent",
       "/admin-agent-history",
+      "/admin-agent-report",
       "/admin-agent-commission-payout",
       "/agent-commission-history",
       "/agent-commission-report",
@@ -269,7 +270,7 @@ var worker_default = {
     }
     try {
       const user = await authenticate(request, env);
-      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history"].includes(url.pathname) && user.id !== ADMIN_ID) {
+      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report"].includes(url.pathname) && user.id !== ADMIN_ID) {
         return json({ error: "Admin only." }, 403);
       }
       const headers = new Headers(request.headers);
