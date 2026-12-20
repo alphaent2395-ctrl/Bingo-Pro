@@ -253,6 +253,7 @@ var worker_default = {
       "/admin-agent-commission-payout",
       "/admin-agent-commission-rate",
       "/admin-agent-assign",
+      "/admin-agent-transfer-all",
       "/agent-customers",
       "/agent-commission-history",
       "/agent-commission-report",
