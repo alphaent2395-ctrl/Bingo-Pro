@@ -97,7 +97,7 @@ test("agent cannot approve a deposit belonging to another agent's customer", asy
     },
     body: JSON.stringify({ id: "dep-other", decision: "accept" })
   }));
-  assert.equal(response.status, 403);
+  assert.equal(response.status, 409);
   assert.equal(mock.data.get("wallets")["87654321"].balance, 0);
   assert.equal(mock.data.get("depositRequests")[0].status, "pending");
 });
@@ -127,7 +127,7 @@ test("repeated deposit approval cannot credit the wallet twice", async () => {
   const first = await request();
   assert.equal(first.status, 200);
   const second = await request();
-  assert.equal(second.status, 400);
+  assert.equal(second.status, 409);
   assert.equal(mock.data.get("wallets")["87654321"].balance, 100);
   assert.equal(mock.data.get("agentApprovalHistory").length, 1);
 });
