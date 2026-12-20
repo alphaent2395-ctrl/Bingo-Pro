@@ -352,8 +352,10 @@ test("admin commission report separates accrued, paid, unpaid and legacy deposit
     agentCustomers: { "87654321": { agentId: "12345678" } },
     depositRequests: [
       {
-        id: "dep-rated-1", playerId: "87654321", amount: 100,
-        status: "accepted", agentId: "12345678", commissionRateApplied: 10, commissionAmount: 10
+        id: "dep-rated-1", playerId: "87654321", playerName: "Customer One", amount: 100,
+        method: "Telebirr", status: "accepted", agentId: "12345678",
+        reviewedAt: 1700000000123, reviewedBy: "22223333", reviewerName: "Review Agent", reviewerRole: "agent",
+        commissionRateApplied: 10, commissionAmount: 10
       },
       {
         id: "dep-rated-2", playerId: "87654321", amount: 50,
@@ -404,6 +406,12 @@ test("admin commission report separates accrued, paid, unpaid and legacy deposit
   assert.equal(ratedDetail.commissionRateApplied, 10);
   assert.equal(ratedDetail.commissionAmount, 10);
   assert.equal(ratedDetail.commissionLocked, true);
+  assert.equal(ratedDetail.customerName, "Customer One");
+  assert.equal(ratedDetail.method, "Telebirr");
+  assert.equal(ratedDetail.acceptedAt, 1700000000123);
+  assert.equal(ratedDetail.reviewerId, "22223333");
+  assert.equal(ratedDetail.reviewerName, "Review Agent");
+  assert.equal(ratedDetail.reviewerRole, "agent");
   const legacyDetail = result.agents[0].depositDetails.find(x => x.requestId === "dep-legacy");
   assert.equal(legacyDetail.commissionLocked, false);
   assert.equal(legacyDetail.commissionAmount, null);
