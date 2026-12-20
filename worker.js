@@ -414,8 +414,10 @@ var BingoRoom = class {
       if (!agents[userId]?.active) return json({ error: "Active agent access required." }, 403);
       const assignments = await this.state.storage.get("agentCustomers") || {};
       const customerIds = new Set(Object.entries(assignments).filter(([, a]) => a.agentId === userId).map(([id]) => id));
-      const deposits = (await this.state.storage.get("depositRequests") || []).filter(r => customerIds.has(String(r.playerId)) && r.status === "pending");
-      const withdrawals = (await this.state.storage.get("withdrawalRequests") || []).filter(r => customerIds.has(String(r.playerId)) && r.status === "pending");
+      const deposits = (await this.state.storage.get("depositRequests") || []).filter(r =>
+        r.status === "pending" && (r.agentId ? String(r.agentId) === userId : customerIds.has(String(r.playerId))));
+      const withdrawals = (await this.state.storage.get("withdrawalRequests") || []).filter(r =>
+        r.status === "pending" && (r.agentId ? String(r.agentId) === userId : customerIds.has(String(r.playerId))));
       return json({ ok: true, deposits, withdrawals, customerCount: customerIds.size });
     }
     if (method === "GET" && url.pathname === "/admin-agents") {
@@ -892,7 +894,8 @@ var BingoRoom = class {
         const idx = requests.findIndex(r => r.id === requestId);
         if (idx < 0) return { error: "ጥያቄው አልተገኘም።" };
         const req = requests[idx];
-        if (!isAdmin && (String(req.playerId) === userId || assignments[String(req.playerId)]?.agentId !== userId)) return { error: "You can only review requests from your own customers." };
+        const requestAgentId = req.agentId ? String(req.agentId) : assignments[String(req.playerId)]?.agentId;
+        if (!isAdmin && (String(req.playerId) === userId || requestAgentId !== userId)) return { error: "You can only review requests assigned to you when they were created." };
         if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
         const referenceKey = String(req.method || "").toLowerCase() + ":" + String(req.normalizedReference || String(req.reference || "").toLowerCase().replace(/\\s+/g, ""));
         const referenceIndex = await txn.get("depositReferenceIndex") || {};
@@ -971,7 +974,8 @@ var BingoRoom = class {
         const idx = requests.findIndex(r => r.id === requestId);
         if (idx < 0) return { error: "ጥያቄው አልተገኘም።" };
         const req = requests[idx];
-        if (!isAdmin && (String(req.playerId) === userId || assignments[String(req.playerId)]?.agentId !== userId)) return { error: "You can only review requests from your own customers." };
+        const requestAgentId = req.agentId ? String(req.agentId) : assignments[String(req.playerId)]?.agentId;
+        if (!isAdmin && (String(req.playerId) === userId || requestAgentId !== userId)) return { error: "You can only review requests assigned to you when they were created." };
         if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
         const wallets = await txn.get("wallets") || {};
         const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
