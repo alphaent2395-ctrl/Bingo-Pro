@@ -221,13 +221,15 @@ function isValidWithdrawalAmount(amount) {
 __name(isValidWithdrawalAmount, "isValidWithdrawalAmount");
 
 function addPlatformLedgerEntry(totals, item) {
-  const next = { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, ...(totals || {}) };
+  const next = { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, ...(totals || {}) };
   const amount = Number(item.amount) || 0;
   if (item.type === "deposit_accepted") next.depositCredits += amount;
   if (item.type === "withdrawal_pending") next.pendingWithdrawals += amount;
   if (item.type === "withdrawal_accepted") { next.withdrawalPaid += amount; next.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0; }
   if (item.type === "withdrawal_refunded") { next.withdrawalRefunds += amount; next.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0; }
   if (item.type === "bingo_prize_paid") next.prizesPaid += amount;
+  if (item.type === "admin_wallet_credit") next.adminWalletCredits += amount;
+  if (item.type === "admin_wallet_debit") next.adminWalletDebits += amount;
   next.grossAmount += Number(item.grossAmount) || 0;
   next.prizeContribution += Number(item.prizeContribution) || 0;
   next.serviceFee += Number(item.serviceFee) || 0;
@@ -257,7 +259,7 @@ function summarizePlatformLedger(ledger) {
     sum.prizeContribution += Number(item.prizeContribution) || 0;
     sum.serviceFee += Number(item.serviceFee) || 0;
     return sum;
-  }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0 });
+  }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0 });
   for (const key of Object.keys(totals)) totals[key] = Math.round(totals[key] * 100) / 100;
   return totals;
 }
@@ -1275,6 +1277,18 @@ var BingoRoom = class {
         }, ...(wallet.transactions || [])].slice(0, 100);
         wallets[targetId] = wallet;
         await txn.put("wallets", wallets);
+        const ledgerEntry = {
+          id: operationId,
+          type: action === "add" ? "admin_wallet_credit" : "admin_wallet_debit",
+          amount,
+          playerId: targetId,
+          adminId: userId,
+          createdAt: now
+        };
+        const ledger = await txn.get("platformLedger") || [];
+        ledger.unshift(ledgerEntry);
+        await txn.put("platformLedger", ledger.slice(0, 5000));
+        await txn.put("platformLedgerTotals", addPlatformLedgerEntry(await txn.get("platformLedgerTotals"), ledgerEntry));
         const response = { ok: true, playerId: targetId, balance: wallet.balance, transactions: wallet.transactions };
         processedOps[operationId] = {
           fingerprint: operationFingerprint,
