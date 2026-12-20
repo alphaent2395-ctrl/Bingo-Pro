@@ -251,6 +251,7 @@ var worker_default = {
       "/admin-agent-history",
       "/admin-agent-commission-payout",
       "/agent-commission-history",
+      "/agent-commission-report",
       "/agent-inbox",
       "/agent-approval-history"
     ].includes(url.pathname)) {
@@ -542,6 +543,28 @@ var BingoRoom = class {
         return { ok: true, payout: record, outstanding: Math.round((outstanding - amount) * 100) / 100 };
       });
       return json(result, result.error ? 400 : 200);
+    }
+    if (method === "GET" && url.pathname === "/agent-commission-report") {
+      const agents = await this.state.storage.get("agents") || {};
+      if (!agents[userId]?.active) return json({ error: "Active agent access required." }, 403);
+      const deposits = (await this.state.storage.get("depositRequests") || []).filter(r =>
+        r.status === "accepted" && String(r.agentId || "") === userId);
+      const payouts = (await this.state.storage.get("agentCommissionPayouts") || []).filter(p =>
+        String(p.agentId) === userId);
+      const commission = Math.round(deposits.reduce((sum, r) =>
+        sum + (r.commissionAmount !== undefined && Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : 0), 0) * 100) / 100;
+      const paidCommission = Math.round(payouts.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) * 100) / 100;
+      const legacy = deposits.filter(r => r.commissionAmount === undefined || !Number.isFinite(Number(r.commissionAmount)));
+      return json({
+        ok: true,
+        depositCount: deposits.length,
+        depositTotal: Math.round(deposits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100,
+        commission,
+        paidCommission,
+        unpaidCommission: Math.max(0, Math.round((commission - paidCommission) * 100) / 100),
+        legacyUnratedDepositCount: legacy.length,
+        legacyUnratedDepositTotal: Math.round(legacy.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100
+      });
     }
     if (method === "GET" && url.pathname === "/agent-commission-history") {
       const agents = await this.state.storage.get("agents") || {};
