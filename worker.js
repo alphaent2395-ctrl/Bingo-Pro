@@ -4,6 +4,17 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 // worker.js
 var ADMIN_ID = "7838251296";
 var HISTORY_LIMIT = 1000;
+function parseReferralInviterId(rawCode, userId) {
+  const code = String(rawCode || "").trim();
+  if (!code.startsWith("ref_")) return "";
+  const inviterId = code.slice(4);
+  if (!/^\\d{4,20}$/.test(inviterId) || inviterId === String(userId)) return null;
+  return inviterId;
+}
+function shouldAwardReferralBonus({ inviteeIsNew, inviterExists, alreadyRewarded, inviterId, inviteeId }) {
+  return !!inviteeIsNew && !!inviterExists && !alreadyRewarded &&
+    !!inviterId && String(inviterId) !== String(inviteeId);
+}
 function financeReviewAuthorizationError(userId, request, assignments = {}, agents = {}, adminId = ADMIN_ID) {
   if (userId === adminId) return null;
   if (!agents[userId]?.active) return "Not authorized to review finance requests.";
@@ -1764,7 +1775,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
