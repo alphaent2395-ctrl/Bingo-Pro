@@ -571,6 +571,12 @@ var BingoRoom = class {
         const accrued = Math.round(agentDeposits.reduce((sum, r) => sum + (r.commissionAmount !== undefined && r.commissionAmount !== null && Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : 0), 0) * 100) / 100;
         const payouts = await txn.get("agentCommissionPayouts") || [];
         const payoutReferences = await txn.get("agentCommissionPayoutReferences") || {};
+        for (const prior of payouts) {
+          const priorReference = String(prior.reference || "").trim().toLowerCase();
+          if (priorReference && !payoutReferences[priorReference]) {
+            payoutReferences[priorReference] = { agentId: String(prior.agentId || ""), payoutId: prior.id || null, recordedAt: prior.paidAt || null };
+          }
+        }
         const payoutTotals = await txn.get("agentCommissionPayoutTotals") || {};
         const paid = Object.prototype.hasOwnProperty.call(payoutTotals, agentId) && Number.isFinite(Number(payoutTotals[agentId]))
           ? Math.round(Number(payoutTotals[agentId]) * 100) / 100
