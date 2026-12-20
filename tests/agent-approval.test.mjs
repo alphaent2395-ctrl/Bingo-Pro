@@ -929,7 +929,7 @@ test("reassigning a customer revokes the previous agent's pending-review access 
   assert.equal((await review("12345678")).status, 409);
   const accepted = await review("22223333");
   assert.equal(accepted.status, 200);
-  assert.equal(mock.data.get("depositRequests")[0].agentId, "12345678");
+  assert.equal(mock.data.get("depositRequests")[0].agentId, "22223333");
   assert.equal(mock.data.get("depositRequests")[0].reviewAgentId, "22223333");
   assert.equal(mock.data.get("depositRequests")[0].commissionAmount, 10);
 });
