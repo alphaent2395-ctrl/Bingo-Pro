@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateWin } from "../worker.js";
+import { evaluateWin, pickNextNumber } from "../worker.js";
 
 const grid = Array.from({ length: 5 }, (_, r) =>
   Array.from({ length: 5 }, (_, c) => r * 5 + c + 1)
@@ -120,3 +120,22 @@ test("join prevents selecting another player's card during countdown", () => {
   assert.match(result.error, /already taken/);
 });
 
+
+
+test("draw selects only a number that has not already been called", () => {
+  const calledNumbers = Array.from({ length: 74 }, (_, i) => i + 1);
+  assert.equal(pickNextNumber(calledNumbers, () => 0), 75);
+  assert.equal(pickNextNumber(calledNumbers, () => 0.999), 75);
+});
+
+test("draw returns null after all 75 numbers have been called", () => {
+  assert.equal(pickNextNumber(Array.from({ length: 75 }, (_, i) => i + 1)), null);
+});
+
+test("draw never repeats a number and respects the random selection range", () => {
+  const calledNumbers = [1, 2, 3, 4, 5];
+  const picked = pickNextNumber(calledNumbers, () => 0);
+  assert.equal(picked, 6);
+  assert.equal(calledNumbers.includes(picked), false);
+  assert.equal(pickNextNumber(calledNumbers, () => 0.999999), 75);
+});
