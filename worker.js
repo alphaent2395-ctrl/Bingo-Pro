@@ -547,8 +547,16 @@ var BingoRoom = class {
     if (method === "GET" && url.pathname === "/agent-commission-report") {
       const agents = await this.state.storage.get("agents") || {};
       if (!agents[userId]?.active) return json({ error: "Active agent access required." }, 403);
-      const deposits = (await this.state.storage.get("depositRequests") || []).filter(r =>
-        r.status === "accepted" && String(r.agentId || "") === userId);
+      const [allDeposits, assignments] = await Promise.all([
+        this.state.storage.get("depositRequests"), this.state.storage.get("agentCustomers")
+      ]);
+      const assignedCustomerIds = new Set(Object.entries(assignments || {})
+        .filter(([, assignment]) => String(assignment?.agentId) === userId)
+        .map(([customerId]) => String(customerId)));
+      // Prefer the agent ID captured on the deposit request. Use current assignment
+      // only for legacy requests that do not contain an agentId.
+      const deposits = (allDeposits || []).filter(r => r.status === "accepted" &&
+        (r.agentId ? String(r.agentId) === userId : assignedCustomerIds.has(String(r.playerId))));
       const payouts = (await this.state.storage.get("agentCommissionPayouts") || []).filter(p =>
         String(p.agentId) === userId);
       const commission = Math.round(deposits.reduce((sum, r) =>
