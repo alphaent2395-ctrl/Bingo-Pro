@@ -2384,7 +2384,8 @@ $("exportSinglePlayerLedgerExcel")?.addEventListener("click",()=>{
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){say("Admin ብቻ ይህን ሪፖርት ማውረድ ይችላል።");return;}
   const playerId=String($("singlePlayerLedgerId")?.value||"").trim();
   if(!/^\\d{4,20}$/.test(playerId)){say("ትክክለኛ Telegram Player ID ያስገቡ።");return;}
-  const entries=(String(window.singlePlayerLedgerPlayerId||"")===playerId?window.singlePlayerLedgerEntries:[])||[];\n  entries.sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
+  const entries=(String(window.singlePlayerLedgerPlayerId||"")===playerId?window.singlePlayerLedgerEntries:[])||[];
+  entries.sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
   if(!entries.length){say("ለዚህ ተጫዋች የሚወርድ ግብይት አልተገኘም።");return;}
   const sum=type=>entries.filter(e=>e.type===type).reduce((n,e)=>n+Number(e.amount??e.grossAmount??0),0);
   const xmlEsc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
