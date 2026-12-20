@@ -1118,6 +1118,48 @@ body.light-mode #profilePage .profile-history[open]>summary{background:#e8eef6!i
 body.light-mode #homePage .notice,body.light-mode #walletPage .notice,body.light-mode #adminPage .notice{background:#eef3f9!important;color:#263449!important;border-color:#cbd5e1!important}
 body.light-mode #homePage #homeBalance,body.light-mode #walletPage strong{color:#08785e!important}
 
+
+
+/* Requested appearance: pure white Light Mode and logo only at Home top in Dark Mode. */
+header{display:none!important}
+body.light-mode,body.light-mode #app,body.light-mode main{
+ background:#ffffff!important;color:#172033!important;
+}
+body.light-mode .panel,body.light-mode .tab-page,body.light-mode #homePage,
+body.light-mode #walletPage,body.light-mode #profilePage,body.light-mode #adminPage,
+body.light-mode #gamePage,body.light-mode #homeResultsPage,body.light-mode #depositPage,
+body.light-mode #withdrawPage,body.light-mode .notice,body.light-mode .admin-section,
+body.light-mode .profile-history,body.light-mode .wallet-extra,body.light-mode .panel-card{
+ background:#ffffff!important;background-image:none!important;color:#172033!important;
+ border-color:#e5e7eb!important;box-shadow:none!important;
+}
+body.light-mode .home-brand-hero{background:#ffffff!important;border:1px solid #e5e7eb!important;box-shadow:none!important;color:#172033!important}
+body.light-mode .home-brand-top{color:#172033!important}
+body.light-mode .home-brand-hero:after{color:#172033!important;text-shadow:none!important}
+body.light-mode .home-brand-hero h2,body.light-mode .home-brand-hero>p,
+body.light-mode #homePage h2,body.light-mode #walletPage h2,body.light-mode #profilePage h2,
+body.light-mode #adminPage h2,body.light-mode #gamePage h2,
+body.light-mode p,body.light-mode label,body.light-mode .muted{color:#374151!important;text-shadow:none!important}
+body.light-mode input,body.light-mode select,body.light-mode textarea{
+ background:#ffffff!important;color:#172033!important;border:1px solid #d1d5db!important;
+}
+body.light-mode button{box-shadow:none!important}
+body.light-mode #homePage .home-round-strip,body.light-mode #homePage .home-countdown,
+body.light-mode #homePage .home-card-stats,body.light-mode #appearanceSettings{
+ background:#ffffff!important;color:#172033!important;border:1px solid #e5e7eb!important;
+}
+body.light-mode #homePage #homeBalance{color:#08785e!important}
+body.light-mode .flash-board,body.light-mode #myCards .mycard{
+ background:#ffffff!important;color:#172033!important;box-shadow:none!important;
+}
+body.light-mode #myCards .cell,body.light-mode .flash-cell{
+ background:#f3f4f6!important;color:#172033!important;border-color:#e5e7eb!important;
+}
+body.light-mode #myCards .head,body.light-mode .flash-letter{background:#ffffff!important}
+body.light-mode #homePage .home-brand-top .home-live-dot{color:#159b78!important}
+body:not(.light-mode) header{display:none!important}
+body:not(.light-mode) #homePage .home-brand-hero{display:block!important}
+
 </style>
 </head>
 <body>
