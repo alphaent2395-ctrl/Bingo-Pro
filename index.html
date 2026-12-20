@@ -1543,6 +1543,7 @@ const pendingRemoved = new Set();
 let lastWinnerKey = "";
 let audioContext = null;
 let lastAnnouncedNumber = null;
+let lastAnnouncedCallCount = null;
 let myHistory = {winners:[],games:[]};
 const MAX_CARDS = 4;
 const letters = ["B","I","N","G","O"];
@@ -1737,9 +1738,19 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   $("gamePage").classList.toggle("countdown-mode",game.phase==="countdown");
   $("gamePage").classList.toggle("playing-mode",game.phase==="playing"||game.phase==="paused"||game.phase==="finished");
   if(typeof updateCountdownDisplay==="function")updateCountdownDisplay();
-  if(lastAnnouncedNumber===null)lastAnnouncedNumber=n??null;
-  else if(n&&n!==lastAnnouncedNumber){
-    lastAnnouncedNumber=n;
+  const calledNow=Array.isArray(game.calledNumbers)?game.calledNumbers:[];
+  if(lastAnnouncedCallCount===null){
+    // Do not replay old calls when a player first opens or reloads the game.
+    lastAnnouncedCallCount=calledNow.length;
+    lastAnnouncedNumber=n??null;
+  }else if(calledNow.length<lastAnnouncedCallCount){
+    // A new round started; establish its baseline without replaying previous calls.
+    lastAnnouncedCallCount=calledNow.length;
+    lastAnnouncedNumber=n??null;
+  }else if(calledNow.length>lastAnnouncedCallCount){
+    const newCalls=calledNow.slice(lastAnnouncedCallCount);
+    lastAnnouncedCallCount=calledNow.length;
+    lastAnnouncedNumber=n??null;
     const ball=$("flashBall"),cell=$("flashBoard").querySelector(".flash-cell.current");
     if(ball&&typeof ball.animate==="function")ball.animate([
       {transform:"scale(.72) rotate(-12deg)",opacity:.55,filter:"brightness(1.8)"},
@@ -1751,9 +1762,11 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
       {transform:"scale(1.22)",boxShadow:"0 0 0 7px #f2d17b66",backgroundColor:"#f2d17b"},
       {transform:"scale(1)",boxShadow:"0 0 0 0 transparent",backgroundColor:"#f2d17b"}
     ],{duration:620,easing:"cubic-bezier(.2,.8,.2,1)"});
-    announceCalledNumber(n);
+    // Announce every missed call in order, not only the latest currentNumber.
+    newCalls.forEach(announceCalledNumber);
+  }else{
+    lastAnnouncedNumber=n??null;
   }
-  else if(!n)lastAnnouncedNumber=null;
   $("history").innerHTML=(game.calledNumbers||[]).slice(-12).reverse().map(x=>`<span>${letters[Math.floor((x-1)/15)]}-${x}</span>`).join("");
   const winners=getWinners();
   if(game.phase==="finished"&&winners.length)announceWinners(winners);
