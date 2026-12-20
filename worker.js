@@ -574,8 +574,13 @@ var BingoRoom = class {
         const accrued = Math.round(agentDeposits.reduce((sum, r) => sum + (r.commissionAmount !== undefined && r.commissionAmount !== null && Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : 0), 0) * 100) / 100;
         const payouts = await txn.get("agentCommissionPayouts") || [];
         const payoutReferences = await txn.get("agentCommissionPayoutReferences") || {};
+        // Normalize legacy keys too, so whitespace/case variants cannot bypass duplicate checks.
+        for (const [key, value] of Object.entries(payoutReferences)) {
+          const normalizedKey = String(key).replace(/\s+/g, "").toLowerCase();
+          if (normalizedKey && !payoutReferences[normalizedKey]) payoutReferences[normalizedKey] = value;
+        }
         for (const prior of payouts) {
-          const priorReference = String(prior.reference || "").trim().toLowerCase();
+          const priorReference = String(prior.reference || "").replace(/\s+/g, "").toLowerCase();
           if (priorReference && !payoutReferences[priorReference]) {
             payoutReferences[priorReference] = { agentId: String(prior.agentId || ""), payoutId: prior.id || null, recordedAt: prior.paidAt || null };
           }
@@ -584,7 +589,7 @@ var BingoRoom = class {
         const paid = Object.prototype.hasOwnProperty.call(payoutTotals, agentId) && Number.isFinite(Number(payoutTotals[agentId]))
           ? Math.round(Number(payoutTotals[agentId]) * 100) / 100
           : Math.round(payouts.filter(p => String(p.agentId) === agentId).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
-        const normalizedReference = reference.toLowerCase();
+        const normalizedReference = reference.replace(/\s+/g, "").toLowerCase();
         if (payoutReferences[normalizedReference] || payouts.some(p => String(p.reference || "").trim().toLowerCase() === normalizedReference)) return { error: "This payment reference has already been recorded." };
         const outstanding = Math.round((accrued - paid) * 100) / 100;
         if (amount > outstanding + 0.001) return { error: "Payout exceeds unpaid commission balance (" + outstanding.toFixed(2) + " ETB)." };
