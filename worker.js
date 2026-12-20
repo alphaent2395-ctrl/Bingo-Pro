@@ -1319,10 +1319,16 @@ var BingoRoom = class {
         }
         wallets[req.playerId] = wallet;
         await txn.put("wallets", wallets);
-        requests[idx] = { ...req, status: decision === "accept" ? "accepted" : "rejected", reviewedAt, reviewedBy: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reviewReason: reason };
-        const history = await txn.get("agentApprovalHistory") || [];
-        const assignmentAtReview = (await txn.get("agentCustomers") || {})[String(req.playerId)] || {};
+        const assignmentAtReview = assignments[String(req.playerId)] || {};
         const assignedAgentIdAtReview = String(req.reviewAgentId || req.agentId || assignmentAtReview.agentId || "");
+        requests[idx] = {
+          ...req,
+          ...(decision === "accept" && assignedAgentIdAtReview ? { agentId: assignedAgentIdAtReview } : {}),
+          status: decision === "accept" ? "accepted" : "rejected",
+          reviewedAt, reviewedBy: userId, reviewerName: userName,
+          reviewerRole: isAdmin ? "admin" : "agent", reviewReason: reason
+        };
+        const history = await txn.get("agentApprovalHistory") || [];
         const agentAtReview = (await txn.get("agents") || {})[assignedAgentIdAtReview];
         history.unshift({ id: crypto.randomUUID(), requestId: req.id, type: "withdrawal", method: req.method || "", playerId: req.playerId, playerName: req.playerName, amount: req.amount, decision, assignedAgentId: assignedAgentIdAtReview || null, assignedAgentName: agentAtReview?.name || (assignedAgentIdAtReview ? "Agent " + assignedAgentIdAtReview : "Unassigned"), reviewerId: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reason, at: reviewedAt });
         await txn.put("agentApprovalHistory", history.slice(0, 1000));
