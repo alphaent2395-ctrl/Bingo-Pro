@@ -79,7 +79,15 @@ body.game-live #gameStatusNotice{display:none}
 .flash-meta{min-width:0;display:flex;flex-direction:column;gap:5px}.flash-meta b{font-size:14px;overflow-wrap:anywhere;color:#f2df83}.flash-meta strong{font-size:clamp(16px,4vw,22px);white-space:nowrap;color:#fff}
 .flash-count{border-left:1px solid #356c44;padding-left:7px;text-align:center;font-size:15px}.flash-count small{display:block;font-size:11px;color:#b7cdbb}
 .flash-message{background:#082316;border:1px solid #245a36;border-radius:15px;padding:13px 10px;text-align:center;margin:8px 0;color:#f4fff5;font-size:13px;line-height:1.6}
-body.game-live #history{display:none}body.game-live #myCards{margin-top:12px}
+
+/* Keep a compact live trail of the latest called numbers visible under the status */
+body.game-live #history{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:9px 0 12px;padding:10px 8px;border:1px solid #245a36;border-radius:13px;background:linear-gradient(145deg,#071d12,#0a2918);min-height:38px}
+body.game-live #history:empty{display:none!important}
+body.game-live #history::before{content:"የቅርብ ጊዜ ደራሾች";flex:0 0 100%;text-align:center;color:#b9d6c0;font-size:11px;font-weight:800;letter-spacing:.2px}
+body.game-live #history span{display:inline-flex;align-items:center;justify-content:center;min-width:42px;padding:6px 8px;border-radius:8px;background:#153c25;border:1px solid #39724a;color:#e8f4e9;font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
+body.game-live #history span:first-of-type{background:linear-gradient(145deg,#ffe991,#cda52e);border-color:#fff0a5;color:#142316;box-shadow:0 0 10px #e5c65b55}
+
+body.game-live #history{display:flex}body.game-live #myCards{margin-top:12px}
 body.game-live .mycard{background:#091f12;border-color:#245a36}body.game-live .cell{background:#102e1b;border-color:#245a36}body.game-live .cell.hit{background:#d8ad4f;color:#17233a}
 body.game-live #enableAlerts{background:#0b321b;color:#eaf7eb;border:1px solid #2c6940;padding:8px 10px}
 body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-live #bottomNav button{color:#8ca996}body.game-live #bottomNav button.active{color:#f4df73;background:#0d321b;border-color:#28623a}
