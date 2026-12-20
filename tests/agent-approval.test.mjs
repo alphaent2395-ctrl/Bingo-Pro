@@ -892,7 +892,10 @@ test("agent lifecycle actions require a reason and record it in admin audit hist
 
 test("deactivating and removing an agent preserves assignments, commission, payouts and audit history", async () => {
   const mock = makeRoom({
-    agents: { "11111111": { id: "11111111", name: "Agent One", active: true } },
+    agents: {
+      "11111111": { id: "11111111", name: "Agent One", active: true },
+      "22222222": { id: "22222222", name: "Agent Two", active: true }
+    },
     agentCustomers: { "33333333": { agentId: "11111111", assignedAt: 1000 } },
     depositRequests: [{
       id: "dep-kept", playerId: "33333333", amount: 200, status: "accepted",
@@ -919,10 +922,22 @@ test("deactivating and removing an agent preserves assignments, commission, payo
     body: JSON.stringify({ playerId: "11111111", action, reason })
   }));
 
+  const blocked = await adminAction("deactivate", "Temporary policy review");
+  assert.equal(blocked.status, 409);
+  assert.equal(mock.data.get("agents")["11111111"].active, true);
+
+  const transfer = await mock.room.fetch(new Request("https://bingo.test/admin-agent-assign", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": "7838251296" },
+    body: JSON.stringify({ playerId: "33333333", agentId: "22222222", reason: "Transfer before deactivation" })
+  }));
+  assert.equal(transfer.status, 200);
+  assert.equal(mock.data.get("agentCustomers")["33333333"].agentId, "22222222");
+
   const inactive = await adminAction("deactivate", "Temporary policy review");
   assert.equal(inactive.status, 200);
   assert.equal(mock.data.get("agents")["11111111"].active, false);
-  assert.equal(mock.data.get("agentCustomers")["33333333"].agentId, "11111111");
+  assert.equal(mock.data.get("agentCustomers")["33333333"].agentId, "22222222");
   assert.equal(mock.data.get("depositRequests")[0].agentId, "11111111");
   assert.equal(mock.data.get("agentCommissionPayouts")[0].id, "payout-kept");
   assert.equal(mock.data.get("agentApprovalHistory")[0].id, "approval-kept");
@@ -964,7 +979,7 @@ test("deactivating and removing an agent preserves assignments, commission, payo
   assert.equal(mock.data.get("agentApprovalHistory")[0].id, "approval-kept");
   assert.deepEqual(
     mock.data.get("agentManagementHistory").map(x => x.action),
-    ["remove", "activate", "deactivate"]
+    ["remove", "activate", "deactivate", "assign_customer"]
   );
 
   const removedReport = await mock.room.fetch(new Request("https://bingo.test/admin-agent-report", {
