@@ -405,10 +405,24 @@ var BingoRoom = class {
       if (!agents[userId]?.active) return json({ error: "Active agent access required." }, 403);
       const assignments = await this.state.storage.get("agentCustomers") || {};
       const wallets = await this.state.storage.get("wallets") || {};
+      const game = await this.game();
+      const deposits = await this.state.storage.get("depositRequests") || [];
+      const withdrawals = await this.state.storage.get("withdrawalRequests") || [];
+      const nameByPlayer = {};
+      for (const [playerId, player] of Object.entries(game.players || {})) {
+        if (player?.name) nameByPlayer[playerId] = String(player.name).slice(0, 80);
+      }
+      for (const request of [...deposits, ...withdrawals]) {
+        const playerId = String(request.playerId || "");
+        if (playerId && request.playerName && !nameByPlayer[playerId]) {
+          nameByPlayer[playerId] = String(request.playerName).slice(0, 80);
+        }
+      }
       const customers = Object.entries(assignments)
         .filter(([, assignment]) => assignment.agentId === userId)
         .map(([playerId, assignment]) => ({
           playerId,
+          playerName: nameByPlayer[playerId] || "",
           assignedAt: assignment.assignedAt || null,
           balance: Math.round((Number(wallets[playerId]?.balance) || 0) * 100) / 100
         }))
