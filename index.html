@@ -1393,6 +1393,44 @@ body.game-live #gamePage #history{
   #adminPage .admin-stats {grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
+
+/* True full-width desktop Admin workspace (the app has no <main> wrapper). */
+@media (min-width: 900px) {
+  body:has(#adminPage:not(.hidden)) {
+    min-height:100vh!important;
+    overflow-x:hidden!important;
+  }
+  body:has(#adminPage:not(.hidden)) #adminPage {
+    display:block!important;
+    width:calc(100vw - 32px)!important;
+    max-width:none!important;
+    min-height:calc(100vh - 24px)!important;
+    margin:12px 16px 88px!important;
+    padding:clamp(24px,2.2vw,42px)!important;
+    border-radius:22px!important;
+  }
+  body:has(#adminPage:not(.hidden)) #adminPage #adminArea {
+    width:100%!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:clamp(18px,1.6vw,30px)!important;
+  }
+  body:has(#adminPage:not(.hidden)) #adminPage .admin-section {
+    width:100%!important;
+    min-width:0!important;
+    padding:clamp(20px,1.7vw,32px)!important;
+  }
+  body:has(#adminPage:not(.hidden)) #adminPage .admin-section:nth-child(1),
+  body:has(#adminPage:not(.hidden)) #adminPage .admin-section:nth-child(3) {
+    grid-column:1 / -1!important;
+  }
+}
+@media (min-width: 1500px) {
+  body:has(#adminPage:not(.hidden)) #adminPage #adminArea {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:28px!important;
+  }
+}
+
 </style>
 </head>
 <body>
