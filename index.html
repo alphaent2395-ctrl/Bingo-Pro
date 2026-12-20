@@ -839,10 +839,6 @@ async function choose(id){
     await Promise.all([refresh(),loadWallet()]);
   }
 }
-async function claim(id){
-  try{const r=await api("/bingo",{cardId:id});game=r.game||game;await refresh();say("🎉 BINGO! ጥያቄዎ ተልኳል።");}
-  catch(e){say("❌ "+e.message);}
-}
 // Each card owns its click handler (see addCards); this avoids missed delegated taps in Telegram WebView.
 
 $("refresh").onclick=refresh;
