@@ -510,6 +510,32 @@ body.game-live .bingo-row-o{background:linear-gradient(90deg,#4a1b1bdd,#2a1010cc
  #myCards .mycard{padding:7px!important;border-radius:13px!important}
 }
 
+
+/* MOBILE LEGIBILITY + CONSISTENT LUXURY CARD SELECTION */
+@media(max-width:520px){
+  body.game-live .flash-board{width:100%;box-sizing:border-box;overflow:hidden}
+  body.game-live .flash-row{grid-template-columns:clamp(15px,4.2vw,19px) repeat(15,minmax(0,1fr));}
+  body.game-live .flash-cell{font-size:clamp(8px,2.35vw,11px)!important;line-height:1!important;padding:0!important;}
+  body.game-live .flash-letter{line-height:1!important;}
+  #myCards .mycard{min-width:0;box-sizing:border-box;border-color:#d9bd69!important;}
+  #myCards .mycard .board{grid-template-columns:repeat(5,minmax(0,1fr));}
+  #myCards .mycard .cell,#myCards .mycard .head{min-width:0;display:grid;place-items:center;line-height:1.15;overflow:hidden;}
+}
+@media(max-width:360px){
+  body.game-live .flash-row{grid-template-columns:14px repeat(15,minmax(0,1fr));}
+  body.game-live .flash-cell{font-size:7.5px!important;}
+  #myCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
+  #myCards .mycard .cell,#myCards .mycard .head{font-size:8px!important;padding:3px 0!important;}
+}
+#myCards .mycard .row{position:relative;z-index:1;align-items:center;}
+#myCards .mycard .row span{color:#c8d7eb!important;font-size:10px;}
+#homePage .card-picker-scroll .tile.selected{outline:1px solid #fff0b3;outline-offset:1px;}
+body.game-live .flash-cell.current{animation:alphaCurrentPulse 1.15s ease-in-out infinite alternate;}
+@keyframes alphaCurrentPulse{
+  from{filter:brightness(1);box-shadow:0 0 8px #f5d77988!important;}
+  to{filter:brightness(1.18);box-shadow:0 0 18px #f5d779!important;}
+}
+
 </style>
 </head>
 <body>
