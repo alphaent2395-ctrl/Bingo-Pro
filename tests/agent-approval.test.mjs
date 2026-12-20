@@ -1115,7 +1115,11 @@ test("reassignment freezes accepted legacy deposit attribution and reroutes pend
   const newAgent = rows.find(x => x.agentId === "22223333");
   assert.equal(oldAgent.legacyUnratedDepositCount, 1);
   assert.equal(oldAgent.commission, 0);
+  assert.equal(oldAgent.withdrawalCount, 1);
+  assert.equal(oldAgent.withdrawalTotal, 15);
   assert.equal(newAgent.legacyUnratedDepositCount, 0);
+  assert.equal(newAgent.withdrawalCount, 0);
+  assert.equal(newAgent.withdrawalTotal, 0);
 });
 
 
