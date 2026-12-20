@@ -1106,7 +1106,7 @@ var BingoRoom = class {
       const amount = Math.round(Number(body.amount) * 100) / 100;
       const reference = String(body.reference || "").trim().slice(0, 100);
       if (!["Telebirr", "CBE Birr", "CBE Bank"].includes(methodName) || !isValidDepositAmount(amount) || reference.length < 3) {
-        return json({ error: "የDeposit መጠን ከ40 ETB በላይ (እስከ 1,000,000 ETB) መሆን አለበት፤ የክፍያ ዘዴና Reference በትክክል ያስገቡ።" }, 400);
+        return json({ error: "የDeposit መጠን ከ40 ETB ጀምሮ (40 ETB ጨምሮ) እስከ 1,000,000 ETB መሆን አለበት፤ የክፍያ ዘዴና Reference በትክክል ያስገቡ።" }, 400);
       }
       const normalizedReference = reference.toLowerCase().replace(/\s+/g, "");
       const request = { id: crypto.randomUUID(), playerId: userId, playerName: userName, method: methodName, amount, reference, normalizedReference, status: "pending", createdAt: Date.now() };
@@ -1253,7 +1253,7 @@ var BingoRoom = class {
       const account = String(body.account || "").trim().slice(0, 80);
       const accountName = String(body.accountName || "").trim().slice(0, 80);
       if (!["Telebirr", "CBE Birr", "CBE Bank"].includes(methodName) || !isValidWithdrawalAmount(amount) || account.length < 5 || accountName.length < 2) {
-        return json({ error: "የWithdrawal መጠን ከ5,000 ETB በታች መሆን አለበት፤ ዘዴ፣ የሂሳብ ቁጥርና የተቀባይ ስም በትክክል ያስገቡ።" }, 400);
+        return json({ error: "የWithdrawal መጠን ከ0 ETB በላይ እና እስከ 5,000 ETB (5,000 ETB ጨምሮ) መሆን አለበት፤ ዘዴ፣ የሂሳብ ቁጥርና የተቀባይ ስም በትክክል ያስገቡ።" }, 400);
       }
       const result = await this.state.storage.transaction(async txn => {
         const requests = await txn.get("withdrawalRequests") || [];
