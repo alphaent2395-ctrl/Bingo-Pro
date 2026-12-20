@@ -954,7 +954,7 @@ var BingoRoom = class {
     if (method === "GET" && url.pathname === "/referrals") {
       const referrals = await this.state.storage.get("referrals") || {};
       const entries = Object.values(referrals).filter(r => String(r.inviterId) === userId);
-      return json({ ok: true, count: entries.length, reward: Math.round(entries.length * 20 * 100) / 100, referrals: entries.map(r => ({ registeredAt: r.registeredAt })) });
+      return json({ ok: true, count: entries.length, reward: Math.round(entries.length * 20 * 100) / 100, referrals: Object.entries(referrals).filter(([, r]) => String(r.inviterId) === userId).map(([inviteeId, r]) => ({ invitee: "••••" + String(inviteeId).slice(-4), registeredAt: r.registeredAt, reward: Number(r.reward) || 20 })).sort((a, b) => Number(b.registeredAt || 0) - Number(a.registeredAt || 0)) });
     }
     if (method === "GET" && url.pathname === "/wallet") {
       const wallets = await this.state.storage.get("wallets") || {};
