@@ -1102,8 +1102,9 @@ test("reassignment freezes accepted legacy deposit attribution and reroutes pend
   assert.equal((await reviewWithdrawal("12345678")).status, 409);
   const newAgentDecision = await reviewWithdrawal("22223333");
   assert.equal(newAgentDecision.status, 200);
-  assert.equal(mock.data.get("withdrawalRequests")[0].reviewedBy, "22223333");
-  assert.equal(mock.data.get("withdrawalRequests")[0].reviewerRole, "agent");
+  const reviewedWithdrawal = mock.data.get("withdrawalRequests").find(item => item.id === "wd-reroute");
+  assert.equal(reviewedWithdrawal.reviewedBy, "22223333");
+  assert.equal(reviewedWithdrawal.reviewerRole, "agent");
 
   const report = await mock.room.fetch(new Request("https://bingo.test/admin-agent-report", {
     headers: { "X-Verified-Telegram-Id": "7838251296" }
