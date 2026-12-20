@@ -461,6 +461,23 @@ test("commission payout totals remain accurate after payout history is capped", 
   assert.equal((mock.data.get("agentCommissionPayouts") || []).length, 2000);
   assert.equal(mock.data.get("agentCommissionPayoutTotals")["12345678"], 30);
 
+  const agentReportResponse = await mock.room.fetch(new Request("https://bingo.test/agent-commission-report", {
+    headers: { "X-Verified-Telegram-Id": "12345678" }
+  }));
+  assert.equal(agentReportResponse.status, 200);
+  const agentReport = await agentReportResponse.json();
+  assert.equal(agentReport.paidCommission, 30);
+  assert.equal(agentReport.unpaidCommission, 0);
+
+  const adminReportResponse = await mock.room.fetch(new Request("https://bingo.test/admin-agent-report", {
+    headers: adminHeaders
+  }));
+  assert.equal(adminReportResponse.status, 200);
+  const adminReport = await adminReportResponse.json();
+  const agentRow = adminReport.agents.find(row => row.agentId === "12345678");
+  assert.equal(agentRow.paidCommission, 30);
+  assert.equal(agentRow.unpaidCommission, 0);
+
   const second = await mock.room.fetch(new Request("https://bingo.test/admin-agent-commission-payout", {
     method: "POST", headers: adminHeaders,
     body: JSON.stringify({ agentId: "12345678", amount: 0.01, reference: "NEW-002" })
