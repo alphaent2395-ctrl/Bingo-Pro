@@ -438,3 +438,57 @@ test("multiple partial commission payouts cannot exceed the remaining balance", 
   assert.equal(tooMuch.status, 400);
   assert.equal(mock.data.get("agentCommissionPayouts").length, 2);
 });
+
+
+test("commission rate changes are admin-only and preserve an audit trail", async () => {
+  const mock = makeRoom({
+    agents: { "12345678": { name: "Agent One", active: true } },
+    agentCommissionRate: 5,
+    agentCommissionRateHistory: [{ rate: 5, changedBy: "7838251296", changedAt: 100 }]
+  });
+  const denied = await mock.room.fetch(new Request("https://bingo.test/admin-agent-commission-rate", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "12345678",
+      "X-Verified-Telegram-Name": "Agent One"
+    },
+    body: JSON.stringify({ rate: 12 })
+  }));
+  assert.equal(denied.status, 403);
+  assert.equal(mock.data.get("agentCommissionRate"), 5);
+
+  const allowed = await mock.room.fetch(new Request("https://bingo.test/admin-agent-commission-rate", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "7838251296",
+      "X-Verified-Telegram-Name": "Admin"
+    },
+    body: JSON.stringify({ rate: 12.5 })
+  }));
+  assert.equal(allowed.status, 200);
+  assert.equal(mock.data.get("agentCommissionRate"), 12.5);
+  const history = mock.data.get("agentCommissionRateHistory");
+  assert.equal(history.length, 2);
+  assert.equal(history[0].rate, 12.5);
+  assert.equal(history[0].changedBy, "7838251296");
+  assert.equal(history[0].changedByName, "Admin");
+});
+
+test("commission rate endpoint rejects values outside zero to one hundred percent", async () => {
+  const mock = makeRoom({});
+  for (const rate of [-0.01, 100.01, Number.NaN]) {
+    const response = await mock.room.fetch(new Request("https://bingo.test/admin-agent-commission-rate", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Verified-Telegram-Id": "7838251296",
+        "X-Verified-Telegram-Name": "Admin"
+      },
+      body: JSON.stringify({ rate })
+    }));
+    assert.equal(response.status, 400);
+  }
+  assert.equal(mock.data.get("agentCommissionRate"), undefined);
+});
