@@ -1849,12 +1849,15 @@ var BingoRoom = class {
           }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[playerId] = wallet;
         }
-        const prizeLedger = await txn.get("platformLedger") || [];
-        prizeLedger.unshift({ id: crypto.randomUUID(), type: "bingo_prize_paid", amount: Object.values(payout.payoutsByPlayer).reduce((sum, cents) => sum + cents, 0) / 100, winners: payout.paidWinners.map(w => ({ playerId: w.playerId, cardId: w.cardId, prize: w.prize })), roundId: g.roundId, createdAt: Date.now() });
-        await txn.put("platformLedger", prizeLedger.slice(0, 5000));
-        const oldTotals = await txn.get("platformLedgerTotals") || {};
-        const newTotals = addPlatformLedgerEntry(oldTotals, { type: "bingo_prize_paid", amount: Object.values(payout.payoutsByPlayer).reduce((sum, cents) => sum + cents, 0) / 100 });
-        await txn.put("platformLedgerTotals", newTotals);
+        await appendPlatformLedger(txn, {
+          id: `bingo-prize-${g.roundId}`,
+          requestId: g.roundId,
+          type: "bingo_prize_paid",
+          amount: Object.values(payout.payoutsByPlayer).reduce((sum, cents) => sum + cents, 0) / 100,
+          winners: payout.paidWinners.map(w => ({ playerId: w.playerId, cardId: w.cardId, prize: w.prize })),
+          roundId: g.roundId,
+          createdAt: Date.now()
+        });
         const saved = await txn.get("winnersHistory") || [];
         const ids = new Set(saved.map(w => w.id));
         const combined = retainHistory([...payout.paidWinners.filter(w => !ids.has(w.id)), ...saved]);
