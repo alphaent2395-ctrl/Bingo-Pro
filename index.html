@@ -63,6 +63,10 @@ body.game-live main{max-width:760px;padding:8px 10px 94px}
 body.game-live #gamePage{background:transparent;border:0;padding:0;margin:0;box-shadow:none}
 body.game-live #gamePage>.row:first-child{display:none}
 body.game-live #gameStatusNotice{display:none}
+.countdown-stage{display:none}
+#gamePage.countdown-mode .countdown-stage{display:flex;margin:14px auto;max-width:300px}
+#gamePage.countdown-mode .flash-board,#gamePage.countdown-mode .flash-status,#gamePage.countdown-mode .flash-message,#gamePage.countdown-mode #history,#gamePage.countdown-mode #enableAlerts{display:none!important}
+#gamePage.countdown-mode #myCards{margin-top:8px}
 .flash-top{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:7px;align-items:center;margin:5px 0 12px}
 .flash-wallet{min-width:0;text-align:center;padding:9px 5px;border:1px solid #245a36;border-radius:15px;background:linear-gradient(145deg,#123a23,#071d12);box-shadow:inset 0 0 12px #a6d6a011}
 .flash-wallet b{display:block;font-size:clamp(11px,3.2vw,15px);color:#e6f4e8;white-space:nowrap}
@@ -365,11 +369,7 @@ body.game-live .flash-row .flash-cell.current{background:linear-gradient(145deg,
 </div>
 <div id="homeBalancePanel" class="home-balance-only"><b id="homeBalance">0.00 ETB</b><button id="homeDepositPlus" class="home-deposit-plus" type="button" aria-label="Deposit" title="Deposit">+</button><span id="homeBalanceStatus" hidden></span><button id="refreshHomeBalance" type="button" hidden aria-hidden="true" tabindex="-1"></button></div>
 <h2>🎟 ካርድ ምረጥ (1–600)</h2><p class="muted">አንድ ካርድ 10 ETB ነው። ካርድ ሲመርጡ ከDEMO Balance ይቀነሳል።</p>
-<div class="home-card-stats"><span>የእኔ ካርዶች፦ <b id="mine">0</b></span><div class="countdown-stage" id="countdownStage" aria-live="polite">
-  <div class="countdown-caption" id="countdownCaption">የመጀመሪያ ካርድ ሲመረጥ ቆጠራው ይጀምራል</div>
-  <div class="countdown-ring" id="countdownRing"><span id="countdownNumber">30</span></div>
-  <div class="countdown-subtitle" id="countdownSubtitle">ጨዋታው ሊጀምር ነው</div>
-</div><span>🏆 ደራሽ፦ <b id="homeJackpot">0.00 ETB</b></span><span hidden id="timer">--</span></div>
+<div class="home-card-stats"><span>የእኔ ካርዶች፦ <b id="mine">0</b></span><span>🏆 ደራሽ፦ <b id="homeJackpot">0.00 ETB</b></span><span hidden id="timer">--</span></div>
 <p class="muted">የመጀመሪያው ካርድ ሲመረጥ 30 ሰከንድ ቆጠራ ይጀምራል። ከፍተኛው 4 ካርዶች ነው።</p>
 <div class="card-scroll-hint">ከ1–600 ያሉትን ካርዶች በስክሮል ይመልከቱ፤ ለመምረጥ ካርዱን ይጫኑ።</div><div id="cardGrid" class="grid card-picker-scroll"></div><div class="row"><button id="refresh" class="secondary">አድስ</button></div>
 <div id="message" class="notice">Telegram የጋራ DEMO ጨዋታ በመገናኘት ላይ...</div>
@@ -391,6 +391,12 @@ body.game-live .flash-row .flash-cell.current{background:linear-gradient(145deg,
   <div class="flash-count"><small>የተያዙ</small><b id="claimed">0</b></div>
 </div>
 <div class="flash-message" id="liveGameMessage">ጨዋታው እስኪጀምር ይጠብቁ።</div>
+<div id="myCards"></div>
+<div class="countdown-stage" id="countdownStage" aria-live="polite">
+  <div class="countdown-caption" id="countdownCaption">የመጀመሪያ ካርድ ሲመረጥ ቆጠራው ይጀምራል</div>
+  <div class="countdown-ring" id="countdownRing"><span id="countdownNumber">30</span></div>
+  <div class="countdown-subtitle" id="countdownSubtitle">ጨዋታው ሊጀምር ነው</div>
+</div>
 <div id="history" class="history"></div>
 <div class="row" style="margin:10px 0"><button id="enableAlerts" class="secondary">🔊</button><span id="alertStatus" class="muted">ድምፅና ማሳወቂያ ማብራት</span></div>
 <div id="myCards"></div>
@@ -687,6 +693,8 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   if($("livePlayers"))$("livePlayers").textContent=Object.keys(game.players||{}).length;
   $("liveGameMessage").textContent=game.phase==="countdown"?"ቆጠራው ተጀምሯል፤ ጨዋታው በቅርቡ ይጀምራል።":game.phase==="playing"?"በተጠራው ቁጥር ካርድዎን ይከታተሉ።":game.phase==="paused"?"ጨዋታው ለጊዜው ቆሟል።":game.phase==="finished"?"ዙሩ ተጠናቋል።":"ተጫዋቾች ካርድ እስኪመርጡ ይጠብቁ።";
   document.body.classList.toggle("game-live",game.phase==="playing"||game.phase==="paused"||game.phase==="finished");
+  $("gamePage").classList.toggle("countdown-mode",game.phase==="countdown");
+  $("gamePage").classList.toggle("playing-mode",game.phase==="playing"||game.phase==="paused"||game.phase==="finished");
   if(typeof updateCountdownDisplay==="function")updateCountdownDisplay();
   if(lastAnnouncedNumber===null)lastAnnouncedNumber=n??null;
   else if(n&&n!==lastAnnouncedNumber){
@@ -797,7 +805,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   // 30-second countdown, then switch automatically to the live number board.
   const homeSelected=!!$("bottomNav")?.querySelector('[data-tab="home"].active');
   if(homeSelected){
-    const selectionPhase=["waiting","countdown"].includes(game.phase);
+    const selectionPhase=game.phase==="waiting";
     $("homePage").classList.toggle("hidden",!selectionPhase);
     $("gamePage").classList.toggle("hidden",selectionPhase);
     $("homeResultsPage").classList.toggle("hidden",game.phase!=="finished");
@@ -1109,7 +1117,7 @@ function showTab(tab){
   };
   document.querySelectorAll(".tab-page").forEach(el=>el.classList.add("hidden"));
   (groups[tab]||groups.home).forEach(id=>$(id)?.classList.remove("hidden"));
-  if(tab==="home"){const homeMode=["waiting","countdown"].includes(game.phase);$("homePage").classList.toggle("hidden",!homeMode);$("gamePage").classList.toggle("hidden",homeMode);$("homeResultsPage").classList.toggle("hidden",game.phase!=="finished");}
+  if(tab==="home"){const homeMode=game.phase==="waiting";$("homePage").classList.toggle("hidden",!homeMode);$("gamePage").classList.toggle("hidden",homeMode);$("homeResultsPage").classList.toggle("hidden",game.phase!=="finished");}
   document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
   if(tab==="home"){refresh();loadWallet();}
   if(tab==="admin"){loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadBannedPlayers();loadAdminAgents();loadAgentApprovalHistory();}
