@@ -1499,6 +1499,7 @@ let game = {phase:"waiting",cards:{},players:{},calledNumbers:[],currentNumber:n
 let rendered = 0, selected = [], busy = false;
 // Keep a card visibly selected immediately while the server confirms the join.
 const pendingSelected = new Set();
+const pendingRemoved = new Set();
 let lastWinnerKey = "";
 let audioContext = null;
 let lastAnnouncedNumber = null;
@@ -1554,7 +1555,7 @@ function addCards(){
   return grid.querySelectorAll(".tile").length===600;
 }
 function paintCards(){
-  const owned=new Set([...(selected||[]).map(Number),...pendingSelected].map(Number)),taken=game.cards||{};
+  const owned=new Set([...(selected||[]).filter(id=>!pendingRemoved.has(Number(id))).map(Number),...pendingSelected].map(Number)),taken=game.cards||{};
   document.querySelectorAll("#cardGrid .tile").forEach(b=>{
     const id=Number(b.dataset.id),isSelected=owned.has(id),isTaken=!!taken[id]&&!isSelected;
     b.classList.toggle("selected",isSelected);
@@ -1573,7 +1574,7 @@ function paintCards(){
       b.style.removeProperty("box-shadow");
     }
     b.setAttribute("aria-pressed",String(isSelected));
-    b.disabled=isTaken||!["waiting","countdown"].includes(game.phase)||(selected.length+pendingSelected.size)>=MAX_CARDS&&!isSelected;
+    b.disabled=isTaken||pendingRemoved.has(id)||!["waiting","countdown"].includes(game.phase)||(selected.length-pendingRemoved.size+pendingSelected.size)>=MAX_CARDS&&!isSelected;
   });
 }
 function getWinners(){
@@ -1843,19 +1844,21 @@ async function refresh(){
 async function removeCard(id){
   if(!selected.includes(id))return;
   if(!["waiting","countdown"].includes(game.phase))return say("ጨዋታው ከጀመረ በኋላ ካርድ መቀየር አይቻልም።");
-  pendingSelected.add(id);
+  pendingRemoved.add(id);
   paintCards();
+  paintProfile();
   try{
     const result=await api("/leave",{cardIds:[id]});
     if(result.game)game=result.game;
     selected=Array.isArray(game.myCards)?game.myCards.map(Number):selected.filter(card=>card!==id);
-    pendingSelected.delete(id);
+    pendingRemoved.delete(id);
     paintGame();
     await loadWallet();
     say("✓ ካርድ #"+id+" ተወግዷል፤ 10 ETB ወደ Balance ተመልሷል።");
   }catch(e){
-    pendingSelected.delete(id);
+    pendingRemoved.delete(id);
     await refresh();
+    paintCards();
     say("❌ "+e.message);
   }
 }
