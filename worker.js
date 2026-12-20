@@ -8,7 +8,7 @@ function parseReferralInviterId(rawCode, userId) {
   const code = String(rawCode || "").trim();
   if (!code.startsWith("ref_")) return "";
   const inviterId = code.slice(4);
-  if (!/^\\d{4,20}$/.test(inviterId) || inviterId === String(userId)) return null;
+  if (!/^\d{4,20}$/.test(inviterId) || inviterId === String(userId)) return null;
   return inviterId;
 }
 function shouldAwardReferralBonus({ inviteeIsNew, inviterExists, alreadyRewarded, inviterId, inviteeId }) {
