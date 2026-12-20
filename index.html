@@ -404,8 +404,8 @@ body.game-live .flash-row .flash-cell.current{background:linear-gradient(145deg,
 <section class="panel tab-page hidden" id="walletPage">
 <div class="wallet-hero">
   <div class="wallet-balances">
-    <div class="wallet-balance-card"><b>🎮 PLAY WALLET</b><strong id="demoBalance">0.00 ETB</strong></div>
-    <div class="wallet-balance-card"><b>🏆 WIN WALLET</b><strong id="demoWinBalance">0.00 ETB</strong></div>
+    <div class="wallet-balance-card"><b>🎮 PLAY WALLET</b><strong id="demoBalance">...</strong></div>
+    <div class="wallet-balance-card"><b>🏆 WIN WALLET</b><strong id="demoWinBalance">...</strong></div>
   </div>
   <div class="wallet-intro">ለማንኛውም ችግር ወይም ጥያቄ፤ እርዳታ እና ሌሎች ግንኙነቶች ከእኛ ያግኙ።</div>
   <button type="button" class="wallet-sos" id="walletHelp">🆘 እርዳታ</button>
@@ -1162,10 +1162,10 @@ document.querySelectorAll("[data-copy-payment]").forEach(button=>{
   });
 });
 
-// Wallet display is read-only and uses the server-side DEMO wallet.
+// Wallet balances are populated only from the authenticated server response.
 function paintWallet(){
-  if($("demoBalance"))$("demoBalance").textContent="0.00 ETB";
-  if($("demoWinBalance"))$("demoWinBalance").textContent="0.00 ETB";
+  if($("demoBalance"))$("demoBalance").textContent="...";
+  if($("demoWinBalance"))$("demoWinBalance").textContent="...";
 }
 paintWallet();
 function showWalletSubpage(page){
