@@ -275,8 +275,12 @@ function calculatePrizePayouts(prizePool, winners) {
   const uniqueWinners = [];
   const seenCards = new Set();
   for (const winner of Array.isArray(winners) ? winners : []) {
-    // Card IDs are unique within a round; never trust caller-supplied winner IDs.
-    const cardKey = String(winner?.cardId ?? "");
+    // Prefer the actual card number; legacy winner records may only carry a unique ID.
+    const cardKey = winner?.cardId != null
+      ? "card:" + String(winner.cardId)
+      : winner?.id != null
+        ? "id:" + String(winner.id)
+        : "player:" + String(winner?.playerId || "") + ":card:" + String(winner?.cardId ?? "");
     if (seenCards.has(cardKey)) continue;
     seenCards.add(cardKey);
     uniqueWinners.push(winner);
