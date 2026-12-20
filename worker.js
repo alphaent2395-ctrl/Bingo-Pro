@@ -245,6 +245,14 @@ function addPlatformLedgerEntry(totals, item) {
   if (item.type === "admin_wallet_credit") next.adminWalletCredits += amount;
   if (item.type === "admin_wallet_debit") next.adminWalletDebits += amount;
   if (item.type === "referral_bonus") next.referralBonuses += amount;
+  const walletCredits = (item.type === "deposit_accepted" || item.type === "withdrawal_refunded" ||
+    item.type === "bingo_prize_paid" || item.type === "admin_wallet_credit" || item.type === "referral_bonus")
+    ? amount : (item.type === "card_refund" ? Math.abs(Number(item.grossAmount) || 0) : 0);
+  const walletDebits = (item.type === "withdrawal_pending" || item.type === "admin_wallet_debit")
+    ? amount : (item.type === "card_sale" ? Number(item.grossAmount) || 0 : 0);
+  next.walletLedgerCredits = Math.round(((Number(next.walletLedgerCredits) || 0) + walletCredits) * 100) / 100;
+  next.walletLedgerDebits = Math.round(((Number(next.walletLedgerDebits) || 0) + walletDebits) * 100) / 100;
+  next.walletLedgerNet = Math.round((next.walletLedgerCredits - next.walletLedgerDebits) * 100) / 100;
   next.grossAmount += Number(item.grossAmount) || 0;
   next.prizeContribution += Number(item.prizeContribution) || 0;
   next.serviceFee += Number(item.serviceFee) || 0;
@@ -1280,13 +1288,20 @@ var BingoRoom = class {
         walletBalanceTotal += balance;
         if (balance < 0) negativeBalanceCount++;
       }
+      const ledgerCredits = Number(totals.walletLedgerCredits) || 0;
+      const ledgerDebits = Number(totals.walletLedgerDebits) || 0;
+      const ledgerNet = Math.round((ledgerCredits - ledgerDebits) * 100) / 100;
       const walletAudit = {
         walletCount,
         totalBalance: Math.round(walletBalanceTotal * 100) / 100,
         negativeBalanceCount,
         invalidBalanceCount,
+        ledgerCredits,
+        ledgerDebits,
+        ledgerNet,
+        openingOrLegacyDifference: Math.round((walletBalanceTotal - ledgerNet) * 100) / 100,
         checkedAt: Date.now(),
-        note: "Current wallet balances only; this is a read-only snapshot, not a historical reconciliation."
+        note: "Read-only comparison. Opening balances and historical ledger entries before tracking may create a residual; this is not proof of a discrepancy."
       };
       return json({ ok: true, totals, walletAudit, entries: ledger.slice(0, 5000) });
     }
