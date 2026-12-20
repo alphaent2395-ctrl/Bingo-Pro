@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateWin, pickNextNumber, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError } from "../worker.js";
+import { evaluateWin, pickNextNumber, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, parseReferralInviterId, shouldAwardReferralBonus } from "../worker.js";
 
 const grid = Array.from({ length: 5 }, (_, r) =>
   Array.from({ length: 5 }, (_, c) => r * 5 + c + 1)
