@@ -75,6 +75,16 @@ test("multiple winning cards for one player are aggregated in cents", () => {
   assert.deepEqual(result.payoutsByPlayer, { p1: 667, p2: 333 });
 });
 
+test("duplicate winning card IDs are paid only once", () => {
+  const result = calculatePrizePayouts(10, [
+    { id: "same-card", playerId: "p1", cardId: 4 },
+    { id: "same-card", playerId: "p1", cardId: 4 },
+    { id: "other-card", playerId: "p2", cardId: 5 }
+  ]);
+  assert.equal(result.paidWinners.length, 2);
+  assert.deepEqual(result.payoutsByPlayer, { p1: 500, p2: 500 });
+});
+
 test("empty winner list creates no wallet payouts", () => {
   const result = calculatePrizePayouts(10, []);
   assert.deepEqual(result.paidWinners, []);
