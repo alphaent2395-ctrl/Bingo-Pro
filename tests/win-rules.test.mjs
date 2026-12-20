@@ -89,3 +89,34 @@ test("zero prize pool records zero prize for every winning card", () => {
   assert.deepEqual(result.paidWinners.map(w => w.prize), [0, 0]);
   assert.deepEqual(result.payoutsByPlayer, { p1: 0, p2: 0 });
 });
+
+test("join allows adding another card during countdown and charges only the new card", () => {
+  const result = prepareCardJoin([12], [4], { "4": "p1" }, "countdown", "p1");
+  assert.equal(result.error, undefined);
+  assert.deepEqual(result.newCards, [12]);
+  assert.equal(result.charge, 10);
+});
+
+test("join allows a player to add cards up to exactly four during countdown", () => {
+  const result = prepareCardJoin([4], [1, 2, 3], {
+    "1": "p1", "2": "p1", "3": "p1"
+  }, "countdown", "p1");
+  assert.equal(result.error, undefined);
+  assert.deepEqual(result.newCards, [4]);
+  assert.equal(result.charge, 10);
+});
+
+test("join prevents adding a fifth card during countdown", () => {
+  const result = prepareCardJoin([5], [1, 2, 3, 4], {
+    "1": "p1", "2": "p1", "3": "p1", "4": "p1"
+  }, "countdown", "p1");
+  assert.equal(result.status, 409);
+  assert.match(result.error, /maximum of 4 cards/);
+});
+
+test("join prevents selecting another player's card during countdown", () => {
+  const result = prepareCardJoin([9], [1], { "1": "p1", "9": "p2" }, "countdown", "p1");
+  assert.equal(result.status, 409);
+  assert.match(result.error, /already taken/);
+});
+
