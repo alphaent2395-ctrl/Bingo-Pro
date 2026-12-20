@@ -2353,8 +2353,23 @@ $("exportPlatformLedgerExcel")?.addEventListener("click",()=>{
 $("searchLedgerBtn")?.addEventListener("click",()=>renderAdminLedgerEntries(window.adminLedgerEntries||[]));
 $("ledgerSearchInput")?.addEventListener("keydown",e=>{if(e.key==="Enter")renderAdminLedgerEntries(window.adminLedgerEntries||[]);});
 $("clearLedgerSearchBtn")?.addEventListener("click",()=>{$("ledgerSearchInput").value="";renderAdminLedgerEntries(window.adminLedgerEntries||[]);});
-$("filterLedgerDates")?.addEventListener("click",()=>renderAdminLedgerEntries(window.adminLedgerEntries||[]));
-$("clearLedgerDates")?.addEventListener("click",()=>{ $("ledgerFromDate").value="";$("ledgerToDate").value="";renderAdminLedgerEntries(window.adminLedgerEntries||[]);});
+async function loadLedgerDateRange(){
+  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+  const from=$("ledgerFromDate")?.value||"",to=$("ledgerToDate")?.value||"";
+  if(!from||!to){renderAdminLedgerEntries(window.adminLedgerEntries||[]);return;}
+  const start=new Date(from+"T00:00:00").getTime();
+  const end=new Date(to+"T23:59:59.999").getTime();
+  if(!Number.isFinite(start)||!Number.isFinite(end)||start>end){$("ledgerFilterNote").textContent="የቀን ክልሉ ትክክል አይደለም።";return;}
+  $("ledgerFilterNote").textContent="የተመረጠውን የቀን ክልል ከArchive በመፈለግ ላይ...";
+  try{
+    const data=await api("/admin-platform-ledger?from="+encodeURIComponent(start)+"&to="+encodeURIComponent(end));
+    window.adminLedgerEntries=Array.isArray(data.entries)?data.entries:[];
+    renderAdminLedgerEntries(window.adminLedgerEntries);
+    $("ledgerFilterNote").textContent="የተጫኑ መዝገቦች፦ "+window.adminLedgerEntries.length+(data.archiveRangeLoaded?" · Archive ተካትቷል":" · Recent Ledger");
+  }catch(e){$("ledgerFilterNote").textContent="Archive መፈለግ አልተቻለም፦ "+e.message;}
+}
+$("filterLedgerDates")?.addEventListener("click",loadLedgerDateRange);
+$("clearLedgerDates")?.addEventListener("click",()=>{ $("ledgerFromDate").value="";$("ledgerToDate").value="";loadLedgerDateRange();});
 
 async function loadAdminHistory(){
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
