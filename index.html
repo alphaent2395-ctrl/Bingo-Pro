@@ -2096,5 +2096,23 @@ setInterval(loadWallet,5000);
 window.addEventListener("focus",()=>{loadWallet();});
 window.addEventListener("pageshow",()=>{loadWallet();});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadWallet();});
+
+/* Dark / Light appearance switch */
+(function(){
+ const toggle=document.getElementById("themeToggle");
+ const label=document.getElementById("themeToggleLabel");
+ function apply(mode){
+  const light=mode==="light";
+  document.body.classList.toggle("light-mode",light);
+  if(toggle)toggle.setAttribute("aria-pressed",String(!light));
+  if(label)label.textContent=light?"Light Mode":"Dark Mode";
+  try{localStorage.setItem("alphaBingoAppearance",light?"light":"dark");}catch(e){}
+ }
+ let saved="dark";
+ try{saved=localStorage.getItem("alphaBingoAppearance")||"dark";}catch(e){}
+ apply(saved);
+ toggle?.addEventListener("click",()=>apply(document.body.classList.contains("light-mode")?"dark":"light"));
+})();
+
 </script>
 </body></html>
