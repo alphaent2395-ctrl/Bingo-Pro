@@ -461,6 +461,7 @@ test("commission payout totals remain accurate after payout history is capped", 
   assert.equal((mock.data.get("agentCommissionPayouts") || []).length, 2000);
   assert.equal(mock.data.get("agentCommissionPayoutTotals")["12345678"], 30);
   assert.equal(mock.data.get("agentCommissionPayoutReferences")["new-001"].agentId, "12345678");
+  assert.equal(mock.data.get("agentCommissionPayoutReferences")["old-0"].agentId, "12345678");
 
   const reusedOldReference = await mock.room.fetch(new Request("https://bingo.test/admin-agent-commission-payout", {
     method: "POST", headers: adminHeaders,
