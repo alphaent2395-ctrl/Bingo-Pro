@@ -31,7 +31,7 @@ test("referral rewards require an inviter with an existing account footprint", (
   const registerEnd = worker.indexOf('if (url.pathname === "/deposit-request")', registerStart);
   const route = worker.slice(registerStart, registerEnd);
   assert.match(route, /const inviterExists = !!registered\[inviterId\] \|\| !!wallets\[inviterId\]/);
-  assert.match(route, /if \(!existedBefore && inviterId && inviterExists\)/);
+  assert.match(route, /shouldAwardReferralBonus\(\{ inviteeIsNew: !existedBefore, inviterExists, alreadyRewarded: !!referrals\[userId\], inviterId, inviteeId: userId \}\)/);
 });
 
 test("Telegram ID validators use a real digit character class", () => {
