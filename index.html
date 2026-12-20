@@ -605,18 +605,24 @@ function makeCard(id){
   const g=Array.from({length:5},(_,r)=>cols.map(col=>col[r]));g[2][2]="FREE";return g;
 }
 function addCards(){
-  const grid=$("cardGrid");
-  if(!grid||rendered>=600)return;
+  const grid=document.getElementById("cardGrid");
+  if(!grid)return false;
+  // Rebuild if the WebView lost the picker DOM; do not trust the cached counter.
+  if(grid.querySelectorAll(".tile").length===600){rendered=600;paintCards();return true;}
+  rendered=0;
   const frag=document.createDocumentFragment();
-  for(let id=rendered+1;id<=600;id++){
+  for(let id=1;id<=600;id++){
     const b=document.createElement("button");
     b.type="button";b.className="tile";b.textContent=String(id);b.dataset.id=String(id);
     b.setAttribute("aria-label","ካርድ "+id);
-    // Bind the tap handler directly to each card for Telegram Android WebView.
     b.addEventListener("click",()=>{if(!b.disabled)choose(id);});
     frag.appendChild(b);
   }
-  grid.appendChild(frag);rendered=600;paintCards();
+  grid.innerHTML="";
+  grid.appendChild(frag);
+  rendered=600;
+  paintCards();
+  return grid.querySelectorAll(".tile").length===600;
 }
 function paintCards(){
   const owned=new Set([...(selected||[]).map(Number),...pendingSelected].map(Number)),taken=game.cards||{};
@@ -1273,7 +1279,10 @@ adminTabButton?.classList.toggle("hidden",!isAuthorizedAdmin);
 $("adminArea").classList.toggle("hidden",!isAuthorizedAdmin);
 $("adminDenied").classList.toggle("hidden",isAuthorizedAdmin);
 if(!user){say("Telegram Bot ውስጥ ካለው Start ቁልፍ BINGO PRO ን ይክፈቱ።");}
-addCards();refresh();loadWallet();loadMyHistory();registerReferral();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();
+try{addCards();}catch(cardError){console.error("Card picker render failed:",cardError);}
+window.addEventListener("load",()=>{try{if(!document.querySelector("#cardGrid .tile"))addCards();}catch(cardError){console.error("Card picker retry failed:",cardError);}});
+setTimeout(()=>{try{if(!document.querySelector("#cardGrid .tile"))addCards();}catch(cardError){console.error("Card picker retry failed:",cardError);}},500);
+refresh();loadWallet();loadMyHistory();registerReferral();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();
 setInterval(refresh,2000);
 // Update the large countdown display locally every second between state refreshes.
 function updateCountdownDisplay(){
