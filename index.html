@@ -727,7 +727,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
       }
       return '<div class="winner-card-wrap"><div class="winner-spotlight-card-title">CARD #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+'</div>'+(grid?'<div class="winner-spotlight-grid">'+letters.map(l=>'<b>'+l+'</b>').join("")+grid.flat().map((v,i)=>'<span class="'+(v==="FREE"?"free ":"")+(marked.has(i)?" winning-line":"")+'">'+v+'</span>').join("")+'</div>':'')+'<b class="winner-card-prize">'+Number(w.prize||0).toFixed(2)+' ብር</b></div>';
     }).join("");
-    const calledTrail=(game.calledNumbers||[]).slice().reverse().map(n=>'<span>'+letters[Math.floor((n-1)/15)]+'-'+n+'</span>').join("");
+    const calledTrail=(game.calledNumbers||[]).slice().reverse().map((n,i)=>{const letter=letters[Math.floor((n-1)/15)],cls='called-'+letter.toLowerCase()+(i===0?' latest':'');return '<span class="'+cls+'" aria-label="Called '+letter+' '+n+'">'+letter+'-'+n+'</span>';}).join("");
     spotlight.innerHTML='<div class="winner-spotlight-panel"><div class="winner-spotlight-kicker">✦ ALPHA BINGO PRO · WINNER ✦</div><div class="winner-spotlight-trophy">🏆</div><h2>🎉 BINGO! አሸናፊ</h2><div class="winner-spotlight-name">'+winners.map(w=>escapeHtml(w.name||"Player")).filter((v,i,a)=>a.indexOf(v)===i).join(" · ")+'</div><div class="winner-spotlight-prize">'+winners.reduce((sum,w)=>sum+Number(w.prize||0),0).toFixed(2)+' ብር</div><div class="winner-cards-row">'+winningCards+'</div><div class="winner-called-title">📣 የተጠሩ ደራሾች ('+(game.calledNumbers||[]).length+')</div><div class="winner-called-list">'+calledTrail+'</div><button type="button" class="winner-spotlight-close" id="closeWinnerSpotlight">ዝጋ</button></div>';
     spotlight.classList.add("show");
     const close=document.getElementById("closeWinnerSpotlight");if(close)close.onclick=()=>spotlight.classList.remove("show");
@@ -1216,5 +1216,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadWallet
 .winner-spotlight-grid span.winning-line{background:linear-gradient(145deg,#ffe98c,#d6a832)!important;color:#172514!important;border:2px solid #fff1a8;box-shadow:0 0 8px #f5d45a99;font-weight:1000}
 .winner-called-title{margin:14px 0 7px;color:#ffe58a;font-size:13px;font-weight:900}
 .winner-called-list{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-height:125px;overflow:auto;padding:8px;border:1px solid #315d3c;border-radius:12px;background:#04130a}
-.winner-called-list span{padding:5px 7px;border-radius:7px;background:#153b22;color:#eaffed;font-size:11px;font-weight:900}
+.winner-called-list span{padding:5px 7px;border-radius:7px;background:#153b22;color:#eaffed;font-size:11px;font-weight:900;border:1px solid #315d3c}
+.winner-called-list span.called-b{border-color:#42a85e;color:#a8f0b7}
+.winner-called-list span.called-i{border-color:#438bd0;color:#a8d5ff}
+.winner-called-list span.called-n{border-color:#bd963a;color:#ffe39a}
+.winner-called-list span.called-g{border-color:#a35bb3;color:#edb6fa}
+.winner-called-list span.called-o{border-color:#c85c5c;color:#ffb2b2}
+.winner-called-list span.latest{background:linear-gradient(135deg,#ffe99c,#d6a832);border:2px solid #fff0b3;color:#172514;box-shadow:0 0 10px #f5d45a99;transform:scale(1.06)}
 @media(max-width:520px){.winner-cards-row{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}.winner-card-wrap{padding:5px}.winner-card-wrap .winner-spotlight-grid{gap:2px;padding:5px}.winner-card-wrap .winner-spotlight-grid b{padding:4px 1px;font-size:12px}.winner-card-wrap .winner-spotlight-grid span{min-height:27px;font-size:11px}}
