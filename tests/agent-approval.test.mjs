@@ -399,6 +399,7 @@ test("admin commission report separates accrued, paid, unpaid and legacy deposit
   assert.equal(result.agents[0].legacyUnratedDepositCount, 1);
   assert.equal(result.agents[0].legacyUnratedDepositTotal, 200);
   assert.equal(result.agents[0].depositDetails.length, 3);
+  assert.equal(result.agents[0].depositDetailTotalCount, 3);
   const ratedDetail = result.agents[0].depositDetails.find(x => x.requestId === "dep-rated-1");
   assert.equal(ratedDetail.commissionRateApplied, 10);
   assert.equal(ratedDetail.commissionAmount, 10);
