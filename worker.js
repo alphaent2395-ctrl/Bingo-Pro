@@ -420,12 +420,24 @@ var BingoRoom = class {
       }
       const customers = Object.entries(assignments)
         .filter(([, assignment]) => assignment.agentId === userId)
-        .map(([playerId, assignment]) => ({
-          playerId,
-          playerName: nameByPlayer[playerId] || "",
-          assignedAt: assignment.assignedAt || null,
-          balance: Math.round((Number(wallets[playerId]?.balance) || 0) * 100) / 100
-        }))
+        .map(([playerId, assignment]) => {
+          const customerDeposits = deposits.filter(r => String(r.playerId) === playerId);
+          const customerWithdrawals = withdrawals.filter(r => String(r.playerId) === playerId);
+          const acceptedDeposits = customerDeposits.filter(r => r.status === "accepted");
+          const acceptedWithdrawals = customerWithdrawals.filter(r => r.status === "accepted");
+          return {
+            playerId,
+            playerName: nameByPlayer[playerId] || "",
+            assignedAt: assignment.assignedAt || null,
+            balance: Math.round((Number(wallets[playerId]?.balance) || 0) * 100) / 100,
+            depositCount: acceptedDeposits.length,
+            depositTotal: Math.round(acceptedDeposits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100,
+            withdrawalCount: acceptedWithdrawals.length,
+            withdrawalTotal: Math.round(acceptedWithdrawals.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100,
+            pendingDepositCount: customerDeposits.filter(r => r.status === "pending").length,
+            pendingWithdrawalCount: customerWithdrawals.filter(r => r.status === "pending").length
+          };
+        })
         .sort((a, b) => (b.assignedAt || 0) - (a.assignedAt || 0));
       return json({ ok: true, customers });
     }
