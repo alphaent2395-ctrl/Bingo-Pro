@@ -619,11 +619,11 @@ var BingoRoom = class {
     }
     if (method === "GET" && url.pathname === "/admin-agent-report") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
-      const [agents, assignments, deposits, withdrawals, rate, payoutRows, rateHistory] = await Promise.all([
+      const [agents, assignments, deposits, withdrawals, rate, payoutRows, rateHistory, managementRows] = await Promise.all([
         this.state.storage.get("agents"), this.state.storage.get("agentCustomers"),
         this.state.storage.get("depositRequests"), this.state.storage.get("withdrawalRequests"),
         this.state.storage.get("agentCommissionRate"), this.state.storage.get("agentCommissionPayouts"),
-        this.state.storage.get("agentCommissionRateHistory")
+        this.state.storage.get("agentCommissionRateHistory"), this.state.storage.get("agentManagementHistory")
       ]);
       const agentMap = agents || {}, assigned = assignments || {};
       const depositRows = deposits || [], withdrawalRows = withdrawals || [], payouts = payoutRows || [];
@@ -633,8 +633,18 @@ var BingoRoom = class {
           .filter(([, assignment]) => String(assignment?.agentId) === String(agentId))
           .map(([customerId]) => String(customerId));
         const ownsCustomer = new Set(customerIds);
-        // Commission is attributed to the agent currently assigned to the depositing customer,
-        // regardless of whether the deposit was approved by the agent or by the admin.
+        const historicalCustomerIds = new Set();
+        for (const item of managementRows || []) {
+          if (item.action !== "assign_customer" || !item.playerId) continue;
+          if (String(item.agentId) === String(agentId) || String(item.previousAgentId || "") === String(agentId)) {
+            historicalCustomerIds.add(String(item.playerId));
+          }
+        }
+        for (const row of depositRows) {
+          if (row.playerId && String(row.agentId || "") === String(agentId)) historicalCustomerIds.add(String(row.playerId));
+        }
+        // Commission remains tied to the agent captured at approval; only legacy
+        // deposits without attribution fall back to the customer's current assignment.
         const acceptedDeposits = depositRows.filter(r => r.status === "accepted" &&
           (r.agentId ? String(r.agentId) === String(agentId) : ownsCustomer.has(String(r.playerId))));
         const acceptedWithdrawals = withdrawalRows.filter(r => r.status === "accepted" &&
@@ -647,7 +657,10 @@ var BingoRoom = class {
         const paidCommission = Math.round(payouts.filter(p => String(p.agentId) === String(agentId)).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
         return {
           agentId, agentName: agent.name || ("Agent " + agentId), active: !!agent.active,
-          customerCount: customerIds.length, depositCount: acceptedDeposits.length, depositTotal,
+          customerCount: customerIds.length, currentAssignedCustomerCount: customerIds.length,
+          historicalCustomerCount: historicalCustomerIds.size,
+          historicalAcceptedDepositCount: acceptedDeposits.filter(r => String(r.agentId || "") === String(agentId)).length,
+          depositCount: acceptedDeposits.length, depositTotal,
           withdrawalCount: acceptedWithdrawals.length, withdrawalTotal,
           commission, paidCommission, unpaidCommission: Math.max(0, Math.round((commission - paidCommission) * 100) / 100),
           legacyUnratedDepositCount: legacyUnratedDeposits.length, legacyUnratedDepositTotal
