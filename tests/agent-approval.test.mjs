@@ -398,6 +398,14 @@ test("admin commission report separates accrued, paid, unpaid and legacy deposit
   assert.equal(result.agents[0].unpaidCommission, 11);
   assert.equal(result.agents[0].legacyUnratedDepositCount, 1);
   assert.equal(result.agents[0].legacyUnratedDepositTotal, 200);
+  assert.equal(result.agents[0].depositDetails.length, 3);
+  const ratedDetail = result.agents[0].depositDetails.find(x => x.requestId === "dep-rated-1");
+  assert.equal(ratedDetail.commissionRateApplied, 10);
+  assert.equal(ratedDetail.commissionAmount, 10);
+  assert.equal(ratedDetail.commissionLocked, true);
+  const legacyDetail = result.agents[0].depositDetails.find(x => x.requestId === "dep-legacy");
+  assert.equal(legacyDetail.commissionLocked, false);
+  assert.equal(legacyDetail.commissionAmount, null);
   assert.equal(result.payouts.length, 1);
   assert.equal(result.rateHistory.length, 1);
 });
