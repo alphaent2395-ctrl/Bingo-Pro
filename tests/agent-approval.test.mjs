@@ -201,7 +201,7 @@ test("only admin can assign a registered customer to an active agent and assignm
     agentManagementHistory: []
   };
   const mock = makeRoom(seed);
-  const body = JSON.stringify({ playerId: "87654321", agentId: "12345678" });
+  const body = JSON.stringify({ playerId: "87654321", agentId: "12345678", reason: "Admin assignment" });
   const denied = await mock.room.fetch(new Request("https://bingo.test/admin-agent-assign", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": "12345678" },
@@ -803,7 +803,7 @@ test("customer reassignment locks accepted legacy deposits to the former agent",
       "X-Verified-Telegram-Id": "7838251296",
       "X-Verified-Telegram-Name": "Admin"
     },
-    body: JSON.stringify({ playerId: "33333333", agentId: "22222222" })
+    body: JSON.stringify({ playerId: "33333333", agentId: "22222222", reason: "Customer reassignment" })
   }));
   assert.equal(assigned.status, 200);
   const result = await assigned.json();
@@ -847,7 +847,7 @@ test("first assignment marks prior accepted legacy deposits as unassigned, not a
       "Content-Type": "application/json",
       "X-Verified-Telegram-Id": "7838251296"
     },
-    body: JSON.stringify({ playerId: "33333333", agentId: "22222222" })
+    body: JSON.stringify({ playerId: "33333333", agentId: "22222222", reason: "Customer reassignment" })
   }));
   assert.equal(assigned.status, 200);
   assert.equal(mock.data.get("depositRequests")[0].agentId, "unassigned");
@@ -999,7 +999,7 @@ test("reassigning a customer revokes the previous agent's pending-review access 
   const assign = await mock.room.fetch(new Request("https://bingo.test/admin-agent-assign", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": "7838251296" },
-    body: JSON.stringify({ playerId: "87654321", agentId: "22223333" })
+    body: JSON.stringify({ playerId: "87654321", agentId: "22223333", reason: "Customer reassignment" })
   }));
   assert.equal(assign.status, 200);
   assert.equal(mock.data.get("depositRequests")[0].agentId, "12345678");
@@ -1051,7 +1051,7 @@ test("reassignment freezes accepted legacy deposit attribution and reroutes pend
   const assign = await mock.room.fetch(new Request("https://bingo.test/admin-agent-assign", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": "7838251296" },
-    body: JSON.stringify({ playerId: "87654321", agentId: "22223333" })
+    body: JSON.stringify({ playerId: "87654321", agentId: "22223333", reason: "Customer reassignment" })
   }));
   assert.equal(assign.status, 200);
   const deposit = mock.data.get("depositRequests")[0];
