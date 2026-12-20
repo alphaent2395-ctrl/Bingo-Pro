@@ -66,6 +66,19 @@ test("platform ledger totals clear pending withdrawals when accepted or refunded
   assert.equal(totals.serviceFee, 2);
 });
 
+test("admin wallet adjustments are included in ledger history and lifetime totals", () => {
+  const entries = [
+    { type: "admin_wallet_credit", amount: 25 },
+    { type: "admin_wallet_debit", amount: 7.5 }
+  ];
+  const history = summarizePlatformLedger(entries);
+  const lifetime = entries.reduce((totals, entry) => addPlatformLedgerEntry(totals, entry), summarizePlatformLedger([]));
+  assert.equal(history.adminWalletCredits, 25);
+  assert.equal(history.adminWalletDebits, 7.5);
+  assert.equal(lifetime.adminWalletCredits, 25);
+  assert.equal(lifetime.adminWalletDebits, 7.5);
+});
+
 test("paid bingo prizes match between ledger history and lifetime totals", () => {
   const entries = [
     { type: "card_sale", grossAmount: 20, prizeContribution: 16, serviceFee: 4 },
