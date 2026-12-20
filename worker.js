@@ -1256,7 +1256,28 @@ var BingoRoom = class {
       const ledger = await this.state.storage.get("platformLedger") || [];
       const storedTotals = await this.state.storage.get("platformLedgerTotals");
       const totals = storedTotals || summarizePlatformLedger(ledger);
-      return json({ ok: true, totals, entries: ledger.slice(0, 5000) });
+      const wallets = await this.state.storage.get("wallets") || {};
+      let walletBalanceTotal = 0;
+      let negativeBalanceCount = 0;
+      let invalidBalanceCount = 0;
+      let walletCount = 0;
+      for (const wallet of Object.values(wallets)) {
+        if (!wallet || typeof wallet !== "object") { invalidBalanceCount++; continue; }
+        walletCount++;
+        const balance = Number(wallet.balance);
+        if (!Number.isFinite(balance)) { invalidBalanceCount++; continue; }
+        walletBalanceTotal += balance;
+        if (balance < 0) negativeBalanceCount++;
+      }
+      const walletAudit = {
+        walletCount,
+        totalBalance: Math.round(walletBalanceTotal * 100) / 100,
+        negativeBalanceCount,
+        invalidBalanceCount,
+        checkedAt: Date.now(),
+        note: "Current wallet balances only; this is a read-only snapshot, not a historical reconciliation."
+      };
+      return json({ ok: true, totals, walletAudit, entries: ledger.slice(0, 5000) });
     }
     if (url.pathname === "/admin-wallet") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
