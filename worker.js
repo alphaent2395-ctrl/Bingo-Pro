@@ -1127,7 +1127,10 @@ var BingoRoom = class {
         }
         requests[idx] = { ...req, ...commissionFields, status: decision === "accept" ? "accepted" : "rejected", reviewedAt, reviewedBy: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reviewReason: reason };
         const history = await txn.get("agentApprovalHistory") || [];
-        history.unshift({ id: crypto.randomUUID(), requestId: req.id, type: "deposit", method: req.method || "", playerId: req.playerId, playerName: req.playerName, amount: req.amount, decision, reviewerId: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reason, at: reviewedAt });
+        const assignmentAtReview = (await txn.get("agentCustomers") || {})[String(req.playerId)] || {};
+        const assignedAgentIdAtReview = String(req.reviewAgentId || req.agentId || assignmentAtReview.agentId || "");
+        const agentAtReview = (await txn.get("agents") || {})[assignedAgentIdAtReview];
+        history.unshift({ id: crypto.randomUUID(), requestId: req.id, type: "deposit", method: req.method || "", playerId: req.playerId, playerName: req.playerName, amount: req.amount, decision, assignedAgentId: assignedAgentIdAtReview || null, assignedAgentName: agentAtReview?.name || (assignedAgentIdAtReview ? "Agent " + assignedAgentIdAtReview : "Unassigned"), reviewerId: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reason, at: reviewedAt });
         await txn.put("agentApprovalHistory", history.slice(0, 1000));
         if (decision === "reject") { if (indexedReference?.requestId === req.id) delete referenceIndex[referenceKey]; }
         else referenceIndex[referenceKey] = { requestId: req.id, status: "accepted" };
@@ -1211,7 +1214,10 @@ var BingoRoom = class {
         await txn.put("wallets", wallets);
         requests[idx] = { ...req, status: decision === "accept" ? "accepted" : "rejected", reviewedAt, reviewedBy: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reviewReason: reason };
         const history = await txn.get("agentApprovalHistory") || [];
-        history.unshift({ id: crypto.randomUUID(), requestId: req.id, type: "withdrawal", method: req.method || "", playerId: req.playerId, playerName: req.playerName, amount: req.amount, decision, reviewerId: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reason, at: reviewedAt });
+        const assignmentAtReview = (await txn.get("agentCustomers") || {})[String(req.playerId)] || {};
+        const assignedAgentIdAtReview = String(req.reviewAgentId || req.agentId || assignmentAtReview.agentId || "");
+        const agentAtReview = (await txn.get("agents") || {})[assignedAgentIdAtReview];
+        history.unshift({ id: crypto.randomUUID(), requestId: req.id, type: "withdrawal", method: req.method || "", playerId: req.playerId, playerName: req.playerName, amount: req.amount, decision, assignedAgentId: assignedAgentIdAtReview || null, assignedAgentName: agentAtReview?.name || (assignedAgentIdAtReview ? "Agent " + assignedAgentIdAtReview : "Unassigned"), reviewerId: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reason, at: reviewedAt });
         await txn.put("agentApprovalHistory", history.slice(0, 1000));
         await txn.put("withdrawalRequests", requests);
         return { ok: true, request: requests[idx], balance: wallet.balance || 0 };
