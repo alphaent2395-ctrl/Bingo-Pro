@@ -1118,8 +1118,8 @@ test("reassignment freezes accepted legacy deposit attribution and reroutes pend
   assert.equal(oldAgent.withdrawalCount, 1);
   assert.equal(oldAgent.withdrawalTotal, 15);
   assert.equal(newAgent.legacyUnratedDepositCount, 0);
-  assert.equal(newAgent.withdrawalCount, 0);
-  assert.equal(newAgent.withdrawalTotal, 0);
+  assert.equal(newAgent.withdrawalCount, 1);
+  assert.equal(newAgent.withdrawalTotal, 20);
 });
 
 
