@@ -2364,9 +2364,9 @@ function updateCountdownDisplay(){
 updateCountdownDisplay();
 setInterval(updateCountdownDisplay,250);
 setInterval(loadWallet,5000);
-window.addEventListener("focus",()=>{loadWallet();});
-window.addEventListener("pageshow",()=>{loadWallet();});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadWallet();});
+window.addEventListener("focus",()=>{refresh();loadWallet();});
+window.addEventListener("pageshow",()=>{refresh();loadWallet();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh();loadWallet();}});
 
 /* Dark / Light appearance switch */
 (function(){
