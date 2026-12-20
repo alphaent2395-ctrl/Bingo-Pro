@@ -1248,7 +1248,7 @@ var BingoRoom = class {
       const ledger = await this.state.storage.get("platformLedger") || [];
       const storedTotals = await this.state.storage.get("platformLedgerTotals");
       const totals = storedTotals || summarizePlatformLedger(ledger);
-      return json({ ok: true, totals, entries: ledger.slice(0, 500) });
+      return json({ ok: true, totals, entries: ledger.slice(0, 5000) });
     }
     if (url.pathname === "/admin-wallet") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
