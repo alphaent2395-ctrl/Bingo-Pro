@@ -508,9 +508,8 @@ var BingoRoom = class {
         const assignments = await txn.get("agentCustomers") || {};
         const previous = assignments[playerId]?.agentId || null;
         let lockedHistoricalDepositCount = 0;
+        let lockedHistoricalWithdrawalCount = 0;
         if (previous !== agentId) {
-          // Freeze accepted legacy deposits before changing ownership. Existing
-          // agentId values are immutable; only unattributed history is locked.
           const deposits = await txn.get("depositRequests") || [];
           for (const deposit of deposits) {
             if (String(deposit.playerId) !== playerId || deposit.status !== "accepted" || deposit.agentId) continue;
@@ -520,6 +519,15 @@ var BingoRoom = class {
             lockedHistoricalDepositCount++;
           }
           if (lockedHistoricalDepositCount) await txn.put("depositRequests", deposits);
+          const acceptedWithdrawals = await txn.get("withdrawalRequests") || [];
+          for (const withdrawal of acceptedWithdrawals) {
+            if (String(withdrawal.playerId) !== playerId || withdrawal.status !== "accepted" || withdrawal.agentId) continue;
+            withdrawal.agentId = previous || "unassigned";
+            withdrawal.agentAttributionLockedAt = Date.now();
+            withdrawal.agentAttributionLockedBy = userId;
+            lockedHistoricalWithdrawalCount++;
+          }
+          if (lockedHistoricalWithdrawalCount) await txn.put("withdrawalRequests", acceptedWithdrawals);
         }
         assignments[playerId] = { agentId, assignedAt: Date.now(), assignedBy: userId, previousAgentId: previous };
         await txn.put("agentCustomers", assignments);
@@ -542,7 +550,7 @@ var BingoRoom = class {
         }
         if (reroutedWithdrawalCount) await txn.put("withdrawalRequests", pendingWithdrawals);
         const logs = await txn.get("agentManagementHistory") || [];
-        logs.unshift({ id: crypto.randomUUID(), agentId, playerId, action: "assign_customer", previousAgentId: previous, reason, lockedHistoricalDepositCount, reroutedDepositCount, reroutedWithdrawalCount, adminId: userId, adminName: userName, at: Date.now() });
+        logs.unshift({ id: crypto.randomUUID(), agentId, playerId, action: "assign_customer", previousAgentId: previous, reason, lockedHistoricalDepositCount, lockedHistoricalWithdrawalCount, reroutedDepositCount, reroutedWithdrawalCount, adminId: userId, adminName: userName, at: Date.now() });
         await txn.put("agentManagementHistory", logs.slice(0, 1000));
         return { ok: true, playerId, agentId, previousAgentId: previous };
       });
@@ -566,7 +574,7 @@ var BingoRoom = class {
         const customerIds = Object.entries(assignments).filter(([, a]) => String(a?.agentId || "") === fromAgentId).map(([id]) => String(id));
         const deposits = await txn.get("depositRequests") || [];
         const withdrawals = await txn.get("withdrawalRequests") || [];
-        let lockedHistoricalDepositCount = 0, reroutedDepositCount = 0, reroutedWithdrawalCount = 0;
+        let lockedHistoricalDepositCount = 0, lockedHistoricalWithdrawalCount = 0, reroutedDepositCount = 0, reroutedWithdrawalCount = 0;
         const now = Date.now();
         for (const playerId of customerIds) {
           for (const deposit of deposits) {
@@ -575,6 +583,13 @@ var BingoRoom = class {
             deposit.agentAttributionLockedAt = now;
             deposit.agentAttributionLockedBy = userId;
             lockedHistoricalDepositCount++;
+          }
+          for (const withdrawal of withdrawals) {
+            if (String(withdrawal.playerId) !== playerId || withdrawal.status !== "accepted" || withdrawal.agentId) continue;
+            withdrawal.agentId = fromAgentId;
+            withdrawal.agentAttributionLockedAt = now;
+            withdrawal.agentAttributionLockedBy = userId;
+            lockedHistoricalWithdrawalCount++;
           }
           assignments[playerId] = { agentId: toAgentId, assignedAt: now, assignedBy: userId, previousAgentId: fromAgentId };
           for (const request of deposits) {
@@ -594,7 +609,7 @@ var BingoRoom = class {
         if (deposits.length) await txn.put("depositRequests", deposits);
         if (withdrawals.length) await txn.put("withdrawalRequests", withdrawals);
         const logs = await txn.get("agentManagementHistory") || [];
-        logs.unshift({ id: crypto.randomUUID(), agentId: toAgentId, previousAgentId: fromAgentId, action: "bulk_reassign_customers", reason, customerIds, affectedCustomerCount: customerIds.length, lockedHistoricalDepositCount, reroutedDepositCount, reroutedWithdrawalCount, adminId: userId, adminName: userName, at: now });
+        logs.unshift({ id: crypto.randomUUID(), agentId: toAgentId, previousAgentId: fromAgentId, action: "bulk_reassign_customers", reason, customerIds, affectedCustomerCount: customerIds.length, lockedHistoricalDepositCount, lockedHistoricalWithdrawalCount, reroutedDepositCount, reroutedWithdrawalCount, adminId: userId, adminName: userName, at: now });
         await txn.put("agentManagementHistory", logs.slice(0, 1000));
         return { ok: true, affectedCustomerCount: customerIds.length, lockedHistoricalDepositCount, reroutedDepositCount, reroutedWithdrawalCount };
       });
