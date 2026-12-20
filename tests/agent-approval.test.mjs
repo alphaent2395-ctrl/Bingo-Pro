@@ -554,7 +554,7 @@ test("only the originally captured agent can review a pending deposit after cust
     },
     body: JSON.stringify({ id: "dep-review-reassigned", decision: "accept" })
   }));
-  assert.equal(newAgent.status, 403);
+  assert.equal(newAgent.status, 409);
 
   const formerAgent = await mock.room.fetch(new Request("https://bingo.test/review-deposit", {
     method: "POST",
