@@ -2066,7 +2066,7 @@ $("adminRefresh")?.addEventListener("click",async()=>{
   const btn=$("adminRefresh");btn.disabled=true;
   try{
     await refresh();
-    await Promise.all([loadAdminHistory(),loadAdminDeposits(),loadAdminWithdrawals(),loadAdminPlatformLedger()]);
+    await Promise.all([loadAdminHistory(),loadAdminDeposits(),loadAdminWithdrawals(),loadAdminPlatformLedger(),loadBannedPlayers(),loadAdminAgents(),loadAgentApprovalHistory()]);
     say("✓ Admin Dashboard ታድሷል።");
   }finally{btn.disabled=false;}
 });
