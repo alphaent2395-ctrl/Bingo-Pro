@@ -122,6 +122,27 @@ test("admin-only platform and finance routes reject every non-admin identity", (
   }
 });
 
+test("finance review authorization is limited to the assigned active agent or admin", () => {
+  const request = { playerId: "2001", agentId: "3001" };
+  const assignments = { "2001": { agentId: "3001" } };
+  const activeAgents = { "3001": { active: true }, "3002": { active: true }, "3003": { active: false } };
+  assert.equal(financeReviewAuthorizationError("7838251296", request, assignments, activeAgents), null);
+  assert.equal(financeReviewAuthorizationError("3001", request, assignments, activeAgents), null);
+  assert.match(financeReviewAuthorizationError("3002", request, assignments, activeAgents), /assigned/i);
+  assert.match(financeReviewAuthorizationError("3003", request, assignments, activeAgents), /Not authorized/i);
+  assert.match(financeReviewAuthorizationError("2001", request, assignments, activeAgents), /assigned/i);
+});
+
+test("finance review follows explicit reassignment and blocks inactive prior agent", () => {
+  const request = { playerId: "2001", agentId: "3001", reviewAgentId: "3002" };
+  const assignments = { "2001": { agentId: "3001" } };
+  const agents = { "3001": { active: true }, "3002": { active: true } };
+  assert.equal(financeReviewAuthorizationError("3002", request, assignments, agents), null);
+  assert.match(financeReviewAuthorizationError("3001", request, assignments, agents), /assigned/i);
+  agents["3002"].active = false;
+  assert.match(financeReviewAuthorizationError("3002", request, assignments, agents), /Not authorized/i);
+});
+
 test("ordinary player routes remain accessible to authenticated non-admin users", () => {
   for (const route of ["/state", "/join", "/leave", "/public-history"]) {
     assert.equal(isAdminOnlyRouteAuthorized(route, "111111"), true, route);
