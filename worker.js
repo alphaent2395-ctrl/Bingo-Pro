@@ -696,6 +696,9 @@ var BingoRoom = class {
         for (const row of depositRows) {
           if (row.playerId && String(row.agentId || "") === String(agentId)) historicalCustomerIds.add(String(row.playerId));
         }
+        for (const row of withdrawalRows) {
+          if (row.playerId && String(row.agentId || "") === String(agentId)) historicalCustomerIds.add(String(row.playerId));
+        }
         // Commission remains tied to the agent captured at approval; only legacy
         // deposits without attribution fall back to the customer's current assignment.
         const acceptedDeposits = depositRows.filter(r => r.status === "accepted" &&
