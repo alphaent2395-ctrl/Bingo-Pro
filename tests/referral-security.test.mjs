@@ -39,3 +39,23 @@ test("Telegram ID validators use a real digit character class", () => {
   assert.ok(validators.length >= 3, "expected admin, wallet, and referral ID validators");
   assert.doesNotMatch(worker, /\\\\d\{4,20\}/);
 });
+
+test("a valid new referral credits 20 ETB once and records the inviter and invitee", () => {
+  const registerStart = worker.indexOf('if (url.pathname === "/register")');
+  const registerEnd = worker.indexOf('if (url.pathname === "/deposit-request")', registerStart);
+  const route = worker.slice(registerStart, registerEnd);
+  assert.match(route, /inviterWallet\.balance[\s\S]*\+ 20/);
+  assert.match(route, /id: "referral-bonus-" \+ userId[\s\S]*type: "referral_bonus"[\s\S]*playerId: inviterId[\s\S]*referredPlayerId: userId[\s\S]*amount: 20/);
+  assert.match(route, /referrals\[userId\] = \{ inviterId,[\s\S]*reward: 20 \}/);
+  assert.match(worker, /if \(item\.type === "referral_bonus"\) next\.referralBonuses \+= amount/);
+  assert.match(worker, /item\.type === "referral_bonus"\)/);
+});
+
+test("referral ledger entries use the shared idempotent archive writer", () => {
+  const registerStart = worker.indexOf('if (url.pathname === "/register")');
+  const registerEnd = worker.indexOf('if (url.pathname === "/deposit-request")', registerStart);
+  const route = worker.slice(registerStart, registerEnd);
+  assert.match(route, /await appendPlatformLedger\(txn,[\s\S]*type: "referral_bonus"/);
+  assert.match(worker, /const duplicate = ledger\.some\(entry =>[\s\S]*item\.id && entry\.id === item\.id[\s\S]*item\.requestId && entry\.requestId === item\.requestId && entry\.type === item\.type/);
+  assert.match(worker, /await txn\.put\(archiveKey, monthArchive\)/);
+});
