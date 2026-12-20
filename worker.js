@@ -247,11 +247,12 @@ function summarizePlatformLedger(ledger) {
     if (item.type === "withdrawal_refunded") sum.withdrawalRefunds += amount;
     if (item.type === "withdrawal_pending") sum.pendingWithdrawals += amount;
     if (item.type === "withdrawal_accepted" || item.type === "withdrawal_refunded") sum.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0;
+    if (item.type === "bingo_prize_paid") sum.prizesPaid += amount;
     sum.grossAmount += Number(item.grossAmount) || 0;
     sum.prizeContribution += Number(item.prizeContribution) || 0;
     sum.serviceFee += Number(item.serviceFee) || 0;
     return sum;
-  }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0 });
+  }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0 });
   for (const key of Object.keys(totals)) totals[key] = Math.round(totals[key] * 100) / 100;
   return totals;
 }
