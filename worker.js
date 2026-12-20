@@ -686,6 +686,10 @@ var BingoRoom = class {
           .filter(([, assignment]) => String(assignment?.agentId) === String(agentId))
           .map(([customerId]) => String(customerId));
         const ownsCustomer = new Set(customerIds);
+        const pendingDepositCount = depositRows.filter(r => r.status === "pending" &&
+          String(r.reviewAgentId || r.agentId || assigned[String(r.playerId)]?.agentId || "") === String(agentId)).length;
+        const pendingWithdrawalCount = withdrawalRows.filter(r => r.status === "pending" &&
+          String(r.reviewAgentId || r.agentId || assigned[String(r.playerId)]?.agentId || "") === String(agentId)).length;
         const historicalCustomerIds = new Set();
         for (const item of managementRows || []) {
           if (item.action !== "assign_customer" || !item.playerId) continue;
@@ -716,6 +720,7 @@ var BingoRoom = class {
         return {
           agentId, agentName: agent.name || ("Agent " + agentId), active: !!agent.active,
           customerCount: customerIds.length, currentAssignedCustomerCount: customerIds.length,
+          pendingDepositCount, pendingWithdrawalCount,
           historicalCustomerCount: historicalCustomerIds.size,
           historicalAcceptedDepositCount: acceptedDeposits.filter(r => String(r.agentId || "") === String(agentId)).length,
           depositCount: acceptedDeposits.length, depositTotal,
