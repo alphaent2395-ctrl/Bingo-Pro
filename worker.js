@@ -1161,6 +1161,16 @@ var BingoRoom = class {
       });
       return json(result, result.error ? 409 : 200);
     }
+    if (url.pathname === "/admin-platform-ledger") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      const ledger = await this.state.storage.get("platformLedger") || [];
+      const totals = ledger.reduce((sum, item) => ({
+        grossAmount: Math.round((sum.grossAmount + (Number(item.grossAmount) || 0)) * 100) / 100,
+        prizeContribution: Math.round((sum.prizeContribution + (Number(item.prizeContribution) || 0)) * 100) / 100,
+        serviceFee: Math.round((sum.serviceFee + (Number(item.serviceFee) || 0)) * 100) / 100
+      }), { grossAmount: 0, prizeContribution: 0, serviceFee: 0 });
+      return json({ ok: true, totals, entries: ledger.slice(0, 500) });
+    }
     if (url.pathname === "/admin-wallet") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const targetId = String(body.playerId || "").trim();
