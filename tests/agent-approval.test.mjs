@@ -933,3 +933,59 @@ test("reassigning a customer revokes the previous agent's pending-review access 
   assert.equal(mock.data.get("depositRequests")[0].reviewAgentId, "22223333");
   assert.equal(mock.data.get("depositRequests")[0].commissionAmount, 10);
 });
+
+
+test("reassignment freezes accepted legacy deposit attribution and reroutes pending withdrawals", async () => {
+  const mock = makeRoom({
+    agents: {
+      "12345678": { id: "12345678", name: "Old Agent", active: true },
+      "22223333": { id: "22223333", name: "New Agent", active: true }
+    },
+    registeredUsers: { "87654321": { id: "87654321", name: "Customer" } },
+    agentCustomers: { "87654321": { agentId: "12345678", assignedAt: 100 } },
+    depositRequests: [{
+      id: "dep-legacy", playerId: "87654321", playerName: "Customer",
+      amount: 80, method: "Telebirr", reference: "TX-LEGACY",
+      normalizedReference: "tx-legacy", status: "accepted", createdAt: 500
+    }],
+    withdrawalRequests: [{
+      id: "wd-reroute", playerId: "87654321", playerName: "Customer",
+      amount: 20, method: "CBE Bank", status: "pending", createdAt: 700,
+      agentId: "12345678"
+    }],
+    wallets: { "87654321": { balance: 0, transactions: [] } }
+  });
+  const assign = await mock.room.fetch(new Request("https://bingo.test/admin-agent-assign", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": "7838251296" },
+    body: JSON.stringify({ playerId: "87654321", agentId: "22223333" })
+  }));
+  assert.equal(assign.status, 200);
+  const deposit = mock.data.get("depositRequests")[0];
+  assert.equal(deposit.agentId, "12345678");
+  assert.equal(deposit.commissionAmount, undefined);
+  assert.ok(deposit.agentAttributionLockedAt);
+  const withdrawal = mock.data.get("withdrawalRequests")[0];
+  assert.equal(withdrawal.agentId, "12345678");
+  assert.equal(withdrawal.reviewAgentId, "22223333");
+
+  const oldInbox = await mock.room.fetch(new Request("https://bingo.test/agent-inbox", {
+    headers: { "X-Verified-Telegram-Id": "12345678" }
+  }));
+  assert.equal((await oldInbox.json()).withdrawals.length, 0);
+  const newInbox = await mock.room.fetch(new Request("https://bingo.test/agent-inbox", {
+    headers: { "X-Verified-Telegram-Id": "22223333" }
+  }));
+  assert.equal((await newInbox.json()).withdrawals.length, 1);
+
+  const report = await mock.room.fetch(new Request("https://bingo.test/admin-agent-report", {
+    headers: { "X-Verified-Telegram-Id": "7838251296" }
+  }));
+  assert.equal(report.status, 200);
+  const rows = (await report.json()).agents;
+  const oldAgent = rows.find(x => x.agentId === "12345678");
+  const newAgent = rows.find(x => x.agentId === "22223333");
+  assert.equal(oldAgent.legacyUnratedDepositCount, 1);
+  assert.equal(oldAgent.commission, 0);
+  assert.equal(newAgent.legacyUnratedDepositCount, 0);
+});
