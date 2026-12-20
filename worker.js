@@ -4,6 +4,17 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 // worker.js
 var ADMIN_ID = "7838251296";
 var HISTORY_LIMIT = 1000;
+function financeReviewAuthorizationError(userId, request, assignments = {}, agents = {}, adminId = ADMIN_ID) {
+  if (userId === adminId) return null;
+  if (!agents[userId]?.active) return "Not authorized to review finance requests.";
+  const requestAgentId = request?.reviewAgentId
+    ? String(request.reviewAgentId)
+    : (request?.agentId ? String(request.agentId) : assignments[String(request?.playerId)]?.agentId);
+  if (String(request?.playerId) === String(userId) || requestAgentId !== String(userId)) {
+    return "You can only review requests currently assigned to you.";
+  }
+  return null;
+}
 function retainHistory(records) {
   return (Array.isArray(records) ? records : []).slice(0, HISTORY_LIMIT);
 }
@@ -1205,14 +1216,13 @@ var BingoRoom = class {
       const result = await this.state.storage.transaction(async txn => {
         const agents = await txn.get("agents") || {};
         const isAdmin = userId === ADMIN_ID;
-        if (!isAdmin && !agents[userId]?.active) return { error: "Not authorized to review finance requests." };
         const assignments = await txn.get("agentCustomers") || {};
         const requests = await txn.get("depositRequests") || [];
         const idx = requests.findIndex(r => r.id === requestId);
         if (idx < 0) return { error: "ጥያቄው አልተገኘም።" };
         const req = requests[idx];
-        const requestAgentId = req.reviewAgentId ? String(req.reviewAgentId) : (req.agentId ? String(req.agentId) : assignments[String(req.playerId)]?.agentId);
-        if (!isAdmin && (String(req.playerId) === userId || requestAgentId !== userId)) return { error: "You can only review requests currently assigned to you." };
+        const authorizationError = financeReviewAuthorizationError(userId, req, assignments, agents);
+        if (authorizationError) return { error: authorizationError };
         if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
         const referenceKey = String(req.method || "").toLowerCase() + ":" + String(req.normalizedReference || String(req.reference || "").toLowerCase().replace(/\s+/g, ""));
         const referenceIndex = await txn.get("depositReferenceIndex") || {};
@@ -1290,14 +1300,13 @@ var BingoRoom = class {
       const result = await this.state.storage.transaction(async txn => {
         const agents = await txn.get("agents") || {};
         const isAdmin = userId === ADMIN_ID;
-        if (!isAdmin && !agents[userId]?.active) return { error: "Not authorized to review finance requests." };
         const assignments = await txn.get("agentCustomers") || {};
         const requests = await txn.get("withdrawalRequests") || [];
         const idx = requests.findIndex(r => r.id === requestId);
         if (idx < 0) return { error: "ጥያቄው አልተገኘም።" };
         const req = requests[idx];
-        const requestAgentId = req.reviewAgentId ? String(req.reviewAgentId) : (req.agentId ? String(req.agentId) : assignments[String(req.playerId)]?.agentId);
-        if (!isAdmin && (String(req.playerId) === userId || requestAgentId !== userId)) return { error: "You can only review requests currently assigned to you." };
+        const authorizationError = financeReviewAuthorizationError(userId, req, assignments, agents);
+        if (authorizationError) return { error: authorizationError };
         if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
         const wallets = await txn.get("wallets") || {};
         const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
@@ -1755,7 +1764,7 @@ var BingoRoom = class {
   }
 };
 
-export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
