@@ -232,6 +232,15 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 #adminPage .admin-section .row button{flex:1 1 110px}
 #adminPage #reset{margin-top:10px}
 @media(max-width:480px){#adminPage .admin-heading{align-items:flex-start}#adminPage .admin-heading h2{font-size:18px}#adminPage .admin-heading #adminRefresh{padding:9px 8px;font-size:12px}#adminPage .admin-two-col{grid-template-columns:1fr}#adminPage .admin-stats{gap:6px}#adminPage .admin-stats .notice{font-size:12px;padding:8px;min-height:58px}#adminPage .admin-stats b{font-size:17px}#adminPage .admin-section{padding:10px;margin:11px 0 15px}}
+
+#adminPage .admin-collapsible{padding:0;overflow:hidden}
+#adminPage .admin-collapsible details{width:100%}
+#adminPage .admin-collapsible summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 13px;color:#ffdf8a;font-weight:800;font-size:15px;user-select:none}
+#adminPage .admin-collapsible summary::-webkit-details-marker{display:none}
+#adminPage .admin-collapsible summary:after{content:"＋";font-size:20px;color:#ffdf8a;flex:0 0 auto}
+#adminPage .admin-collapsible details[open] summary:after{content:"－"}
+#adminPage .admin-toggle-hint{margin-left:auto;color:#9fb4d2;font-size:10px;font-weight:500;white-space:nowrap}
+#adminPage .admin-collapse-content{padding:0 13px 14px;border-top:1px solid #29466d}
 </style>
 </head>
 <body>
@@ -399,10 +408,8 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 <div class="notice"><label for="moderatePlayerId">የተጫዋቹ Telegram ID</label><input id="moderatePlayerId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="moderateReason">የእገዳ ምክንያት (አማራጭ)</label><input id="moderateReason" placeholder="ምክንያት" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><div class="row"><button id="banPlayer" class="danger">⛔ አግድ</button><button id="unbanPlayer" class="success">✓ እገዳ አንሳ</button><button id="refreshBans" class="secondary">የታገዱትን አሳይ</button></div><div id="bannedPlayers" style="margin-top:10px">የታገዱ ተጫዋቾች ዝርዝር</div></div>
 <div id="adminPlayerList" class="winner-list"><div class="notice">ገና ተጫዋች የለም።</div></div>
 </section>
-<section class="admin-section"><h3>🎮 የዙር መቆጣጠሪያ</h3><div class="row"><button id="pauseGame" class="secondary">⏸ Pause</button><button id="resumeGame" class="success">▶ Resume</button></div><button id="reset" class="danger">አዲስ DEMO ዙር ጀምር</button><div class="foot">የአሁኑን DEMO ዙር መረጃ ብቻ ያሳያል።</div>
-</section>
-<section class="admin-section"><h3>🗂 የቀደሙ ዙሮች</h3><div id="gamesHistory" class="notice">ገና የተጠናቀቀ ዙር የለም።</div><h3>🏆 የዙሩ አሸናፊዎች</h3><div id="winnersHistory" class="notice">ገና የአሸናፊ ታሪክ የለም።</div>
-</section>
+<section class="admin-section admin-collapsible"><details><summary>🎮 የዙር መቆጣጠሪያ <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="row"><button id="pauseGame" class="secondary">⏸ Pause</button><button id="resumeGame" class="success">▶ Resume</button></div><button id="reset" class="danger">አዲስ DEMO ዙር ጀምር</button><div class="foot">የአሁኑን DEMO ዙር መረጃ ብቻ ያሳያል።</div></div></details></section>
+<section class="admin-section admin-collapsible"><details><summary>🗂 የቀድሞ ዙሮችና አሸናፊዎች <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><h4>🗂 የቀደሙ ዙሮች</h4><div id="gamesHistory" class="notice">ገና የተጠናቀቀ ዙር የለም።</div><h4>🏆 የዙሩ አሸናፊዎች</h4><div id="winnersHistory" class="notice">ገና የአሸናፊ ታሪክ የለም።</div></div></details></section>
 </div><div id="adminDenied" class="notice">ይህ ገጽ ለአስተዳዳሪ ብቻ ነው።</div>
 </section>
 <section class="panel tab-page hidden" id="agentPage"><h2>🧑‍💼 Agent Dashboard</h2><button id="agentRefresh" class="secondary">↻ አድስ</button><div id="agentSummary" class="notice"></div><h3>የእኔ ደንበኞች</h3><div id="agentCustomers" class="notice">ደንበኞችን በመጫን ላይ...</div><h3>Deposit Requests</h3><div id="agentDepositRequests" class="notice"></div><h3>Withdrawal Requests</h3><div id="agentWithdrawalRequests" class="notice"></div><h3>የኮሚሽን ክፍያ ታሪክ</h3><div id="agentCommissionPayoutHistory" class="notice">ታሪክ በመጫን ላይ...</div></section>
