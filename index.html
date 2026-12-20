@@ -4,7 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07152f">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js">
+  // User-selectable appearance; saved locally on this device.
+  const themeToggle=$("themeToggle"),themeToggleLabel=$("themeToggleLabel");
+  function applyAppearance(mode){
+    const light=mode==="light";
+    document.body.classList.toggle("light-mode",light);
+    if(themeToggle){themeToggle.setAttribute("aria-pressed",String(!light));}
+    if(themeToggleLabel)themeToggleLabel.textContent=light?"Light Mode":"Dark Mode";
+    try{localStorage.setItem("alphaBingoAppearance",light?"light":"dark");}catch(e){}
+  }
+  let savedAppearance="dark";
+  try{savedAppearance=localStorage.getItem("alphaBingoAppearance")||"dark";}catch(e){}
+  applyAppearance(savedAppearance);
+  themeToggle?.addEventListener("click",()=>applyAppearance(document.body.classList.contains("light-mode")?"dark":"light"));
+
+</script>
 <title>ALPHA BINGO PRO</title>
 <style>
 :root{--bg:#061126;--panel:#102548;--gold:#e8bd58;--text:#f4f6fb;--muted:#aab8d0;--line:#29466d}
@@ -1077,6 +1092,32 @@ body.game-live #gamePage #myCards .mycard .cell.just-called{
  body.game-live #gamePage #myCards .mycard .cell{font-size:clamp(16px,5.1vw,25px)!important;border-radius:11px!important}
 }
 
+
+
+/* Dark / Light appearance switch */
+#appearanceSettings{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:14px;border:1px solid #33435e;border-radius:15px;background:#10192a;color:#e8edf6}
+#themeToggle{min-width:118px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #38d6a5;border-radius:999px;padding:10px 14px;background:#123c37;color:#b9ffe9;font-weight:900}
+#themeToggle .theme-dot{width:11px;height:11px;border-radius:50%;background:#38d6a5;box-shadow:0 0 9px #38d6a5}
+body.light-mode{background:#edf1f7!important;color:#172033!important}
+body.light-mode header{background:#f8fafc!important;border-bottom:1px solid #cbd5e1!important;color:#172033!important}
+body.light-mode .panel,body.light-mode .tab-page,body.light-mode .notice,body.light-mode .admin-section,body.light-mode .profile-history,
+body.light-mode #homePage,body.light-mode #walletPage,body.light-mode #profilePage,body.light-mode #adminPage{
+ background:#f8fafc!important;color:#172033!important;border-color:#cbd5e1!important;box-shadow:0 5px 18px #17203312!important
+}
+body.light-mode h1,body.light-mode h2,body.light-mode h3,body.light-mode p,body.light-mode label,
+body.light-mode .muted,body.light-mode #homePage>h2,body.light-mode #walletPage>h2,
+body.light-mode #profilePage>h2,body.light-mode #adminPage h2{color:#263449!important;text-shadow:none!important}
+body.light-mode input,body.light-mode select,body.light-mode textarea{
+ background:#fff!important;color:#172033!important;border-color:#c4cfdd!important
+}
+body.light-mode #appearanceSettings{background:#eef3f9!important;color:#172033!important;border-color:#cbd5e1!important}
+body.light-mode #themeToggle{background:#e5f7f1!important;color:#08785e!important;border-color:#16a37e!important}
+body.light-mode #themeToggle .theme-dot{background:#f0b429;box-shadow:0 0 8px #f0b429}
+body.light-mode #profilePage .profile-history>summary{color:#263449!important}
+body.light-mode #profilePage .profile-history[open]>summary{background:#e8eef6!important}
+body.light-mode #homePage .notice,body.light-mode #walletPage .notice,body.light-mode #adminPage .notice{background:#eef3f9!important;color:#263449!important;border-color:#cbd5e1!important}
+body.light-mode #homePage #homeBalance,body.light-mode #walletPage strong{color:#08785e!important}
+
 </style>
 </head>
 <body>
@@ -1087,6 +1128,12 @@ body.game-live #gamePage #myCards .mycard .cell.just-called{
 <button id="logoutBtn" class="secondary" style="border-color:#b85b5b;color:#ffd6d6">↪ Logout</button>
 <button id="deleteAccountBtn" class="danger">🗑 Delete Account</button>
 </div>
+
+<div id="appearanceSettings" class="notice">
+ <div><b>🎨 የመልክ ቅንብር</b><div class="muted" style="font-size:12px;margin-top:4px">Dark Mode / Light Mode</div></div>
+ <button id="themeToggle" type="button" aria-pressed="true"><span class="theme-dot"></span><span id="themeToggleLabel">Dark Mode</span></button>
+</div>
+
 <div id="profile" class="notice">የTelegram መረጃ በመጫን ላይ...</div>
 <div class="row"><div class="notice">🏆 ድምር ድሎች፦ <b id="profileWins">0</b></div><div class="notice">🎟 የአሁኑ ካርዶች፦ <b id="profileCards">0</b></div></div>
 <div class="profile-history" id="referralPanel" style="padding:15px">
