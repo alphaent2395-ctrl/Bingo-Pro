@@ -2303,16 +2303,27 @@ $("exportPlatformLedgerExcel")?.addEventListener("click",()=>{
   const end=to?new Date(to+"T23:59:59.999").getTime():Infinity;
   if(from&&to&&start>end){say("የቀን ክልሉ ትክክል አይደለም።");return;}
   const entries=(window.adminLedgerEntries||[]).filter(e=>Number(e.createdAt||0)>=start&&Number(e.createdAt||0)<=end);
-  const headers=["Date","Type","Amount ETB","Gross ETB","Service Fee ETB","Prize Contribution ETB","Player ID","Admin ID","Reference"];
-  const esc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-  const rows=entries.map(e=>[new Date(e.createdAt||0).toLocaleString(),e.type,e.amount??"",e.grossAmount??"",e.serviceFee??"",e.prizeContribution??"",e.playerId??"",e.adminId??"",e.id??""]);
-  const table="<table border='1'><thead><tr>"+headers.map(h=>"<th>"+esc(h)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(row=>"<tr>"+row.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
-  const html="<!doctype html><html><head><meta charset='utf-8'></head><body>"+table+"</body></html>";
-  const blob=new Blob(["\\uFEFF",html],{type:"application/vnd.ms-excel;charset=utf-8;"});
+  const totals=[
+    ["Card gross (net of refunds)",entries.filter(e=>e.type==="card_sale"||e.type==="card_refund").reduce((n,e)=>n+Number(e.grossAmount||0),0)],
+    ["Service fees",entries.filter(e=>e.type==="card_sale"||e.type==="card_refund").reduce((n,e)=>n+Number(e.serviceFee||0),0)],
+    ["Prize contributions",entries.filter(e=>e.type==="card_sale"||e.type==="card_refund").reduce((n,e)=>n+Number(e.prizeContribution||0),0)],
+    ["Prizes paid",entries.filter(e=>e.type==="bingo_prize_paid").reduce((n,e)=>n+Number(e.amount||0),0)],
+    ["Deposits accepted",entries.filter(e=>e.type==="deposit_accepted").reduce((n,e)=>n+Number(e.amount||0),0)],
+    ["Withdrawals accepted",entries.filter(e=>e.type==="withdrawal_accepted").reduce((n,e)=>n+Number(e.amount||0),0)],
+    ["Withdrawals refunded",entries.filter(e=>e.type==="withdrawal_refunded").reduce((n,e)=>n+Number(e.amount||0),0)]
+  ];
+  const xmlEsc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+  const cell=(v,numeric=false)=>numeric?'<Cell><Data ss:Type="Number">'+Number(v||0)+'</Data></Cell>':'<Cell><Data ss:Type="String">'+xmlEsc(v)+'</Data></Cell>';
+  const sheet=(name,rows)=>'<Worksheet ss:Name="'+name+'"><Table>'+rows.map(row=>'<Row>'+row.join("")+'</Row>').join("")+'</Table></Worksheet>';
+  const summaryRows=[[cell("Alpha Bingo Pro — Financial Summary")],[cell("Date range"),cell((from||"All") + " to " + (to||"All"))],[cell("Metric"),cell("Amount (ETB)")],...totals.map(([label,value])=>[cell(label),cell(value,true)]),[cell("Prize pool remaining (contributions less prizes paid)"),cell((totals[2][1]-totals[3][1]),true)]];
+  const detailRows=[[ "Date","Type","Amount ETB","Gross ETB","Service Fee ETB","Prize Contribution ETB","Player ID","Admin ID","Reference"].map(v=>cell(v))];
+  for(const e of entries) detailRows.push([cell(new Date(e.createdAt||0).toLocaleString()),cell(e.type),cell(e.amount??"",typeof e.amount==="number"),cell(e.grossAmount??"",typeof e.grossAmount==="number"),cell(e.serviceFee??"",typeof e.serviceFee==="number"),cell(e.prizeContribution??"",typeof e.prizeContribution==="number"),cell(e.playerId??""),cell(e.adminId??""),cell(e.id??"")]);
+  const workbook='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+sheet("Summary",summaryRows)+sheet("Transactions",detailRows)+'</Workbook>';
+  const blob=new Blob(["\\uFEFF",workbook],{type:"application/vnd.ms-excel;charset=utf-8;"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
-  link.href=url;link.download="alpha-bingo-ledger-"+(from||"all")+"-"+(to||"records")+".xls";
+  link.href=url;link.download="alpha-bingo-financial-report-"+(from||"all")+"-"+(to||"records")+".xml";
   document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
-  say("✓ "+entries.length+" መዝገቦች በExcel ቅርጽ ተዘጋጅተዋል።");
+  say("✓ 2 የExcel ሉሆች (Summary እና Transactions) ተዘጋጅተዋል።");
 });
 
 $("filterLedgerDates")?.addEventListener("click",()=>renderAdminLedgerEntries(window.adminLedgerEntries||[]));
