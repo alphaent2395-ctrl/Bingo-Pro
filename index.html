@@ -2264,7 +2264,7 @@ function renderAdminLedgerEntries(source){
   money("periodPrizesPaid",sum("bingo_prize_paid","amount"));
   money("periodDeposits",sum("deposit_accepted","amount"));
   money("periodWithdrawals",sum("withdrawal_accepted","amount"));
-  $("ledgerFilterNote").textContent="የታዩ መዝገቦች፦ "+filtered.length+" / "+(source||[]).length+" (የቅርብ 500 ግብይቶች ውስጥ)። የማጠቃለያው መረጃ በዚህ ዝርዝር ውስጥ ካሉ መዝገቦች ብቻ ነው።";
+  $("ledgerFilterNote").textContent="የታዩ መዝገቦች፦ "+filtered.length+" / "+(source||[]).length+" (የቅርብ 5,000 ግብይቶች ውስጥ)። የማጠቃለያው መረጃ በዚህ ዝርዝር ውስጥ ካሉ መዝገቦች ብቻ ነው።";
   $("platformLedgerEntries").innerHTML=filtered.length?filtered.map(e=>'<div class="notice"><b>'+escapeHtml(labels[e.type]||e.type)+'</b> · '+Number(e.amount??e.grossAmount??0).toFixed(2)+' ETB<br><span class="muted">ተጫዋች ID: '+escapeHtml(e.playerId||"—")+(e.adminId?' · Admin ID: '+escapeHtml(e.adminId):"")+(e.id?' · Ref: '+escapeHtml(e.id):"")+' · '+new Date(e.createdAt||0).toLocaleString()+'</span></div>').join(""):"በዚህ የቀን ክልል መዝገብ የለም።";
 }
 $("filterLedgerMonth")?.addEventListener("click",()=>{
