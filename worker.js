@@ -3,6 +3,11 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 
 // worker.js
 var ADMIN_ID = "7838251296";
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report"]);
+function isAdminOnlyRouteAuthorized(pathname, userId) {
+  return !ADMIN_ONLY_ROUTES.has(pathname) || String(userId) === ADMIN_ID;
+}
+__name(isAdminOnlyRouteAuthorized, "isAdminOnlyRouteAuthorized");
 var HISTORY_LIMIT = 1000;
 function parseReferralInviterId(rawCode, userId) {
   const code = String(rawCode || "").trim();
@@ -349,7 +354,7 @@ var worker_default = {
     }
     try {
       const user = await authenticate(request, env);
-      if (["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report"].includes(url.pathname) && user.id !== ADMIN_ID) {
+      if (!isAdminOnlyRouteAuthorized(url.pathname, user.id)) {
         return json({ error: "Admin only." }, 403);
       }
       const headers = new Headers(request.headers);
@@ -1850,7 +1855,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, addPlatformLedgerEntry, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
