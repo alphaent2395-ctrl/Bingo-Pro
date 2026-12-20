@@ -154,3 +154,50 @@ test("ordinary player routes remain accessible to authenticated non-admin users"
     assert.equal(isAdminOnlyRouteAuthorized(route, "111111"), true, route);
   }
 });
+
+test("bulk agent transfer reroutes pending requests using the pre-transfer customer assignment", async () => {
+  const { reroutePendingAgentRequests } = await import("../worker.js");
+  const originalAssignments = {
+    "2001": { agentId: "3001" },
+    "2002": { agentId: "3001" },
+    "2003": { agentId: "3002" }
+  };
+  const deposits = [
+    { id: "d1", playerId: "2001", status: "pending" },
+    { id: "d2", playerId: "2002", status: "pending", agentId: "3001" },
+    { id: "d3", playerId: "2003", status: "pending" },
+    { id: "d4", playerId: "2001", status: "accepted" }
+  ];
+  const withdrawals = [
+    { id: "w1", playerId: "2001", status: "pending", reviewAgentId: "3001" },
+    { id: "w2", playerId: "2003", status: "pending", reviewAgentId: "3002" }
+  ];
+
+  const transferredAssignments = {
+    ...originalAssignments,
+    "2001": { agentId: "3002" },
+    "2002": { agentId: "3002" }
+  };
+
+  assert.equal(reroutePendingAgentRequests(deposits, "3001", "3002", originalAssignments), 2);
+  assert.equal(reroutePendingAgentRequests(withdrawals, "3001", "3002", originalAssignments), 1);
+  assert.equal(deposits[0].reviewAgentId, "3002");
+  assert.equal(deposits[1].reviewAgentId, "3002");
+  assert.equal(deposits[2].reviewAgentId, undefined);
+  assert.equal(deposits[3].reviewAgentId, undefined);
+  assert.equal(withdrawals[0].reviewAgentId, "3002");
+  assert.equal(withdrawals[1].reviewAgentId, "3002");
+  assert.equal(transferredAssignments["2001"].agentId, "3002");
+});
+
+test("bulk agent transfer preserves explicit ownership by another agent", async () => {
+  const { reroutePendingAgentRequests } = await import("../worker.js");
+  const requests = [
+    { playerId: "2001", status: "pending", reviewAgentId: "3999", agentId: "3001" },
+    { playerId: "2002", status: "pending", agentId: "3001" }
+  ];
+  const assignments = { "2001": { agentId: "3001" }, "2002": { agentId: "3001" } };
+  assert.equal(reroutePendingAgentRequests(requests, "3001", "3002", assignments), 1);
+  assert.equal(requests[0].reviewAgentId, "3999");
+  assert.equal(requests[1].reviewAgentId, "3002");
+});
