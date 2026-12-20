@@ -255,3 +255,92 @@ test("agent customer roster exposes only customers assigned to that active agent
   }));
   assert.equal(inactive.status, 403);
 });
+
+
+test("commission payout is admin-only, capped by unpaid commission, and audit-recorded", async () => {
+  const mock = makeRoom({
+    agents: {
+      "12345678": { name: "Agent One", active: true },
+      "22223333": { name: "Agent Two", active: true }
+    },
+    agentCustomers: { "87654321": { agentId: "12345678" } },
+    depositRequests: [{
+      id: "dep-commission", playerId: "87654321", amount: 100,
+      status: "accepted", agentId: "12345678",
+      commissionRateApplied: 10, commissionAmount: 10
+    }],
+    agentCommissionRate: 10,
+    agentCommissionPayouts: []
+  });
+  const body = JSON.stringify({ agentId: "12345678", amount: 10, reference: "PAY-001" });
+  const agentAttempt = await mock.room.fetch(new Request("https://bingo.test/admin-agent-commission-payout", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": "12345678" },
+    body
+  }));
+  assert.equal(agentAttempt.status, 403);
+  assert.equal((mock.data.get("agentCommissionPayouts") || []).length, 0);
+
+  const overpay = await mock.room.fetch(new Request("https://bingo.test/admin-agent-commission-payout", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "7838251296",
+      "X-Verified-Telegram-Name": "Admin"
+    },
+    body: JSON.stringify({ agentId: "12345678", amount: 10.01, reference: "PAY-OVER" })
+  }));
+  assert.equal(overpay.status, 400);
+  assert.equal((mock.data.get("agentCommissionPayouts") || []).length, 0);
+
+  const paid = await mock.room.fetch(new Request("https://bingo.test/admin-agent-commission-payout", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "7838251296",
+      "X-Verified-Telegram-Name": "Admin"
+    },
+    body
+  }));
+  assert.equal(paid.status, 200);
+  const result = await paid.json();
+  assert.equal(result.outstanding, 0);
+  assert.equal(result.payout.paidBy, "7838251296");
+  assert.equal(result.payout.reference, "PAY-001");
+
+  const duplicate = await mock.room.fetch(new Request("https://bingo.test/admin-agent-commission-payout", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "7838251296",
+      "X-Verified-Telegram-Name": "Admin"
+    },
+    body: JSON.stringify({ agentId: "22223333", amount: 1, reference: "pay-001" })
+  }));
+  assert.equal(duplicate.status, 400);
+  assert.equal(mock.data.get("agentCommissionPayouts").length, 1);
+});
+
+test("agent commission history shows only that agent's own payouts", async () => {
+  const mock = makeRoom({
+    agents: {
+      "12345678": { name: "Agent One", active: true },
+      "22223333": { name: "Agent Two", active: true }
+    },
+    agentCommissionPayouts: [
+      { id: "p1", agentId: "12345678", amount: 5, reference: "A-1" },
+      { id: "p2", agentId: "22223333", amount: 7, reference: "B-1" }
+    ]
+  });
+  const response = await mock.room.fetch(new Request("https://bingo.test/agent-commission-history", {
+    headers: { "X-Verified-Telegram-Id": "12345678" }
+  }));
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.payouts.length, 1);
+  assert.equal(result.payouts[0].reference, "A-1");
+  const inactive = await mock.room.fetch(new Request("https://bingo.test/agent-commission-history", {
+    headers: { "X-Verified-Telegram-Id": "33334444" }
+  }));
+  assert.equal(inactive.status, 403);
+});
