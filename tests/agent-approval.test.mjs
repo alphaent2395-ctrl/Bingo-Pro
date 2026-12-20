@@ -650,3 +650,84 @@ test("admin and agent commission reports agree on accepted deposit attribution a
   }));
   assert.equal(denied.status, 403);
 });
+
+
+test("customer reassignment locks accepted legacy deposits to the former agent", async () => {
+  const mock = makeRoom({
+    agents: {
+      "11111111": { id: "11111111", name: "Former Agent", active: true },
+      "22222222": { id: "22222222", name: "New Agent", active: true }
+    },
+    registeredUsers: { "33333333": { id: "33333333", name: "Customer" } },
+    agentCustomers: { "33333333": { agentId: "11111111" } },
+    depositRequests: [
+      { id: "legacy-old", playerId: "33333333", amount: 50, status: "accepted", commissionAmount: 5 },
+      { id: "captured-old", playerId: "33333333", amount: 100, status: "accepted", agentId: "11111111", commissionAmount: 10 },
+      { id: "pending-old", playerId: "33333333", amount: 25, status: "pending" }
+    ],
+    agentCommissionPayouts: []
+  });
+
+  const assigned = await mock.room.fetch(new Request("https://bingo.test/admin-agent-assign", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "7838251296",
+      "X-Verified-Telegram-Name": "Admin"
+    },
+    body: JSON.stringify({ playerId: "33333333", agentId: "22222222" })
+  }));
+  assert.equal(assigned.status, 200);
+  const result = await assigned.json();
+  assert.equal(result.previousAgentId, "11111111");
+
+  const deposits = mock.data.get("depositRequests");
+  assert.equal(deposits.find(x => x.id === "legacy-old").agentId, "11111111");
+  assert.equal(deposits.find(x => x.id === "captured-old").agentId, "11111111");
+  assert.equal(deposits.find(x => x.id === "pending-old").agentId, undefined);
+
+  const oldReport = await mock.room.fetch(new Request("https://bingo.test/agent-commission-report", {
+    headers: { "X-Verified-Telegram-Id": "11111111" }
+  }));
+  const oldData = await oldReport.json();
+  assert.equal(oldData.depositCount, 2);
+  assert.equal(oldData.depositTotal, 150);
+  assert.equal(oldData.commission, 15);
+
+  const newReport = await mock.room.fetch(new Request("https://bingo.test/agent-commission-report", {
+    headers: { "X-Verified-Telegram-Id": "22222222" }
+  }));
+  const newData = await newReport.json();
+  assert.equal(newData.depositCount, 0);
+  assert.equal(newData.depositTotal, 0);
+  assert.equal(newData.commission, 0);
+});
+
+test("first assignment marks prior accepted legacy deposits as unassigned, not as new agent commission", async () => {
+  const mock = makeRoom({
+    agents: { "22222222": { id: "22222222", name: "New Agent", active: true } },
+    registeredUsers: { "33333333": { id: "33333333", name: "Customer" } },
+    agentCustomers: {},
+    depositRequests: [
+      { id: "old-unassigned", playerId: "33333333", amount: 80, status: "accepted", commissionAmount: 8 }
+    ]
+  });
+
+  const assigned = await mock.room.fetch(new Request("https://bingo.test/admin-agent-assign", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "7838251296"
+    },
+    body: JSON.stringify({ playerId: "33333333", agentId: "22222222" })
+  }));
+  assert.equal(assigned.status, 200);
+  assert.equal(mock.data.get("depositRequests")[0].agentId, "unassigned");
+
+  const report = await mock.room.fetch(new Request("https://bingo.test/agent-commission-report", {
+    headers: { "X-Verified-Telegram-Id": "22222222" }
+  }));
+  const data = await report.json();
+  assert.equal(data.depositCount, 0);
+  assert.equal(data.commission, 0);
+});
