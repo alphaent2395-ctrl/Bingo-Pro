@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, addPlatformLedgerEntry } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized } from "../worker.js";
 
 test("financial request retention never drops pending requests", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -85,4 +85,17 @@ test("incremental lifetime ledger totals remain accurate when detailed history i
   assert.equal(totals.depositCredits, 100);
   assert.equal(totals.withdrawalPaid, 40);
   assert.equal(totals.pendingWithdrawals, 0);
+});
+
+test("admin-only platform and finance routes reject every non-admin identity", () => {
+  for (const route of ["/admin-platform-ledger", "/admin-wallet", "/admin-withdrawals", "/admin-deposits", "/admin-history"]) {
+    assert.equal(isAdminOnlyRouteAuthorized(route, "111111"), false, route);
+    assert.equal(isAdminOnlyRouteAuthorized(route, "7838251296"), true, route);
+  }
+});
+
+test("ordinary player routes remain accessible to authenticated non-admin users", () => {
+  for (const route of ["/state", "/join", "/leave", "/public-history"]) {
+    assert.equal(isAdminOnlyRouteAuthorized(route, "111111"), true, route);
+  }
 });
