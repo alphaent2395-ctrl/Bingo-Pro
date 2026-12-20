@@ -716,14 +716,23 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
       const marked=new Set();
       if(grid){
         const hit=(r,c)=>grid[r][c]==="FREE"||calledSet.has(grid[r][c]);
-        for(let r=0;r<5;r++)if([0,1,2,3,4].every(c=>hit(r,c)))for(let c=0;c<5;c++)marked.add(r*5+c);
-        for(let c=0;c<5;c++)if([0,1,2,3,4].every(r=>hit(r,c)))for(let r=0;r<5;r++)marked.add(r*5+c);
-        if(w.pattern==="Diagonal"){
+        const completedLines=[];
+        for(let r=0;r<5;r++)if([0,1,2,3,4].every(c=>hit(r,c)))completedLines.push([0,1,2,3,4].map(c=>r*5+c));
+        for(let c=0;c<5;c++)if([0,1,2,3,4].every(r=>hit(r,c)))completedLines.push([0,1,2,3,4].map(r=>r*5+c));
+        if(w.pattern==="Single Line"||w.pattern==="Line"){
+          (completedLines[0]||[]).forEach(i=>marked.add(i));
+        }else if(w.pattern==="Two Lines"){
+          completedLines.slice(0,2).flat().forEach(i=>marked.add(i));
+        }else if(w.pattern==="Diagonal"){
           if([0,1,2,3,4].every(i=>hit(i,i)))for(let i=0;i<5;i++)marked.add(i*5+i);
           if([0,1,2,3,4].every(i=>hit(i,4-i)))for(let i=0;i<5;i++)marked.add(i*5+4-i);
+        }else if(w.pattern==="Four Corners"){
+          [0,4,20,24].forEach(i=>marked.add(i));
+        }else if(w.pattern==="Full House"){
+          for(let i=0;i<25;i++)marked.add(i);
+        }else{
+          completedLines.flat().forEach(i=>marked.add(i));
         }
-        if(w.pattern==="Four Corners") [0,4,20,24].forEach(i=>marked.add(i));
-        if(w.pattern==="Full House") for(let i=0;i<25;i++)marked.add(i);
       }
       return '<div class="winner-card-wrap"><div class="winner-spotlight-card-title">CARD #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+'</div>'+(grid?'<div class="winner-spotlight-grid">'+letters.map(l=>'<b>'+l+'</b>').join("")+grid.flat().map((v,i)=>'<span class="'+(v==="FREE"?"free ":"")+(marked.has(i)?" winning-line":"")+'">'+v+'</span>').join("")+'</div>':'')+'<b class="winner-card-prize">'+Number(w.prize||0).toFixed(2)+' ብር</b></div>';
     }).join("");
