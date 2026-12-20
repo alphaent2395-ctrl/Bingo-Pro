@@ -271,11 +271,35 @@ async function appendPlatformLedger(txn, item) {
   ledger.unshift(item);
   await txn.put("platformLedger", ledger.slice(0, 5000));
   const createdAt = Number(item.createdAt) || Date.now();
-  const stamp = new Date(createdAt);
-  const archiveKey = "platformLedgerArchive:" + stamp.getUTCFullYear() + "-" + String(stamp.getUTCMonth() + 1).padStart(2, "0");
-  const monthArchive = await txn.get(archiveKey) || [];
-  monthArchive.unshift(item);
-  await txn.put(archiveKey, monthArchive);
+  const archiveBackfilled = await txn.get("platformLedgerArchiveBackfilled");
+  if (!archiveBackfilled) {
+    // One-time migration: seed monthly archives from the existing recent ledger
+    // so records created before archive support remain searchable.
+    const monthly = new Map();
+    for (const entry of ledger.slice(0, 5000)) {
+      const entryTime = Number(entry.createdAt) || Date.now();
+      const date = new Date(entryTime);
+      const key = "platformLedgerArchive:" + date.getUTCFullYear() + "-" + String(date.getUTCMonth() + 1).padStart(2, "0");
+      if (!monthly.has(key)) monthly.set(key, []);
+      monthly.get(key).push(entry);
+    }
+    for (const [key, entries] of monthly) {
+      const existing = await txn.get(key) || [];
+      const byIdentity = new Map();
+      for (const entry of [...existing, ...entries]) {
+        const identity = entry.id || entry.requestId || [entry.type, entry.playerId, entry.createdAt, entry.amount].join(":");
+        if (!byIdentity.has(identity)) byIdentity.set(identity, entry);
+      }
+      await txn.put(key, [...byIdentity.values()].sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)));
+    }
+    await txn.put("platformLedgerArchiveBackfilled", true);
+  } else {
+    const stamp = new Date(createdAt);
+    const archiveKey = "platformLedgerArchive:" + stamp.getUTCFullYear() + "-" + String(stamp.getUTCMonth() + 1).padStart(2, "0");
+    const monthArchive = await txn.get(archiveKey) || [];
+    monthArchive.unshift(item);
+    await txn.put(archiveKey, monthArchive);
+  }
   const totals = addPlatformLedgerEntry(await txn.get("platformLedgerTotals"), item);
   await txn.put("platformLedgerTotals", totals);
   return true;
