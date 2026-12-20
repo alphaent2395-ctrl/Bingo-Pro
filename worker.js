@@ -675,7 +675,7 @@ var BingoRoom = class {
             reviewerId: String(r.reviewedBy || ""),
             reviewerName: String(r.reviewerName || ""),
             reviewerRole: String(r.reviewerRole || ""),
-            commissionRateApplied: r.commissionRateApplied !== undefined && Number.isFinite(Number(r.commissionRateApplied)) ? Number(r.commissionRateApplied) : null,
+            commissionRateApplied: r.commissionRateApplied !== undefined && r.commissionRateApplied !== null && Number.isFinite(Number(r.commissionRateApplied)) ? Number(r.commissionRateApplied) : null,
             commissionAmount: r.commissionAmount !== undefined && r.commissionAmount !== null && Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : null,
             commissionLocked: r.commissionAmount !== undefined && r.commissionAmount !== null && Number.isFinite(Number(r.commissionAmount))
           })).sort((a, b) => b.acceptedAt - a.acceptedAt).slice(0, 300)
