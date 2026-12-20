@@ -235,7 +235,7 @@ function isValidWithdrawalAmount(amount) {
 __name(isValidWithdrawalAmount, "isValidWithdrawalAmount");
 
 function addPlatformLedgerEntry(totals, item) {
-  const next = { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, ...(totals || {}) };
+  const next = { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, referralBonuses: 0, ...(totals || {}) };
   const amount = Number(item.amount) || 0;
   if (item.type === "deposit_accepted") next.depositCredits += amount;
   if (item.type === "withdrawal_pending") next.pendingWithdrawals += amount;
@@ -244,6 +244,7 @@ function addPlatformLedgerEntry(totals, item) {
   if (item.type === "bingo_prize_paid") next.prizesPaid += amount;
   if (item.type === "admin_wallet_credit") next.adminWalletCredits += amount;
   if (item.type === "admin_wallet_debit") next.adminWalletDebits += amount;
+  if (item.type === "referral_bonus") next.referralBonuses += amount;
   next.grossAmount += Number(item.grossAmount) || 0;
   next.prizeContribution += Number(item.prizeContribution) || 0;
   next.serviceFee += Number(item.serviceFee) || 0;
@@ -279,11 +280,12 @@ function summarizePlatformLedger(ledger) {
     if (item.type === "bingo_prize_paid") sum.prizesPaid += amount;
     if (item.type === "admin_wallet_credit") sum.adminWalletCredits += amount;
     if (item.type === "admin_wallet_debit") sum.adminWalletDebits += amount;
+    if (item.type === "referral_bonus") sum.referralBonuses += amount;
     sum.grossAmount += Number(item.grossAmount) || 0;
     sum.prizeContribution += Number(item.prizeContribution) || 0;
     sum.serviceFee += Number(item.serviceFee) || 0;
     return sum;
-  }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0 });
+  }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, referralBonuses: 0 });
   for (const key of Object.keys(totals)) totals[key] = Math.round(totals[key] * 100) / 100;
   return totals;
 }
@@ -1208,6 +1210,15 @@ var BingoRoom = class {
               note: "የጓደኛ መጋበዣ ሽልማት", createdAt: Date.now()
             }, ...(inviterWallet.transactions || [])].slice(0, 100);
             wallets[inviterId] = inviterWallet;
+            await appendPlatformLedger(txn, {
+              id: "referral-bonus-" + userId,
+              requestId: "referral-" + userId,
+              type: "referral_bonus",
+              playerId: inviterId,
+              referredPlayerId: userId,
+              amount: 20,
+              createdAt: Date.now()
+            });
             referrals[userId] = { inviterId, registeredAt: Date.now(), reward: 20 };
             registered[userId].inviterId = inviterId;
             await txn.put("referrals", referrals);
