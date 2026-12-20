@@ -688,18 +688,22 @@ var BingoRoom = class {
             lockedHistoricalWithdrawalCount++;
           }
           assignments[playerId] = { agentId: toAgentId, assignedAt: now, assignedBy: userId, previousAgentId: fromAgentId };
-          for (const request of deposits) {
-            if (String(request.playerId) === playerId && request.status === "pending") {
-              request.reviewAgentId = toAgentId;
-              reroutedDepositCount++;
-            }
-          }
-          for (const request of withdrawals) {
-            if (String(request.playerId) === playerId && request.status === "pending") {
-              request.reviewAgentId = toAgentId;
-              reroutedWithdrawalCount++;
-            }
-          }
+        }
+        // Re-route every pending request currently owned by the source agent,
+        // including requests whose customer assignment record is missing.
+        for (const request of deposits) {
+          if (request.status !== "pending") continue;
+          const owner = String(request.reviewAgentId || request.agentId || assignments[String(request.playerId)]?.agentId || "");
+          if (owner !== fromAgentId) continue;
+          request.reviewAgentId = toAgentId;
+          reroutedDepositCount++;
+        }
+        for (const request of withdrawals) {
+          if (request.status !== "pending") continue;
+          const owner = String(request.reviewAgentId || request.agentId || assignments[String(request.playerId)]?.agentId || "");
+          if (owner !== fromAgentId) continue;
+          request.reviewAgentId = toAgentId;
+          reroutedWithdrawalCount++;
         }
         await txn.put("agentCustomers", assignments);
         if (deposits.length) await txn.put("depositRequests", deposits);
@@ -744,6 +748,10 @@ var BingoRoom = class {
           agents[targetId] = { id: targetId, name: name || ("Agent " + targetId), active: true, createdAt: now, createdBy: userId };
         } else {
           if (!agents[targetId]) return { error: "Agent አልተገኘም።" };
+          if ((action === "deactivate" || action === "remove") &&
+              (affectedCustomerCount || pendingDepositCount || pendingWithdrawalCount)) {
+            return { error: "Agent ከመቦዘኑ/ከመወገዱ በፊት ደንበኞቹንና Pending Deposit/Withdrawal ጥያቄዎቹን ወደ Active Agent ያዛውሩ።", affectedCustomerCount, pendingDepositCount, pendingWithdrawalCount };
+          }
           if (action === "activate") agents[targetId] = { ...agents[targetId], active: true, updatedAt: now, lastActionReason: reason };
           if (action === "deactivate") agents[targetId] = { ...agents[targetId], active: false, updatedAt: now, lastActionReason: reason };
           if (action === "remove") agents[targetId] = { ...agents[targetId], active: false, removedAt: now, removedBy: userId, lastActionReason: reason };
