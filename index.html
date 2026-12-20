@@ -363,6 +363,13 @@ body.game-live .flash-row .flash-cell.current{background:linear-gradient(145deg,
 /* Personal cards inherit the same distinct B-I-N-G-O color identity */
 #myCards .mycard{border-color:#b99a37;background:linear-gradient(145deg,#0b2818,#06170e);box-shadow:0 5px 18px #0005}
 #myCards .mycard .board{gap:4px}
+#myCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+#myCards .mycard{min-width:0;padding:7px}
+#myCards .mycard .row{gap:4px;flex-wrap:wrap}
+#myCards .mycard .row b{font-size:12px}
+#myCards .mycard .board{gap:3px}
+#myCards .mycard .cell,#myCards .mycard .head{min-width:0;padding:4px 1px;font-size:clamp(9px,2.6vw,13px)}
+@media(max-width:360px){#myCards{gap:5px}#myCards .mycard{padding:5px}#myCards .mycard .board{gap:2px}#myCards .mycard .cell,#myCards .mycard .head{font-size:9px;padding:3px 0}}
 #myCards .mycard .head{background:#0a1d12;color:#f2fff3;border:1px solid #31583b;border-radius:5px}
 #myCards .mycard .head.card-col-b{color:#8ce7a2;border-color:#286c3d}
 #myCards .mycard .head.card-col-i{color:#8fc8ff;border-color:#285b91}
@@ -903,7 +910,8 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   // 30-second countdown, then switch automatically to the live number board.
   const homeSelected=!!$("bottomNav")?.querySelector('[data-tab="home"].active');
   if(homeSelected){
-    const selectionPhase=game.phase==="waiting";
+    // Keep the picker available throughout countdown so players can add up to four cards.
+    const selectionPhase=["waiting","countdown"].includes(game.phase);
     $("homePage").classList.toggle("hidden",!selectionPhase);
     $("gamePage").classList.toggle("hidden",selectionPhase);
     $("homeResultsPage").classList.toggle("hidden",game.phase!=="finished");
