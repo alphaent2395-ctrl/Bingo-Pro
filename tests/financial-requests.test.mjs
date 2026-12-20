@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, financeReviewAuthorizationError } from "../worker.js";
 
 test("financial request retention never drops pending requests", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
