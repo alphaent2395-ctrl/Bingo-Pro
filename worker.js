@@ -215,6 +215,29 @@ function isValidWithdrawalAmount(amount) {
 }
 __name(isValidWithdrawalAmount, "isValidWithdrawalAmount");
 
+function addPlatformLedgerEntry(totals, item) {
+  const next = { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, ...(totals || {}) };
+  const amount = Number(item.amount) || 0;
+  if (item.type === "deposit_accepted") next.depositCredits += amount;
+  if (item.type === "withdrawal_pending") next.pendingWithdrawals += amount;
+  if (item.type === "withdrawal_accepted") { next.withdrawalPaid += amount; next.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0; }
+  if (item.type === "withdrawal_refunded") { next.withdrawalRefunds += amount; next.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0; }
+  next.grossAmount += Number(item.grossAmount) || 0;
+  next.prizeContribution += Number(item.prizeContribution) || 0;
+  next.serviceFee += Number(item.serviceFee) || 0;
+  for (const key of Object.keys(next)) next[key] = Math.round((Number(next[key]) || 0) * 100) / 100;
+  return next;
+}
+async function appendPlatformLedger(txn, item) {
+  const ledger = await txn.get("platformLedger") || [];
+  ledger.unshift(item);
+  await txn.put("platformLedger", ledger.slice(0, 5000));
+  const totals = addPlatformLedgerEntry(await txn.get("platformLedgerTotals"), item);
+  await txn.put("platformLedgerTotals", totals);
+}
+__name(addPlatformLedgerEntry, "addPlatformLedgerEntry");
+__name(appendPlatformLedger, "appendPlatformLedger");
+
 function summarizePlatformLedger(ledger) {
   const totals = (Array.isArray(ledger) ? ledger : []).reduce((sum, item) => {
     const amount = Number(item.amount) || 0;
@@ -1182,7 +1205,8 @@ var BingoRoom = class {
     if (url.pathname === "/admin-platform-ledger") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const ledger = await this.state.storage.get("platformLedger") || [];
-      const totals = summarizePlatformLedger(ledger);
+      const storedTotals = await this.state.storage.get("platformLedgerTotals");
+      const totals = storedTotals || summarizePlatformLedger(ledger);
       return json({ ok: true, totals, entries: ledger.slice(0, 500) });
     }
     if (url.pathname === "/admin-wallet") {
@@ -1269,9 +1293,7 @@ var BingoRoom = class {
           wallet.transactions = [{ id: req.id, type: "deposit", amount: req.amount, note: req.method + " DEMO request accepted", reviewedBy: userId, reviewedAt, createdAt: reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[req.playerId] = wallet;
           await txn.put("wallets", wallets);
-          const platformLedger = await txn.get("platformLedger") || [];
-          platformLedger.unshift({ id: crypto.randomUUID(), type: "deposit_accepted", playerId: req.playerId, requestId: req.id, amount: req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
-          await txn.put("platformLedger", platformLedger.slice(0, 5000));
+          await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "deposit_accepted", playerId: req.playerId, requestId: req.id, amount: req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
         }
         let commissionFields = {};
         if (decision === "accept") {
@@ -1324,9 +1346,7 @@ var BingoRoom = class {
         const request = { id, playerId: userId, playerName: userName, method: methodName, amount, account, accountName, balanceAfterRequest: wallet.balance, agentId: assignments[userId]?.agentId || null, status: "pending", createdAt: Date.now() };
         await txn.put("wallets", wallets);
         await txn.put("withdrawalRequests", retainFinancialRequests([request, ...requests]));
-        const platformLedger = await txn.get("platformLedger") || [];
-        platformLedger.unshift({ id: crypto.randomUUID(), type: "withdrawal_pending", playerId: userId, requestId: id, amount, method: methodName, createdAt: Date.now() });
-        await txn.put("platformLedger", platformLedger.slice(0, 5000));
+        await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_pending", playerId: userId, requestId: id, amount, method: methodName, createdAt: Date.now() });
         return { ok: true, request, balance: wallet.balance };
       });
       return json(result, result.error ? 409 : 200);
@@ -1375,9 +1395,7 @@ var BingoRoom = class {
         }
         wallets[req.playerId] = wallet;
         await txn.put("wallets", wallets);
-        const platformLedger = await txn.get("platformLedger") || [];
-        platformLedger.unshift({ id: crypto.randomUUID(), type: decision === "accept" ? "withdrawal_accepted" : "withdrawal_refunded", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
-        await txn.put("platformLedger", platformLedger.slice(0, 5000));
+        await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: decision === "accept" ? "withdrawal_accepted" : "withdrawal_refunded", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
         const assignmentAtReview = assignments[String(req.playerId)] || {};
         const assignedAgentIdAtReview = String(req.reviewAgentId || req.agentId || assignmentAtReview.agentId || "");
         requests[idx] = {
@@ -1453,18 +1471,11 @@ var BingoRoom = class {
           wallet.transactions = [{ id: crypto.randomUUID(), type: "withdraw", amount: charge, note: `Bingo card fee: ${newCards.length} × 10 ETB (2 ETB service fee + 8 ETB prize pool per card)`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[userId] = wallet;
           g.prizePool = Math.round(((Number(g.prizePool) || 0) + newCards.length * 8) * 100) / 100;
-          const platformLedger = await txn.get("platformLedger") || [];
-          platformLedger.unshift({
-            id: crypto.randomUUID(),
-            type: "card_sale",
-            playerId: userId,
-            cards: newCards,
-            grossAmount: charge,
-            prizeContribution: newCards.length * 8,
-            serviceFee: newCards.length * 2,
-            createdAt: Date.now()
+          await appendPlatformLedger(txn, {
+            id: crypto.randomUUID(), type: "card_sale", playerId: userId, cards: newCards,
+            grossAmount: charge, prizeContribution: newCards.length * 8,
+            serviceFee: newCards.length * 2, createdAt: Date.now()
           });
-          await txn.put("platformLedger", platformLedger.slice(0, 5000));
           await txn.put("wallets", wallets);
         }
         g.players[userId] = { name: userName, cards: Object.keys(g.cards).filter(k => g.cards[k] === userId).map(Number) };
@@ -1520,18 +1531,11 @@ var BingoRoom = class {
           wallet.transactions = [{ id: crypto.randomUUID(), type: "deposit", amount: refund, note: `Bingo card removal refund: ${removed.length} × 10 ETB`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[userId] = wallet;
           g.prizePool = Math.max(0, Math.round(((Number(g.prizePool) || 0) - removed.length * 8) * 100) / 100);
-          const platformLedger = await txn.get("platformLedger") || [];
-          platformLedger.unshift({
-            id: crypto.randomUUID(),
-            type: "card_refund",
-            playerId: userId,
-            cards: removed,
-            grossAmount: -(removed.length * 10),
-            prizeContribution: -(removed.length * 8),
-            serviceFee: -(removed.length * 2),
-            createdAt: Date.now()
+          await appendPlatformLedger(txn, {
+            id: crypto.randomUUID(), type: "card_refund", playerId: userId, cards: removed,
+            grossAmount: -(removed.length * 10), prizeContribution: -(removed.length * 8),
+            serviceFee: -(removed.length * 2), createdAt: Date.now()
           });
-          await txn.put("platformLedger", platformLedger.slice(0, 5000));
           await txn.put("wallets", wallets);
         }
         const remaining = Object.keys(g.cards).filter((k) => g.cards[k] === userId).map(Number);
@@ -1837,7 +1841,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, addPlatformLedgerEntry, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
