@@ -1053,7 +1053,7 @@ $("walletWithdrawJump")?.addEventListener("click",()=>showWalletSubpage("withdra
 $("backFromDeposit")?.addEventListener("click",()=>showWalletSubpage("wallet"));
 $("closeDeposit")?.addEventListener("click",()=>showTab("home"));
 $("backFromWithdraw")?.addEventListener("click",()=>showWalletSubpage("wallet"));
-$("walletHelp")?.addEventListener("click",()=>alert("እርዳታ ለማግኘት Admin ያነጋግሩ።"));
+$("walletHelp")?.addEventListener("click",()=>{window.open("https://t.me/alphaent2395","_blank","noopener,noreferrer");});
 
 tg?.ready();tg?.expand();
 const isAuthorizedAdmin = String(user?.id||"")===ADMIN_TELEGRAM_ID;
