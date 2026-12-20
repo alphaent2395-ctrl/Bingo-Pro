@@ -403,7 +403,7 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 <section class="admin-section admin-collapsible"><details><summary>🗂 የቀድሞ ዙሮችና አሸናፊዎች <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><h4>🗂 የቀደሙ ዙሮች</h4><div id="gamesHistory" class="notice">ገና የተጠናቀቀ ዙር የለም።</div><h4>🏆 የዙሩ አሸናፊዎች</h4><div id="winnersHistory" class="notice">ገና የአሸናፊ ታሪክ የለም።</div></div></details></section>
 </div><div id="adminDenied" class="notice">ይህ ገጽ ለአስተዳዳሪ ብቻ ነው።</div>
 </section>
-<section class="panel tab-page hidden" id="agentPage"><h2>🧑‍💼 Agent Dashboard</h2><button id="agentRefresh" class="secondary">↻ አድስ</button><div id="agentSummary" class="notice"></div><h3>የእኔ ደንበኞች</h3><div id="agentCustomers" class="notice">ደንበኞችን በመጫን ላይ...</div><h3>Deposit Requests</h3><div id="agentDepositRequests" class="notice"></div><h3>Withdrawal Requests</h3><div id="agentWithdrawalRequests" class="notice"></div><h3>የኮሚሽን ክፍያ ታሪክ</h3><div id="agentCommissionPayoutHistory" class="notice">ታሪክ በመጫን ላይ...</div></section>
+<section class="panel tab-page hidden" id="agentPage"><h2>🧑‍💼 Agent Dashboard</h2><button id="agentRefresh" class="secondary">↻ አድስ</button><div id="agentSummary" class="notice"></div><h3>የእኔ ደንበኞች</h3><div id="agentCustomers" class="notice">ደንበኞችን በመጫን ላይ...</div><h3>Deposit Requests</h3><div id="agentDepositRequests" class="notice"></div><h3>Withdrawal Requests</h3><div id="agentWithdrawalRequests" class="notice"></div><h3>የእኔ የማጽደቅ ታሪክ</h3><div id="agentPersonalApprovalHistory" class="notice">ታሪክ በመጫን ላይ...</div><h3>የኮሚሽን ክፍያ ታሪክ</h3><div id="agentCommissionPayoutHistory" class="notice">ታሪክ በመጫን ላይ...</div></section>
 <p class="foot">የጨዋታ መረጃ በCloudflare ላይ ይቀመጣል። ሁሉም ተጫዋቾች አንድ የDEMO ዙር ይጋራሉ።</p>
 </main>
 <nav id="bottomNav" aria-label="Main navigation">
@@ -937,11 +937,12 @@ async function loadAgentApprovalHistory(){
 }
 async function loadAgentInbox(){
  try{
- const [d,c,p]=await Promise.all([api("/agent-inbox"),api("/agent-customers"),api("/agent-commission-history")]);
+ const [d,c,p,a]=await Promise.all([api("/agent-inbox"),api("/agent-customers"),api("/agent-commission-history"),api("/agent-approval-history")]);
  $("agentSummary").textContent="የደንበኞች ብዛት: "+Number(d.customerCount||0);
  $("agentCustomers").innerHTML=(c.customers||[]).length?c.customers.map(x=>'<div class="notice">Customer ID: <b>'+escapeHtml(x.playerId)+'</b><br>Balance: '+Number(x.balance||0).toFixed(2)+' ETB<br>Assigned: '+(x.assignedAt?new Date(x.assignedAt).toLocaleDateString():"—")+'</div>').join(""):"ገና ደንበኛ አልተመደበልዎትም።";
  const render=(a,t)=>a.length?a.map(x=>'<div class="notice"><b>'+escapeHtml(x.playerName||"Customer")+'</b> · '+escapeHtml(x.playerId)+'<br>'+escapeHtml(x.method)+' · '+Number(x.amount||0).toFixed(2)+' ETB<div class="row"><button data-agent-review="'+t+'" data-decision="accept" data-id="'+escapeHtml(x.id)+'" class="success">Accept</button><button data-agent-review="'+t+'" data-decision="reject" data-id="'+escapeHtml(x.id)+'" class="danger">Reject</button></div></div>').join(""):"No pending requests";
  $("agentDepositRequests").innerHTML=render(d.deposits||[],"deposit");$("agentWithdrawalRequests").innerHTML=render(d.withdrawals||[],"withdrawal");
+ $("agentPersonalApprovalHistory").innerHTML=(a.history||[]).length?a.history.map(x=>'<div class="notice"><b>'+(x.type==="deposit"?"Deposit":"Withdrawal")+' · '+(x.decision==="accept"?"ተፈቅዷል":"ተከልክሏል")+'</b><br>ጥያቄ ID: '+escapeHtml(x.requestId||"—")+'<br>ደንበኛ: '+escapeHtml(x.playerName||x.playerId)+' · '+escapeHtml(x.playerId||"—")+'<br>ዘዴ: '+escapeHtml(x.method||"—")+' · '+Number(x.amount||0).toFixed(2)+' ETB'+(x.reason?'<br>ምክንያት: '+escapeHtml(x.reason):"")+'<br><span class="muted">'+new Date(x.at).toLocaleString()+'</span></div>').join(""):"ገና ያጸደቁት ወይም የከለከሉት ጥያቄ የለም።";
  $("agentCommissionPayoutHistory").innerHTML=(p.payouts||[]).length?(p.payouts||[]).map(x=>'<div class="notice">'+Number(x.amount||0).toFixed(2)+' ETB · Ref: '+escapeHtml(x.reference)+'<br>Paid: '+new Date(x.paidAt).toLocaleString()+'</div>').join(""):"ገና የኮሚሽን ክፍያ አልተመዘገበም။";
  }catch(e){$("agentSummary").textContent=e.message;}
 }
