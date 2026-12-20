@@ -20,6 +20,20 @@ function shouldAwardReferralBonus({ inviteeIsNew, inviterExists, alreadyRewarded
   return !!inviteeIsNew && !!inviterExists && !alreadyRewarded &&
     !!inviterId && String(inviterId) !== String(inviteeId);
 }
+function reroutePendingAgentRequests(requests, fromAgentId, toAgentId, assignments = {}) {
+  let reroutedCount = 0;
+  const sourceId = String(fromAgentId);
+  const targetId = String(toAgentId);
+  for (const request of Array.isArray(requests) ? requests : []) {
+    if (request?.status !== "pending") continue;
+    const owner = String(request.reviewAgentId || request.agentId || assignments[String(request.playerId)]?.agentId || "");
+    if (owner !== sourceId) continue;
+    request.reviewAgentId = targetId;
+    reroutedCount++;
+  }
+  return reroutedCount;
+}
+__name(reroutePendingAgentRequests, "reroutePendingAgentRequests");
 function financeReviewAuthorizationError(userId, request, assignments = {}, agents = {}, adminId = ADMIN_ID) {
   if (userId === adminId) return null;
   if (!agents[userId]?.active) return "Not authorized to review finance requests.";
@@ -667,6 +681,9 @@ var BingoRoom = class {
         if (!agents[fromAgentId]) return { error: "የቀድሞ Agent አልተገኘም።" };
         if (!agents[toAgentId]?.active) return { error: "አዲሱ Active Agent አልተገኘም።" };
         const assignments = await txn.get("agentCustomers") || {};
+        // Snapshot ownership before changing customer assignments so pending requests
+        // without an explicit reviewAgentId/agentId still resolve to the source agent.
+        const previousAssignments = Object.fromEntries(Object.entries(assignments).map(([id, value]) => [id, value ? { ...value } : value]));
         const customerIds = Object.entries(assignments).filter(([, a]) => String(a?.agentId || "") === fromAgentId).map(([id]) => String(id));
         const deposits = await txn.get("depositRequests") || [];
         const withdrawals = await txn.get("withdrawalRequests") || [];
@@ -689,22 +706,10 @@ var BingoRoom = class {
           }
           assignments[playerId] = { agentId: toAgentId, assignedAt: now, assignedBy: userId, previousAgentId: fromAgentId };
         }
-        // Re-route every pending request currently owned by the source agent,
-        // including requests whose customer assignment record is missing.
-        for (const request of deposits) {
-          if (request.status !== "pending") continue;
-          const owner = String(request.reviewAgentId || request.agentId || assignments[String(request.playerId)]?.agentId || "");
-          if (owner !== fromAgentId) continue;
-          request.reviewAgentId = toAgentId;
-          reroutedDepositCount++;
-        }
-        for (const request of withdrawals) {
-          if (request.status !== "pending") continue;
-          const owner = String(request.reviewAgentId || request.agentId || assignments[String(request.playerId)]?.agentId || "");
-          if (owner !== fromAgentId) continue;
-          request.reviewAgentId = toAgentId;
-          reroutedWithdrawalCount++;
-        }
+        // Resolve ownership against the pre-transfer snapshot, then explicitly
+        // route pending requests to the new agent.
+        reroutedDepositCount = reroutePendingAgentRequests(deposits, fromAgentId, toAgentId, previousAssignments);
+        reroutedWithdrawalCount = reroutePendingAgentRequests(withdrawals, fromAgentId, toAgentId, previousAssignments);
         await txn.put("agentCustomers", assignments);
         if (deposits.length) await txn.put("depositRequests", deposits);
         if (withdrawals.length) await txn.put("withdrawalRequests", withdrawals);
@@ -1892,7 +1897,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
