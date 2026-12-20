@@ -1270,9 +1270,8 @@ var BingoRoom = class {
         const wallets = await txn.get("wallets") || {};
         const processedOps = await txn.get("adminWalletOperations") || {};
         const now = Date.now();
-        for (const [key, record] of Object.entries(processedOps)) {
-          if (!record || !Number.isFinite(record.createdAt) || now - record.createdAt > 7 * 24 * 60 * 60 * 1000) delete processedOps[key];
-        }
+        // Financial operation IDs must remain reserved permanently. Expiring
+        // these records could let a delayed retry apply the same wallet change twice.
         const operationFingerprint = { playerId: targetId, action, amount };
         const previousOperation = action !== "get" ? processedOps[operationId] : null;
         if (previousOperation) {
