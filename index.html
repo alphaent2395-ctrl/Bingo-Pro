@@ -1394,18 +1394,27 @@ body.game-live #gamePage #history{
 }
 
 
-/* True full-width desktop Admin workspace (the app has no <main> wrapper). */
+/* Full-width desktop Admin workspace: expand the actual main wrapper. */
 @media (min-width: 900px) {
   body:has(#adminPage:not(.hidden)) {
     min-height:100vh!important;
     overflow-x:hidden!important;
   }
-  body:has(#adminPage:not(.hidden)) #adminPage {
+  body:has(#adminPage:not(.hidden)) main {
     display:block!important;
     width:calc(100vw - 32px)!important;
     max-width:none!important;
+    margin-left:16px!important;
+    margin-right:16px!important;
+    padding:18px 0 110px!important;
+  }
+  body:has(#adminPage:not(.hidden)) #adminPage {
+    display:block!important;
+    box-sizing:border-box!important;
+    width:100%!important;
+    max-width:none!important;
     min-height:calc(100vh - 24px)!important;
-    margin:12px 16px 88px!important;
+    margin:12px 0 88px!important;
     padding:clamp(24px,2.2vw,42px)!important;
     border-radius:22px!important;
   }
