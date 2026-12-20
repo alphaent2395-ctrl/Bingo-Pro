@@ -855,10 +855,11 @@ $("submitDeposit").onclick=async()=>{
   const btn=$("submitDeposit");
   const amount=Number($("depositAmount").value);
   if(!Number.isFinite(amount)||amount<40){$("depositMessage").textContent="❌ ዝቅተኛው Deposit 40 ETB ነው።";return;}
-  if(!$("depositReference").value.trim()){$("depositMessage").textContent="❌ የግብይት ማጣቀሻ ያስገቡ።";return;}
+  const reference=$("depositReference").value.trim();
+  if(reference.length<3){$("depositMessage").textContent="❌ ትክክለኛ የግብይት Reference (ቢያንስ 3 ፊደል/ቁጥር) ያስገቡ።";return;}
   btn.disabled=true;
   try{
-    await api("/deposit-request",{method:$("depositMethod").value,amount,reference:$("depositReference").value.trim()});
+    await api("/deposit-request",{method:$("depositMethod").value,amount,reference});
     $("depositMessage").textContent="✓ የDEMO ጥያቄዎ ተልኳል። Admin እስኪመልስ ይጠብቁ።";
     $("depositAmount").value="";$("depositReference").value="";
     await loadWallet();await loadMyDepositRequests();await loadMyWithdrawalRequests();
