@@ -663,7 +663,21 @@ var BingoRoom = class {
           depositCount: acceptedDeposits.length, depositTotal,
           withdrawalCount: acceptedWithdrawals.length, withdrawalTotal,
           commission, paidCommission, unpaidCommission: Math.max(0, Math.round((commission - paidCommission) * 100) / 100),
-          legacyUnratedDepositCount: legacyUnratedDeposits.length, legacyUnratedDepositTotal
+          legacyUnratedDepositCount: legacyUnratedDeposits.length, legacyUnratedDepositTotal,
+          depositDetails: acceptedDeposits.map(r => ({
+            requestId: String(r.id || ""),
+            customerId: String(r.playerId || ""),
+            customerName: String(r.playerName || ""),
+            method: String(r.method || ""),
+            amount: Number(r.amount || 0),
+            acceptedAt: Number(r.reviewedAt || r.acceptedAt || r.createdAt || 0),
+            reviewerId: String(r.reviewedBy || ""),
+            reviewerName: String(r.reviewerName || ""),
+            reviewerRole: String(r.reviewerRole || ""),
+            commissionRateApplied: r.commissionRateApplied !== undefined && Number.isFinite(Number(r.commissionRateApplied)) ? Number(r.commissionRateApplied) : null,
+            commissionAmount: r.commissionAmount !== undefined && Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : null,
+            commissionLocked: r.commissionAmount !== undefined && Number.isFinite(Number(r.commissionAmount))
+          })).sort((a, b) => b.acceptedAt - a.acceptedAt).slice(0, 300)
         };
       }).sort((a, b) => b.depositTotal - a.depositTotal);
       return json({ ok: true, commissionRate, rateConfigured: rate !== undefined && rate !== null, agents: report, payouts: payouts.slice(0, 300), rateHistory: rateHistory || [] });
