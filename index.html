@@ -358,6 +358,7 @@ body.game-live .flash-row .flash-cell.current{background:linear-gradient(145deg,
 .winner-spotlight-grid span.free{background:#c7a43a;color:#142316}
 .winner-spotlight-close{width:100%;margin-top:15px;padding:13px;border:1px solid #e9cf75;border-radius:12px;background:linear-gradient(135deg,#f4dc82,#bd922b);color:#182315;font-weight:1000;font-size:15px}
 @media(max-height:650px){.winner-spotlight-panel{padding:12px}.winner-spotlight-trophy{font-size:34px}.winner-spotlight-grid{gap:2px;padding:5px}.winner-spotlight-grid span{min-height:28px}}
+.winner-auto-close{margin:16px auto 4px;color:#dce8dc;font-size:13px;font-weight:700}.winner-auto-close strong{display:inline-grid;place-items:center;width:28px;height:28px;margin:0 3px;border-radius:50%;background:#d8b64d;color:#142316;font-size:16px}
 
 
 /* Personal cards inherit the same distinct B-I-N-G-O color identity */
@@ -1116,10 +1117,32 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
       }
       return '<div class="winner-card-wrap"><div class="winner-spotlight-card-title">CARD #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+'</div>'+(grid?'<div class="winner-spotlight-grid">'+letters.map(l=>'<b>'+l+'</b>').join("")+grid.flat().map((v,i)=>'<span class="'+(v==="FREE"?"free ":"")+(marked.has(i)?" winning-line":"")+'">'+v+'</span>').join("")+'</div>':'')+'<b class="winner-card-prize">'+Number(w.prize||0).toFixed(2)+' ብር</b></div>';
     }).join("");
-    const calledTrail=(game.calledNumbers||[]).slice().reverse().map((n,i)=>{const letter=letters[Math.floor((n-1)/15)],cls='called-'+letter.toLowerCase()+(i===0?' latest':'');return '<span class="'+cls+'" aria-label="Called '+letter+' '+n+'">'+letter+'-'+n+'</span>';}).join("");
-    spotlight.innerHTML='<div class="winner-spotlight-panel"><div class="winner-spotlight-kicker">✦ ALPHA BINGO PRO · WINNER ✦</div><div class="winner-spotlight-trophy">🏆</div><h2>🎉 BINGO! አሸናፊ</h2><div class="winner-spotlight-name">'+winners.map(w=>escapeHtml(w.name||"Player")).filter((v,i,a)=>a.indexOf(v)===i).join(" · ")+'</div><div class="winner-spotlight-prize">'+winners.reduce((sum,w)=>sum+Number(w.prize||0),0).toFixed(2)+' ብር</div><div class="winner-cards-row">'+winningCards+'</div><div class="winner-called-title">📣 የተጠሩ ደራሾች ('+(game.calledNumbers||[]).length+')</div><div class="winner-called-list">'+calledTrail+'</div><button type="button" class="winner-spotlight-close" id="closeWinnerSpotlight">ዝጋ</button></div>';
-    spotlight.classList.add("show");
-    const close=document.getElementById("closeWinnerSpotlight");if(close)close.onclick=()=>spotlight.classList.remove("show");
+    const roundKey=String(game.roundId||game.roundNumber||"finished");
+    if(window.__winnerSpotlightRound!==roundKey){
+      window.__winnerSpotlightRound=roundKey;
+      window.__winnerSpotlightDismissed="";
+      window.__winnerSpotlightUntil=Date.now()+5000;
+    }
+    if(window.__winnerSpotlightDismissed!==roundKey){
+      const remaining=Math.max(0,Math.ceil((window.__winnerSpotlightUntil-Date.now())/1000));
+      spotlight.innerHTML='<div class="winner-spotlight-panel"><div class="winner-spotlight-kicker">✦ ALPHA BINGO PRO · WINNER ✦</div><div class="winner-spotlight-trophy">🏆</div><h2>🎉 BINGO! አሸናፊ</h2><div class="winner-spotlight-name">'+winners.map(w=>escapeHtml(w.name||"Player")).filter((v,i,a)=>a.indexOf(v)===i).join(" · ")+'</div><div class="winner-spotlight-prize">'+winners.reduce((sum,w)=>sum+Number(w.prize||0),0).toFixed(2)+' ETB</div><div class="winner-cards-row">'+winningCards+'</div><div class="winner-auto-close">በ <strong id="winnerAutoCloseCount">'+remaining+'</strong> ሰከንድ ውስጥ በራሱ ይዘጋል</div></div>';
+      spotlight.classList.add("show");
+      if(!window.__winnerSpotlightTimer){
+        window.__winnerSpotlightTimer=setInterval(()=>{
+          const left=Math.max(0,Math.ceil((window.__winnerSpotlightUntil-Date.now())/1000));
+          const counter=document.getElementById("winnerAutoCloseCount");
+          if(counter)counter.textContent=String(left);
+          if(left<=0){
+            clearInterval(window.__winnerSpotlightTimer);
+            window.__winnerSpotlightTimer=null;
+            window.__winnerSpotlightDismissed=window.__winnerSpotlightRound;
+            document.getElementById("winnerSpotlight")?.classList.remove("show");
+          }
+        },200);
+      }
+    }else{
+      spotlight.classList.remove("show");
+    }
   }else if(spotlight)spotlight.classList.remove("show");
   $("resultRoundId").textContent=game.roundId||("NB-"+String(game.roundNumber||0).padStart(6,"0"));
   $("winner").innerHTML=winners.length
