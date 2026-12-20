@@ -268,6 +268,10 @@ test("commission payout is admin-only, capped by unpaid commission, and audit-re
       id: "dep-commission", playerId: "87654321", amount: 100,
       status: "accepted", agentId: "12345678",
       commissionRateApplied: 10, commissionAmount: 10
+    }, {
+      id: "dep-legacy-null", playerId: "87654321", amount: 500,
+      status: "accepted", agentId: "12345678",
+      commissionRateApplied: null, commissionAmount: null
     }],
     agentCommissionRate: 10,
     agentCommissionPayouts: []
@@ -291,6 +295,7 @@ test("commission payout is admin-only, capped by unpaid commission, and audit-re
     body: JSON.stringify({ agentId: "12345678", amount: 10.01, reference: "PAY-OVER" })
   }));
   assert.equal(overpay.status, 400);
+  assert.match((await overpay.json()).error, /10\.00 ETB/);
   assert.equal((mock.data.get("agentCommissionPayouts") || []).length, 0);
 
   const paid = await mock.room.fetch(new Request("https://bingo.test/admin-agent-commission-payout", {
