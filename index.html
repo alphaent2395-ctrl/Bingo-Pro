@@ -4,22 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07152f">
-<script src="https://telegram.org/js/telegram-web-app.js">
-  // User-selectable appearance; saved locally on this device.
-  const themeToggle=$("themeToggle"),themeToggleLabel=$("themeToggleLabel");
-  function applyAppearance(mode){
-    const light=mode==="light";
-    document.body.classList.toggle("light-mode",light);
-    if(themeToggle){themeToggle.setAttribute("aria-pressed",String(!light));}
-    if(themeToggleLabel)themeToggleLabel.textContent=light?"Light Mode":"Dark Mode";
-    try{localStorage.setItem("alphaBingoAppearance",light?"light":"dark");}catch(e){}
-  }
-  let savedAppearance="dark";
-  try{savedAppearance=localStorage.getItem("alphaBingoAppearance")||"dark";}catch(e){}
-  applyAppearance(savedAppearance);
-  themeToggle?.addEventListener("click",()=>applyAppearance(document.body.classList.contains("light-mode")?"dark":"light"));
-
-</script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <title>ALPHA BINGO PRO</title>
 <style>
 :root{--bg:#061126;--panel:#102548;--gold:#e8bd58;--text:#f4f6fb;--muted:#aab8d0;--line:#29466d}
