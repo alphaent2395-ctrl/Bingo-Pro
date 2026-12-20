@@ -1439,7 +1439,7 @@ body.game-live #gamePage #history{
 <section class="panel tab-page hidden" id="adminPage">
 <div class="admin-heading"><div><div class="admin-eyebrow">ALPHA BINGO PRO</div><h2>🛠 Admin Dashboard</h2><p>የመቆጣጠሪያ ማዕከል</p></div><button id="adminRefresh" class="secondary" type="button">↻ ሁሉንም አድስ</button></div>
 <div id="adminArea" class="hidden">
-<section class="admin-section"><h3>💰 የገንዘብ ሪፖርት (Admin only)</h3><div class="admin-stats"><div class="notice">Deposit ገቢ፦ <b id="ledgerDeposits">0.00</b> ETB</div><div class="notice">Withdrawal የተከፈለ፦ <b id="ledgerWithdrawals">0.00</b> ETB</div><div class="notice">በመጠባበቅ ላይ፦ <b id="ledgerPending">0.00</b> ETB</div><div class="notice">የካርድ አገልግሎት ክፍያ፦ <b id="ledgerFees">0.00</b> ETB</div><div class="notice">የሽልማት ድርሻ፦ <b id="ledgerPrize">0.00</b> ETB</div></div><button id="refreshPlatformLedger" class="secondary" type="button">↻ የገንዘብ ሪፖርት አድስ</button><div id="platformLedgerEntries" class="winner-list" style="margin-top:10px">መዝገቡን በመጫን ላይ...</div></section>
+<section class="admin-section"><h3>💰 የገንዘብ ሪፖርት (Admin only)</h3><div class="admin-stats"><div class="notice">Deposit ገቢ፦ <b id="ledgerDeposits">0.00</b> ETB</div><div class="notice">Withdrawal የተከፈለ፦ <b id="ledgerWithdrawals">0.00</b> ETB</div><div class="notice">በመጠባበቅ ላይ፦ <b id="ledgerPending">0.00</b> ETB</div><div class="notice">የካርድ አገልግሎት ክፍያ፦ <b id="ledgerFees">0.00</b> ETB</div><div class="notice">የሽልማት ድርሻ፦ <b id="ledgerPrize">0.00</b> ETB</div><div class="notice">የተከፈለ ሽልማት፦ <b id="ledgerPrizesPaid">0.00</b> ETB</div></div><button id="refreshPlatformLedger" class="secondary" type="button">↻ የገንዘብ ሪፖርት አድስ</button><div id="platformLedgerEntries" class="winner-list" style="margin-top:10px">መዝገቡን በመጫን ላይ...</div></section>
 <section class="admin-section"><h3>📊 የጨዋታ አጠቃላይ ሁኔታ</h3>
 <div class="admin-stats"><div class="notice">👥 ተጫዋቾች፦ <b id="adminPlayers">0</b></div><div class="notice">🎟 ካርዶች፦ <b id="adminCards">0</b></div><div class="notice">🔢 የተጠሩ ቁጥሮች፦ <b id="adminCalls">0</b>/75</div><div class="notice">🏆 የዙሩ አሸናፊዎች፦ <b id="adminWinners">0</b></div></div>
 </section>
@@ -2072,6 +2072,7 @@ async function loadAdminPlatformLedger(){
     $("ledgerPending").textContent=Number(t.pendingWithdrawals||0).toFixed(2);
     $("ledgerFees").textContent=Number(t.serviceFee||0).toFixed(2);
     $("ledgerPrize").textContent=Number(t.prizeContribution||0).toFixed(2);
+    $("ledgerPrizesPaid").textContent=Number(t.prizesPaid||0).toFixed(2);
     const labels={card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተፈቅዷል",withdrawal_refunded:"Withdrawal ተመላሽ"};
     const entries=Array.isArray(data.entries)?data.entries:[];
     $("platformLedgerEntries").innerHTML=entries.length?entries.map(e=>'<div class="notice"><b>'+escapeHtml(labels[e.type]||e.type)+'</b> · '+Number(e.amount??e.grossAmount??0).toFixed(2)+' ETB<br><span class="muted">ID: '+escapeHtml(e.playerId||"—")+' · '+new Date(e.createdAt||0).toLocaleString()+'</span></div>').join(""):"ገና የሂሳብ መዝገብ የለም።";
