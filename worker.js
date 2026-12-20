@@ -1310,10 +1310,7 @@ var BingoRoom = class {
           adminId: userId,
           createdAt: now
         };
-        const ledger = await txn.get("platformLedger") || [];
-        ledger.unshift(ledgerEntry);
-        await txn.put("platformLedger", ledger.slice(0, 5000));
-        await txn.put("platformLedgerTotals", addPlatformLedgerEntry(await txn.get("platformLedgerTotals"), ledgerEntry));
+        await appendPlatformLedger(txn, ledgerEntry);
         const response = { ok: true, playerId: targetId, balance: wallet.balance, transactions: wallet.transactions };
         processedOps[operationId] = {
           fingerprint: operationFingerprint,
