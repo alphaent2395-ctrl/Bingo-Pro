@@ -1013,6 +1013,70 @@ body.game-live #gamePage .flash-cell.current{
  body.game-live #gamePage .flash-letter{font-size:11px!important}
 }
 
+
+
+/* Player card styling matched to the supplied purple BINGO card reference. */
+body.game-live #gamePage #myCards .mycard{
+ position:relative!important;box-sizing:border-box!important;min-width:0!important;
+ padding:18px 14px 15px!important;margin:8px 0!important;
+ border:2px solid #7650a8!important;border-radius:24px!important;
+ background:linear-gradient(155deg,#191431 0%,#100e29 72%,#1b1237 100%)!important;
+ box-shadow:0 10px 26px #0007,inset 0 1px 0 #ffffff12!important;
+}
+body.game-live #gamePage #myCards .mycard>.row{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ min-height:48px!important;margin:0 0 12px!important;padding:0 4px!important;
+}
+body.game-live #gamePage #myCards .mycard>.row>b{
+ color:#f5f2ff!important;font-size:clamp(22px,5vw,34px)!important;
+ font-weight:1000!important;letter-spacing:.2px!important;text-shadow:none!important;
+}
+body.game-live #gamePage #myCards .mycard>.row>span{display:none!important}
+body.game-live #gamePage #myCards .mycard .board{
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ gap:clamp(4px,1vw,8px)!important;padding:0!important;
+ background:transparent!important;border:0!important;
+}
+body.game-live #gamePage #myCards .mycard .head{
+ display:grid!important;place-items:center!important;min-width:0!important;
+ min-height:clamp(32px,7vw,54px)!important;padding:2px!important;
+ border:0!important;border-radius:0!important;background:transparent!important;
+ font-size:clamp(20px,5vw,34px)!important;font-weight:1000!important;
+}
+body.game-live #gamePage #myCards .mycard .head.card-col-b{color:#ed4f91!important}
+body.game-live #gamePage #myCards .mycard .head.card-col-i{color:#45b9f5!important}
+body.game-live #gamePage #myCards .mycard .head.card-col-n{color:#f39a3e!important}
+body.game-live #gamePage #myCards .mycard .head.card-col-g{color:#f2d83d!important}
+body.game-live #gamePage #myCards .mycard .head.card-col-o{color:#28e1cf!important}
+body.game-live #gamePage #myCards .mycard .cell{
+ display:grid!important;place-items:center!important;min-width:0!important;
+ aspect-ratio:1!important;padding:0!important;
+ border:1px solid #353052!important;border-radius:clamp(9px,2vw,17px)!important;
+ background:#100e25!important;color:#faf8ff!important;
+ font-size:clamp(15px,4.2vw,31px)!important;font-weight:800!important;
+ line-height:1!important;box-shadow:none!important;text-decoration:none!important;
+}
+body.game-live #gamePage #myCards .mycard .cell.free{
+ background:transparent!important;border:3px solid #35e5c9!important;
+ border-radius:50%!important;color:#43e7ce!important;
+ font-size:clamp(10px,2.8vw,20px)!important;font-weight:900!important;
+}
+body.game-live #gamePage #myCards .mycard .cell.hit{
+ background:#183c3a!important;border-color:#2c8c80!important;
+ color:#b8fff0!important;text-decoration:none!important;
+}
+body.game-live #gamePage #myCards .mycard .cell.just-called{
+ background:linear-gradient(145deg,#a5ff18,#68d900)!important;
+ border:2px solid #d5ff79!important;color:#07120a!important;
+ box-shadow:0 0 12px #9bff1c99!important;animation:none!important;
+}
+@media(max-width:430px){
+ body.game-live #gamePage #myCards{grid-template-columns:1fr!important;gap:8px!important}
+ body.game-live #gamePage #myCards .mycard{padding:13px 11px!important;border-radius:19px!important}
+ body.game-live #gamePage #myCards .mycard .head{min-height:32px!important;font-size:22px!important}
+ body.game-live #gamePage #myCards .mycard .cell{font-size:clamp(16px,5.1vw,25px)!important;border-radius:11px!important}
+}
+
 </style>
 </head>
 <body>
