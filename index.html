@@ -566,6 +566,21 @@ body.game-live .flash-row .flash-cell.current{background:linear-gradient(145deg,
 <button data-tab="admin" class="hidden">⚙<small>Admin</small></button><button data-tab="agent" class="hidden">🧑‍💼<small>Agent</small></button>
 </nav>
 <script>
+/* Early Home card-grid bootstrap: render the picker before app/API initialization. */
+(function(){
+  var grid=document.getElementById("cardGrid");
+  if(!grid)return;
+  var frag=document.createDocumentFragment();
+  for(var id=1;id<=600;id++){
+    var b=document.createElement("button");
+    b.type="button";b.className="tile";b.textContent=String(id);b.dataset.id=String(id);
+    b.setAttribute("aria-label","ካርድ "+id);
+    frag.appendChild(b);
+  }
+  grid.replaceChildren(frag);
+})();
+</script>
+<script>
 "use strict";
 const API_BASE = "https://alpha-bingo-server.alphaent2395.workers.dev";
 const DEMO_MODE = true;
@@ -608,7 +623,15 @@ function addCards(){
   const grid=document.getElementById("cardGrid");
   if(!grid)return false;
   // Rebuild if the WebView lost the picker DOM; do not trust the cached counter.
-  if(grid.querySelectorAll(".tile").length===600){rendered=600;paintCards();return true;}
+  if(grid.querySelectorAll(".tile").length===600){
+    rendered=600;
+    grid.querySelectorAll(".tile").forEach(b=>{
+      const id=Number(b.dataset.id);
+      b.onclick=()=>{if(!b.disabled)choose(id);};
+    });
+    paintCards();
+    return true;
+  }
   rendered=0;
   const frag=document.createDocumentFragment();
   for(let id=1;id<=600;id++){
