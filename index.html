@@ -1589,7 +1589,7 @@ body.game-live #gamePage #history{
 <section class="panel tab-page hidden" id="adminPage">
 <div class="admin-heading"><div><div class="admin-eyebrow">ALPHA BINGO PRO</div><h2>🛠 Admin Dashboard</h2><p>የመቆጣጠሪያ ማዕከል</p></div><button id="adminRefresh" class="secondary" type="button">↻ ሁሉንም አድስ</button></div>
 <div id="adminArea" class="hidden">
-<section class="admin-section"><h3>💰 የገንዘብ ሪፖርት (Admin only)</h3><div class="admin-stats"><div class="notice">Deposit ገቢ፦ <b id="ledgerDeposits">0.00</b> ETB</div><div class="notice">የካርድ ጠቅላላ ገቢ (ከተመላሽ በኋላ)፦ <b id="ledgerGross">0.00</b> ETB</div><div class="notice">Withdrawal የተከፈለ፦ <b id="ledgerWithdrawals">0.00</b> ETB</div><div class="notice">Withdrawal ተመላሽ፦ <b id="ledgerWithdrawalRefunds">0.00</b> ETB</div><div class="notice">በመጠባበቅ ላይ፦ <b id="ledgerPending">0.00</b> ETB</div><div class="notice">የካርድ አገልግሎት ክፍያ፦ <b id="ledgerFees">0.00</b> ETB</div><div class="notice">የሽልማት ድርሻ፦ <b id="ledgerPrize">0.00</b> ETB</div><div class="notice">የተከፈለ ሽልማት፦ <b id="ledgerPrizesPaid">0.00</b> ETB</div><div class="notice">የቀረ የሽልማት ፈንድ (የተሰበሰበ ድርሻ − የተከፈለ)፦ <b id="ledgerPrizeRemaining">0.00</b> ETB</div><div class="notice">Admin ወደ Wallet የጨመረው፦ <b id="ledgerAdminCredits">0.00</b> ETB</div><div class="notice">Admin ከWallet ያስወገደው፦ <b id="ledgerAdminDebits">0.00</b> ETB</div></div><button id="refreshPlatformLedger" class="secondary" type="button">↻ የገንዘብ ሪፖርት አድስ</button><div class="row" style="gap:10px;flex-wrap:wrap;margin:12px 0"><label>ከቀን <input id="ledgerFromDate" type="date"></label><label>እስከ <input id="ledgerToDate" type="date"></label><button id="filterLedgerDates" class="secondary" type="button">በቀን አጣራ</button><button id="clearLedgerDates" class="secondary" type="button">ሁሉንም አሳይ</button></div><div id="ledgerFilterNote" class="muted">የመዝገብ ዝርዝር፦ የቅርብ 500 ግብይቶች</div><div id="platformLedgerEntries" class="winner-list" style="margin-top:10px">መዝገቡን በመጫን ላይ...</div></section>
+<section class="admin-section"><h3>💰 የገንዘብ ሪፖርት (Admin only)</h3><div class="admin-stats"><div class="notice">Deposit ገቢ፦ <b id="ledgerDeposits">0.00</b> ETB</div><div class="notice">የካርድ ጠቅላላ ገቢ (ከተመላሽ በኋላ)፦ <b id="ledgerGross">0.00</b> ETB</div><div class="notice">Withdrawal የተከፈለ፦ <b id="ledgerWithdrawals">0.00</b> ETB</div><div class="notice">Withdrawal ተመላሽ፦ <b id="ledgerWithdrawalRefunds">0.00</b> ETB</div><div class="notice">በመጠባበቅ ላይ፦ <b id="ledgerPending">0.00</b> ETB</div><div class="notice">የካርድ አገልግሎት ክፍያ፦ <b id="ledgerFees">0.00</b> ETB</div><div class="notice">የሽልማት ድርሻ፦ <b id="ledgerPrize">0.00</b> ETB</div><div class="notice">የተከፈለ ሽልማት፦ <b id="ledgerPrizesPaid">0.00</b> ETB</div><div class="notice">የቀረ የሽልማት ፈንድ (የተሰበሰበ ድርሻ − የተከፈለ)፦ <b id="ledgerPrizeRemaining">0.00</b> ETB</div><div class="notice">Admin ወደ Wallet የጨመረው፦ <b id="ledgerAdminCredits">0.00</b> ETB</div><div class="notice">Admin ከWallet ያስወገደው፦ <b id="ledgerAdminDebits">0.00</b> ETB</div></div><button id="refreshPlatformLedger" class="secondary" type="button">↻ የገንዘብ ሪፖርት አድስ</button><div class="row" style="gap:10px;flex-wrap:wrap;margin:12px 0"><label>ከቀን <input id="ledgerFromDate" type="date"></label><label>እስከ <input id="ledgerToDate" type="date"></label><button id="filterLedgerDates" class="secondary" type="button">በቀን አጣራ</button><button id="clearLedgerDates" class="secondary" type="button">ሁሉንም አሳይ</button></div><div class="row" style="gap:10px;flex-wrap:wrap;margin:10px 0"><label>ወር ምረጥ <input id="ledgerMonth" type="month"></label><button id="filterLedgerMonth" class="secondary" type="button">የወሩን ሪፖርት አሳይ</button></div><div id="ledgerPeriodSummary" class="admin-stats"><div class="notice">የጊዜው ካርድ ገቢ፦ <b id="periodCardGross">0.00</b> ETB</div><div class="notice">የአገልግሎት ክፍያ፦ <b id="periodFees">0.00</b> ETB</div><div class="notice">የሽልማት ድርሻ፦ <b id="periodPrizeFund">0.00</b> ETB</div><div class="notice">የተከፈለ ሽልማት፦ <b id="periodPrizesPaid">0.00</b> ETB</div><div class="notice">Deposit ጸድቋል፦ <b id="periodDeposits">0.00</b> ETB</div><div class="notice">Withdrawal ተፈቅዷል፦ <b id="periodWithdrawals">0.00</b> ETB</div></div><div id="ledgerFilterNote" class="muted">የመዝገብ ዝርዝር፦ የቅርብ 500 ግብይቶች</div><div id="platformLedgerEntries" class="winner-list" style="margin-top:10px">መዝገቡን በመጫን ላይ...</div></section>
 <section class="admin-section"><h3>📊 የጨዋታ አጠቃላይ ሁኔታ</h3>
 <div class="admin-stats"><div class="notice">👥 ተጫዋቾች፦ <b id="adminPlayers">0</b></div><div class="notice">🎟 ካርዶች፦ <b id="adminCards">0</b></div><div class="notice">🔢 የተጠሩ ቁጥሮች፦ <b id="adminCalls">0</b>/75</div><div class="notice">🏆 የዙሩ አሸናፊዎች፦ <b id="adminWinners">0</b></div></div>
 </section>
@@ -2256,9 +2256,26 @@ function renderAdminLedgerEntries(source){
   if(from&&to&&start>end){$("ledgerFilterNote").textContent="የቀን ክልሉ ትክክል አይደለም።";return;}
   const labels={card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተፈቅዷል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ"};
   const filtered=(source||[]).filter(e=>Number(e.createdAt||0)>=start&&Number(e.createdAt||0)<=end);
-  $("ledgerFilterNote").textContent="የታዩ መዝገቦች፦ "+filtered.length+" / "+(source||[]).length+" (የቅርብ 500 ግብይቶች ውስጥ)";
+  const sum=(type,key)=>filtered.filter(e=>e.type===type).reduce((n,e)=>n+Number(e[key]??0),0);
+  const money=(id,value)=>{if($(id))$(id).textContent=value.toFixed(2);};
+  money("periodCardGross",sum("card_sale","grossAmount")+sum("card_refund","grossAmount"));
+  money("periodFees",sum("card_sale","serviceFee")+sum("card_refund","serviceFee"));
+  money("periodPrizeFund",sum("card_sale","prizeContribution")+sum("card_refund","prizeContribution"));
+  money("periodPrizesPaid",sum("bingo_prize_paid","amount"));
+  money("periodDeposits",sum("deposit_accepted","amount"));
+  money("periodWithdrawals",sum("withdrawal_accepted","amount"));
+  $("ledgerFilterNote").textContent="የታዩ መዝገቦች፦ "+filtered.length+" / "+(source||[]).length+" (የቅርብ 500 ግብይቶች ውስጥ)። የማጠቃለያው መረጃ በዚህ ዝርዝር ውስጥ ካሉ መዝገቦች ብቻ ነው።";
   $("platformLedgerEntries").innerHTML=filtered.length?filtered.map(e=>'<div class="notice"><b>'+escapeHtml(labels[e.type]||e.type)+'</b> · '+Number(e.amount??e.grossAmount??0).toFixed(2)+' ETB<br><span class="muted">ተጫዋች ID: '+escapeHtml(e.playerId||"—")+(e.adminId?' · Admin ID: '+escapeHtml(e.adminId):"")+(e.id?' · Ref: '+escapeHtml(e.id):"")+' · '+new Date(e.createdAt||0).toLocaleString()+'</span></div>').join(""):"በዚህ የቀን ክልል መዝገብ የለም።";
 }
+$("filterLedgerMonth")?.addEventListener("click",()=>{
+  const month=$("ledgerMonth").value;
+  if(!month){$("ledgerFilterNote").textContent="እባክዎ ወር ይምረጡ።";return;}
+  const [year,mon]=month.split("-").map(Number);
+  const last=new Date(year,mon,0).getDate();
+  $("ledgerFromDate").value=month+"-01";
+  $("ledgerToDate").value=month+"-"+String(last).padStart(2,"0");
+  renderAdminLedgerEntries(window.adminLedgerEntries||[]);
+});
 $("filterLedgerDates")?.addEventListener("click",()=>renderAdminLedgerEntries(window.adminLedgerEntries||[]));
 $("clearLedgerDates")?.addEventListener("click",()=>{ $("ledgerFromDate").value="";$("ledgerToDate").value="";renderAdminLedgerEntries(window.adminLedgerEntries||[]);});
 
