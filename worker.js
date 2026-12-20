@@ -251,7 +251,8 @@ var worker_default = {
       "/admin-agent-history",
       "/admin-agent-commission-payout",
       "/agent-commission-history",
-      "/agent-inbox"
+      "/agent-inbox",
+      "/agent-approval-history"
     ].includes(url.pathname)) {
       return json({ error: "Not found" }, 404);
     }
