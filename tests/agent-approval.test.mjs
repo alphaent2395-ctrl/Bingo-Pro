@@ -344,3 +344,60 @@ test("agent commission history shows only that agent's own payouts", async () =>
   }));
   assert.equal(inactive.status, 403);
 });
+
+
+test("admin commission report separates accrued, paid, unpaid and legacy deposits", async () => {
+  const mock = makeRoom({
+    agents: { "12345678": { name: "Agent One", active: true } },
+    agentCustomers: { "87654321": { agentId: "12345678" } },
+    depositRequests: [
+      {
+        id: "dep-rated-1", playerId: "87654321", amount: 100,
+        status: "accepted", agentId: "12345678", commissionRateApplied: 10, commissionAmount: 10
+      },
+      {
+        id: "dep-rated-2", playerId: "87654321", amount: 50,
+        status: "accepted", agentId: "12345678", commissionRateApplied: 10, commissionAmount: 5
+      },
+      {
+        id: "dep-legacy", playerId: "87654321", amount: 200,
+        status: "accepted", agentId: "12345678"
+      }
+    ],
+    withdrawalRequests: [{
+      id: "wd-accepted", playerId: "87654321", amount: 20,
+      status: "accepted", agentId: "12345678"
+    }],
+    agentCommissionRate: 10,
+    agentCommissionPayouts: [{
+      id: "payout-1", agentId: "12345678", amount: 4,
+      reference: "PAY-REPORT", paidBy: "7838251296", paidAt: 123
+    }],
+    agentCommissionRateHistory: [{ rate: 10, changedBy: "7838251296", changedAt: 100 }]
+  });
+  const denied = await mock.room.fetch(new Request("https://bingo.test/admin-agent-report", {
+    headers: { "X-Verified-Telegram-Id": "12345678" }
+  }));
+  assert.equal(denied.status, 403);
+
+  const response = await mock.room.fetch(new Request("https://bingo.test/admin-agent-report", {
+    headers: {
+      "X-Verified-Telegram-Id": "7838251296",
+      "X-Verified-Telegram-Name": "Admin"
+    }
+  }));
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.commissionRate, 10);
+  assert.equal(result.agents.length, 1);
+  assert.equal(result.agents[0].depositCount, 3);
+  assert.equal(result.agents[0].depositTotal, 350);
+  assert.equal(result.agents[0].withdrawalTotal, 20);
+  assert.equal(result.agents[0].commission, 15);
+  assert.equal(result.agents[0].paidCommission, 4);
+  assert.equal(result.agents[0].unpaidCommission, 11);
+  assert.equal(result.agents[0].legacyUnratedDepositCount, 1);
+  assert.equal(result.agents[0].legacyUnratedDepositTotal, 200);
+  assert.equal(result.payouts.length, 1);
+  assert.equal(result.rateHistory.length, 1);
+});
