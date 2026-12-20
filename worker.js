@@ -639,7 +639,31 @@ var BingoRoom = class {
     }
     if (method === "GET" && url.pathname === "/admin-agent-history") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
-      return json({ ok: true, history: await this.state.storage.get("agentApprovalHistory") || [], management: await this.state.storage.get("agentManagementHistory") || [] });
+      const [history, management, agents, deposits, withdrawals, game] = await Promise.all([
+        this.state.storage.get("agentApprovalHistory"),
+        this.state.storage.get("agentManagementHistory"),
+        this.state.storage.get("agents"),
+        this.state.storage.get("depositRequests"),
+        this.state.storage.get("withdrawalRequests"),
+        this.game()
+      ]);
+      const agentMap = agents || {};
+      const customerNames = {};
+      for (const row of [...(deposits || []), ...(withdrawals || [])]) {
+        if (row.playerId && row.playerName) customerNames[String(row.playerId)] = row.playerName;
+      }
+      for (const [playerId, player] of Object.entries(game?.players || {})) {
+        if (!customerNames[playerId] && player?.name) customerNames[playerId] = player.name;
+      }
+      const enrichedManagement = (management || []).map(item => ({
+        ...item,
+        agentName: agentMap[String(item.agentId)]?.name || ("Agent " + item.agentId),
+        previousAgentName: item.previousAgentId
+          ? (agentMap[String(item.previousAgentId)]?.name || ("Agent " + item.previousAgentId))
+          : "",
+        customerName: customerNames[String(item.playerId)] || ""
+      }));
+      return json({ ok: true, history: history || [], management: enrichedManagement });
     }
     if (method === "GET" && url.pathname === "/admin-bans") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
