@@ -408,6 +408,7 @@ var BingoRoom = class {
       const game = await this.game();
       const deposits = await this.state.storage.get("depositRequests") || [];
       const withdrawals = await this.state.storage.get("withdrawalRequests") || [];
+      const wallets = await this.state.storage.get("wallets") || {};
       const nameByPlayer = {};
       for (const [playerId, player] of Object.entries(game.players || {})) {
         if (player?.name) nameByPlayer[playerId] = String(player.name).slice(0, 80);
@@ -475,7 +476,9 @@ var BingoRoom = class {
         const pendingDeposits = deposits.filter(req => req.status === "pending" && String(req.reviewAgentId || req.agentId || assignments[String(req.playerId)]?.agentId || "") === agentId);
         const pendingWithdrawals = withdrawals.filter(req => req.status === "pending" && String(req.reviewAgentId || req.agentId || assignments[String(req.playerId)]?.agentId || "") === agentId);
         return { ...agent, affectedCustomerCount: customerIds.length, pendingDepositCount: pendingDeposits.length, pendingWithdrawalCount: pendingWithdrawals.length,
-          customers: customerIds.slice(0, 300).map(playerId => ({ playerId, playerName: nameByPlayer[playerId] || "ደንበኛ", assignedAt: assignments[playerId]?.assignedAt || null })) };
+          customers: customerIds.slice(0, 300).map(playerId => ({ playerId, playerName: nameByPlayer[playerId] || "ደንበኛ", balance: Number(wallets[playerId]?.balance || 0), assignedAt: assignments[playerId]?.assignedAt || null })),
+          pendingDeposits: pendingDeposits.slice(0, 100).map(req => ({ requestId: req.id, playerId: String(req.playerId || ""), playerName: req.playerName || nameByPlayer[String(req.playerId)] || "ደንበኛ", amount: Number(req.amount || 0), method: req.method || "Deposit" })),
+          pendingWithdrawals: pendingWithdrawals.slice(0, 100).map(req => ({ requestId: req.id, playerId: String(req.playerId || ""), playerName: req.playerName || nameByPlayer[String(req.playerId)] || "ደንበኛ", amount: Number(req.amount || 0), method: req.method || "Withdrawal" })) };
       });
       return json({ ok: true, agents: agentRows });
     }
