@@ -1049,7 +1049,7 @@ var BingoRoom = class {
         const requestAgentId = req.reviewAgentId ? String(req.reviewAgentId) : (req.agentId ? String(req.agentId) : assignments[String(req.playerId)]?.agentId);
         if (!isAdmin && (String(req.playerId) === userId || requestAgentId !== userId)) return { error: "You can only review requests currently assigned to you." };
         if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
-        const referenceKey = String(req.method || "").toLowerCase() + ":" + String(req.normalizedReference || String(req.reference || "").toLowerCase().replace(/\\s+/g, ""));
+        const referenceKey = String(req.method || "").toLowerCase() + ":" + String(req.normalizedReference || String(req.reference || "").toLowerCase().replace(/\s+/g, ""));
         const referenceIndex = await txn.get("depositReferenceIndex") || {};
         const indexedReference = referenceIndex[referenceKey];
         if (decision === "accept" && indexedReference && indexedReference.requestId !== req.id) return { error: "ይህ Reference ቁጥር በሌላ ጥያቄ ተጠቅሟል።" };
