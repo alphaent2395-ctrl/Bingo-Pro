@@ -375,6 +375,24 @@ body.game-live .flash-row .flash-cell.current{background:linear-gradient(145deg,
 #myCards .mycard .cell.just-called{background:linear-gradient(145deg,#fff1a6,#d3a52c);border:2px solid #fff3b5;color:#152315;text-decoration:none;box-shadow:0 0 12px #f2d17b99;animation:cardCallPop .65s ease-out}
 @keyframes cardCallPop{0%{transform:scale(.78)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
 
+
+
+/* Winner reveal: show every winning card side by side, highlight completed lines, and list all calls. */
+.winner-cards-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;align-items:start;margin:10px 0}
+.winner-card-wrap{min-width:0;padding:8px;border:1px solid #8c793d;border-radius:14px;background:#06170e}
+.winner-card-wrap .winner-spotlight-card-title{margin:2px 0 7px;font-size:11px}
+.winner-card-prize{display:block;margin:7px 0 2px;color:#ffe17b;font-size:14px}
+.winner-spotlight-grid span.winning-line{background:linear-gradient(145deg,#ffe98c,#d6a832)!important;color:#172514!important;border:2px solid #fff1a8;box-shadow:0 0 8px #f5d45a99;font-weight:1000}
+.winner-called-title{margin:14px 0 7px;color:#ffe58a;font-size:13px;font-weight:900}
+.winner-called-list{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-height:125px;overflow:auto;padding:8px;border:1px solid #315d3c;border-radius:12px;background:#04130a}
+.winner-called-list span{padding:5px 7px;border-radius:7px;background:#153b22;color:#eaffed;font-size:11px;font-weight:900;border:1px solid #315d3c}
+.winner-called-list span.called-b{border-color:#42a85e;color:#a8f0b7}
+.winner-called-list span.called-i{border-color:#438bd0;color:#a8d5ff}
+.winner-called-list span.called-n{border-color:#bd963a;color:#ffe39a}
+.winner-called-list span.called-g{border-color:#a35bb3;color:#edb6fa}
+.winner-called-list span.called-o{border-color:#c85c5c;color:#ffb2b2}
+.winner-called-list span.latest{background:linear-gradient(135deg,#ffe99c,#d6a832);border:2px solid #fff0b3;color:#172514;box-shadow:0 0 10px #f5d45a99;transform:scale(1.06)}
+@media(max-width:520px){.winner-cards-row{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}.winner-card-wrap{padding:5px}.winner-card-wrap .winner-spotlight-grid{gap:2px;padding:5px}.winner-card-wrap .winner-spotlight-grid b{padding:4px 1px;font-size:12px}.winner-card-wrap .winner-spotlight-grid span{min-height:27px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -1279,20 +1297,3 @@ window.addEventListener("pageshow",()=>{loadWallet();});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadWallet();});
 </script>
 </body></html>
-
-/* Winner reveal: show every winning card side by side, highlight completed lines, and list all calls. */
-.winner-cards-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;align-items:start;margin:10px 0}
-.winner-card-wrap{min-width:0;padding:8px;border:1px solid #8c793d;border-radius:14px;background:#06170e}
-.winner-card-wrap .winner-spotlight-card-title{margin:2px 0 7px;font-size:11px}
-.winner-card-prize{display:block;margin:7px 0 2px;color:#ffe17b;font-size:14px}
-.winner-spotlight-grid span.winning-line{background:linear-gradient(145deg,#ffe98c,#d6a832)!important;color:#172514!important;border:2px solid #fff1a8;box-shadow:0 0 8px #f5d45a99;font-weight:1000}
-.winner-called-title{margin:14px 0 7px;color:#ffe58a;font-size:13px;font-weight:900}
-.winner-called-list{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-height:125px;overflow:auto;padding:8px;border:1px solid #315d3c;border-radius:12px;background:#04130a}
-.winner-called-list span{padding:5px 7px;border-radius:7px;background:#153b22;color:#eaffed;font-size:11px;font-weight:900;border:1px solid #315d3c}
-.winner-called-list span.called-b{border-color:#42a85e;color:#a8f0b7}
-.winner-called-list span.called-i{border-color:#438bd0;color:#a8d5ff}
-.winner-called-list span.called-n{border-color:#bd963a;color:#ffe39a}
-.winner-called-list span.called-g{border-color:#a35bb3;color:#edb6fa}
-.winner-called-list span.called-o{border-color:#c85c5c;color:#ffb2b2}
-.winner-called-list span.latest{background:linear-gradient(135deg,#ffe99c,#d6a832);border:2px solid #fff0b3;color:#172514;box-shadow:0 0 10px #f5d45a99;transform:scale(1.06)}
-@media(max-width:520px){.winner-cards-row{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}.winner-card-wrap{padding:5px}.winner-card-wrap .winner-spotlight-grid{gap:2px;padding:5px}.winner-card-wrap .winner-spotlight-grid b{padding:4px 1px;font-size:12px}.winner-card-wrap .winner-spotlight-grid span{min-height:27px;font-size:11px}}
