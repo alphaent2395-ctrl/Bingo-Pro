@@ -719,6 +719,115 @@ body.game-live .flash-cell.current{background:linear-gradient(145deg,#fff0bd,#e5
 #myCards .mycard .cell.free,#myCards .mycard .cell.just-called{background:linear-gradient(145deg,#fff0bd,#e5c879 55%,#b89148)!important;color:#19180f!important;border-color:#fff2c9!important}
 input,select,textarea{background:#101a13!important;color:#f7f3e8!important;border:1px solid #776842!important}
 
+
+/* Unified Alpha Bingo dark-navy + amber + mint visual system */
+:root{
+ --bg:#050a18;--panel:#171f32;--gold:#efa51d;--text:#f4f7ff;--muted:#929db3;--line:#253149;
+ --surface:#111a2b;--surface-2:#1c263a;--mint:#38d6a5;--danger:#ef6685;
+}
+html,body{background:#050a18!important;color:#f4f7ff!important}
+body{background:radial-gradient(ellipse at 50% -12%,#18233b 0%,#080e1d 42%,#030715 100%)!important}
+header,body.wallet-view header,body.game-live header{
+ background:#080e1d!important;border-bottom:1px solid #202b40!important;
+ box-shadow:0 5px 22px #0005
+}
+.brand,body.game-live .brand{color:#f3bd32!important;letter-spacing:1.5px}
+main{max-width:760px;padding:12px 12px 100px!important}
+.panel,.tab-page,.notice,.admin-section,.profile-history{
+ background:linear-gradient(145deg,#1b2539,#111a2b)!important;
+ border:1px solid #263249!important;border-radius:22px!important;
+ color:#e8edf6!important;box-shadow:0 8px 22px #0004
+}
+h1,h2,h3,h4,.panel h2{color:#f3bd32!important}
+p,.muted,label,small{color:#aab5c8}
+button{
+ background:linear-gradient(135deg,#f5bd35,#d18b06)!important;
+ color:#17120a!important;border:1px solid #f0b52b!important;
+ border-radius:14px!important;font-weight:900;box-shadow:0 4px 12px #0003
+}
+button.secondary,.secondary{
+ background:#1c2940!important;color:#e8edf6!important;
+ border:1px solid #34445f!important;box-shadow:none
+}
+button.success,.success{background:linear-gradient(135deg,#38d6a5,#159b78)!important;color:#041b16!important;border:0!important}
+button.danger,.danger{background:#321725!important;color:#ff8ca5!important;border:1px solid #713044!important}
+input,select,textarea{
+ background:#080f1d!important;color:#edf2fa!important;
+ border:1px solid #2a3852!important;border-radius:12px!important
+}
+input::placeholder,textarea::placeholder{color:#77849b}
+a{color:#f3bd32}
+#homePage,#walletPage,#profilePage,#adminPage,#gamePage,#resultsPage{
+ color:#f4f7ff!important
+}
+#homePage .home-brand-hero,#homePage .home-round-strip,
+#homePage .home-balance-card,#homePage .home-feature-card{
+ background:linear-gradient(145deg,#1c263a,#10192a)!important;
+ border:1px solid #2a354b!important;border-radius:22px!important
+}
+#homePage .card-picker-scroll,#homePage #cardGrid,.grid{
+ background:#080f1d!important;border:1px solid #202b40!important;border-radius:16px!important
+}
+#homePage .card-picker-scroll .tile,.tile{
+ background:#172238!important;color:#e8edf6!important;border:1px solid #2b3850!important;border-radius:10px!important
+}
+#homePage .card-picker-scroll .tile.selected,.tile.selected{
+ background:linear-gradient(135deg,#f5bd35,#d18b06)!important;color:#17120a!important;
+ border:2px solid #ffe29a!important;box-shadow:0 0 14px #efa51d55!important
+}
+#homePage .card-picker-scroll .tile.taken,.tile.taken{
+ background:#101827!important;color:#68758b!important;border-color:#202b40!important;opacity:.55
+}
+.countdown-stage{
+ background:radial-gradient(circle at 50% 40%,#263149 0,#171f32 55%,#080e1d 100%)!important;
+ border:1px solid #d99b08!important;color:#fff!important
+}
+.countdown-caption{color:#f3bd32!important}
+body.game-live{background:radial-gradient(ellipse at 50% -10%,#17233a,#070d1b 52%,#030715)!important}
+body.game-live header{background:#080e1d!important}
+body.game-live #gamePage{background:transparent!important}
+.flash-wallet,.flash-prize,.flash-status,.flash-message,
+#gamePage .mycard,.winner-spotlight-panel{
+ background:linear-gradient(145deg,#1b2539,#10192a)!important;
+ border-color:#2b3850!important;color:#edf2fa!important
+}
+.flash-wallet strong,.flash-prize strong{color:#38d6a5!important}
+#gamePage .board,#gamePage .mycard .board,.winner-spotlight-grid{
+ background:#080f1d!important;border-color:#2b3850!important
+}
+#gamePage .cell,#gamePage .head,.winner-spotlight-grid span{
+ background:#172238!important;color:#edf2fa!important;border:1px solid #2b3850!important
+}
+#gamePage .cell.called,.winner-spotlight-grid span.winning-line{
+ background:linear-gradient(135deg,#38d6a5,#159b78)!important;color:#041b16!important;
+ box-shadow:0 0 12px #38d6a566!important
+}
+#gamePage .cell.free,.winner-spotlight-grid span.free{
+ background:#d99b08!important;color:#17120a!important
+}
+#walletPage .wallet-hero,#walletPage .wallet-balance-card,
+#walletPage .wallet-actions button{
+ background:linear-gradient(145deg,#1c263a,#10192a)!important;
+ border:1px solid #2b3850!important;color:#edf2fa!important;border-radius:20px!important
+}
+#walletPage .wallet-balance-card strong{color:#38d6a5!important}
+#adminPage .admin-section{background:linear-gradient(145deg,#1b2539,#10192a)!important}
+#adminPage .admin-section>h3,#adminPage .admin-section>h4{color:#f3bd32!important}
+#adminPage .notice{background:#111a2b!important;border-color:#29364e!important}
+#profilePage{background:linear-gradient(155deg,#080d1d,#050a18 70%,#020715)!important}
+#profilePage .profile-history{background:#0b1221!important}
+#profilePage .profile-history>summary{color:#e8edf6!important}
+#profilePage .profile-history[open]>summary{background:#151f32!important}
+#profilePage .winner-item{background:linear-gradient(135deg,#123b39,#0b292d)!important}
+#profilePage .winner-item b{color:#f3bd32!important}
+#history span,.winner-called-list span{background:#172238!important;color:#e8edf6!important;border:1px solid #2b3850!important}
+footer,.bottom-nav{background:#080e1d!important;border-color:#202b40!important}
+@media(max-width:480px){
+ main{padding:9px 9px 96px!important}
+ .panel{border-radius:19px!important}
+ button{min-height:42px}
+}
+
 </style>
 </head>
 <body>
