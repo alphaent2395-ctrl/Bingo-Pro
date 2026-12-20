@@ -543,6 +543,17 @@ var BingoRoom = class {
       const result = await this.state.storage.transaction(async txn => {
         const agents = await txn.get("agents") || {};
         const now = Date.now();
+        let affectedCustomerCount = 0, pendingDepositCount = 0, pendingWithdrawalCount = 0;
+        if (action === "deactivate" || action === "remove") {
+          const assignments = await txn.get("agentCustomers") || {};
+          affectedCustomerCount = Object.values(assignments).filter(a => String(a?.agentId || "") === targetId).length;
+          const deposits = await txn.get("depositRequests") || [];
+          const withdrawals = await txn.get("withdrawalRequests") || [];
+          pendingDepositCount = deposits.filter(r => r.status === "pending" &&
+            String(r.reviewAgentId || r.agentId || assignments[String(r.playerId)]?.agentId || "") === targetId).length;
+          pendingWithdrawalCount = withdrawals.filter(r => r.status === "pending" &&
+            String(r.reviewAgentId || r.agentId || assignments[String(r.playerId)]?.agentId || "") === targetId).length;
+        }
         if (action === "add") {
           if (agents[targetId]) return { error: "ይህ Agent አስቀድሞ ተመዝግቧል።" };
           agents[targetId] = { id: targetId, name: name || ("Agent " + targetId), active: true, createdAt: now, createdBy: userId };
@@ -554,7 +565,7 @@ var BingoRoom = class {
         }
         await txn.put("agents", agents);
         const logs = await txn.get("agentManagementHistory") || [];
-        logs.unshift({ id: crypto.randomUUID(), agentId: targetId, action, reason: action === "add" ? "" : reason, adminId: userId, adminName: userName, at: now });
+        logs.unshift({ id: crypto.randomUUID(), agentId: targetId, action, reason: action === "add" ? "" : reason, affectedCustomerCount, pendingDepositCount, pendingWithdrawalCount, adminId: userId, adminName: userName, at: now });
         await txn.put("agentManagementHistory", logs.slice(0, 1000));
         return { ok: true, agent: agents[targetId] };
       });
