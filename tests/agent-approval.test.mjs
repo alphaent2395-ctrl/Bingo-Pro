@@ -191,3 +191,67 @@ test("rejecting an assigned customer's withdrawal refunds once and records the r
   assert.equal(mock.data.get("wallets")["87654321"].balance, 100);
   assert.equal(mock.data.get("agentApprovalHistory").length, 1);
 });
+
+
+test("only admin can assign a registered customer to an active agent and assignment is audited", async () => {
+  const seed = {
+    agents: { "12345678": { id: "12345678", name: "Agent One", active: true } },
+    registeredUsers: { "87654321": { id: "87654321", name: "Customer" } },
+    agentCustomers: {},
+    agentManagementHistory: []
+  };
+  const mock = makeRoom(seed);
+  const body = JSON.stringify({ playerId: "87654321", agentId: "12345678" });
+  const denied = await mock.room.fetch(new Request("https://bingo.test/admin-agent-assign", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": "12345678" },
+    body
+  }));
+  assert.equal(denied.status, 403);
+  assert.equal(Object.keys(mock.data.get("agentCustomers")).length, 0);
+
+  const allowed = await mock.room.fetch(new Request("https://bingo.test/admin-agent-assign", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "7838251296",
+      "X-Verified-Telegram-Name": "Admin"
+    },
+    body
+  }));
+  assert.equal(allowed.status, 200);
+  assert.equal(mock.data.get("agentCustomers")["87654321"].agentId, "12345678");
+  const history = mock.data.get("agentManagementHistory");
+  assert.equal(history.length, 1);
+  assert.equal(history[0].adminId, "7838251296");
+  assert.equal(history[0].action, "assign_customer");
+});
+
+test("agent customer roster exposes only customers assigned to that active agent", async () => {
+  const mock = makeRoom({
+    agents: {
+      "12345678": { name: "Agent One", active: true },
+      "22223333": { name: "Agent Two", active: true }
+    },
+    agentCustomers: {
+      "87654321": { agentId: "12345678", assignedAt: 200 },
+      "99998888": { agentId: "22223333", assignedAt: 100 }
+    },
+    wallets: {
+      "87654321": { balance: 45 },
+      "99998888": { balance: 80 }
+    }
+  });
+  const response = await mock.room.fetch(new Request("https://bingo.test/agent-customers", {
+    headers: { "X-Verified-Telegram-Id": "12345678" }
+  }));
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.customers.length, 1);
+  assert.equal(result.customers[0].playerId, "87654321");
+  assert.equal(result.customers[0].balance, 45);
+  const inactive = await mock.room.fetch(new Request("https://bingo.test/agent-customers", {
+    headers: { "X-Verified-Telegram-Id": "44445555" }
+  }));
+  assert.equal(inactive.status, 403);
+});
