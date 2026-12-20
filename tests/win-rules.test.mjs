@@ -192,3 +192,20 @@ test("finance review: current review assignment takes precedence over historical
   assert.equal(financeReviewAuthorizationError("agent-2", reassigned, reviewAssignments, reviewAgents), null);
   assert.match(financeReviewAuthorizationError("agent-1", reassigned, reviewAssignments, reviewAgents), /currently assigned/);
 });
+
+
+test("Referral protection: accepts only valid non-self inviter IDs", () => {
+  assert.equal(parseReferralInviterId("ref_123456", "654321"), "123456");
+  assert.equal(parseReferralInviterId("ref_123", "654321"), null);
+  assert.equal(parseReferralInviterId("ref_123456", "123456"), null);
+  assert.equal(parseReferralInviterId("agent_123456", "654321"), "");
+  assert.equal(parseReferralInviterId("", "654321"), "");
+});
+test("Referral protection: bonus is awarded only once to a new invitee with an existing inviter", () => {
+  const base = { inviteeIsNew: true, inviterExists: true, alreadyRewarded: false, inviterId: "123456", inviteeId: "654321" };
+  assert.equal(shouldAwardReferralBonus(base), true);
+  assert.equal(shouldAwardReferralBonus({ ...base, inviteeIsNew: false }), false);
+  assert.equal(shouldAwardReferralBonus({ ...base, inviterExists: false }), false);
+  assert.equal(shouldAwardReferralBonus({ ...base, alreadyRewarded: true }), false);
+  assert.equal(shouldAwardReferralBonus({ ...base, inviterId: "654321" }), false);
+});
