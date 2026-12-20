@@ -387,12 +387,12 @@ var BingoRoom = class {
       players: g.players?.[userId] ? { [userId]: g.players[userId] } : {},
       winners: (g.winners || []).map(w => ({
         name: w.name, pattern: w.pattern, cardId: w.cardId,
-        callsCount: w.callsCount, wonAt: w.wonAt
+        callsCount: w.callsCount, wonAt: w.wonAt, prize: w.prize
       })),
       winner: g.winner ? {
         name: g.winner.name, pattern: g.winner.pattern,
         cardId: g.winner.cardId, callsCount: g.winner.callsCount,
-        wonAt: g.winner.wonAt
+        wonAt: g.winner.wonAt, prize: g.winner.prize
       } : null
     };
   }
