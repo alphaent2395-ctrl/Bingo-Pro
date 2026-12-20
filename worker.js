@@ -1073,8 +1073,8 @@ var BingoRoom = class {
       // Never trust a referral code supplied in the client-controlled JSON body.
       const rawCode = String(request.headers.get("X-Verified-Referral-Start-Param") || "").trim();
       const agentId = rawCode.startsWith("agent_") ? rawCode.slice(6) : "";
-      const inviterId = rawCode.startsWith("ref_") ? rawCode.slice(4) : "";
-      if (inviterId && (!/^\d{4,20}$/.test(inviterId) || inviterId === userId)) {
+      const inviterId = parseReferralInviterId(rawCode, userId);
+      if (inviterId === null) {
         return json({ error: "የመጋበዣ ኮዱ ትክክል አይደለም።" }, 400);
       }
       const result = await this.state.storage.transaction(async txn => {
@@ -1109,9 +1109,8 @@ var BingoRoom = class {
           games.some(x => (x.players || []).some(p => String(p.playerId) === inviterId)) ||
           deposits.some(x => String(x.playerId) === inviterId) ||
           withdrawals.some(x => String(x.playerId) === inviterId);
-        if (!existedBefore && inviterId && inviterExists) {
-          const referrals = await txn.get("referrals") || {};
-          if (!referrals[userId] && inviterId !== userId) {
+        const referrals = await txn.get("referrals") || {};
+        if (shouldAwardReferralBonus({ inviteeIsNew: !existedBefore, inviterExists, alreadyRewarded: !!referrals[userId], inviterId, inviteeId: userId })) {
             const inviterWallet = wallets[inviterId] || { balance: 0, transactions: [] };
             inviterWallet.balance = Math.round(((Number(inviterWallet.balance) || 0) + 20) * 100) / 100;
             inviterWallet.transactions = [{
