@@ -409,7 +409,6 @@ var BingoRoom = class {
       const game = await this.game();
       const deposits = await this.state.storage.get("depositRequests") || [];
       const withdrawals = await this.state.storage.get("withdrawalRequests") || [];
-      const wallets = await this.state.storage.get("wallets") || {};
       const nameByPlayer = {};
       for (const [playerId, player] of Object.entries(game.players || {})) {
         if (player?.name) nameByPlayer[playerId] = String(player.name).slice(0, 80);
