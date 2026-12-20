@@ -721,7 +721,7 @@ var BingoRoom = class {
         const paid = Math.max(recordedPayoutTotal, storedPayoutTotal);
         payoutTotals[agentId] = paid;
         const normalizedReference = reference.replace(/\s+/g, "").toLowerCase();
-        if (payoutReferences[normalizedReference] || payouts.some(p => String(p.reference || "").replace(/\\s+/g, "").toLowerCase() === normalizedReference)) return { error: "This payment reference has already been recorded." };
+        if (payoutReferences[normalizedReference] || payouts.some(p => String(p.reference || "").replace(/\s+/g, "").toLowerCase() === normalizedReference)) return { error: "This payment reference has already been recorded." };
         const outstanding = Math.round((accrued - paid) * 100) / 100;
         if (amount > outstanding + 0.001) return { error: "Payout exceeds unpaid commission balance (" + outstanding.toFixed(2) + " ETB)." };
         const record = { id: crypto.randomUUID(), agentId, agentName: agents[agentId].name || ("Agent " + agentId), amount, reference, paidBy: userId, paidByName: userName, paidAt: Date.now() };
