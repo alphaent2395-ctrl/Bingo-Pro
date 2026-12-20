@@ -1193,6 +1193,25 @@ body.light-mode #homePage .card-picker-scroll .tile.taken{
 body.light-mode #homePage .card-picker-scroll::-webkit-scrollbar-thumb{background:#38d6a5!important}
 body.light-mode #homePage .card-scroll-hint{background:#fff!important;color:#374151!important}
 
+
+/* Responsive card picker: 1 column for one card, 2 for two, 3+ side by side. */
+#homePage #cardGrid.card-picker-scroll{
+ display:grid!important;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ align-items:stretch!important;
+ gap:9px!important;
+}
+#homePage #cardGrid.card-picker-scroll .tile{
+ width:100%!important;min-width:0!important;
+ min-height:clamp(62px,16vw,92px)!important;
+ aspect-ratio:1.18/1!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ font-size:clamp(15px,4vw,19px)!important;
+}
+@media(max-width:360px){
+ #homePage #cardGrid.card-picker-scroll{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+}
+
 </style>
 </head>
 <body>
