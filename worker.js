@@ -1124,7 +1124,6 @@ var BingoRoom = class {
             await txn.put("wallets", wallets);
             rewarded = true;
           }
-        }
         await txn.put("registeredUsers", registered);
         return { ok: true, alreadyRegistered: false, rewarded };
       });
