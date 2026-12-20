@@ -570,16 +570,20 @@ var BingoRoom = class {
         const agentDeposits = deposits.filter(r => r.status === "accepted" && (r.agentId ? String(r.agentId) === agentId : customerIds.has(String(r.playerId))));
         const accrued = Math.round(agentDeposits.reduce((sum, r) => sum + (r.commissionAmount !== undefined && r.commissionAmount !== null && Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : 0), 0) * 100) / 100;
         const payouts = await txn.get("agentCommissionPayouts") || [];
+        const payoutReferences = await txn.get("agentCommissionPayoutReferences") || {};
         const payoutTotals = await txn.get("agentCommissionPayoutTotals") || {};
         const paid = Object.prototype.hasOwnProperty.call(payoutTotals, agentId) && Number.isFinite(Number(payoutTotals[agentId]))
           ? Math.round(Number(payoutTotals[agentId]) * 100) / 100
           : Math.round(payouts.filter(p => String(p.agentId) === agentId).reduce((sum, p) => sum + Number(p.amount || 0), 0) * 100) / 100;
-        if (payouts.some(p => String(p.reference || "").trim().toLowerCase() === reference.toLowerCase())) return { error: "This payment reference has already been recorded." };
+        const normalizedReference = reference.toLowerCase();
+        if (payoutReferences[normalizedReference] || payouts.some(p => String(p.reference || "").trim().toLowerCase() === normalizedReference)) return { error: "This payment reference has already been recorded." };
         const outstanding = Math.round((accrued - paid) * 100) / 100;
         if (amount > outstanding + 0.001) return { error: "Payout exceeds unpaid commission balance (" + outstanding.toFixed(2) + " ETB)." };
         const record = { id: crypto.randomUUID(), agentId, agentName: agents[agentId].name || ("Agent " + agentId), amount, reference, paidBy: userId, paidByName: userName, paidAt: Date.now() };
         payouts.unshift(record);
         payoutTotals[agentId] = Math.round((paid + amount) * 100) / 100;
+        payoutReferences[normalizedReference] = { agentId, payoutId: record.id, recordedAt: record.paidAt };
+        await txn.put("agentCommissionPayoutReferences", payoutReferences);
         await txn.put("agentCommissionPayoutTotals", payoutTotals);
         await txn.put("agentCommissionPayouts", payouts.slice(0, 2000));
         return { ok: true, payout: record, outstanding: Math.round((outstanding - amount) * 100) / 100 };
