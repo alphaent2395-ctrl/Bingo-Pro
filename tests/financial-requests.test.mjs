@@ -143,6 +143,12 @@ test("finance review follows explicit reassignment and blocks inactive prior age
   assert.match(financeReviewAuthorizationError("3002", request, assignments, agents), /Not authorized/i);
 });
 
+test("player finance request routes are not blocked by the admin-only gateway", () => {
+  for (const route of ["/deposit-request", "/withdraw-request", "/review-deposit", "/review-withdrawal", "/agent-inbox", "/agent-approval-history"]) {
+    assert.equal(isAdminOnlyRouteAuthorized(route, "111111"), true, route);
+  }
+});
+
 test("ordinary player routes remain accessible to authenticated non-admin users", () => {
   for (const route of ["/state", "/join", "/leave", "/public-history"]) {
     assert.equal(isAdminOnlyRouteAuthorized(route, "111111"), true, route);
