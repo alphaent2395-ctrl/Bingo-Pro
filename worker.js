@@ -216,12 +216,13 @@ function isValidWithdrawalAmount(amount) {
 __name(isValidWithdrawalAmount, "isValidWithdrawalAmount");
 
 function addPlatformLedgerEntry(totals, item) {
-  const next = { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, ...(totals || {}) };
+  const next = { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, ...(totals || {}) };
   const amount = Number(item.amount) || 0;
   if (item.type === "deposit_accepted") next.depositCredits += amount;
   if (item.type === "withdrawal_pending") next.pendingWithdrawals += amount;
   if (item.type === "withdrawal_accepted") { next.withdrawalPaid += amount; next.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0; }
   if (item.type === "withdrawal_refunded") { next.withdrawalRefunds += amount; next.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0; }
+  if (item.type === "bingo_prize_paid") next.prizesPaid += amount;
   next.grossAmount += Number(item.grossAmount) || 0;
   next.prizeContribution += Number(item.prizeContribution) || 0;
   next.serviceFee += Number(item.serviceFee) || 0;
@@ -1789,6 +1790,12 @@ var BingoRoom = class {
           }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[playerId] = wallet;
         }
+        const prizeLedger = await txn.get("platformLedger") || [];
+        prizeLedger.unshift({ id: crypto.randomUUID(), type: "bingo_prize_paid", amount: Object.values(payout.payoutsByPlayer).reduce((sum, cents) => sum + cents, 0) / 100, winners: payout.paidWinners.map(w => ({ playerId: w.playerId, cardId: w.cardId, prize: w.prize })), roundId: g.roundId, createdAt: Date.now() });
+        await txn.put("platformLedger", prizeLedger.slice(0, 5000));
+        const oldTotals = await txn.get("platformLedgerTotals") || {};
+        const newTotals = addPlatformLedgerEntry(oldTotals, { type: "bingo_prize_paid", amount: Object.values(payout.payoutsByPlayer).reduce((sum, cents) => sum + cents, 0) / 100 });
+        await txn.put("platformLedgerTotals", newTotals);
         const saved = await txn.get("winnersHistory") || [];
         const ids = new Set(saved.map(w => w.id));
         const combined = retainHistory([...payout.paidWinners.filter(w => !ids.has(w.id)), ...saved]);
