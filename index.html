@@ -1252,6 +1252,23 @@ body.game-live #gamePage #history{
     gap:6px!important;
   }
 }
+
+
+/* Home card picker: show five cards in each row as requested. */
+#homePage #cardGrid.card-picker-scroll{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:7px!important;
+}
+@media(max-width:360px){
+  #homePage #cardGrid.card-picker-scroll{
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    gap:5px!important;
+  }
+  #homePage #cardGrid.card-picker-scroll .tile{
+    min-height:52px!important;
+    font-size:14px!important;
+  }
+}
 </style>
 </head>
 <body>
