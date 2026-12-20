@@ -241,6 +241,25 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 #adminPage .admin-collapsible details[open] summary:after{content:"－"}
 #adminPage .admin-toggle-hint{margin-left:auto;color:#9fb4d2;font-size:10px;font-weight:500;white-space:nowrap}
 #adminPage .admin-collapse-content{padding:0 13px 14px;border-top:1px solid #29466d}
+
+/* Alpha Bingo Pro custom live board layout: five B-I-N-G-O rows, fifteen values each */
+body.game-live .flash-top{display:none}
+body.game-live #gamePage>.row{display:none}
+body.game-live .flash-board{display:block;padding:7px 5px;margin:5px 0 9px;border:1px solid #174b2c;border-radius:15px;background:#061b10;box-shadow:inset 0 0 18px #0006}
+body.game-live .flash-row{display:grid;grid-template-columns:18px repeat(15,minmax(0,1fr));gap:2px;align-items:center;margin:2px 0}
+body.game-live .flash-letter{display:grid;place-items:center;color:#f3fff4;font-size:clamp(12px,3.6vw,17px);font-weight:1000}
+body.game-live .flash-cell{min-width:0;aspect-ratio:1.05/1;border-radius:3px;padding:0;font-size:clamp(8px,2.45vw,13px);background:#092817;border:1px solid #123d24;color:#c8ddce;box-shadow:none}
+body.game-live .flash-cell.called{background:linear-gradient(145deg,#c7ceca,#87938d);border-color:#dbe2dd;color:#334239;text-decoration:line-through}
+body.game-live .flash-cell.current{background:linear-gradient(145deg,#ffe982,#d1a82e);border:1px solid #fff0a4;color:#142316;text-decoration:none;transform:scale(1.08);z-index:1}
+body.game-live .flash-status{grid-template-columns:78px minmax(0,1fr) 66px;border-radius:17px;padding:8px 10px;margin:8px 0}
+body.game-live .flash-meta{gap:3px}
+body.game-live .flash-meta b{font-size:clamp(13px,3.8vw,17px);color:#f4fff5}
+body.game-live .flash-meta strong{font-size:clamp(17px,4.8vw,24px);color:#fff}
+body.game-live .flash-meta small{font-size:13px;color:#e4efe6;font-weight:800}
+body.game-live .flash-count{font-size:14px}
+body.game-live .flash-message{border-radius:17px;padding:15px 12px}
+@media(max-width:390px){body.game-live .flash-row{grid-template-columns:16px repeat(15,minmax(0,1fr));gap:1px}body.game-live .flash-cell{font-size:clamp(7px,2.25vw,10px);border-radius:2px}body.game-live .flash-letter{font-size:12px}body.game-live .flash-status{grid-template-columns:70px minmax(0,1fr) 58px;gap:6px;padding:7px}body.game-live .flash-meta small{font-size:11px}}
+
 </style>
 </head>
 <body>
@@ -297,7 +316,7 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 <div class="flash-board" id="flashBoard" aria-label="Bingo numbers 1 to 75"><div class="flash-cell">1</div><div class="flash-cell">2</div><div class="flash-cell">3</div><div class="flash-cell">4</div><div class="flash-cell">5</div><div class="flash-cell">6</div><div class="flash-cell">7</div><div class="flash-cell">8</div><div class="flash-cell">9</div><div class="flash-cell">10</div><div class="flash-cell">11</div><div class="flash-cell">12</div><div class="flash-cell">13</div><div class="flash-cell">14</div><div class="flash-cell">15</div><div class="flash-cell">16</div><div class="flash-cell">17</div><div class="flash-cell">18</div><div class="flash-cell">19</div><div class="flash-cell">20</div><div class="flash-cell">21</div><div class="flash-cell">22</div><div class="flash-cell">23</div><div class="flash-cell">24</div><div class="flash-cell">25</div><div class="flash-cell">26</div><div class="flash-cell">27</div><div class="flash-cell">28</div><div class="flash-cell">29</div><div class="flash-cell">30</div><div class="flash-cell">31</div><div class="flash-cell">32</div><div class="flash-cell">33</div><div class="flash-cell">34</div><div class="flash-cell">35</div><div class="flash-cell">36</div><div class="flash-cell">37</div><div class="flash-cell">38</div><div class="flash-cell">39</div><div class="flash-cell">40</div><div class="flash-cell">41</div><div class="flash-cell">42</div><div class="flash-cell">43</div><div class="flash-cell">44</div><div class="flash-cell">45</div><div class="flash-cell">46</div><div class="flash-cell">47</div><div class="flash-cell">48</div><div class="flash-cell">49</div><div class="flash-cell">50</div><div class="flash-cell">51</div><div class="flash-cell">52</div><div class="flash-cell">53</div><div class="flash-cell">54</div><div class="flash-cell">55</div><div class="flash-cell">56</div><div class="flash-cell">57</div><div class="flash-cell">58</div><div class="flash-cell">59</div><div class="flash-cell">60</div><div class="flash-cell">61</div><div class="flash-cell">62</div><div class="flash-cell">63</div><div class="flash-cell">64</div><div class="flash-cell">65</div><div class="flash-cell">66</div><div class="flash-cell">67</div><div class="flash-cell">68</div><div class="flash-cell">69</div><div class="flash-cell">70</div><div class="flash-cell">71</div><div class="flash-cell">72</div><div class="flash-cell">73</div><div class="flash-cell">74</div><div class="flash-cell">75</div></div>
 <div class="flash-status">
   <div class="flash-ball" id="flashBall"><small id="currentLetter">B</small><strong id="current">--</strong></div>
-  <div class="flash-meta"><b>ዙር <span id="liveGameId">#------</span></b><strong id="calls">0/75</strong></div>
+  <div class="flash-meta"><b>ዙር <span id="liveGameId">#------</span></b><strong id="liveJackpotInline">0.00 ብር</strong><small id="calls">0/75</small></div>
   <div class="flash-count"><small>የተያዙ</small><b id="claimed">0</b></div>
 </div>
 <div class="flash-message" id="liveGameMessage">ጨዋታው እስኪጀምር ይጠብቁ።</div>
@@ -591,8 +610,9 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   $("currentLetter").textContent=n?letters[Math.floor((n-1)/15)]:"B";
   $("liveGameId").textContent=game.roundId||("NB-"+String(game.roundNumber||0).padStart(6,"0"));
   $("liveJackpot").textContent=Number(game.prizePool||0).toFixed(2)+" ብር";
+  if($("liveJackpotInline"))$("liveJackpotInline").textContent=Number(game.prizePool||0).toFixed(2)+" ብር";
   $("calls").textContent=(game.calledNumbers||[]).length+"/75";
-  $("flashBoard").innerHTML=Array.from({length:75},(_,i)=>{const value=i+1;return '<div class="flash-cell '+((game.calledNumbers||[]).includes(value)?'called':'')+(Number(n)===value?' current':'')+'">'+value+'</div>';}).join("");
+  $("flashBoard").innerHTML=Array.from({length:5},(_,row)=>{const letter=letters[row],start=row*15+1;return '<div class="flash-row"><b class="flash-letter">'+letter+'</b>'+Array.from({length:15},(_,col)=>{const value=start+col,called=(game.calledNumbers||[]).includes(value);return '<div class="flash-cell '+(called?'called ':'')+(Number(n)===value?'current':'')+'" aria-label="'+letter+' '+value+'">'+value+'</div>';}).join("")+'</div>';}).join("");
   if($("livePlayers"))$("livePlayers").textContent=Object.keys(game.players||{}).length;
   $("liveGameMessage").textContent=game.phase==="countdown"?"ቆጠራው ተጀምሯል፤ ጨዋታው በቅርቡ ይጀምራል።":game.phase==="playing"?"በተጠራው ቁጥር ካርድዎን ይከታተሉ።":game.phase==="paused"?"ጨዋታው ለጊዜው ቆሟል።":game.phase==="finished"?"ዙሩ ተጠናቋል።":"ተጫዋቾች ካርድ እስኪመርጡ ይጠብቁ።";
   document.body.classList.toggle("game-live",game.phase==="playing"||game.phase==="paused"||game.phase==="finished");
