@@ -87,3 +87,11 @@ test("ledger summary reconstructs wallet credits and debits including referral b
   assert.match(fn, /totals\.walletLedgerNet = Math\.round\(\(totals\.walletLedgerCredits - totals\.walletLedgerDebits\)/);
   assert.match(fn, /"referral_bonus"/);
 });
+
+test("admin wallet audit rebuilds legacy stored totals missing wallet ledger fields", () => {
+  const start = worker.indexOf('const storedTotals = await this.state.storage.get("platformLedgerTotals")');
+  const end = worker.indexOf('const wallets = await this.state.storage.get("wallets")', start);
+  const block = worker.slice(start, end);
+  assert.match(block, /const rebuiltTotals = summarizePlatformLedger\(ledger\)/);
+  assert.match(block, /if \(!storedTotals \|\| !Number\.isFinite\(Number\(storedTotals\[key\]\)\)\) totals\[key\] = rebuiltTotals\[key\]/);
+});
