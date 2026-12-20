@@ -568,3 +568,28 @@ test("only the originally captured agent can review a pending deposit after cust
   assert.equal(formerAgent.status, 200);
   assert.equal(mock.data.get("wallets")["33333333"].balance, 100);
 });
+
+
+test("agent approval history returns only the authenticated agent's own decisions", async () => {
+  const mock = makeRoom({
+    agents: {
+      "12345678": { name: "Agent One", active: true },
+      "22223333": { name: "Agent Two", active: true }
+    },
+    agentApprovalHistory: [
+      { id: "audit-own", reviewerId: "12345678", type: "deposit", decision: "accept" },
+      { id: "audit-other", reviewerId: "22223333", type: "withdrawal", decision: "reject" }
+    ]
+  });
+  const response = await mock.room.fetch(new Request("https://bingo.test/agent-approval-history", {
+    headers: { "X-Verified-Telegram-Id": "12345678" }
+  }));
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.deepEqual(result.history.map(item => item.id), ["audit-own"]);
+
+  const inactive = await mock.room.fetch(new Request("https://bingo.test/agent-approval-history", {
+    headers: { "X-Verified-Telegram-Id": "99999999" }
+  }));
+  assert.equal(inactive.status, 403);
+});
