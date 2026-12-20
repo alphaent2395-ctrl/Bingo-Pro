@@ -323,6 +323,7 @@ body.game-live #bottomNav{background:#071d12f2;border-color:#174b2c}body.game-li
 <div class="wallet-actions">
   <button type="button" class="deposit-action" id="walletDepositJump">💳 DEPOSIT (ገቢ)</button>
   <button type="button" class="withdraw-action" id="walletWithdrawJump">💸 WITHDRAW (ወጪ)</button>
+  <button type="button" class="secondary" id="walletRefresh" style="grid-column:1/-1">↻ ዋሌትን አድስ</button>
 </div>
 
 <div class="wallet-details">
@@ -949,6 +950,19 @@ $("assignCustomerBtn")?.addEventListener("click",async()=>{const playerId=$("ass
 $("adminAgents")?.addEventListener("click",async e=>{const b=e.target.closest("[data-agent-action]");if(!b)return;try{await api("/admin-agent",{playerId:b.dataset.id,action:b.dataset.agentAction});await loadAdminAgents();}catch(x){say(x.message);}});
 $("agentPage")?.addEventListener("click",async e=>{const b=e.target.closest("[data-agent-review]");if(!b)return;const decision=b.dataset.decision,type=b.dataset.agentReview;if(decision==="accept"&&type==="withdrawal"&&!confirm("Confirm manual payout before approval?"))return;const reason=decision==="reject"?(prompt("Reason (optional)")||""):"";b.disabled=true;try{await api(type==="deposit"?"/review-deposit":"/review-withdrawal",{id:b.dataset.id,decision,reason});await loadAgentInbox();}catch(x){alert(x.message);b.disabled=false;}});
 $("agentRefresh")?.addEventListener("click",loadAgentInbox);
+async function refreshWalletView(){
+  const button=$("walletRefresh");
+  if(button){button.disabled=true;button.textContent="↻ በማደስ ላይ...";}
+  try{
+    await Promise.all([loadWallet(),loadMyDepositRequests(),loadMyWithdrawalRequests()]);
+    if($("walletRefresh"))$("walletRefresh").textContent="✓ ዋሌት ታድሷል";
+  }catch(e){
+    if($("walletRefresh"))$("walletRefresh").textContent="↻ እንደገና ይሞክሩ";
+  }finally{
+    if(button)button.disabled=false;
+  }
+}
+$("walletRefresh")?.addEventListener("click",refreshWalletView);
 function showTab(tab){
   if(tab==="agent"&&!window.__bingoIsAgent){showTab("home");return;}
   if(tab==="admin" && String(user?.id||"")!==ADMIN_TELEGRAM_ID){
@@ -968,7 +982,7 @@ function showTab(tab){
   if(tab==="home"){refresh();loadWallet();}
   if(tab==="admin"){loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadBannedPlayers();loadAdminAgents();loadAgentApprovalHistory();}
   if(tab==="agent")loadAgentInbox();
-  if(tab==="wallet"){loadWallet();loadMyDepositRequests();loadMyWithdrawalRequests();}
+  if(tab==="wallet"){refreshWalletView();}
   if(tab==="profile") loadMyHistory();
 }
 $("refreshHomeBalance")?.addEventListener("click",loadWallet);
