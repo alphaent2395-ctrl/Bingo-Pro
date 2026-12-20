@@ -69,3 +69,11 @@ test("referral wallet credit and platform ledger share the same invitee identity
   assert.match(route, /await txn\.put\("wallets", wallets\)/);
   assert.match(route, /await txn\.put\("referrals", referrals\)/);
 });
+
+test("referral profile total is summed from recorded reward amounts", () => {
+  const routeStart = worker.indexOf('if (method === "GET" && url.pathname === "/referrals")');
+  const routeEnd = worker.indexOf('if (method === "GET" && url.pathname === "/wallet")', routeStart);
+  const route = worker.slice(routeStart, routeEnd);
+  assert.match(route, /entries\.reduce\(\(sum, entry\) => sum \+ \(Number\(entry\.reward\) \|\| 20\), 0\)/);
+  assert.doesNotMatch(route, /entries\.length \* 20/);
+});
