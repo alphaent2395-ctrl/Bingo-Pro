@@ -85,6 +85,16 @@ test("duplicate player/card winner entries without IDs are deduplicated", () => 
   assert.deepEqual(result.payoutsByPlayer, { p1: 450, p2: 450 });
 });
 
+test("winner deduplication uses card identity even when forged IDs differ", () => {
+  const result = calculatePrizePayouts(12, [
+    { id: "forged-a", playerId: "p1", cardId: 8 },
+    { id: "forged-b", playerId: "p1", cardId: 8 },
+    { id: "other", playerId: "p2", cardId: 9 }
+  ]);
+  assert.equal(result.paidWinners.length, 2);
+  assert.deepEqual(result.payoutsByPlayer, { p1: 600, p2: 600 });
+});
+
 test("duplicate winning card IDs are paid only once", () => {
   const result = calculatePrizePayouts(10, [
     { id: "same-card", playerId: "p1", cardId: 4 },
