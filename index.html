@@ -2073,7 +2073,7 @@ async function loadAdminPlatformLedger(){
     $("ledgerFees").textContent=Number(t.serviceFee||0).toFixed(2);
     $("ledgerPrize").textContent=Number(t.prizeContribution||0).toFixed(2);
     $("ledgerPrizesPaid").textContent=Number(t.prizesPaid||0).toFixed(2);
-    const labels={card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተፈቅዷል",withdrawal_refunded:"Withdrawal ተመላሽ"};
+    const labels={card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተፈቅዷል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል"};
     const entries=Array.isArray(data.entries)?data.entries:[];
     $("platformLedgerEntries").innerHTML=entries.length?entries.map(e=>'<div class="notice"><b>'+escapeHtml(labels[e.type]||e.type)+'</b> · '+Number(e.amount??e.grossAmount??0).toFixed(2)+' ETB<br><span class="muted">ID: '+escapeHtml(e.playerId||"—")+' · '+new Date(e.createdAt||0).toLocaleString()+'</span></div>').join(""):"ገና የሂሳብ መዝገብ የለም።";
   }catch(e){$("platformLedgerEntries").textContent="የሂሳብ ሪፖርት መጫን አልተቻለም፦ "+e.message;}
