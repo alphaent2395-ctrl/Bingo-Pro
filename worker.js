@@ -25,6 +25,15 @@ function nextDrawDeadline(now, remainingMs) {
 function sameDrawDeadline(currentDeadline, observedDeadline) {
   return currentDeadline === observedDeadline;
 }
+function pickNextNumber(calledNumbers, random = Math.random) {
+  const called = new Set((Array.isArray(calledNumbers) ? calledNumbers : []).map(Number));
+  const remaining = Array.from({ length: 75 }, (_, index) => index + 1)
+    .filter(number => !called.has(number));
+  if (!remaining.length) return null;
+  const sample = Number(random());
+  const bounded = Number.isFinite(sample) ? Math.min(Math.max(sample, 0), 0.999999999999) : 0;
+  return remaining[Math.floor(bounded * remaining.length)];
+}
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -1612,12 +1621,9 @@ var BingoRoom = class {
       return;
     }
 
-    const remaining = Array.from(
-      { length: 75 },
-      (_, i) => i + 1
-    ).filter((n) => !g.calledNumbers.includes(n));
+    const next = pickNextNumber(g.calledNumbers);
 
-    if (!remaining.length) {
+    if (next === null) {
       const finished = await this.state.storage.transaction(async txn => {
         const current = await txn.get("game");
         if (!current || current.phase !== "playing" || current.roundId !== g.roundId ||
@@ -1635,9 +1641,6 @@ var BingoRoom = class {
 
     // Preserve the deadline used to authorize this draw before scheduling the next one.
     const expectedDrawAt = g.nextDrawAt;
-    const next = remaining[
-      Math.floor(Math.random() * remaining.length)
-    ];
 
     g.calledNumbers.push(next);
     g.currentNumber = next;
@@ -1752,7 +1755,7 @@ var BingoRoom = class {
   }
 };
 
-export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
