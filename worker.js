@@ -671,7 +671,7 @@ var BingoRoom = class {
             customerName: String(r.playerName || ""),
             method: String(r.method || ""),
             amount: Number(r.amount || 0),
-            acceptedAt: Number(r.reviewedAt || r.acceptedAt || r.createdAt || 0),
+            acceptedAt: Number(r.reviewedAt || r.acceptedAt || 0) || null,
             reviewerId: String(r.reviewedBy || ""),
             reviewerName: String(r.reviewerName || ""),
             reviewerRole: String(r.reviewerRole || ""),
