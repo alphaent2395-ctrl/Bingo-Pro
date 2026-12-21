@@ -1402,8 +1402,9 @@ var BingoRoom = class {
       const latestLedgerEntryAt = lifetimeEntries.length
         ? Math.max(...lifetimeEntries.map(item => Number(item.createdAt) || 0))
         : null;
-      const walletStoreKey = demoMode ? "demoWallets" : "wallets";
-      const wallets = await this.state.storage.get(walletStoreKey) || {};
+      // Admin balance summary reads the primary player-wallet store.
+      // This is read-only and does not enable or alter financial transaction routes.
+      const wallets = await this.state.storage.get("wallets") || {};
       let walletBalanceTotal = 0;
       let negativeBalanceCount = 0;
       let invalidBalanceCount = 0;
