@@ -1595,7 +1595,7 @@ body.game-live #gamePage #history{
 <div id="walletDepositPanel" class="wallet-extra"><h2 style="margin-top:16px">＋ ብር ጨምር</h2>
 <div class="notice"><p>ይህ የDemo ብር ሂሳብ ነው፤ በጨዋታው ውስጥ ለሙከራ ብቻ ይጠቀማል፣ እውነተኛ ብር አይደለም።</p>
 <label for="depositAmount">የሚጨመር ብር ብዛት (ቢያንስ 40)</label><input id="depositAmount" type="number" min="40" max="1000000" step="1" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<input id="depositMethod" type="hidden" value="Points"><input id="depositReference" type="hidden" value="">
+<label for="depositMethod">የDemo ክፍያ ዘዴ</label><select id="depositMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option value="DEMO-TELEBIRR">Telebirr (Demo)</option><option value="DEMO-CBEBIRR">CBE Birr (Demo)</option><option value="DEMO-CBE">CBE Bank (Demo)</option></select><label for="depositReference">የDemo ማጣቀሻ ቁጥር</label><input id="depositReference" type="text" maxlength="100" placeholder="ለምሳሌ DEMO12345" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><small class="muted">እውነተኛ ክፍያ አትፈጽሙ፤ ለሙከራ ቁጥር ብቻ ያስገቡ።</small>
 <button id="submitDeposit" type="button">ብር ጥያቄ ላክ</button><div id="depositMessage" class="muted" role="status" aria-live="polite" style="margin-top:8px">የብር ጥያቄዎ ለAdmin ይላካል።</div></div>
 <h2 style="margin-top:16px">የብር ጥያቄ ሁኔታ</h2><div id="myDepositRequests" class="notice">ጥያቄዎች የሉም።</div>
 </div>
@@ -1606,7 +1606,7 @@ body.game-live #gamePage #history{
 <div class="notice"><div class="muted" style="margin-bottom:10px">ያሉዎት ብር፦ <b id="withdrawAvailableBalance">0 ብር</b></div>
 <p>ይህ የDemo ብር ሂሳብ ነው፤ በጨዋታው ውስጥ ለሙከራ ብቻ ይጠቀማል፣ እውነተኛ ብር አይደለም።</p>
 <label for="withdrawAmount">የሚወጣ ብር ብዛት (ከፍተኛው 5,000)</label><input id="withdrawAmount" type="number" min="0.01" max="5000" step="1" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<input id="withdrawMethod" type="hidden" value="Points"><input id="withdrawAccount" type="hidden" value=""><input id="withdrawAccountName" type="hidden" value="">
+<label for="withdrawMethod">የDemo የመውጫ ዘዴ</label><select id="withdrawMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option value="DEMO-TELEBIRR">Telebirr (Demo)</option><option value="DEMO-CBEBIRR">CBE Birr (Demo)</option><option value="DEMO-CBE">CBE Bank (Demo)</option></select><div class="muted">የመውጫ ጥያቄው ለሙከራ ብቻ ነው፤ ወደ ስልክ ወይም የባንክ ሂሳብ እውነተኛ ክፍያ አይፈጸምም።</div>
 <button id="submitWithdrawal" type="button">ብር ማውጣት ጥያቄ ላክ</button><div id="withdrawMessage" class="muted" style="margin-top:8px">ጥያቄው Admin እስኪያጸድቅ ድረስ ብር ከቀሪዎ ይያዛሉ።</div></div>
 <h3>የWithdrawal ጥያቄዎቼ</h3><div id="myWithdrawalRequests" class="notice">ጥያቄዎች የሉም።</div>
 </div>
@@ -2230,7 +2230,8 @@ $("submitWithdrawal")?.addEventListener("click",async()=>{
   if(!Number.isFinite(amount)||amount<=0||amount>5000){$("withdrawMessage").textContent="❌ የሚወጣው ብር ከ0 በላይ እና ከ5,000 መብለጥ የለበትም።";return;}
   btn.disabled=true;
   try{
-    await api("/withdraw-request",{method:"Points",amount});
+    const method=$("withdrawMethod").value;
+    await api("/withdraw-request",{method,amount});
     $("withdrawMessage").textContent="✓ ጥያቄው ተልኳል። Admin እስኪመልስ ይጠብቁ።";
     $("withdrawAmount").value="";
     await Promise.all([loadWallet(),loadMyWithdrawalRequests()]);
@@ -2277,9 +2278,12 @@ $("submitDeposit").onclick=async()=>{
   if(!Number.isFinite(amount)||amount<40){$("depositMessage").textContent="❌ ዝቅተኛው Deposit 40 ብር ነው።";return;}
   btn.disabled=true;
   try{
-    await api("/deposit-request",{method:"Points",amount});
+    const method=$("depositMethod").value;
+  const reference=$("depositReference").value.trim();
+  if(reference.length<4){$("depositMessage").textContent="❌ የDemo ማጣቀሻ ቁጥር ቢያንስ 4 ቁምፊ ይሁን።";return;}
+    await api("/deposit-request",{method,amount,reference});
     $("depositMessage").textContent="✓ ጥያቄዎ ተልኳል። Admin እስኪመልስ ይጠብቁ።";
-    $("depositAmount").value="";
+    $("depositAmount").value="";$("depositReference").value="";
     await loadWallet();await loadMyDepositRequests();await loadMyWithdrawalRequests();
   }catch(e){$("depositMessage").textContent="❌ "+e.message;}
   finally{btn.disabled=false;}
