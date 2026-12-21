@@ -1,6 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BingoRoom } from "../worker.js";
+import { BingoRoom, isAdminOnlyRouteAuthorized } from "../worker.js";
+
+
+test("all sensitive agent-management routes are restricted to the configured admin", () => {
+  const adminId = "7838251296";
+  const protectedRoutes = [
+    "/admin-agent-assign",
+    "/admin-agent-transfer-all",
+    "/admin-agent-commission-rate",
+    "/admin-agent-commission-payout"
+  ];
+  for (const route of protectedRoutes) {
+    assert.equal(isAdminOnlyRouteAuthorized(route, adminId), true, `${route} should allow the admin`);
+    assert.equal(isAdminOnlyRouteAuthorized(route, "9999000011"), false, `${route} should reject a non-admin`);
+    assert.equal(isAdminOnlyRouteAuthorized(route, ""), false, `${route} should reject an unauthenticated identity`);
+  }
+  assert.equal(isAdminOnlyRouteAuthorized("/agent-inbox", "9999000011"), true);
+});
 
 function makeRoom(seed) {
   const data = new Map(Object.entries(seed));
