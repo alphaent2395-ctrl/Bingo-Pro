@@ -2580,7 +2580,7 @@ function showTab(tab){
   }
   if(tab==="agent")loadAgentInbox();
   if(tab==="wallet"){refreshWalletView();}
-  if(tab==="profile") loadMyHistory();
+  if(tab==="profile"){loadMyHistory();loadReferralStats();}
 }
 $("refreshHomeBalance")?.addEventListener("click",loadWallet);
 (async()=>{if(!user?.id||String(user.id)===ADMIN_TELEGRAM_ID)return;try{await api("/agent-inbox");window.__bingoIsAgent=true;$("bottomNav").querySelector('[data-tab="agent"]').classList.remove("hidden");}catch{window.__bingoIsAgent=false;}})();
@@ -2668,6 +2668,7 @@ setInterval(refresh,2000);
 setInterval(()=>{
   loadPublicHistory();
   loadMyHistory();
+  loadReferralStats();
   if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();
 },15000);
 // Update the large countdown display locally every second between state refreshes.
