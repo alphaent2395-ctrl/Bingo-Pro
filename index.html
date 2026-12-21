@@ -1537,6 +1537,7 @@ body.game-live #gamePage #history{
   <div class="countdown-caption" id="countdownCaption">የመጀመሪያ ካርድ ሲመረጥ ቆጠራው ይጀምራል</div>
   <div class="countdown-ring" id="countdownRing"><span id="countdownNumber">30</span></div>
   <div class="countdown-subtitle" id="countdownSubtitle">ጨዋታው ሊጀምር ነው</div>
+  <button id="addMoreCards" class="secondary" type="button">＋ ተጨማሪ ካርድ ምረጥ</button>
 </div>
 
 <div class="called-numbers-title">የተጠሩ ቁጥሮች</div>
@@ -1684,6 +1685,8 @@ let rendered = 0, selected = [], busy = false;
 // Keep a card visibly selected immediately while the server confirms the join.
 const pendingSelected = new Set();
 const pendingRemoved = new Set();
+// During the 30-second countdown, players may return to Home to add up to four cards.
+window.__bingoShowPickerDuringCountdown = false;
 let lastWinnerKey = "";
 let audioContext = null;
 let speechEnabled = false;
@@ -2041,7 +2044,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   const homeSelected=!!$("bottomNav")?.querySelector('[data-tab="home"].active');
   if(homeSelected){
     // Keep the picker available throughout countdown so players can add up to four cards.
-    const selectionPhase=["waiting","countdown"].includes(game.phase);
+    const selectionPhase=game.phase==="waiting"||(game.phase==="countdown"&&window.__bingoShowPickerDuringCountdown===true);
     $("homePage").classList.toggle("hidden",!selectionPhase);
     $("gamePage").classList.toggle("hidden",selectionPhase);
     $("homeResultsPage").classList.toggle("hidden",game.phase!=="finished");
@@ -2097,6 +2100,7 @@ async function choose(id){
     // /state poll may already be busy, in which case refresh() can return early.
     if(joined?.game){
       game=joined.game;
+      window.__bingoShowPickerDuringCountdown=false;
       paintGame();
     }
     // /join already returned the authoritative game. Do not race it with an
@@ -2116,6 +2120,12 @@ async function choose(id){
 // Card taps are bound directly to each button in addCards for WebView compatibility.
 
 $("refresh").onclick=refresh;
+$("addMoreCards")?.addEventListener("click",()=>{
+  if(game.phase!=="countdown")return;
+  window.__bingoShowPickerDuringCountdown=true;
+  showTab("home");
+  say("ተጨማሪ ካርድ ከ1–600 ይምረጡ። ቆጠራው እንደቀጠለ ይቆያል።");
+});
 async function adminGameAction(action){
   const button=$(action==="pause"?"pauseGame":"resumeGame");
   button.disabled=true;
