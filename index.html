@@ -2650,6 +2650,12 @@ window.addEventListener("load",()=>{try{if(!document.querySelector("#cardGrid .t
 setTimeout(()=>{try{if(!document.querySelector("#cardGrid .tile"))addCards();}catch(cardError){console.error("Card picker retry failed:",cardError);}},500);
 refresh();loadWallet();loadMyHistory();loadPublicHistory();registerReferral();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();
 setInterval(refresh,2000);
+// Refresh completed-round and personal history while the app stays open.
+setInterval(()=>{
+  loadPublicHistory();
+  loadMyHistory();
+  if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();
+},15000);
 // Update the large countdown display locally every second between state refreshes.
 function updateCountdownDisplay(){
   const stage=$("countdownStage"),number=$("countdownNumber"),ring=$("countdownRing"),subtitle=$("countdownSubtitle"),caption=$("countdownCaption");
