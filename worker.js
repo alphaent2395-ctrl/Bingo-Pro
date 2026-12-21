@@ -1190,7 +1190,8 @@ var BingoRoom = class {
     if (method === "GET" && url.pathname === "/admin-withdrawals") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const requests = (await this.state.storage.get("withdrawalRequests") || []).filter(r => ["pending", "approved_pending_payout"].includes(r.status));
-      const wallets = await this.state.storage.get("wallets") || {};
+      const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+      const wallets = await this.state.storage.get(walletStoreKey) || {};
       return json({ ok: true, requests: requests.map(r => ({
         ...r,
         currentBalance: Math.round((Number(wallets[r.playerId]?.balance) || 0) * 100) / 100
@@ -1505,8 +1506,9 @@ var BingoRoom = class {
         const referenceIndex = await txn.get("depositReferenceIndex") || {};
         const indexedReference = referenceIndex[referenceKey];
         if (decision === "accept" && indexedReference && indexedReference.requestId !== req.id) return { error: "ይህ Reference ቁጥር በሌላ ጥያቄ ተጠቅሟል።" };
-        const wallets = await txn.get("wallets") || {};
-        const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
+        const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+        const wallets = await txn.get(walletStoreKey) || {};
+        const wallet = wallets[req.playerId] || (demoMode ? { balance: 1000, transactions: [] } : { balance: 0, transactions: [] });
         const reviewedAt = Date.now();
         if (decision === "accept") {
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
@@ -1554,8 +1556,9 @@ var BingoRoom = class {
       const result = await this.state.storage.transaction(async txn => {
         const requests = await txn.get("withdrawalRequests") || [];
         if (requests.some(r => r.playerId === userId && r.status === "pending")) return { error: "አንድ ያልተመለሰ Withdrawal ጥያቄ አስቀድሞ አለዎት።" };
-        const wallets = await txn.get("wallets") || {};
-        const wallet = wallets[userId] || { balance: 0, transactions: [] };
+        const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+        const wallets = await txn.get(walletStoreKey) || {};
+        const wallet = wallets[userId] || (demoMode ? { balance: 1000, transactions: [] } : { balance: 0, transactions: [] });
         const balance = Math.round((Number(wallet.balance) || 0) * 100) / 100;
         if (balance < amount) return { error: "በቂ Balance የለም።" };
         wallet.balance = Math.round((balance - amount) * 100) / 100;
@@ -1564,7 +1567,7 @@ var BingoRoom = class {
         wallets[userId] = wallet;
         const assignments = await txn.get("agentCustomers") || {};
         const request = { id, playerId: userId, playerName: userName, method: methodName, amount, account, accountName, balanceAfterRequest: wallet.balance, agentId: assignments[userId]?.agentId || null, status: "pending", createdAt: Date.now() };
-        await txn.put("wallets", wallets);
+        await txn.put(walletStoreKey, wallets);
         await txn.put("withdrawalRequests", retainFinancialRequests([request, ...requests]));
         await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_pending", playerId: userId, requestId: id, amount, method: methodName, createdAt: Date.now() });
         return { ok: true, request, balance: wallet.balance };
@@ -1587,8 +1590,9 @@ var BingoRoom = class {
         const authorizationError = financeReviewAuthorizationError(userId, req, assignments, agents);
         if (authorizationError) return { error: authorizationError };
         if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
-        const wallets = await txn.get("wallets") || {};
-        const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
+        const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+        const wallets = await txn.get(walletStoreKey) || {};
+        const wallet = wallets[req.playerId] || (demoMode ? { balance: 1000, transactions: [] } : { balance: 0, transactions: [] });
         const reviewedAt = Date.now();
         if (decision === "reject") {
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
@@ -1614,7 +1618,7 @@ var BingoRoom = class {
             : [{ id: req.id, type: "withdrawal_approved", amount: req.amount, note: "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።", reviewedBy: userId, reviewedAt, createdAt: req.createdAt || reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
         }
         wallets[req.playerId] = wallet;
-        await txn.put("wallets", wallets);
+        await txn.put(walletStoreKey, wallets);
         if (decision === "reject") {
           await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_refunded", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
         } else {
@@ -1657,7 +1661,7 @@ var BingoRoom = class {
           ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdraw", paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal በእውነት ተከፍሏል።" } : t).slice(0, 100)
           : [{ id: req.id, type: "withdraw", amount: req.amount, paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal በእውነት ተከፍሏል።", createdAt: paidAt }, ...(wallet.transactions || [])].slice(0, 100);
         wallets[req.playerId] = wallet;
-        await txn.put("wallets", wallets);
+        await txn.put(walletStoreKey, wallets);
         await txn.put("withdrawalRequests", requests);
         await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_accepted", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: req.reviewedBy || null, paidBy: userId, paidByName: userName, createdAt: paidAt });
         return { ok: true, request: requests[idx] };
