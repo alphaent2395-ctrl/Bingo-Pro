@@ -1399,6 +1399,9 @@ var BingoRoom = class {
       const archivedEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
       const lifetimeEntries = mergePlatformLedgerEntries(archivedEntries, ledger);
       const totals = summarizePlatformLedger(lifetimeEntries);
+      const latestLedgerEntryAt = lifetimeEntries.length
+        ? Math.max(...lifetimeEntries.map(item => Number(item.createdAt) || 0))
+        : null;
       const walletStoreKey = demoMode ? "demoWallets" : "wallets";
       const wallets = await this.state.storage.get(walletStoreKey) || {};
       let walletBalanceTotal = 0;
@@ -1428,7 +1431,12 @@ var BingoRoom = class {
         checkedAt: Date.now(),
         note: "Read-only comparison. Opening balances and historical ledger entries before tracking may create a residual; this is not proof of a discrepancy."
       };
-      return json({ ok: true, totals, walletAudit, entries: entries.slice(0, 20000), totalEntries, truncated, archiveRangeLoaded: entries !== ledger });
+      return json({
+        ok: true, totals, walletAudit, entries: entries.slice(0, 20000),
+        totalEntries, lifetimeEntryCount: lifetimeEntries.length, latestLedgerEntryAt,
+        ledgerStatus: lifetimeEntries.length ? "recorded" : "empty",
+        truncated, archiveRangeLoaded: entries !== ledger
+      });
     }
     if (url.pathname === "/admin-wallet") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
