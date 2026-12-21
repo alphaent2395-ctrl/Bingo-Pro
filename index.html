@@ -1716,8 +1716,7 @@ function makeCard(id){
 function addCards(){
   const grid=document.getElementById("cardGrid");
   if(!grid)return false;
-  // Rebuild the picker once from the app script. A single delegated listener
-  // is more reliable than 600 individual handlers in Telegram WebView.
+  // Rebuild the picker once; each card button owns its click handler.
   rendered=0;
   const frag=document.createDocumentFragment();
   for(let id=1;id<=600;id++){
@@ -1738,17 +1737,6 @@ function addCards(){
     frag.appendChild(b);
   }
   grid.replaceChildren(frag);
-  if(grid.dataset.cardClickBound!=="1"){
-    grid.addEventListener("click",event=>{
-      const tile=event.target?.closest?.(".tile[data-id]");
-      if(!tile||!grid.contains(tile)||tile.disabled)return;
-      const id=Number(tile.dataset.id);
-      if(!Number.isInteger(id)||id<1||id>600)return;
-      if(selected.includes(id))removeCard(id);
-      else choose(id);
-    });
-    grid.dataset.cardClickBound="1";
-  }
   rendered=600;
   paintCards();
   return grid.querySelectorAll(".tile").length===600;
@@ -2110,9 +2098,10 @@ async function choose(id){
       game=joined.game;
       paintGame();
     }
-    await Promise.all([refresh(),loadWallet()]);
-    // If the state endpoint has not reflected the join yet, retain the visible selection.
-    if(selected.includes(id))pendingSelected.delete(id);
+    // /join already returned the authoritative game. Do not race it with an
+    // overlapping /state poll that may have started before the join committed.
+    await loadWallet();
+    pendingSelected.delete(id);
     paintCards();
     say("✓ ካርድ #"+id+" ተመዝግቧል። 10 ETB ተቀንሷል። ቀሪ Balance: "+Number(joined.balance||0).toFixed(2)+" ETB");
   }catch(e){
