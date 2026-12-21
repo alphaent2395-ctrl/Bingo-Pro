@@ -270,6 +270,7 @@ function addPlatformLedgerEntry(totals, item) {
   next.grossAmount += Number(item.grossAmount) || 0;
   next.prizeContribution += Number(item.prizeContribution) || 0;
   next.serviceFee += Number(item.serviceFee) || 0;
+  next.netServiceFeeAfterReferralBonuses = Math.round((next.serviceFee - next.referralBonuses) * 100) / 100;
   for (const key of Object.keys(next)) next[key] = Math.round((Number(next[key]) || 0) * 100) / 100;
   return next;
 }
@@ -359,6 +360,7 @@ function summarizePlatformLedger(ledger) {
     return sum;
   }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, referralBonuses: 0, walletLedgerCredits: 0, walletLedgerDebits: 0 });
   totals.walletLedgerNet = Math.round((totals.walletLedgerCredits - totals.walletLedgerDebits) * 100) / 100;
+  totals.netServiceFeeAfterReferralBonuses = Math.round((totals.serviceFee - totals.referralBonuses) * 100) / 100;
   for (const key of Object.keys(totals)) totals[key] = Math.round(totals[key] * 100) / 100;
   return totals;
 }
