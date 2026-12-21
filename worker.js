@@ -384,9 +384,12 @@ __name(summarizePlatformLedger, "summarizePlatformLedger");
 
 function retainFinancialRequests(requests, limit = 300) {
   const all = Array.isArray(requests) ? requests : [];
-  const pending = all.filter(request => request && request.status === "pending");
-  const completed = all.filter(request => request && request.status !== "pending");
-  return [...pending, ...completed.slice(0, Math.max(0, limit - pending.length))];
+  // Keep newly submitted and approved-but-unpaid withdrawals in the active queue.
+  const unresolved = all.filter(request => request &&
+    ["pending", "approved_pending_payout"].includes(request.status));
+  const completed = all.filter(request => request &&
+    !["pending", "approved_pending_payout"].includes(request.status));
+  return [...unresolved, ...completed.slice(0, Math.max(0, limit - unresolved.length))];
 }
 __name(retainFinancialRequests, "retainFinancialRequests");
 
@@ -1214,7 +1217,7 @@ var BingoRoom = class {
     }
     if (method === "GET" && url.pathname === "/admin-withdrawals") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
-      const requests = (await this.state.storage.get("withdrawalRequests") || []).filter(r => ["pending", "approved_pending_payout"].includes(r.status));
+      const requests = (await this.state.storage.get("withdrawalRequests") || []).slice(0, 300);
       const walletStoreKey = demoMode ? "demoWallets" : "wallets";
       const wallets = await this.state.storage.get(walletStoreKey) || {};
       return json({ ok: true, requests: requests.map(r => ({
