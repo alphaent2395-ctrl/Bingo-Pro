@@ -2043,6 +2043,12 @@ async function choose(id){
   paintProfile();
   try{
     const joined=await api("/join",{cardIds:[id]});
+    // Use the authoritative game returned by /join immediately. A background
+    // /state poll may already be busy, in which case refresh() can return early.
+    if(joined?.game){
+      game=joined.game;
+      paintGame();
+    }
     await Promise.all([refresh(),loadWallet()]);
     // If the state endpoint has not reflected the join yet, retain the visible selection.
     if(selected.includes(id))pendingSelected.delete(id);
