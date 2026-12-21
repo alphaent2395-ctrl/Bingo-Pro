@@ -1440,6 +1440,20 @@ body.game-live #gamePage #history{
   }
 }
 
+
+/* Keep the key Home indicators above the card picker on every screen size. */
+#homePage .home-top-status{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px;align-items:stretch;margin:8px 0 14px}
+#homePage #homeBalancePanel{display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;margin:8px 0 4px;padding:9px 12px}
+#homePage #homeBalance{font-size:clamp(17px,4.5vw,22px);font-weight:900;white-space:nowrap}
+#homePage #homeDepositPlus{flex:0 0 34px;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;font-size:22px;line-height:1}
+#homePage .home-top-status .home-card-stats{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;min-width:0;margin:0;padding:7px;border:1px solid #34547f;border-radius:14px;background:#102548}
+#homePage .home-top-status .home-card-stats>span{flex:1;min-width:0;text-align:center;font-size:clamp(10px,2.8vw,13px);line-height:1.4}
+#homePage .home-top-status .home-card-stats>span:first-child{flex-basis:100%}
+#homePage .home-top-status .home-countdown{min-width:0;max-width:none;margin:0;padding:7px 8px;gap:5px;flex-direction:column;text-align:center}
+#homePage .home-top-status .home-countdown strong{width:38px;height:38px;font-size:21px}
+#homePage .home-top-status .home-countdown span,#homePage .home-top-status .home-countdown small{font-size:10px;line-height:1.25}
+@media(max-width:390px){#homePage .home-top-status{gap:6px}#homePage #homeBalancePanel{padding:7px 8px;gap:6px}#homePage .home-top-status .home-card-stats{padding:5px}#homePage .home-top-status .home-countdown{padding:5px 4px}}
+
 </style>
 </head>
 <body>
@@ -1479,12 +1493,13 @@ body.game-live #gamePage #history{
   <div class="home-round-strip"><span>የአሁኑ ዙር</span><b id="homeRoundId">NB-000000</b><span id="homeRoundPhase">ተጫዋቾችን በመጠበቅ ላይ</span></div>
 </div>
 <div id="homeBalancePanel" class="home-balance-only"><b id="homeBalance">0.00 ETB</b><button id="homeDepositPlus" class="home-deposit-plus" type="button" aria-label="Deposit" title="Deposit">+</button><span id="homeBalanceStatus" hidden></span><button id="refreshHomeBalance" type="button" hidden aria-hidden="true" tabindex="-1"></button></div>
+<div class="home-top-status"><div class="home-card-stats"><span>የእኔ ካርዶች፦ <b id="mine">0</b></span><span>🏆 ደራሽ፦ <b id="homeJackpot">0.00 ETB</b></span><span hidden id="timer">--</span></div><div class="home-countdown" id="homeCountdownStage" aria-live="polite"><span id="homeCountdownCaption">የጨዋታ መጀመሪያ ቆጠራ</span><strong id="homeCountdownNumber">30</strong><small id="homeCountdownSubtitle">ካርድ ሲመርጡ ይቆጥራል</small></div></div>
 <h2>🎟 ካርድ ምረጥ (1–600)</h2><p class="muted">አንድ ካርድ 10 ETB ነው። ካርድ ሲመርጡ ከWallet ቀሪ ሂሳብ ይቀነሳል።</p>
 <div class="card-scroll-hint">ከ1–600 ያሉትን ካርዶች በስክሮል ይመልከቱ፤ ለመምረጥ ካርዱን ይጫኑ።</div>
 <div id="cardGrid" class="grid card-picker-scroll"></div>
-<div class="home-card-stats"><span>የእኔ ካርዶች፦ <b id="mine">0</b></span><span>🏆 ደራሽ፦ <b id="homeJackpot">0.00 ETB</b></span><span hidden id="timer">--</span></div>
+
 <p class="muted">የመጀመሪያው ካርድ ሲመረጥ 30 ሰከንድ ቆጠራ ይጀምራል። ከፍተኛው 4 ካርዶች ነው።</p>
-<div class="home-countdown" id="homeCountdownStage" aria-live="polite"><span id="homeCountdownCaption">የጨዋታ መጀመሪያ ቆጠራ</span><strong id="homeCountdownNumber">30</strong><small id="homeCountdownSubtitle">ካርድ ሲመርጡ ይቆጥራል</small></div>
+
 <div class="row"><button id="refresh" class="secondary">አድስ</button></div>
 <div id="message" class="notice">Telegram የጋራ DEMO ጨዋታ በመገናኘት ላይ...</div>
 </section>
