@@ -349,6 +349,9 @@ function summarizePlatformLedger(ledger) {
     if (item.type === "admin_wallet_credit") sum.adminWalletCredits += amount;
     if (item.type === "admin_wallet_debit") sum.adminWalletDebits += amount;
     if (item.type === "referral_bonus") sum.referralBonuses += amount;
+    if (item.type === "card_refund") sum.cardRefundCredits += Math.abs(Number(item.grossAmount) || 0);
+    if (item.type === "card_sale") sum.cardSalesDebits += Number(item.grossAmount) || 0;
+    if (item.type === "withdrawal_pending") sum.withdrawalHolds += amount;
     const walletCredits = ["deposit_accepted", "withdrawal_refunded", "bingo_prize_paid", "admin_wallet_credit", "referral_bonus"].includes(item.type)
       ? amount : (item.type === "card_refund" ? Math.abs(Number(item.grossAmount) || 0) : 0);
     const walletDebits = ["withdrawal_pending", "admin_wallet_debit"].includes(item.type)
@@ -359,7 +362,7 @@ function summarizePlatformLedger(ledger) {
     sum.prizeContribution += Number(item.prizeContribution) || 0;
     sum.serviceFee += Number(item.serviceFee) || 0;
     return sum;
-  }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, referralBonuses: 0, walletLedgerCredits: 0, walletLedgerDebits: 0 });
+  }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, referralBonuses: 0, cardRefundCredits: 0, cardSalesDebits: 0, withdrawalHolds: 0, walletLedgerCredits: 0, walletLedgerDebits: 0 });
   totals.walletLedgerNet = Math.round((totals.walletLedgerCredits - totals.walletLedgerDebits) * 100) / 100;
   totals.netServiceFeeAfterReferralBonuses = Math.round((totals.serviceFee - totals.referralBonuses) * 100) / 100;
   for (const key of Object.keys(totals)) totals[key] = Math.round(totals[key] * 100) / 100;
