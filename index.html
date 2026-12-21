@@ -158,6 +158,7 @@ body.game-live #bottomNav button.active{color:#ffe99a;background:#172e4d;border-
 #homePage .tile.selected{background:linear-gradient(145deg,#d8ad4f,#f2d17b);color:#17233a;border-color:#fff0b5}
 
 
+.card-selection-status{display:block!important;visibility:visible!important;opacity:1!important;margin:8px 0;padding:9px 12px;border:1px solid #8a7443;border-radius:12px;background:#172238;color:#ffdf8a!important;font-size:12px;text-align:center;min-height:18px}
 /* Focused card-selection start screen */
 #homePage>.home-brand-hero,
 #homePage>.notice:first-of-type,
@@ -1512,6 +1513,7 @@ body.game-live #gamePage #history{
 <div class="home-top-status"><div class="home-card-stats"><span>የእኔ ካርዶች፦ <b id="mine">0</b></span><span>🏆 ደራሽ፦ <b id="homeJackpot">0.00 ETB</b></span><span hidden id="timer">--</span></div><div class="home-countdown" id="homeCountdownStage" aria-live="polite"><span id="homeCountdownCaption">የጨዋታ መጀመሪያ ቆጠራ</span><strong id="homeCountdownNumber">30</strong><small id="homeCountdownSubtitle">ካርድ ሲመርጡ ይቆጥራል</small></div></div>
 <h2>🎟 ካርድ ምረጥ (1–600)</h2><p class="muted">አንድ ካርድ 10 ETB ነው። ካርድ ሲመርጡ ከWallet ቀሪ ሂሳብ ይቀነሳል።</p>
 <div class="card-scroll-hint">ከ1–600 ያሉትን ካርዶች በስክሮል ይመልከቱ፤ ለመምረጥ ካርዱን ይጫኑ።</div>
+<div id="cardSelectionStatus" class="notice card-selection-status" role="status" aria-live="polite">ካርድ ለመምረጥ ከ1–600 ውስጥ ይጫኑ።</div>
 <div id="cardGrid" class="grid card-picker-scroll"></div>
 
 <p class="muted">የመጀመሪያው ካርድ ሲመረጥ 30 ሰከንድ ቆጠራ ይጀምራል። ከፍተኛው 4 ካርዶች ነው።</p>
@@ -1690,7 +1692,7 @@ let lastAnnouncedCallCount = null;
 let myHistory = {winners:[],games:[]};
 const MAX_CARDS = 4;
 const letters = ["B","I","N","G","O"];
-function say(msg){$("message").textContent=msg;}
+function say(msg){$("message").textContent=msg;const status=$("cardSelectionStatus");if(status){status.textContent=msg;status.hidden=false;}}
 function escapeHtml(value){
   return String(value ?? "").replace(/[&<>"']/g, ch => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
