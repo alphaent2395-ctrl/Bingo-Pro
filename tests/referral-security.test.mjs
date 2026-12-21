@@ -90,6 +90,7 @@ test("ledger summary reconstructs wallet credits and debits including referral b
 
 test("real-money routes remain blocked by default demo mode", () => {
   assert.match(worker, /const demoMode = String\(this\.env\.DEMO_MODE \?\? "true"\)\.toLowerCase\(\) !== "false"/);
-  assert.match(worker, /const liveMoneyRoutes = new Set\(\[[\s\S]*"\/deposit-request"[\s\S]*"\/withdraw-request"[\s\S]*"\/review-deposit"[\s\S]*"\/review-withdrawal"[\s\S]*"\/confirm-withdrawal-paid"[\s\S]*"\/admin-wallet"/);
-  assert.match(worker, /if \(demoMode && liveMoneyRoutes\.has\(url\.pathname\)\)[\s\S]*return json\([\s\S]*demoMode: true\s*\}, 403\)/);
+  assert.match(worker, /const LIVE_MONEY_ROUTES = new Set\(\[[\s\S]*"\/deposit-request"[\s\S]*"\/withdraw-request"[\s\S]*"\/review-deposit"[\s\S]*"\/review-withdrawal"[\s\S]*"\/confirm-withdrawal-paid"[\s\S]*"\/admin-wallet"/);
+  assert.match(worker, /isDemoMoneyRouteBlocked\(demoMode, url\.pathname\)/);
+  assert.match(worker, /demoMode: true\s*\}, 403\)/);
 });
