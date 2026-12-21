@@ -1759,7 +1759,7 @@ function paintCards(){
       b.style.removeProperty("box-shadow");
     }
     b.setAttribute("aria-pressed",String(isSelected));
-    b.disabled=isTaken||pendingRemoved.has(id)||(selected.length-pendingRemoved.size+pendingSelected.size)>=MAX_CARDS&&!isSelected;
+    b.disabled=isTaken||pendingRemoved.has(id);
   });
 }
 function getWinners(){
