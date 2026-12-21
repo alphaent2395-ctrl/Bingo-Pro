@@ -8,6 +8,15 @@ function isAdminOnlyRouteAuthorized(pathname, userId) {
   return !ADMIN_ONLY_ROUTES.has(pathname) || String(userId) === ADMIN_ID;
 }
 __name(isAdminOnlyRouteAuthorized, "isAdminOnlyRouteAuthorized");
+const LIVE_MONEY_ROUTES = new Set([
+  "/deposit-request", "/withdraw-request", "/review-deposit",
+  "/review-withdrawal", "/confirm-withdrawal-paid", "/admin-wallet",
+  "/admin-agent-commission-payout"
+]);
+function isDemoMoneyRouteBlocked(demoMode, pathname) {
+  return Boolean(demoMode) && LIVE_MONEY_ROUTES.has(pathname);
+}
+__name(isDemoMoneyRouteBlocked, "isDemoMoneyRouteBlocked");
 var HISTORY_LIMIT = 1000;
 function parseReferralInviterId(rawCode, userId) {
   const code = String(rawCode || "").trim();
@@ -575,12 +584,7 @@ var BingoRoom = class {
     const method = request.method;
     // Keep all real-money routes closed until the project is licensed and explicitly switched live.
     const demoMode = String(this.env.DEMO_MODE ?? "true").toLowerCase() !== "false";
-    const liveMoneyRoutes = new Set([
-      "/deposit-request", "/withdraw-request", "/review-deposit",
-      "/review-withdrawal", "/confirm-withdrawal-paid", "/admin-wallet",
-      "/admin-agent-commission-payout"
-    ]);
-    if (demoMode && liveMoneyRoutes.has(url.pathname)) {
+    if (isDemoMoneyRouteBlocked(demoMode, url.pathname)) {
       return json({ error: "የሙከራ (DEMO) ሁኔታ ነው። የእውነተኛ ገንዘብ ግብይቶች እስኪፈቀዱ ድረስ ተዘግተዋል።", demoMode: true }, 403);
     }
     if (method === "GET" && url.pathname === "/agent-customers") {
@@ -2097,7 +2101,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
