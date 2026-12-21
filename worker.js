@@ -1171,12 +1171,17 @@ var BingoRoom = class {
       return json({ ok: true, count: entries.length, reward: Math.round(rewardTotal * 100) / 100, referrals: Object.entries(referrals).filter(([, r]) => String(r.inviterId) === userId).map(([inviteeId, r]) => ({ invitee: "••••" + String(inviteeId).slice(-4), registeredAt: r.registeredAt, reward: Number(r.reward) || 20 })).sort((a, b) => Number(b.registeredAt || 0) - Number(a.registeredAt || 0)) });
     }
     if (method === "GET" && url.pathname === "/wallet") {
-      const wallets = demoMode
-        ? (await this.state.storage.get("demoWallets") || {})
-        : (await this.state.storage.get("wallets") || {});
-      const wallet = wallets[userId] || (demoMode
-        ? { balance: 1000, transactions: [{ id: "demo-opening-" + userId, type: "demo_credit", amount: 1000, note: "የሙከራ መጀመሪያ ቀሪ ሂሳብ (እውነተኛ ገንዘብ አይደለም)", createdAt: Date.now() }] }
-        : { balance: 0, transactions: [] });
+      const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+      const wallet = await this.state.storage.transaction(async txn => {
+        const wallets = await txn.get(walletStoreKey) || {};
+        if (!wallets[userId]) {
+          wallets[userId] = demoMode
+            ? { balance: 1000, transactions: [{ id: "demo-opening-" + userId, type: "demo_credit", amount: 1000, note: "የመጀመሪያ የመክፈቻ ቀሪ ሂሳብ", createdAt: Date.now() }] }
+            : { balance: 0, transactions: [] };
+          await txn.put(walletStoreKey, wallets);
+        }
+        return wallets[userId];
+      });
       const requests = await this.state.storage.get("depositRequests") || [];
       const withdrawals = await this.state.storage.get("withdrawalRequests") || [];
       const legacyWinTotal = (wallet.transactions || []).filter(t => t.type === "bingo_prize")
