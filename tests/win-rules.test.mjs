@@ -252,3 +252,33 @@ test("server-verified bingo prize payouts are included in platform lifetime tota
   const updated = addPlatformLedgerEntry(totals, { type: "bingo_prize_paid", amount: 8 });
   assert.equal(updated.prizesPaid, 24);
 });
+
+
+import { makeCardGrid } from "../worker.js";
+
+function frontendWinnerCardGrid(id) {
+  const seeded = s => {
+    const x = Math.sin(s * 999.91) * 1e4;
+    return x - Math.floor(x);
+  };
+  const cols = [];
+  for (let c = 0; c < 5; c++) {
+    const start = c * 15 + 1;
+    const values = [];
+    for (let k = 0; k < 5; k++) {
+      let n = start + Math.floor(seeded(id * 37 + c * 11 + k * 19 + k * k) * 15);
+      while (values.includes(n)) n = start + (n - start + 1) % 15;
+      values.push(n);
+    }
+    cols.push(values);
+  }
+  const grid = Array.from({ length: 5 }, (_, r) => cols.map(col => col[r]));
+  grid[2][2] = "FREE";
+  return grid;
+}
+
+test("winner spotlight card numbers exactly match the server card for all 600 cards", () => {
+  for (let id = 1; id <= 600; id++) {
+    assert.deepEqual(frontendWinnerCardGrid(id), makeCardGrid(id), `winner card #${id} must match server card`);
+  }
+});
