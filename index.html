@@ -1916,14 +1916,25 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
     if(window.__winnerSpotlightRound!==roundKey){
       window.__winnerSpotlightRound=roundKey;
       window.__winnerSpotlightDismissed="";
+      window.__winnerSpotlightUntil=Date.now()+7000;
     }
     if(window.__winnerSpotlightDismissed!==roundKey){
-      spotlight.innerHTML='<div class="winner-spotlight-panel"><div class="winner-spotlight-kicker">✦ ALPHA BINGO PRO · WINNER ✦</div><div class="winner-spotlight-trophy">🏆</div><h2>🎉 BINGO! አሸናፊ</h2><div class="winner-spotlight-name">'+winners.map(w=>escapeHtml(w.name||"Player")).filter((v,i,a)=>a.indexOf(v)===i).join(" · ")+'</div><div class="winner-spotlight-prize">'+winners.reduce((sum,w)=>sum+Number(w.prize||0),0).toFixed(2)+' ETB</div><div class="winner-cards-row">'+winningCards+'</div><button type="button" id="winnerSpotlightClose" class="winner-spotlight-close">ዝጋ · CLOSE</button></div>';
+      const remaining=Math.max(0,Math.ceil((window.__winnerSpotlightUntil-Date.now())/1000));
+      spotlight.innerHTML='<div class="winner-spotlight-panel"><div class="winner-spotlight-kicker">✦ ALPHA BINGO PRO · WINNER ✦</div><div class="winner-spotlight-trophy">🏆</div><h2>🎉 BINGO! አሸናፊ</h2><div class="winner-spotlight-name">'+winners.map(w=>escapeHtml(w.name||"Player")).filter((v,i,a)=>a.indexOf(v)===i).join(" · ")+'</div><div class="winner-spotlight-prize">'+winners.reduce((sum,w)=>sum+Number(w.prize||0),0).toFixed(2)+' ETB</div><div class="winner-cards-row">'+winningCards+'</div><div class="winner-auto-close">በ <strong id="winnerAutoCloseCount">'+remaining+'</strong> ሰከንድ ውስጥ በራሱ ይዘጋል</div></div>';
       spotlight.classList.add("show");
-      $("winnerSpotlightClose")?.addEventListener("click",()=>{
-        window.__winnerSpotlightDismissed=roundKey;
-        spotlight.classList.remove("show");
-      });
+      if(!window.__winnerSpotlightTimer){
+        window.__winnerSpotlightTimer=setInterval(()=>{
+          const left=Math.max(0,Math.ceil((window.__winnerSpotlightUntil-Date.now())/1000));
+          const counter=document.getElementById("winnerAutoCloseCount");
+          if(counter)counter.textContent=String(left);
+          if(left<=0){
+            clearInterval(window.__winnerSpotlightTimer);
+            window.__winnerSpotlightTimer=null;
+            window.__winnerSpotlightDismissed=window.__winnerSpotlightRound;
+            document.getElementById("winnerSpotlight")?.classList.remove("show");
+          }
+        },200);
+      }
     }else{
       spotlight.classList.remove("show");
     }
