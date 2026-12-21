@@ -9,9 +9,7 @@ function isAdminOnlyRouteAuthorized(pathname, userId) {
 }
 __name(isAdminOnlyRouteAuthorized, "isAdminOnlyRouteAuthorized");
 const LIVE_MONEY_ROUTES = new Set([
-  "/deposit-request", "/withdraw-request", "/review-deposit",
-  "/review-withdrawal", "/confirm-withdrawal-paid", "/admin-wallet",
-  "/admin-agent-commission-payout"
+  "/confirm-withdrawal-paid", "/admin-agent-commission-payout"
 ]);
 function isDemoMoneyRouteBlocked(demoMode, pathname) {
   return Boolean(demoMode) && LIVE_MONEY_ROUTES.has(pathname);
@@ -1359,14 +1357,16 @@ var BingoRoom = class {
       return json(result);
     }
     if (url.pathname === "/deposit-request") {
-      const methodName = String(body.method || "");
+      const methodName = String(body.method || "Points");
       const amount = Math.round(Number(body.amount) * 100) / 100;
-      const reference = String(body.reference || "").trim().slice(0, 100);
-      if (!["Telebirr", "CBE Birr", "CBE Bank"].includes(methodName) || !isValidDepositAmount(amount) || reference.length < 3) {
-        return json({ error: "የDeposit መጠን ከ40 ETB ጀምሮ (40 ETB ጨምሮ) እስከ 1,000,000 ETB መሆን አለበት፤ የክፍያ ዘዴና Reference በትክክል ያስገቡ።" }, 400);
+      const suppliedReference = String(body.reference || "").trim().slice(0, 100);
+      if (methodName !== "Points" || !isValidDepositAmount(amount)) {
+        return json({ error: "Deposit ቢያንስ 40 Points መሆን አለበት።" }, 400);
       }
-      const normalizedReference = reference.toLowerCase().replace(/\s+/g, "");
-      const request = { id: crypto.randomUUID(), playerId: userId, playerName: userName, method: methodName, amount, reference, normalizedReference, status: "pending", createdAt: Date.now() };
+      const id = crypto.randomUUID();
+      const reference = suppliedReference || ("POINTS-" + id);
+      const normalizedReference = reference.toLowerCase().replace(/\\s+/g, "");
+      const request = { id, playerId: userId, playerName: userName, method: "Points", amount, reference, normalizedReference, status: "pending", createdAt: Date.now() };
       const result = await this.state.storage.transaction(async txn => {
         const requests = await txn.get("depositRequests") || [];
         const assignments = await txn.get("agentCustomers") || {};
@@ -1596,7 +1596,7 @@ var BingoRoom = class {
           await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "deposit_accepted", playerId: req.playerId, requestId: req.id, amount: req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
         }
         let commissionFields = {};
-        if (decision === "accept") {
+        if (decision === "accept" && !demoMode) {
           const rateValue = await txn.get("agentCommissionRate");
           const appliedRate = Number.isFinite(Number(rateValue)) ? Number(rateValue) : 0;
           // If an unapproved request was reassigned, commission follows the current review owner.
@@ -1627,12 +1627,12 @@ var BingoRoom = class {
       return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/withdraw-request") {
-      const methodName = String(body.method || "");
+      const methodName = String(body.method || "Points");
       const amount = Math.round(Number(body.amount) * 100) / 100;
-      const account = String(body.account || "").trim().slice(0, 80);
-      const accountName = String(body.accountName || "").trim().slice(0, 80);
-      if (!["Telebirr", "CBE Birr", "CBE Bank"].includes(methodName) || !isValidWithdrawalAmount(amount) || account.length < 5 || accountName.length < 2) {
-        return json({ error: "የWithdrawal መጠን ከ0 ETB በላይ እና እስከ 5,000 ETB (5,000 ETB ጨምሮ) መሆን አለበት፤ ዘዴ፣ የሂሳብ ቁጥርና የተቀባይ ስም በትክክል ያስገቡ።" }, 400);
+      const account = "";
+      const accountName = "";
+      if (methodName !== "Points" || !isValidWithdrawalAmount(amount)) {
+        return json({ error: "Withdrawal ከ0 Points በላይ እና እስከ 5,000 Points (5,000 ጨምሮ) መሆን አለበት።" }, 400);
       }
       const result = await this.state.storage.transaction(async txn => {
         const requests = await txn.get("withdrawalRequests") || [];
@@ -1695,22 +1695,22 @@ var BingoRoom = class {
         } else {
           const existing = (wallet.transactions || []).some(t => t.id === req.id);
           wallet.transactions = existing
-            ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdrawal_approved", reviewedBy: userId, reviewedAt, note: "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።" } : t)
-            : [{ id: req.id, type: "withdrawal_approved", amount: req.amount, note: "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።", reviewedBy: userId, reviewedAt, createdAt: req.createdAt || reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
+            ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: demoMode ? "withdraw" : "withdrawal_approved", reviewedBy: userId, reviewedAt, note: demoMode ? "Withdrawal Points ተፈቅዷል።" : "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።" } : t)
+            : [{ id: req.id, type: demoMode ? "withdraw" : "withdrawal_approved", amount: req.amount, note: demoMode ? "Withdrawal Points ተፈቅዷል።" : "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።", reviewedBy: userId, reviewedAt, createdAt: req.createdAt || reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
         }
         wallets[req.playerId] = wallet;
         await txn.put(walletStoreKey, wallets);
         if (decision === "reject") {
           await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_refunded", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
         } else {
-          await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_approved_pending_payout", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
+          await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: demoMode ? "withdrawal_accepted" : "withdrawal_approved_pending_payout", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
         }
         const assignmentAtReview = assignments[String(req.playerId)] || {};
         const assignedAgentIdAtReview = String(req.reviewAgentId || req.agentId || assignmentAtReview.agentId || "");
         requests[idx] = {
           ...req,
           ...(decision === "accept" && assignedAgentIdAtReview ? { agentId: assignedAgentIdAtReview } : {}),
-          status: decision === "accept" ? "approved_pending_payout" : "rejected",
+          status: decision === "accept" ? (demoMode ? "accepted" : "approved_pending_payout") : "rejected",
           reviewedAt, reviewedBy: userId, reviewerName: userName,
           reviewerRole: isAdmin ? "admin" : "agent", reviewReason: reason
         };
