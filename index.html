@@ -2430,6 +2430,20 @@ async function loadLedgerDateRange(){
 $("filterLedgerDates")?.addEventListener("click",loadLedgerDateRange);
 $("clearLedgerDates")?.addEventListener("click",()=>{ $("ledgerFromDate").value="";$("ledgerToDate").value="";loadLedgerDateRange();});
 
+async function loadPublicHistory(){
+  const target=$("publicGamesHistory");
+  if(!target)return;
+  target.textContent="የተጠናቀቁ ዙሮችን በመጫን ላይ...";
+  try{
+    const data=await api("/public-history");
+    const games=Array.isArray(data.gamesHistory)?data.gamesHistory:[];
+    target.innerHTML=games.length
+      ? games.map(g=>'<div class="round-history-item"><b>'+escapeHtml(g.roundId||g.id||"—")+'</b><br>ተጫዋቾች፦ '+escapeHtml(g.playersCount??0)+' · ጥሪዎች፦ '+escapeHtml(g.calledCount??0)+' · አሸናፊዎች፦ '+escapeHtml(g.winnersCount??0)+'</div>').join("")
+      : "ገና የተጠናቀቀ ዙር የለም።";
+  }catch(e){
+    target.textContent="የዙር ታሪክ መጫን አልተቻለም። "+e.message;
+  }
+}
 async function loadAdminHistory(){
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
   try{
@@ -2442,11 +2456,6 @@ async function loadAdminHistory(){
     $("winnersHistory").innerHTML=pastWinners.length
       ? '<div class="winner-list">'+pastWinners.map(w=>'<div class="winner-item"><b>'+escapeHtml(w.name||"Player")+'</b><br>ዙር '+escapeHtml(w.roundId||"—")+' · ካርድ #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+' · '+escapeHtml(w.callsCount??"—")+' ጥሪ · '+Number(w.prize||0).toFixed(2)+' ብር</div>').join("")+'</div>'
       : "ገና የአሸናፊ ታሪክ የለም።";
-    const publicGames=await api("/public-history");
-    const publicList=Array.isArray(publicGames.gamesHistory)?publicGames.gamesHistory:[];
-    $("publicGamesHistory").innerHTML=publicList.length
-      ? publicList.map(g=>'<div class="round-history-item"><b>'+escapeHtml(g.roundId||g.id||"—")+'</b><br>ተጫዋቾች፦ '+escapeHtml(g.playersCount??0)+' · ጥሪዎች፦ '+escapeHtml(g.calledCount??0)+' · አሸናፊዎች፦ '+escapeHtml(g.winnersCount??0)+'</div>').join("")
-      : "ገና የተጠናቀቀ ዙር የለም።";
   }catch(e){$("gamesHistory").textContent="የAdmin ታሪክ መጫን አልተቻለም። "+e.message;}
 }
 async function loadAdminAgents(){
@@ -2639,7 +2648,7 @@ if(!user){say("Telegram Bot ውስጥ ካለው Start ቁልፍ BINGO PRO ን �
 try{addCards();}catch(cardError){console.error("Card picker render failed:",cardError);}
 window.addEventListener("load",()=>{try{if(!document.querySelector("#cardGrid .tile"))addCards();}catch(cardError){console.error("Card picker retry failed:",cardError);}});
 setTimeout(()=>{try{if(!document.querySelector("#cardGrid .tile"))addCards();}catch(cardError){console.error("Card picker retry failed:",cardError);}},500);
-refresh();loadWallet();loadMyHistory();registerReferral();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();
+refresh();loadWallet();loadMyHistory();loadPublicHistory();registerReferral();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();
 setInterval(refresh,2000);
 // Update the large countdown display locally every second between state refreshes.
 function updateCountdownDisplay(){
