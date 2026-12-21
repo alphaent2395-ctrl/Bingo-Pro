@@ -2074,7 +2074,7 @@ async function removeCard(id){
     pendingRemoved.delete(id);
     paintGame();
     await loadWallet();
-    say("✓ ካርድ #"+id+" ተወግዷል፤ 10 ETB ወደ Balance ተመልሷል።");
+    say("✓ ካርድ #"+id+" ተወግዷል፤ 10 DEMO ክሬዲት ወደ Balance ተመልሷል። (እውነተኛ ገንዘብ አይደለም)");
   }catch(e){
     pendingRemoved.delete(id);
     await refresh();
@@ -2090,6 +2090,7 @@ async function choose(id){
   pendingSelected.add(id);
   paintCards();
   paintProfile();
+  say("ካርድ #"+id+" በDEMO ስርዓት እየተረጋገጠ ነው...");
   try{
     const joined=await api("/join",{cardIds:[id]});
     // Use the authoritative game returned by /join immediately. A background
@@ -2103,7 +2104,7 @@ async function choose(id){
     await loadWallet();
     pendingSelected.delete(id);
     paintCards();
-    say("✓ ካርድ #"+id+" ተመዝግቧል። 10 ETB ተቀንሷል። ቀሪ Balance: "+Number(joined.balance||0).toFixed(2)+" ETB");
+    say("✓ ካርድ #"+id+" ተመዝግቧል። 10 DEMO ክሬዲት ተቀንሷል። (እውነተኛ ገንዘብ አይደለም) ቀሪ DEMO Balance: "+Number(joined.balance||0).toFixed(2));
   }catch(e){
     pendingSelected.delete(id);
     paintCards();
