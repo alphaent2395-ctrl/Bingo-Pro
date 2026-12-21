@@ -2001,9 +2001,17 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
 }
 async function refresh(){
   if(busy)return;busy=true;
-  try{game=await api("/state");paintGame();say("✓ ከCloudflare የጋራ DEMO ጨዋታ ጋር ተገናኝቷል።");}
-  catch(e){say("❌ "+e.message);}
-  finally{busy=false;}
+  try{
+    game=await api("/state");
+    paintGame();
+    if(!window.__bingoConnectionNoticeShown){
+      window.__bingoConnectionNoticeShown=true;
+      say("✓ ከCloudflare የጋራ DEMO ጨዋታ ጋር ተገናኝቷል።");
+    }
+  }catch(e){
+    window.__bingoConnectionNoticeShown=false;
+    say("❌ "+e.message);
+  }finally{busy=false;}
 }
 async function removeCard(id){
   if(!selected.includes(id))return;
