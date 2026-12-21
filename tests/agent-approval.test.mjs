@@ -1254,3 +1254,58 @@ test("commission payouts support split payments and reject invalid amounts or mi
   );
   assert.equal(mock.data.get("agentCommissionPayoutTotals")["12345678"], 12.25);
 });
+
+test("withdrawal approval remains unpaid until admin confirms the manual transfer", async () => {
+  const mock = makeRoom({
+    agents: { "12345678": { name: "Agent One", active: true } },
+    agentCustomers: { "87654321": { agentId: "12345678" } },
+    withdrawalRequests: [{ id: "wd-two-step", playerId: "87654321", playerName: "Customer", amount: 25, method: "Telebirr", status: "pending", agentId: "12345678", createdAt: 1000 }],
+    wallets: { "87654321": { balance: 75, transactions: [{ id: "wd-two-step", type: "withdrawal_pending", amount: 25 }] } },
+    platformLedger: [{ id: "pending-row", type: "withdrawal_pending", requestId: "wd-two-step", playerId: "87654321", amount: 25, createdAt: 1000 }]
+  });
+  const approve = await mock.room.fetch(new Request("https://bingo.test/review-withdrawal", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": "12345678", "X-Verified-Telegram-Name": "Agent One" },
+    body: JSON.stringify({ id: "wd-two-step", decision: "accept" })
+  }));
+  assert.equal(approve.status, 200);
+  assert.equal((await approve.json()).request.status, "approved_pending_payout");
+  assert.equal(mock.data.get("platformLedger").some(x => x.type === "withdrawal_accepted"), false);
+  assert.equal(mock.data.get("wallets")["87654321"].balance, 75);
+  const agentAttempt = await mock.room.fetch(new Request("https://bingo.test/confirm-withdrawal-paid", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": "12345678" },
+    body: JSON.stringify({ id: "wd-two-step" })
+  }));
+  assert.equal(agentAttempt.status, 403);
+  const confirmPaid = () => mock.room.fetch(new Request("https://bingo.test/confirm-withdrawal-paid", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": "7838251296", "X-Verified-Telegram-Name": "Admin" },
+    body: JSON.stringify({ id: "wd-two-step" })
+  }));
+  const paid = await confirmPaid();
+  assert.equal(paid.status, 200);
+  const paidRequest = (await paid.json()).request;
+  assert.equal(paidRequest.status, "paid");
+  assert.equal(paidRequest.paidBy, "7838251296");
+  assert.equal(paidRequest.paidByName, "Admin");
+  assert.ok(paidRequest.paidAt);
+  assert.equal(mock.data.get("platformLedger").filter(x => x.type === "withdrawal_accepted").length, 1);
+  assert.equal(mock.data.get("platformLedger").find(x => x.type === "withdrawal_accepted").paidBy, "7838251296");
+  const duplicate = await confirmPaid();
+  assert.equal(duplicate.status, 409);
+  assert.equal(mock.data.get("platformLedger").filter(x => x.type === "withdrawal_accepted").length, 1);
+});
+
+test("withdrawal paid confirmation is admin-only and cannot skip approval", async () => {
+  assert.equal(isAdminOnlyRouteAuthorized("/confirm-withdrawal-paid", "7838251296"), true);
+  assert.equal(isAdminOnlyRouteAuthorized("/confirm-withdrawal-paid", "12345678"), false);
+  const mock = makeRoom({ withdrawalRequests: [{ id: "wd-pending", playerId: "87654321", amount: 10, status: "pending" }] });
+  const response = await mock.room.fetch(new Request("https://bingo.test/confirm-withdrawal-paid", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": "7838251296" },
+    body: JSON.stringify({ id: "wd-pending" })
+  }));
+  assert.equal(response.status, 409);
+  assert.equal(mock.data.get("withdrawalRequests")[0].status, "pending");
+});
