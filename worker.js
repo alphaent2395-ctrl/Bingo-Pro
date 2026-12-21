@@ -1358,7 +1358,9 @@ var BingoRoom = class {
     }
     if (url.pathname === "/admin-platform-ledger") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
-      const ledger = await this.state.storage.get("platformLedger") || [];
+      // Keep production financial history out of the DEMO dashboard.
+      // DEMO money routes are blocked, so DEMO has no live platform-ledger entries.
+      const ledger = demoMode ? [] : (await this.state.storage.get("platformLedger") || []);
       const from = Number(url.searchParams.get("from"));
       const to = Number(url.searchParams.get("to"));
       let entries = ledger;
@@ -1389,7 +1391,7 @@ var BingoRoom = class {
       entries = entries.slice(0, 20000);
       // Monthly archives retain the complete history after the recent ledger is capped.
       // Merge by transaction identity so entries present in both stores count only once.
-      const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
+      const archiveMap = demoMode ? new Map() : await this.state.storage.list({ prefix: "platformLedgerArchive:" });
       const archivedEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
       const lifetimeEntries = mergePlatformLedgerEntries(archivedEntries, ledger);
       const totals = summarizePlatformLedger(lifetimeEntries);
