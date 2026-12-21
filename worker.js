@@ -1728,7 +1728,7 @@ var BingoRoom = class {
         for (const card of newCards) g.cards[String(card)] = userId;
         if (charge > 0) {
           wallet.balance = Math.round((balance - charge) * 100) / 100;
-          wallet.transactions = [{ id: crypto.randomUUID(), type: "card_purchase", amount: charge, note: `Bingo card fee: ${newCards.length} × 10 ETB (2 ETB service fee + 8 ETB prize pool per card)`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+          wallet.transactions = [{ id: crypto.randomUUID(), type: demoMode ? "demo_card_purchase" : "card_purchase", amount: charge, note: demoMode ? "DEMO card fee; test credits only" : `Bingo card fee: ${newCards.length} × 10 ETB (2 ETB service fee + 8 ETB prize pool per card)`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[userId] = wallet;
           g.prizePool = Math.round(((Number(g.prizePool) || 0) + newCards.length * 8) * 100) / 100;
           if (!demoMode) {
@@ -1739,7 +1739,6 @@ var BingoRoom = class {
             });
             await txn.put("wallets", wallets);
           } else {
-            wallet.transactions = [{ id: crypto.randomUUID(), type: "demo_card_purchase", amount: charge, note: "DEMO card fee; no real funds charged", createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
             wallets[userId] = wallet;
             await txn.put("demoWallets", wallets);
           }
@@ -1798,7 +1797,7 @@ var BingoRoom = class {
             : { balance: 0, transactions: [] });
           const refund = removed.length * 10;
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + refund) * 100) / 100;
-          wallet.transactions = [{ id: crypto.randomUUID(), type: "card_refund", amount: refund, note: `Bingo card removal refund: ${removed.length} × 10 ETB`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+          wallet.transactions = [{ id: crypto.randomUUID(), type: demoMode ? "demo_card_refund" : "card_refund", amount: refund, note: demoMode ? "DEMO card refund; test credits only" : `Bingo card removal refund: ${removed.length} × 10 ETB`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[userId] = wallet;
           g.prizePool = Math.max(0, Math.round(((Number(g.prizePool) || 0) - removed.length * 8) * 100) / 100);
           if (!demoMode) {
@@ -1809,7 +1808,6 @@ var BingoRoom = class {
             });
             await txn.put("wallets", wallets);
           } else {
-            wallet.transactions = [{ id: crypto.randomUUID(), type: "demo_card_refund", amount: refund, note: "DEMO card refund; test credits only", createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
             wallets[userId] = wallet;
             await txn.put("demoWallets", wallets);
           }
