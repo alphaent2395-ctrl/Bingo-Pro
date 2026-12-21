@@ -357,3 +357,58 @@ test("card registration charges only new cards and enforces ownership and limits
   const invalidCard = prepareCardJoin([0], [], {}, "waiting", "player-1");
   assert.equal(invalidCard.status, 400);
 });
+
+
+test("state polling advances an expired countdown even if the alarm was delayed", async () => {
+  const mock = makeRoom({
+    phase: "countdown",
+    countdownEndsAt: Date.now() - 1,
+    roundId: "r-state-countdown-fallback",
+    roundNumber: 101,
+    cards: {},
+    players: {},
+    winners: [],
+    calledNumbers: [],
+    currentNumber: null
+  });
+
+  const response = await mock.room.fetch(new Request("https://bingo.test/state", {
+    headers: { "X-Verified-Telegram-Id": "player-1" }
+  }));
+  const state = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(state.phase, "playing");
+  assert.equal(state.countdownEndsAt, null);
+  assert.equal(state.calledNumbers.length, 0);
+  assert.ok(state.nextDrawAt >= Date.now() + 3900);
+  assert.equal(mock.getStoredGame().phase, "playing");
+});
+
+test("state polling draws a due number when the durable object alarm was delayed", async () => {
+  const mock = makeRoom({
+    phase: "playing",
+    nextDrawAt: Date.now() - 1,
+    roundId: "r-state-draw-fallback",
+    roundNumber: 102,
+    cards: {},
+    players: {},
+    winners: [],
+    calledNumbers: [],
+    currentNumber: null,
+    prizePool: 0
+  });
+
+  const response = await mock.room.fetch(new Request("https://bingo.test/state", {
+    headers: { "X-Verified-Telegram-Id": "player-1" }
+  }));
+  const state = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(state.phase, "playing");
+  assert.equal(state.calledNumbers.length, 1);
+  assert.equal(state.currentNumber, state.calledNumbers[0]);
+  assert.ok(state.currentNumber >= 1 && state.currentNumber <= 75);
+  assert.ok(state.nextDrawAt > Date.now());
+  assert.equal(mock.getStoredGame().calledNumbers.length, 1);
+});
