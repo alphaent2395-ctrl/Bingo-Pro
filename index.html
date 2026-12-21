@@ -1716,27 +1716,29 @@ function makeCard(id){
 function addCards(){
   const grid=document.getElementById("cardGrid");
   if(!grid)return false;
-  // Rebuild if the WebView lost the picker DOM; do not trust the cached counter.
-  if(grid.querySelectorAll(".tile").length===600){
-    rendered=600;
-    grid.querySelectorAll(".tile").forEach(b=>{
-      const id=Number(b.dataset.id);
-      b.onclick=()=>{if(!b.disabled){if(selected.includes(id))removeCard(id);else choose(id);}};
-    });
-    paintCards();
-    return true;
-  }
+  // Rebuild the picker once from the app script. A single delegated listener
+  // is more reliable than 600 individual handlers in Telegram WebView.
   rendered=0;
   const frag=document.createDocumentFragment();
   for(let id=1;id<=600;id++){
     const b=document.createElement("button");
     b.type="button";b.className="tile";b.textContent=String(id);b.dataset.id=String(id);
     b.setAttribute("aria-label","ካርድ "+id);
-    b.addEventListener("click",()=>{if(!b.disabled){if(selected.includes(id))removeCard(id);else choose(id);}});
+    b.setAttribute("aria-pressed","false");
     frag.appendChild(b);
   }
-  grid.innerHTML="";
-  grid.appendChild(frag);
+  grid.replaceChildren(frag);
+  if(grid.dataset.cardClickBound!=="1"){
+    grid.addEventListener("click",event=>{
+      const tile=event.target?.closest?.(".tile[data-id]");
+      if(!tile||!grid.contains(tile)||tile.disabled)return;
+      const id=Number(tile.dataset.id);
+      if(!Number.isInteger(id)||id<1||id>600)return;
+      if(selected.includes(id))removeCard(id);
+      else choose(id);
+    });
+    grid.dataset.cardClickBound="1";
+  }
   rendered=600;
   paintCards();
   return grid.querySelectorAll(".tile").length===600;
