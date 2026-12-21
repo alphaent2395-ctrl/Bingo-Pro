@@ -2287,7 +2287,7 @@ async function loadAdminPlatformLedger(){
     $("ledgerAdminCredits").textContent=Number(t.adminWalletCredits||0).toFixed(2);
     $("ledgerAdminDebits").textContent=Number(t.adminWalletDebits||0).toFixed(2);
     $("ledgerReferralBonuses").textContent=Number(t.referralBonuses||0).toFixed(2);
-    const labels={card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተፈቅዷል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ",referral_bonus:"Referral ሽልማት"};
+    const labels={card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ",referral_bonus:"Referral ሽልማት"};
     const entries=Array.isArray(data.entries)?data.entries:[];
     window.adminLedgerEntries=entries;
     renderAdminLedgerEntries(entries);
@@ -2300,7 +2300,7 @@ function renderAdminLedgerEntries(source){
   const start=from?new Date(from+"T00:00:00").getTime():-Infinity;
   const end=to?new Date(to+"T23:59:59.999").getTime():Infinity;
   if(from&&to&&start>end){$("ledgerFilterNote").textContent="የቀን ክልሉ ትክክል አይደለም።";return;}
-  const labels={card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተፈቅዷል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ",referral_bonus:"Referral ሽልማት"};
+  const labels={card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ",referral_bonus:"Referral ሽልማት"};
   const dateFiltered=(source||[]).filter(e=>Number(e.createdAt||0)>=start&&Number(e.createdAt||0)<=end);
   const query=String($("ledgerSearchInput")?.value||"").trim().toLowerCase();
   const filtered=dateFiltered.filter(e=>!query||[e.playerId,e.id,e.requestId,e.roundId,e.referredPlayerId,e.adminId].some(v=>String(v??"").toLowerCase().includes(query)));
@@ -2405,7 +2405,7 @@ async function loadSinglePlayerLedger(){
     $("singlePlayerReferral").textContent=sum("referral_bonus").toFixed(2);
     $("singlePlayerPrize").textContent=sum("bingo_prize_paid").toFixed(2);
     $("singlePlayerCardSpend").textContent=sum("card_sale").toFixed(2);
-    const labels={card_sale:"የካርድ ግዢ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት",admin_wallet_credit:"Admin ገንዘብ ጨመረ",admin_wallet_debit:"Admin ገንዘብ ቀነሰ",referral_bonus:"Referral ሽልማት"};
+    const labels={card_sale:"የካርድ ግዢ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት",admin_wallet_credit:"Admin ገንዘብ ጨመረ",admin_wallet_debit:"Admin ገንዘብ ቀነሰ",referral_bonus:"Referral ሽልማት"};
     $("singlePlayerLedgerEntries").innerHTML=entries.length?entries.map(e=>'<div class="notice"><b>'+escapeHtml(labels[e.type]||e.type)+'</b> · '+Number(e.amount??e.grossAmount??0).toFixed(2)+' ETB<br><span class="muted">'+(e.method?'ዘዴ: '+escapeHtml(e.method)+' · ':"")+(e.requestId?'Request: '+escapeHtml(e.requestId)+' · ':"")+(e.roundId?'Round: '+escapeHtml(e.roundId)+' · ':"")+(e.id?'Transaction: '+escapeHtml(e.id)+' · ':"")+new Date(e.createdAt||0).toLocaleString()+'</span></div>').join(""):"በ36 ወር የArchive መዝገብ ውስጥ ለዚህ ID ግብይት አልተገኘም።";
     $("singlePlayerLedgerEntries").insertAdjacentHTML("afterbegin",'<div class="muted">የተፈተሸው ክልል: '+fromDate.toLocaleDateString()+' – '+now.toLocaleDateString()+' · የተገኙ መዝገቦች: '+entries.length+'</div>');
   }catch(e){
