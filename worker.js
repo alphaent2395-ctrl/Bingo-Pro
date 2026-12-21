@@ -1514,7 +1514,7 @@ var BingoRoom = class {
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
           wallet.transactions = [{ id: req.id, type: "deposit", amount: req.amount, note: req.method + " deposit accepted", reviewedBy: userId, reviewedAt, createdAt: reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[req.playerId] = wallet;
-          await txn.put("wallets", wallets);
+          await txn.put(walletStoreKey, wallets);
           await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "deposit_accepted", playerId: req.playerId, requestId: req.id, amount: req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
         }
         let commissionFields = {};
