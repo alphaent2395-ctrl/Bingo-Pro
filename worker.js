@@ -988,7 +988,7 @@ var BingoRoom = class {
           (r.agentId ? String(r.agentId) === String(agentId) : ownsCustomer.has(String(r.playerId))));
         // Accepted withdrawals belong in the report of the agent who reviewed them.
         // Preserve original agentId for audit history; reviewAgentId captures reassigned reviewer.
-        const acceptedWithdrawals = withdrawalRows.filter(r => r.status === "accepted" &&
+        const acceptedWithdrawals = withdrawalRows.filter(r => ["accepted", "approved_pending_payout", "paid"].includes(r.status) &&
           (r.reviewAgentId ? String(r.reviewAgentId) === String(agentId) :
             (r.agentId ? String(r.agentId) === String(agentId) : ownsCustomer.has(String(r.playerId)))));
         const depositTotal = Math.round(acceptedDeposits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
