@@ -1618,7 +1618,7 @@ var BingoRoom = class {
         if (decision === "reject") {
           await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_refunded", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
         } else {
-          await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_approved_pending_payout", playerId: req.playerId, requestId: req.id, amount: req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
+          await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_approved_pending_payout", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
         }
         const assignmentAtReview = assignments[String(req.playerId)] || {};
         const assignedAgentIdAtReview = String(req.reviewAgentId || req.agentId || assignmentAtReview.agentId || "");
