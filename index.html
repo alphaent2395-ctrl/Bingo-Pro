@@ -1511,7 +1511,7 @@ body.game-live #gamePage #history{
 </div>
 <div id="homeBalancePanel" class="home-balance-only"><b id="homeBalance">0.00 ETB</b><button id="homeDepositPlus" class="home-deposit-plus" type="button" aria-label="Deposit" title="Deposit">+</button><span id="homeBalanceStatus" hidden></span><button id="refreshHomeBalance" type="button" hidden aria-hidden="true" tabindex="-1"></button></div>
 <div class="home-top-status"><div class="home-card-stats"><span>የእኔ ካርዶች፦ <b id="mine">0</b></span><span>🏆 ደራሽ፦ <b id="homeJackpot">0.00 ETB</b></span><span hidden id="timer">--</span></div><div class="home-countdown" id="homeCountdownStage" aria-live="polite"><span id="homeCountdownCaption">የጨዋታ መጀመሪያ ቆጠራ</span><strong id="homeCountdownNumber">30</strong><small id="homeCountdownSubtitle">ካርድ ሲመርጡ ይቆጥራል</small></div></div>
-<h2>🎟 ካርድ ምረጥ (1–600)</h2><p class="muted">አንድ ካርድ 10 DEMO ክሬዲት ነው። ይህ የሙከራ ሂሳብ ብቻ ነው፤ እውነተኛ ገንዘብ አይቀነስም።</p>
+<h2>🎟 ካርድ ምረጥ (1–600)</h2><p class="muted">አንድ ካርድ 10 የሙከራ ክሬዲት ነው። እውነተኛ ገንዘብ አይቀነስም።</p>
 <div class="card-scroll-hint">ከ1–600 ያሉትን ካርዶች በስክሮል ይመልከቱ፤ ለመምረጥ ካርዱን ይጫኑ።</div>
 <div id="cardSelectionStatus" class="notice card-selection-status" role="status" aria-live="polite">ካርድ ለመምረጥ ከ1–600 ውስጥ ይጫኑ።</div>
 <div id="cardGrid" class="grid card-picker-scroll"></div>
@@ -1519,7 +1519,7 @@ body.game-live #gamePage #history{
 <p class="muted">የመጀመሪያው ካርድ ሲመረጥ 30 ሰከንድ ቆጠራ ይጀምራል። ከፍተኛው 4 ካርዶች ነው።</p>
 
 <div class="row"><button id="refresh" class="secondary">አድስ</button></div>
-<div id="message" class="notice">Telegram የጋራ DEMO ጨዋታ በመገናኘት ላይ...</div>
+<div id="message" class="notice">Telegram የጋራ ጨዋታ በመገናኘት ላይ...</div>
 </section>
 <section class="panel tab-page" id="gamePage">
 <div class="flash-top">
@@ -1603,9 +1603,9 @@ body.game-live #gamePage #history{
 <div class="notice"><label for="depositMethod">የክፍያ ዘዴ</label><select id="depositMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
 <label for="depositAmount">መጠን (ETB)</label><input id="depositAmount" type="number" min="40" max="1000000" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
 <label for="depositReference">የግብይት ማጣቀሻ / የሙከራ ቁጥር</label><input id="depositReference" maxlength="100" placeholder="የሙከራ reference ያስገቡ" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<button id="submitDeposit" type="button">ጥያቄ ላክ</button><div id="depositMessage" class="muted" role="status" aria-live="polite" style="margin-top:8px">ይህ የDEMO ጥያቄ ነው፤ ክፍያው Admin እስኪያረጋግጥ ድረስ Wallet አይጨምርም።</div></div>
+<button id="submitDeposit" type="button">ጥያቄ ላክ</button><div id="depositMessage" class="muted" role="status" aria-live="polite" style="margin-top:8px">ይህ የሙከራ ጥያቄ ነው፤ ክፍያው Admin እስኪያረጋግጥ ድረስ Wallet አይጨምርም።</div></div>
 <h2 style="margin-top:16px">የጥያቄ ሁኔታ</h2><div id="myDepositRequests" class="notice">ጥያቄዎች የሉም።</div>
-<p class="foot">የDEMO ቁጥሮቹ በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ፤ የእውነተኛ ገንዘብ ዋጋ የላቸውም።</p>
+<p class="foot">የሙከራ ቁጥሮቹ በዚህ መሣሪያ ላይ ብቻ ይቀመጣሉ፤ የእውነተኛ ገንዘብ ዋጋ የላቸውም።</p>
 </div>
 </section>
 <section class="panel tab-page hidden" id="withdrawPage">
@@ -2054,7 +2054,7 @@ async function refresh(){
     paintGame();
     if(!window.__bingoConnectionNoticeShown){
       window.__bingoConnectionNoticeShown=true;
-      say("✓ ከCloudflare የጋራ DEMO ጨዋታ ጋር ተገናኝቷል።");
+      say("✓ ከCloudflare የጋራ ጨዋታ ጋር ተገናኝቷል።");
     }
   }catch(e){
     window.__bingoConnectionNoticeShown=false;
@@ -2074,7 +2074,7 @@ async function removeCard(id){
     pendingRemoved.delete(id);
     paintGame();
     await loadWallet();
-    say("✓ ካርድ #"+id+" ተወግዷል፤ 10 DEMO ክሬዲት ወደ Balance ተመልሷል። (እውነተኛ ገንዘብ አይደለም)");
+    say("✓ ካርድ #"+id+" ተወግዷል፤ 10 የሙከራ ክሬዲት ወደ ሂሳብ ተመልሷል።");
   }catch(e){
     pendingRemoved.delete(id);
     await refresh();
@@ -2090,7 +2090,7 @@ async function choose(id){
   pendingSelected.add(id);
   paintCards();
   paintProfile();
-  say("ካርድ #"+id+" በDEMO ስርዓት እየተረጋገጠ ነው...");
+  say("ካርድ #"+id+" እየተረጋገጠ ነው...");
   try{
     const joined=await api("/join",{cardIds:[id]});
     // Use the authoritative game returned by /join immediately. A background
@@ -2104,7 +2104,7 @@ async function choose(id){
     await loadWallet();
     pendingSelected.delete(id);
     paintCards();
-    say("✓ ካርድ #"+id+" ተመዝግቧል። 10 DEMO ክሬዲት ተቀንሷል። (እውነተኛ ገንዘብ አይደለም) ቀሪ DEMO Balance: "+Number(joined.balance||0).toFixed(2));
+    say("✓ ካርድ #"+id+" ተመዝግቧል። 10 የሙከራ ክሬዲት ተቀንሷል። ቀሪ ሂሳብ: "+Number(joined.balance||0).toFixed(2));
   }catch(e){
     pendingSelected.delete(id);
     paintCards();
@@ -2171,7 +2171,7 @@ $("walletAdminRefresh").onclick=()=>adminWalletAction("get");
 $("pauseGame").onclick=()=>adminGameAction("pause");
 $("resumeGame").onclick=()=>adminGameAction("resume");
 $("reset").onclick = async () => {
-  if (!confirm("የDEMO ዙሩን ዳግም መጀመር ይፈልጋሉ?")) return;
+  if (!confirm("ዙሩን ዳግም መጀመር ይፈልጋሉ?")) return;
   const button = $("reset");button.disabled = true;
   try {
     say("⏳ የቀድሞው ዙር በማጥፋት ላይ...");
@@ -2179,7 +2179,7 @@ $("reset").onclick = async () => {
     if (!result.ok || !result.game) throw new Error("አዲስ ዙር መፍጠር አልተቻለም።");
     game = result.game;paintGame();
     await loadAdminHistory();
-    say("✓ የቀድሞው ዙር ተጠናቋል። አዲስ DEMO ዙር ተጀምሯል።");
+    say("✓ የቀድሞው ዙር ተጠናቋል። አዲስ ዙር ተጀምሯል።");
   } catch (e) {say("❌ Reset Error: " + e.message);}
   finally {button.disabled = false;}
 };
@@ -2204,7 +2204,7 @@ async function loadWallet(){
     if($("Income"))$("Income").textContent=tx.filter(t=>["deposit","card_refund","admin_adjustment","admin_add","bingo_prize","withdrawal_refund","referral_bonus"].includes(t.type)).reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
     if($("Expense"))$("Expense").textContent=tx.filter(t=>["withdraw","withdrawal_pending","withdrawal_approved"].includes(t.type)&&!String(t.note||"").startsWith("Bingo card fee:")).reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ETB";
     const transactions=$("demoTransactions");
-    if(transactions){const ordered=[...tx].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));transactions.innerHTML=ordered.length?ordered.map(t=>{const positive=["deposit","card_refund","bingo_prize","admin_add","admin_adjustment","withdrawal_refund","referral_bonus"].includes(t.type);const sign=positive?"+":"−";const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({deposit:"Deposit",card_purchase:"Bingo ካርድ ክፍያ",card_refund:"Bingo ካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል — ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin Wallet ጨመረ",admin_subtract:"Admin ቀነሰ",referral_bonus:"Referral ጉርሻ"})[t.type]||t.type;const date=new Date(t.createdAt);return '<div class="notice" style="margin-bottom:8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(label)+'</b><b>'+sign+escapeHtml(Math.abs(Number(t.amount||0)).toFixed(2))+' ETB</b></div><div class="muted" style="font-size:12px">'+escapeHtml(t.note||"")+((t.adminId||t.reviewedBy)?" · የፈጸመው ID: "+escapeHtml(t.adminId||t.reviewedBy):"")+(t.operationId?" · Ref: "+escapeHtml(t.operationId):"")+"</div><div class=\"muted\" style=\"font-size:11px\">"+(Number.isNaN(date.getTime())?"ቀን አልታወቀም":date.toLocaleString())+"</div></div>";}).join(""):"ገና የDEMO ግብይት የለም።";}
+    if(transactions){const ordered=[...tx].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));transactions.innerHTML=ordered.length?ordered.map(t=>{const positive=["deposit","card_refund","bingo_prize","admin_add","admin_adjustment","withdrawal_refund","referral_bonus"].includes(t.type);const sign=positive?"+":"−";const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({deposit:"Deposit",card_purchase:"Bingo ካርድ ክፍያ",card_refund:"Bingo ካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል — ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin Wallet ጨመረ",admin_subtract:"Admin ቀነሰ",referral_bonus:"Referral ጉርሻ"})[t.type]||t.type;const date=new Date(t.createdAt);return '<div class="notice" style="margin-bottom:8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(label)+'</b><b>'+sign+escapeHtml(Math.abs(Number(t.amount||0)).toFixed(2))+' ETB</b></div><div class="muted" style="font-size:12px">'+escapeHtml(t.note||"")+((t.adminId||t.reviewedBy)?" · የፈጸመው ID: "+escapeHtml(t.adminId||t.reviewedBy):"")+(t.operationId?" · Ref: "+escapeHtml(t.operationId):"")+"</div><div class=\"muted\" style=\"font-size:11px\">"+(Number.isNaN(date.getTime())?"ቀን አልታወቀም":date.toLocaleString())+"</div></div>";}).join(""):"ገና ግብይት የለም።";}
   }catch(e){
     const transactions=$("demoTransactions");if(transactions)transactions.textContent="Wallet መጫን አልተቻለም፦ "+e.message;
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="Balance ማሳየት አልተቻለም። ኔትወርክን ያረጋግጡ።";
@@ -2284,7 +2284,7 @@ $("submitDeposit").onclick=async()=>{
   btn.disabled=true;
   try{
     await api("/deposit-request",{method:$("depositMethod").value,amount,reference});
-    $("depositMessage").textContent="✓ የDEMO ጥያቄዎ ተልኳል። Admin እስኪመልስ ይጠብቁ።";
+    $("depositMessage").textContent="✓ ጥያቄዎ ተልኳል። Admin እስኪመልስ ይጠብቁ።";
     $("depositAmount").value="";$("depositReference").value="";
     await loadWallet();await loadMyDepositRequests();await loadMyWithdrawalRequests();
   }catch(e){$("depositMessage").textContent="❌ "+e.message;}
