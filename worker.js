@@ -45,6 +45,11 @@ function financeReviewAuthorizationError(userId, request, assignments = {}, agen
   }
   return null;
 }
+function hasUnresolvedFinancialRequest(deposits = [], withdrawals = [], playerId) {
+  const id = String(playerId);
+  return (Array.isArray(deposits) && deposits.some(r => String(r.playerId) === id && r.status === "pending")) ||
+    (Array.isArray(withdrawals) && withdrawals.some(r => String(r.playerId) === id && ["pending", "approved_pending_payout"].includes(r.status)));
+}
 function retainHistory(records) {
   return (Array.isArray(records) ? records : []).slice(0, HISTORY_LIMIT);
 }
@@ -1625,9 +1630,7 @@ var BingoRoom = class {
         }
         const depositRequests = await txn.get("depositRequests") || [];
         const withdrawalRequests = await txn.get("withdrawalRequests") || [];
-        const hasPendingFinancialRequest =
-          depositRequests.some(r => String(r.playerId) === userId && r.status === "pending") ||
-          withdrawalRequests.some(r => String(r.playerId) === userId && r.status === "pending");
+        const hasPendingFinancialRequest = hasUnresolvedFinancialRequest(depositRequests, withdrawalRequests, userId);
         if (hasPendingFinancialRequest) {
           return { error: "Resolve all pending deposit or withdrawal requests before deleting your account." };
         }
@@ -2051,7 +2054,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
