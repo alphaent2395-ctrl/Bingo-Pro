@@ -2321,7 +2321,7 @@ function renderAdminLedgerEntries(source){
   money("periodPrizesPaid",sum("bingo_prize_paid","amount"));
   money("periodDeposits",sum("deposit_accepted","amount"));
   money("periodWithdrawals",sum("withdrawal_accepted","amount"));
-  money("periodPendingWithdrawals",sum("withdrawal_pending","amount")-sum("withdrawal_accepted","pendingDelta")*-1-sum("withdrawal_refunded","pendingDelta")*-1);
+  money("periodPendingWithdrawals",sum("withdrawal_pending","amount")-sum("withdrawal_approved_pending_payout","pendingDelta")*-1-sum("withdrawal_accepted","pendingDelta")*-1-sum("withdrawal_refunded","pendingDelta")*-1);
   money("periodWithdrawalRefunds",sum("withdrawal_refunded","amount"));
   money("periodApprovedPendingPayout",sum("withdrawal_approved_pending_payout","amount"));
   money("periodReferralBonuses",sum("referral_bonus","amount"));
