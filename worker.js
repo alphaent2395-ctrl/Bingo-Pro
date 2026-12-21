@@ -1654,8 +1654,9 @@ var BingoRoom = class {
         if (req.status !== "approved_pending_payout") return { error: "Only an approved, unpaid withdrawal can be marked as paid." };
         const paidAt = Date.now();
         requests[idx] = { ...req, status: "paid", paidAt, paidBy: userId, paidByName: userName };
-        const wallets = await txn.get("wallets") || {};
-        const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
+        const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+        const wallets = await txn.get(walletStoreKey) || {};
+        const wallet = wallets[req.playerId] || (demoMode ? { balance: 1000, transactions: [] } : { balance: 0, transactions: [] });
         const exists = (wallet.transactions || []).some(t => t.id === req.id);
         wallet.transactions = exists
           ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdraw", paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal በእውነት ተከፍሏል።" } : t).slice(0, 100)
