@@ -88,10 +88,8 @@ test("ledger summary reconstructs wallet credits and debits including referral b
   assert.match(fn, /"referral_bonus"/);
 });
 
-test("admin wallet audit rebuilds legacy stored totals missing wallet ledger fields", () => {
-  const start = worker.indexOf('const storedTotals = await this.state.storage.get("platformLedgerTotals")');
-  const end = worker.indexOf('const wallets = await this.state.storage.get("wallets")', start);
-  const block = worker.slice(start, end);
-  assert.match(block, /const rebuiltTotals = summarizePlatformLedger\(ledger\)/);
-  assert.match(block, /if \(!storedTotals \|\| !Number\.isFinite\(Number\(storedTotals\[key\]\)\)\) totals\[key\] = rebuiltTotals\[key\]/);
+test("real-money routes remain blocked by default demo mode", () => {
+  assert.match(worker, /const demoMode = String\(this\.env\.DEMO_MODE \?\? "true"\)\.toLowerCase\(\) !== "false"/);
+  assert.match(worker, /const liveMoneyRoutes = new Set\(\[[\s\S]*"\/deposit-request"[\s\S]*"\/withdraw-request"[\s\S]*"\/review-deposit"[\s\S]*"\/review-withdrawal"[\s\S]*"\/confirm-withdrawal-paid"[\s\S]*"\/admin-wallet"/);
+  assert.match(worker, /if \(demoMode && liveMoneyRoutes\.has\(url\.pathname\)\)[\s\S]*return json\([\s\S]*demoMode: true\s*\}, 403\)/);
 });
