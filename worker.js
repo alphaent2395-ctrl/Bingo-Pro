@@ -253,7 +253,9 @@ function addPlatformLedgerEntry(totals, item) {
   const amount = Number(item.amount) || 0;
   if (item.type === "deposit_accepted") next.depositCredits += amount;
   if (item.type === "withdrawal_pending") next.pendingWithdrawals += amount;
-  if (item.type === "withdrawal_accepted") { next.withdrawalPaid += amount; next.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0; }
+  if (item.type === "withdrawal_accepted") next.withdrawalPaid += amount;
+  // A withdrawal leaves the pending queue when it is approved or refunded.
+  // Marking an already-approved request as paid must not subtract it twice.
   if (item.type === "withdrawal_approved_pending_payout") next.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0;
   if (item.type === "withdrawal_refunded") { next.withdrawalRefunds += amount; next.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0; }
   if (item.type === "bingo_prize_paid") next.prizesPaid += amount;
@@ -344,7 +346,7 @@ function summarizePlatformLedger(ledger) {
     if (item.type === "withdrawal_accepted") sum.withdrawalPaid += amount;
     if (item.type === "withdrawal_refunded") sum.withdrawalRefunds += amount;
     if (item.type === "withdrawal_pending") sum.pendingWithdrawals += amount;
-    if (item.type === "withdrawal_accepted" || item.type === "withdrawal_refunded" || item.type === "withdrawal_approved_pending_payout") sum.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0;
+    if (item.type === "withdrawal_refunded" || item.type === "withdrawal_approved_pending_payout") sum.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0;
     if (item.type === "bingo_prize_paid") sum.prizesPaid += amount;
     if (item.type === "admin_wallet_credit") sum.adminWalletCredits += amount;
     if (item.type === "admin_wallet_debit") sum.adminWalletDebits += amount;
