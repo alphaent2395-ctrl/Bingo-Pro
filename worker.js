@@ -626,7 +626,7 @@ var BingoRoom = class {
     // Keep all real-money routes closed until the project is licensed and explicitly switched live.
     const demoMode = String(this.env.DEMO_MODE ?? "true").toLowerCase() !== "false";
     if (isDemoMoneyRouteBlocked(demoMode, url.pathname)) {
-      return json({ error: "የሙከራ (DEMO) ሁኔታ ነው። የእውነተኛ ገንዘብ ግብይቶች እስኪፈቀዱ ድረስ ተዘግተዋል።", demoMode: true }, 403);
+      return json({ error: "ይህ የገንዘብ አገልግሎት ገና አልተፈቀደም።", demoMode: true }, 403);
     }
     if (method === "GET" && url.pathname === "/agent-customers") {
       const agents = await this.state.storage.get("agents") || {};
@@ -1767,7 +1767,7 @@ var BingoRoom = class {
         const wallets = await txn.get("wallets") || {};
         const walletBalance = Number(wallets[userId]?.balance) || 0;
         if (walletBalance > 0) {
-          return { error: "Use or withdraw your remaining demo wallet balance before deleting your account." };
+          return { error: "Please resolve your remaining wallet balance before deleting your account." };
         }
         for (const [cardId, ownerId] of Object.entries(g.cards || {})) {
           if (String(ownerId) === userId) delete g.cards[cardId];
