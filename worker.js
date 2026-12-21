@@ -1346,13 +1346,10 @@ var BingoRoom = class {
         }
         entries = [...byId.values()].sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0, 20000);
       }
-      const storedTotals = await this.state.storage.get("platformLedgerTotals");
-      const rebuiltTotals = summarizePlatformLedger(ledger);
-      // Older stored totals predate walletLedgerCredits/Debits; rebuild missing fields from ledger entries.
-      const totals = { ...rebuiltTotals, ...(storedTotals || {}) };
-      for (const key of ["walletLedgerCredits", "walletLedgerDebits", "walletLedgerNet"]) {
-        if (!storedTotals || !Number.isFinite(Number(storedTotals[key]))) totals[key] = rebuiltTotals[key];
-      }
+      // The ledger is the source of truth. Rebuild every aggregate from its entries
+      // so stale or partially written cached totals cannot hide accepted deposits.
+      const totals = summarizePlatformLedger(ledger);
+      await this.state.storage.put("platformLedgerTotals", totals);
       const wallets = await this.state.storage.get("wallets") || {};
       let walletBalanceTotal = 0;
       let negativeBalanceCount = 0;
