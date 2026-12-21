@@ -1479,7 +1479,7 @@ body.game-live #gamePage #history{
   <div class="home-round-strip"><span>የአሁኑ ዙር</span><b id="homeRoundId">NB-000000</b><span id="homeRoundPhase">ተጫዋቾችን በመጠበቅ ላይ</span></div>
 </div>
 <div id="homeBalancePanel" class="home-balance-only"><b id="homeBalance">0.00 ETB</b><button id="homeDepositPlus" class="home-deposit-plus" type="button" aria-label="Deposit" title="Deposit">+</button><span id="homeBalanceStatus" hidden></span><button id="refreshHomeBalance" type="button" hidden aria-hidden="true" tabindex="-1"></button></div>
-<h2>🎟 ካርድ ምረጥ (1–600)</h2><p class="muted">አንድ ካርድ 10 ETB ነው። ካርድ ሲመርጡ ከDEMO Balance ይቀነሳል።</p>
+<h2>🎟 ካርድ ምረጥ (1–600)</h2><p class="muted">አንድ ካርድ 10 ETB ነው። ካርድ ሲመርጡ ከWallet ቀሪ ሂሳብ ይቀነሳል።</p>
 <div class="card-scroll-hint">ከ1–600 ያሉትን ካርዶች በስክሮል ይመልከቱ፤ ለመምረጥ ካርዱን ይጫኑ።</div>
 <div id="cardGrid" class="grid card-picker-scroll"></div>
 <div class="home-card-stats"><span>የእኔ ካርዶች፦ <b id="mine">0</b></span><span>🏆 ደራሽ፦ <b id="homeJackpot">0.00 ETB</b></span><span hidden id="timer">--</span></div>
@@ -1554,7 +1554,7 @@ body.game-live #gamePage #history{
   <div class="notice">⬆ ጠቅላላ Withdraw<br><b id="Expense" style="font-size:18px">0.00 ETB</b></div>
 </div>
 <div class="wallet-history-heading">RECENT HISTORY (የቅርብ ግብይቶች)</div>
-<div id="demoTransactions" class="wallet-history-panel">ገና የDEMO ግብይት የለም።</div>
+<div id="demoTransactions" class="wallet-history-panel">ገና ግብይት የለም።</div>
 </section>
 <section class="panel tab-page hidden" id="depositPage">
 <div class="deposit-heading"><div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromDeposit">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💳 DEPOSIT</h2></div><button type="button" id="closeDeposit" class="deposit-close" aria-label="Close deposit" title="Close">×</button></div>
@@ -1578,11 +1578,11 @@ body.game-live #gamePage #history{
 <section class="panel tab-page hidden" id="withdrawPage">
 <div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromWithdraw">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💸 WITHDRAW</h2></div>
 <div id="walletWithdrawPanel" class="wallet-extra"><h2 style="margin-top:16px">💸 Withdrawal ጥያቄ</h2>
-<div class="notice"><div class="muted" style="margin-bottom:10px">ያለዎት DEMO ቀሪ ሂሳብ፦ <b id="withdrawAvailableBalance">0.00 ETB</b></div><label for="withdrawMethod">የመቀበያ ዘዴ</label><select id="withdrawMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
+<div class="notice"><div class="muted" style="margin-bottom:10px">ያለዎት ቀሪ ሂሳብ፦ <b id="withdrawAvailableBalance">0.00 ETB</b></div><label for="withdrawMethod">የመቀበያ ዘዴ</label><select id="withdrawMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option>Telebirr</option><option>CBE Birr</option><option>CBE Bank</option></select>
 <label for="withdrawAmount">የሚወጣ መጠን (ETB)</label><input id="withdrawAmount" type="number" min="0.01" max="5000" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
 <label for="withdrawAccount">የመቀበያ ሂሳብ / ስልክ ቁጥር</label><input id="withdrawAccount" maxlength="80" placeholder="የሂሳብ ቁጥር" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
 <label for="withdrawAccountName">የሂሳብ ባለቤት ስም</label><input id="withdrawAccountName" maxlength="80" placeholder="ሙሉ ስም" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<button id="submitWithdrawal" type="button">Withdrawal ጥያቄ ላክ</button><div id="withdrawMessage" class="muted" style="margin-top:8px">ጥያቄው Admin እስኪያጸድቅ ድረስ መጠኑ ከDEMO Balance ይያዛል።</div></div>
+<button id="submitWithdrawal" type="button">Withdrawal ጥያቄ ላክ</button><div id="withdrawMessage" class="muted" style="margin-top:8px">ጥያቄው Admin እስኪያጸድቅ ድረስ መጠኑ ከWallet ቀሪ ሂሳብ ይያዛል።</div></div>
 <h3>የWithdrawal ጥያቄዎቼ</h3><div id="myWithdrawalRequests" class="notice">ጥያቄዎች የሉም።</div>
 </div>
 </section>
@@ -1594,7 +1594,7 @@ body.game-live #gamePage #history{
 <div class="admin-stats"><div class="notice">👥 ተጫዋቾች፦ <b id="adminPlayers">0</b></div><div class="notice">🎟 ካርዶች፦ <b id="adminCards">0</b></div><div class="notice">🔢 የተጠሩ ቁጥሮች፦ <b id="adminCalls">0</b>/75</div><div class="notice">🏆 የዙሩ አሸናፊዎች፦ <b id="adminWinners">0</b></div></div>
 </section>
 <section class="admin-section"><h3>💳 የክፍያ ጥያቄዎች</h3>
-<h4>📥 የDEMO ክፍያ ጥያቄዎች</h4><div id="adminDepositRequests" class="winner-list"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
+<h4>📥 የDeposit ጥያቄዎች</h4><div id="adminDepositRequests" class="winner-list"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 <h4>💸 የWithdrawal ጥያቄዎች — Admin ቁጥጥር</h4><div id="adminWithdrawalRequests" class="winner-list"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 </section>
 <section class="admin-section admin-collapsible"><details><summary>👛 Wallet ቁጥጥር <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="notice"><label for="walletUserId">የተጫዋቹ Telegram ID</label><input id="walletUserId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminAmount">መጠን (ETB)</label><input id="walletAdminAmount" type="number" min="0.01" step="0.01" placeholder="100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><div class="row"><button id="walletAdminAdd">＋ ጨምር</button><button id="walletAdminSubtract" class="danger">－ ቀንስ</button><button id="walletAdminRefresh" class="secondary">አድስ</button></div><div id="adminWalletList" style="margin-top:12px">Wallet ዝርዝር</div></div></div></details></section>
@@ -1609,12 +1609,12 @@ body.game-live #gamePage #history{
 <section class="admin-section admin-collapsible"><details><summary>🛡 የተጫዋቾች ቁጥጥር <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content">
 <div class="notice"><label for="moderatePlayerId">የተጫዋቹ Telegram ID</label><input id="moderatePlayerId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="moderateReason">የእገዳ ምክንያት (አማራጭ)</label><input id="moderateReason" placeholder="ምክንያት" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><div class="row"><button id="banPlayer" class="danger">⛔ አግድ</button><button id="unbanPlayer" class="success">✓ እገዳ አንሳ</button><button id="refreshBans" class="secondary">የታገዱትን አሳይ</button></div><div id="bannedPlayers" style="margin-top:10px">የታገዱ ተጫዋቾች ዝርዝር</div></div>
 <div id="adminPlayerList" class="winner-list"><div class="notice">ገና ተጫዋች የለም።</div></div></div></details></section>
-<section class="admin-section admin-collapsible"><details><summary>🎮 የዙር መቆጣጠሪያ <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="row"><button id="pauseGame" class="secondary">⏸ Pause</button><button id="resumeGame" class="success">▶ Resume</button></div><button id="reset" class="danger">አዲስ DEMO ዙር ጀምር</button><div class="foot">የአሁኑን DEMO ዙር መረጃ ብቻ ያሳያል።</div></div></details></section>
+<section class="admin-section admin-collapsible"><details><summary>🎮 የዙር መቆጣጠሪያ <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="row"><button id="pauseGame" class="secondary">⏸ Pause</button><button id="resumeGame" class="success">▶ Resume</button></div><button id="reset" class="danger">አዲስ ዙር ጀምር</button><div class="foot">የአሁኑን ዙር መረጃ ያሳያል።</div></div></details></section>
 <section class="admin-section admin-collapsible"><details><summary>🗂 የቀድሞ ዙሮችና አሸናፊዎች <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><h4>🗂 የቀደሙ ዙሮች</h4><div id="gamesHistory" class="notice">ገና የተጠናቀቀ ዙር የለም።</div><h4>🏆 የዙሩ አሸናፊዎች</h4><div id="winnersHistory" class="notice">ገና የአሸናፊ ታሪክ የለም።</div></div></details></section>
 </div><div id="adminDenied" class="notice">ይህ ገጽ ለአስተዳዳሪ ብቻ ነው።</div>
 </section>
 <section class="panel tab-page hidden" id="agentPage"><h2>🧑‍💼 Agent Dashboard</h2><button id="agentRefresh" class="secondary">↻ አድስ</button><div id="agentSummary" class="notice"></div><h3>የእኔ ደንበኞች</h3><div id="agentCustomers" class="notice">ደንበኞችን በመጫን ላይ...</div><h3>Deposit Requests</h3><div id="agentDepositRequests" class="notice"></div><h3>Withdrawal Requests</h3><div id="agentWithdrawalRequests" class="notice"></div><h3>የእኔ የማጽደቅ ታሪክ</h3><div id="agentPersonalApprovalHistory" class="notice">ታሪክ በመጫን ላይ...</div><h3>የኮሚሽን ክፍያ ታሪክ</h3><div id="agentCommissionPayoutHistory" class="notice">ታሪክ በመጫን ላይ...</div></section>
-<p class="foot">የጨዋታ መረጃ በCloudflare ላይ ይቀመጣል። ሁሉም ተጫዋቾች አንድ የDEMO ዙር ይጋራሉ።</p>
+<p class="foot">የጨዋታ መረጃ በCloudflare ላይ ይቀመጣል። ሁሉም ተጫዋቾች አንድ የጋራ ዙር ይጋራሉ።</p>
 </main>
 <nav id="bottomNav" aria-label="Main navigation">
 <button data-tab="home" class="active">⌂<small>Home</small></button>
@@ -1665,7 +1665,6 @@ function escapeHtml(value){
   })[ch]);
 }
 async function api(path, body){
-  if(!DEMO_MODE) throw new Error("DEMO mode is disabled.");
   // Public completed-round history is intentionally readable without Telegram identity.
   // Every wallet, player, and admin route still requires verified Telegram initData.
   if(!initData && !(path==="/public-history" && body===undefined)) throw new Error("BINGO PRO ን ከTelegram Bot ውስጥ በStart ይክፈቱ።");
@@ -2118,7 +2117,7 @@ async function adminWalletAction(action){
     const data=await api("/admin-wallet",{playerId,action,amount,operationId});
     if(!data.ok)throw new Error(data.error||"Wallet ማሻሻል አልተቻለም።");
     $("adminWalletList").innerHTML="<div class=notice><b>Telegram ID:</b> "+escapeHtml(data.playerId)+"<br><b>Balance:</b> "+Number(data.balance||0).toFixed(2)+" ETB</div>"+(data.transactions||[]).slice(0,10).map(t=>"<div class=notice>"+escapeHtml(t.note||t.type)+" · "+Number(t.amount||0).toFixed(2)+" ETB</div>").join("");
-    if(action!=="get"){$("walletAdminAmount").value="";say("✓ DEMO Wallet ተሻሽሏል።");}
+    if(action!=="get"){$("walletAdminAmount").value="";say("✓ Wallet ተሻሽሏል።");}
   }catch(e){say("❌ "+e.message);}
   finally{buttons.forEach(b=>b.disabled=false);}
 }
