@@ -1684,6 +1684,7 @@ const pendingSelected = new Set();
 const pendingRemoved = new Set();
 let lastWinnerKey = "";
 let audioContext = null;
+let speechEnabled = false;
 let lastAnnouncedNumber = null;
 let lastAnnouncedCallCount = null;
 let myHistory = {winners:[],games:[]};
@@ -1816,15 +1817,14 @@ function playBingoSound(){
   }catch(e){console.warn("BINGO sound unavailable",e);}
 }
 function announceCalledNumber(number){
-  if(!Number.isInteger(Number(number))||Number(number)<1||Number(number)>75)return;
-  // Always provide a local audio cue; speech support varies by device and installed voices.
-  playBingoSound();
-  if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined")return;
   const value=Number(number);
+  if(!Number.isInteger(value)||value<1||value>75)return;
+  // The short tone is attempted for every call; speech is enabled only after a user gesture.
+  playBingoSound();
+  if(!speechEnabled||!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined")return;
   const letterAmharic={B:"ቢ",I:"አይ",N:"ኤን",G:"ጂ",O:"ኦ"}[letters[Math.floor((value-1)/15)]];
   const utterance=new SpeechSynthesisUtterance(letterAmharic+" "+value+" ቁጥር");
   utterance.lang="am-ET";utterance.rate=0.82;utterance.pitch=1;
-  // Prefer an installed Amharic voice when the device provides one.
   const voices=window.speechSynthesis.getVoices?.()||[];
   const amharicVoice=voices.find(voice=>/^am([_-]|$)/i.test(voice.lang));
   if(amharicVoice)utterance.voice=amharicVoice;
@@ -1845,12 +1845,20 @@ $("enableAlerts").addEventListener("click",async()=>{
   try{
     audioContext ||= new (window.AudioContext||window.webkitAudioContext)();
     await audioContext.resume();
+    if("speechSynthesis" in window&&typeof SpeechSynthesisUtterance!=="undefined"){
+      speechEnabled=true;
+      // Prime speech output inside this tap so Android/Telegram can allow later automatic calls.
+      const prime=new SpeechSynthesisUtterance(" ");
+      prime.lang="am-ET";prime.volume=0;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(prime);
+    }
     if("Notification" in window){
       const permission=await Notification.requestPermission();
-      $("alertStatus").textContent=permission==="granted"?"🔔 ድምፅና ማሳወቂያ በርቷል":"የBrowser ማሳወቂያ ፈቃድ አልተሰጠም፤ ድምፅ ግን ይሰራል።";
-    }else $("alertStatus").textContent="ይህ Browser ማሳወቂያን አይደግፍም፤ ድምፅ ይሰራል።";
+      $("alertStatus").textContent=permission==="granted"?"🔔 የአማርኛ ድምፅና ማሳወቂያ በርቷል":"የማሳወቂያ ፈቃድ አልተሰጠም፤ የድምፅ ጥሪ ግን ተከፍቷል።";
+    }else $("alertStatus").textContent="የአማርኛ ድምፅ ተከፍቷል፤ Browser ማሳወቂያን አይደግፍም።";
     playBingoSound();
-  }catch(e){$("alertStatus").textContent="ማሳወቂያ ማንቃት አልተቻለም።";}
+  }catch(e){$("alertStatus").textContent="ድምፅ ማንቃት አልተቻለም፤ እንደገና ይሞክሩ።";}
 });
 function paintGame(){
   // API/JSON may deliver called numbers as strings; normalize once so board, history, and cards all mark consistently.
