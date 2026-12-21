@@ -2592,7 +2592,7 @@ function showTab(tab){
         console.warn("Telegram fullscreen request failed",error);
       }
     }
-    loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadBannedPlayers();loadAdminAgents();loadAgentApprovalHistory();
+    loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadAdminPlatformLedger();loadBannedPlayers();loadAdminAgents();loadAgentApprovalHistory();
   }
   if(tab==="agent")loadAgentInbox();
   if(tab==="wallet"){refreshWalletView();}
