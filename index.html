@@ -2243,16 +2243,17 @@ async function loadAdminWithdrawals(){
   try{
     const data=await api("/admin-withdrawals");
     const list=Array.isArray(data.requests)?data.requests:[];
-    const labels={pending:"በመጠባበቅ ላይ",accepted:"ብር ተፈቅዷል",rejected:"ተከልክሏል",approved:"ብር ተፈቅዷል"};
+    const labels={pending:"በመጠባበቅ ላይ (Demo)",accepted:"በDemo ተፈቅዷል",rejected:"በDemo ተከልክሏል",approved:"በDemo ተፈቅዷል"};
+    const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr (Demo)","DEMO-CBEBIRR":"CBE Birr (Demo)","DEMO-CBE":"CBE Bank (Demo)","Points":"Demo ብር"})[String(m||"")]||"Demo ብር";
     $("adminWithdrawalRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{
       const status=String(r.status||"");
       const action=status==="pending"
-        ? '<div class="row" style="margin-top:8px"><button data-withdraw-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">Approve ብር</button><button data-withdraw-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>'
+        ? '<div class="row" style="margin-top:8px"><button data-withdraw-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">Demo ብር አጽድቅ</button><button data-withdraw-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>'
         : "";
       const reviewer=r.reviewedBy?'<br>የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+' · '+escapeHtml(r.reviewerRole||""):"";
       const reason=r.reviewReason?'<br>ምክንያት: '+escapeHtml(r.reviewReason):"";
       const paid=r.paidBy?'<br>ክፍያውን ያረጋገጠው: '+escapeHtml(r.paidByName||r.paidBy):"";
-      return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br>ብር · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(labels[status]||status||"ያልታወቀ")+'</b><br><b>ቀሪ ብር: '+Number(r.currentBalance||0).toFixed(2)+'</b><br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+reviewer+reason+'</span>'+action+'</div>';
+      return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br><span class="badge">DEMO</span> '+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(labels[status]||status||"ያልታወቀ")+'</b><br><b>ቀሪ ብር: '+Number(r.currentBalance||0).toFixed(2)+'</b><br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+reviewer+reason+'</span>'+action+'</div>';
     }).join(""):"የWithdrawal ታሪክ የለም።";
   }catch(e){$("adminWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
 }
@@ -2260,7 +2261,7 @@ $("adminWithdrawalRequests")?.addEventListener("click",async e=>{
   const btn=e.target.closest("[data-withdraw-review]");if(!btn)return;
   const decision=btn.dataset.withdrawReview;
   const reason=decision==="reject"?(prompt("የመከልከያ ምክንያት (አማራጭ):")||""):"";
-  if(decision==="accept"&&!confirm("ይህን ብር ጥያቄ ማጽደቅ ይፈልጋሉ?"))return;
+  if(decision==="accept"&&!confirm("ይህን Demo የብር ጥያቄ ማጽደቅ ይፈልጋሉ? እውነተኛ ክፍያ አይፈጸምም።"))return;
   btn.disabled=true;
   try{await api("/review-withdrawal",{id:btn.dataset.id,decision,reason});await Promise.all([loadAdminWithdrawals(),loadAdminHistory(),loadAdminPlatformLedger()]);say("✓ ብር ጥያቄው ተመልሷል።");}
   catch(e){alert("ማስተናገድ አልተቻለም፦ "+e.message);btn.disabled=false;}
@@ -2293,7 +2294,8 @@ async function loadAdminDeposits(){
   try{
     const data=await api("/admin-deposits");
     const list=Array.isArray(data.requests)?data.requests:[];
-    $("adminDepositRequests").innerHTML=list.length?list.map(r=>'<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br>'+escapeHtml(r.method)+' · '+Number(r.amount).toFixed(2)+' ብር<br>Ref: '+escapeHtml(r.reference)+'<br><span class="muted">'+new Date(r.createdAt).toLocaleString()+'</span><div class="row" style="margin-top:8px"><button data-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">Accept</button><button data-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div></div>').join(""):"ያልተመለሱ ጥያቄዎች የሉም።";
+    const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr (Demo)","DEMO-CBEBIRR":"CBE Birr (Demo)","DEMO-CBE":"CBE Bank (Demo)","Points":"Demo ብር"})[String(m||"")]||"Demo ብር";
+    $("adminDepositRequests").innerHTML=list.length?list.map(r=>'<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br><span class="badge">DEMO</span> '+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br>Demo Ref: '+escapeHtml(r.reference||"—")+'<br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+'</span><div class="row" style="margin-top:8px"><button data-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">Demo ብር ጨምር</button><button data-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div></div>').join(""):"ያልተመለሱ የDemo ጥያቄዎች የሉም።";
   }catch(e){$("adminDepositRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
 }
 $("adminDepositRequests")?.addEventListener("click",async e=>{
