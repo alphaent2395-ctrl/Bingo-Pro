@@ -2133,8 +2133,9 @@ $("reset").onclick = async () => {
   finally {button.disabled = false;}
 };
 let walletLoading=false;
+let walletRefreshQueued=false;
 async function loadWallet(){
-  if(walletLoading)return;
+  if(walletLoading){walletRefreshQueued=true;return;}
   walletLoading=true;
   try{
     const data=await api("/wallet");
@@ -2156,7 +2157,12 @@ async function loadWallet(){
   }catch(e){
     const transactions=$("demoTransactions");if(transactions)transactions.textContent="Wallet መጫን አልተቻለም፦ "+e.message;
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="Balance ማሳየት አልተቻለም። ኔትወርክን ያረጋግጡ።";
-  }finally{walletLoading=false;}
+  }finally{
+    walletLoading=false;
+    // If a balance-changing action requested a refresh while the previous
+    // request was still in flight, run one fresh read instead of dropping it.
+    if(walletRefreshQueued){walletRefreshQueued=false;void loadWallet();}
+  }
 }
 
 async function loadMyWithdrawalRequests(){
