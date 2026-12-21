@@ -1725,6 +1725,16 @@ function addCards(){
     b.type="button";b.className="tile";b.textContent=String(id);b.dataset.id=String(id);
     b.setAttribute("aria-label","ካርድ "+id);
     b.setAttribute("aria-pressed","false");
+    // Bind the tap directly to the button for Telegram WebView compatibility.
+    b.addEventListener("click",event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      if(b.disabled)return;
+      const cardId=Number(b.dataset.id);
+      if(!Number.isInteger(cardId)||cardId<1||cardId>600)return;
+      if(selected.includes(cardId))removeCard(cardId);
+      else choose(cardId);
+    });
     frag.appendChild(b);
   }
   grid.replaceChildren(frag);
@@ -2113,7 +2123,7 @@ async function choose(id){
     await Promise.all([refresh(),loadWallet()]);
   }
 }
-// Each card owns its click handler (see addCards); this avoids missed delegated taps in Telegram WebView.
+// Card taps are bound directly to each button in addCards for WebView compatibility.
 
 $("refresh").onclick=refresh;
 async function adminGameAction(action){
