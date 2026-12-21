@@ -1392,7 +1392,8 @@ var BingoRoom = class {
       const archivedEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
       const lifetimeEntries = mergePlatformLedgerEntries(archivedEntries, ledger);
       const totals = summarizePlatformLedger(lifetimeEntries);
-      const wallets = await this.state.storage.get("wallets") || {};
+      const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+      const wallets = await this.state.storage.get(walletStoreKey) || {};
       let walletBalanceTotal = 0;
       let negativeBalanceCount = 0;
       let invalidBalanceCount = 0;
