@@ -1357,14 +1357,15 @@ var BingoRoom = class {
       return json(result);
     }
     if (url.pathname === "/deposit-request") {
-      const methodName = String(body.method || "Points");
+      const methodName = String(body.method || "");
       const amount = Math.round(Number(body.amount) * 100) / 100;
       const suppliedReference = String(body.reference || "").trim().slice(0, 100);
-      if (methodName !== "Points" || !isValidDepositAmount(amount)) {
-        return json({ error: "Deposit ቢያንስ 40 Points መሆን አለበት።" }, 400);
+      const demoMethods = new Set(["DEMO-TELEBIRR", "DEMO-CBEBIRR", "DEMO-CBE", "Points"]);
+      if (!demoMethods.has(methodName) || !isValidDepositAmount(amount) || suppliedReference.length < 4) {
+        return json({ error: "የDemo ዘዴ ይምረጡ፣ ማጣቀሻ ቢያንስ 4 ቁምፊ እና መጠን ቢያንስ 40 ብር ይሁን።" }, 400);
       }
       const id = crypto.randomUUID();
-      const reference = suppliedReference || ("POINTS-" + id);
+      const reference = suppliedReference || ("DEMO-" + id);
       const normalizedReference = reference.toLowerCase().replace(/\\s+/g, "");
       const request = { id, playerId: userId, playerName: userName, method: "Points", amount, reference, normalizedReference, status: "pending", createdAt: Date.now() };
       const result = await this.state.storage.transaction(async txn => {
@@ -1627,12 +1628,13 @@ var BingoRoom = class {
       return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/withdraw-request") {
-      const methodName = String(body.method || "Points");
+      const methodName = String(body.method || "");
       const amount = Math.round(Number(body.amount) * 100) / 100;
       const account = "";
       const accountName = "";
-      if (methodName !== "Points" || !isValidWithdrawalAmount(amount)) {
-        return json({ error: "Withdrawal ከ0 Points በላይ እና እስከ 5,000 Points (5,000 ጨምሮ) መሆን አለበት።" }, 400);
+      const demoMethods = new Set(["DEMO-TELEBIRR", "DEMO-CBEBIRR", "DEMO-CBE", "Points"]);
+      if (!demoMethods.has(methodName) || !isValidWithdrawalAmount(amount)) {
+        return json({ error: "የDemo ዘዴ ይምረጡ፤ Withdrawal ከ0 በላይ እና እስከ 5,000 ብር ይሁን።" }, 400);
       }
       const result = await this.state.storage.transaction(async txn => {
         const requests = await txn.get("withdrawalRequests") || [];
@@ -1695,7 +1697,7 @@ var BingoRoom = class {
         } else {
           const existing = (wallet.transactions || []).some(t => t.id === req.id);
           wallet.transactions = existing
-            ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: demoMode ? "withdraw" : "withdrawal_approved", reviewedBy: userId, reviewedAt, note: demoMode ? "Withdrawal Points ተፈቅዷል።" : "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።" } : t)
+            ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: demoMode ? "withdraw" : "withdrawal_approved", reviewedBy: userId, reviewedAt, note: demoMode ? "Withdrawal በDemo ተፈቅዷል፤ እውነተኛ ብር አይከፈልም።" : "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።" } : t)
             : [{ id: req.id, type: demoMode ? "withdraw" : "withdrawal_approved", amount: req.amount, note: demoMode ? "Withdrawal Points ተፈቅዷል።" : "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።", reviewedBy: userId, reviewedAt, createdAt: req.createdAt || reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
         }
         wallets[req.playerId] = wallet;
