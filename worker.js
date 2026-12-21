@@ -577,7 +577,8 @@ var BingoRoom = class {
     const demoMode = String(this.env.DEMO_MODE ?? "true").toLowerCase() !== "false";
     const liveMoneyRoutes = new Set([
       "/deposit-request", "/withdraw-request", "/review-deposit",
-      "/review-withdrawal", "/confirm-withdrawal-paid", "/admin-wallet"
+      "/review-withdrawal", "/confirm-withdrawal-paid", "/admin-wallet",
+      "/admin-agent-commission-payout"
     ]);
     if (demoMode && liveMoneyRoutes.has(url.pathname)) {
       return json({ error: "የሙከራ (DEMO) ሁኔታ ነው። የእውነተኛ ገንዘብ ግብይቶች እስኪፈቀዱ ድረስ ተዘግተዋል።", demoMode: true }, 403);
@@ -1230,6 +1231,8 @@ var BingoRoom = class {
       return json({ error: "Invalid JSON" }, 400);
     }
     if (url.pathname === "/register") {
+      // Defer registration in DEMO so referral rewards can be attributed once live mode is legally enabled.
+      if (demoMode) return json({ ok: true, demoMode: true, registrationDeferred: true, rewarded: false });
       // Referral attribution comes only from Telegram initData after HMAC verification.
       // Never trust a referral code supplied in the client-controlled JSON body.
       const rawCode = String(request.headers.get("X-Verified-Referral-Start-Param") || "").trim();
