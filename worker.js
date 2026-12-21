@@ -343,7 +343,7 @@ function summarizePlatformLedger(ledger) {
     if (item.type === "withdrawal_accepted") sum.withdrawalPaid += amount;
     if (item.type === "withdrawal_refunded") sum.withdrawalRefunds += amount;
     if (item.type === "withdrawal_pending") sum.pendingWithdrawals += amount;
-    if (item.type === "withdrawal_approved_pending_payout" || item.type === "withdrawal_accepted" || item.type === "withdrawal_refunded") sum.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0;
+    if (item.type === "withdrawal_accepted" || item.type === "withdrawal_refunded") sum.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0;
     if (item.type === "bingo_prize_paid") sum.prizesPaid += amount;
     if (item.type === "admin_wallet_credit") sum.adminWalletCredits += amount;
     if (item.type === "admin_wallet_debit") sum.adminWalletDebits += amount;
