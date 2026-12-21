@@ -608,10 +608,12 @@ var BingoRoom = class {
       const agents = await this.state.storage.get("agents") || {};
       if (!agents[userId]?.active) return json({ error: "Active agent access required." }, 403);
       const assignments = await this.state.storage.get("agentCustomers") || {};
-      const wallets = await this.state.storage.get("wallets") || {};
+      const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+      const wallets = await this.state.storage.get(walletStoreKey) || {};
       const game = await this.game();
-      const deposits = await this.state.storage.get("depositRequests") || [];
-      const withdrawals = await this.state.storage.get("withdrawalRequests") || [];
+      // Do not expose live financial requests in the isolated test environment.
+      const deposits = demoMode ? [] : (await this.state.storage.get("depositRequests") || []);
+      const withdrawals = demoMode ? [] : (await this.state.storage.get("withdrawalRequests") || []);
       const nameByPlayer = {};
       for (const [playerId, player] of Object.entries(game.players || {})) {
         if (player?.name) nameByPlayer[playerId] = String(player.name).slice(0, 80);
@@ -650,16 +652,16 @@ var BingoRoom = class {
       if (!agents[userId]?.active) return json({ error: "Active agent access required." }, 403);
       const assignments = await this.state.storage.get("agentCustomers") || {};
       const customerIds = new Set(Object.entries(assignments).filter(([, a]) => a.agentId === userId).map(([id]) => id));
-      const deposits = (await this.state.storage.get("depositRequests") || []).filter(r =>
+      const deposits = demoMode ? [] : (await this.state.storage.get("depositRequests") || []).filter(r =>
         r.status === "pending" && String(r.reviewAgentId || r.agentId || assignments[String(r.playerId)]?.agentId || "") === userId);
-      const withdrawals = (await this.state.storage.get("withdrawalRequests") || []).filter(r =>
+      const withdrawals = demoMode ? [] : (await this.state.storage.get("withdrawalRequests") || []).filter(r =>
         r.status === "pending" && String(r.reviewAgentId || r.agentId || assignments[String(r.playerId)]?.agentId || "") === userId);
       return json({ ok: true, deposits, withdrawals, customerCount: customerIds.size });
     }
     if (method === "GET" && url.pathname === "/agent-approval-history") {
       const agents = await this.state.storage.get("agents") || {};
       if (!agents[userId]?.active) return json({ error: "Active agent access required." }, 403);
-      const history = await this.state.storage.get("agentApprovalHistory") || [];
+      const history = demoMode ? [] : (await this.state.storage.get("agentApprovalHistory") || []);
       const ownHistory = history.filter(item => String(item.reviewerId) === userId);
       return json({ ok: true, history: ownHistory.slice(0, 300) });
     }
@@ -667,9 +669,10 @@ var BingoRoom = class {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const agents = await this.state.storage.get("agents") || {};
       const assignments = await this.state.storage.get("agentCustomers") || {};
-      const deposits = await this.state.storage.get("depositRequests") || [];
-      const withdrawals = await this.state.storage.get("withdrawalRequests") || [];
-      const wallets = await this.state.storage.get("wallets") || {};
+      const deposits = demoMode ? [] : (await this.state.storage.get("depositRequests") || []);
+      const withdrawals = demoMode ? [] : (await this.state.storage.get("withdrawalRequests") || []);
+      const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+      const wallets = await this.state.storage.get(walletStoreKey) || {};
       const nameByPlayer = {};
       const game = await this.state.storage.get("game");
       for (const [playerId, player] of Object.entries(game?.players || {})) nameByPlayer[playerId] = player.name || "";
@@ -701,7 +704,8 @@ var BingoRoom = class {
         const agents = await txn.get("agents") || {};
         if (!agents[agentId]?.active) return { error: "Active Agent አልተገኘም።" };
         const registered = await txn.get("registeredUsers") || {};
-        const wallets = await txn.get("wallets") || {};
+        const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+        const wallets = await txn.get(walletStoreKey) || {};
         const game = await this.gameInTransaction(txn);
         const exists = !!registered[playerId] || !!wallets[playerId] ||
           !!game.players?.[playerId] ||
@@ -711,7 +715,7 @@ var BingoRoom = class {
         const previous = assignments[playerId]?.agentId || null;
         let lockedHistoricalDepositCount = 0;
         let lockedHistoricalWithdrawalCount = 0;
-        if (previous !== agentId) {
+        if (previous !== agentId && !demoMode) {
           const deposits = await txn.get("depositRequests") || [];
           for (const deposit of deposits) {
             if (String(deposit.playerId) !== playerId || deposit.status !== "accepted" || deposit.agentId) continue;
@@ -737,14 +741,14 @@ var BingoRoom = class {
         // the original agent attribution used for historical commission reporting.
         let reroutedDepositCount = 0;
         let reroutedWithdrawalCount = 0;
-        const pendingDeposits = await txn.get("depositRequests") || [];
+        const pendingDeposits = demoMode ? [] : (await txn.get("depositRequests") || []);
         for (const request of pendingDeposits) {
           if (String(request.playerId) !== playerId || request.status !== "pending") continue;
           request.reviewAgentId = agentId;
           reroutedDepositCount++;
         }
         if (reroutedDepositCount) await txn.put("depositRequests", pendingDeposits);
-        const pendingWithdrawals = await txn.get("withdrawalRequests") || [];
+        const pendingWithdrawals = demoMode ? [] : (await txn.get("withdrawalRequests") || []);
         for (const request of pendingWithdrawals) {
           if (String(request.playerId) !== playerId || request.status !== "pending") continue;
           request.reviewAgentId = agentId;
