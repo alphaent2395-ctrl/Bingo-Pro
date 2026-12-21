@@ -1946,8 +1946,12 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
     const grid=makeCard(id),called=new Set(game.calledNumbers||[]);
     return `<div class="mycard"><div class="row"><b>🎟 CARD #${id}</b><span class="muted">${game.phase==="finished"?"ዙሩ ተጠናቋል":"ራስ-ሰር አሸናፊ ማረጋገጫ"}</span></div><div class="board">${letters.map((l,c)=>`<div class="head card-col-${l.toLowerCase()}">${l}</div>`).join("")}${grid.flatMap((row,r)=>row.map((x,c)=>{const hit=x!=="FREE"&&called.has(x);return `<div class="cell card-col-${letters[c].toLowerCase()} ${x==="FREE"?"free":hit?"hit":""} ${hit&&Number(x)===Number(game.currentNumber)?"just-called":""}" aria-label="${letters[c]} ${x}">${x}</div>`;})).join("")}</div></div>`;
   }).join("")||'<div class="muted">እስካሁን ካርድ አልመረጡም።</div>';
-  const countdownDeadline=typeof game.countdownEndsAt==="number"?game.countdownEndsAt:Date.parse(game.countdownEndsAt||"");
-  const secondsLeft=game.phase==="countdown"&&Number.isFinite(countdownDeadline)?Math.max(0,Math.ceil((countdownDeadline-Date.now())/1000)):null;
+  const countdownRaw=Number(game.countdownEndsAt);
+  const countdownDeadline=Number.isFinite(countdownRaw)&&countdownRaw>0
+    ?(countdownRaw<1e12?countdownRaw*1000:countdownRaw)
+    :Date.parse(game.countdownEndsAt||"");
+  const secondsLeft=game.phase==="countdown"&&Number.isFinite(countdownDeadline)
+    ?Math.max(0,Math.ceil((countdownDeadline-Date.now())/1000)):null;
   $("timer").textContent=secondsLeft===null?"--":secondsLeft;
   const countdownStage=$("countdownStage"),countdownRing=$("countdownRing");
   if(countdownStage){
