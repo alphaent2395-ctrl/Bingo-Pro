@@ -7,6 +7,8 @@ on:
     paths:
       - "worker.js"
       - "wrangler.toml"
+      - "wrangler.json"
+      - "wrangler.jsonc"
       - ".github/workflows/deploy-cloudflare.yml"
   workflow_dispatch:
 
