@@ -2341,6 +2341,7 @@ $("exportPlatformLedgerCsv")?.addEventListener("click",async()=>{
   const from=$("ledgerFromDate")?.value||"",to=$("ledgerToDate")?.value||"";
   if(!from||!to){say("ሙሉ የArchive መረጃ ለማውረድ የመጀመሪያና የመጨረሻ ቀን ይምረጡ።");return;}
   if(!(await loadLedgerDateRange()))return;
+  if(window.adminLedgerExportTruncated){say("የመዝገቡ ብዛት 20,000 አልፏል። ሙሉ ሪፖርት ለማውረድ ቀን ክልሉን ያጥቡ።");return;}
   const start=from?new Date(from+"T00:00:00").getTime():-Infinity;
   const end=to?new Date(to+"T23:59:59.999").getTime():Infinity;
   if(from&&to&&start>end){say("የቀን ክልሉ ትክክል አይደለም።");return;}
@@ -2362,6 +2363,7 @@ $("exportPlatformLedgerExcel")?.addEventListener("click",async()=>{
   const from=$("ledgerFromDate")?.value||"",to=$("ledgerToDate")?.value||"";
   if(!from||!to){say("ሙሉ የArchive መረጃ ለማውረድ የመጀመሪያና የመጨረሻ ቀን ይምረጡ።");return;}
   if(!(await loadLedgerDateRange()))return;
+  if(window.adminLedgerExportTruncated){say("የመዝገቡ ብዛት 20,000 አልፏል። ሙሉ ሪፖርት ለማውረድ ቀን ክልሉን ያጥቡ።");return;}
   const start=from?new Date(from+"T00:00:00").getTime():-Infinity;
   const end=to?new Date(to+"T23:59:59.999").getTime():Infinity;
   if(from&&to&&start>end){say("የቀን ክልሉ ትክክል አይደለም።");return;}
@@ -2458,8 +2460,10 @@ async function loadLedgerDateRange(){
   try{
     const data=await api("/admin-platform-ledger?from="+encodeURIComponent(start)+"&to="+encodeURIComponent(end));
     window.adminLedgerEntries=Array.isArray(data.entries)?data.entries:[];
+    window.adminLedgerExportTruncated=Boolean(data.truncated);
+    window.adminLedgerExportTotal=Number(data.totalEntries)||window.adminLedgerEntries.length;
     renderAdminLedgerEntries(window.adminLedgerEntries);
-    $("ledgerFilterNote").textContent="የተጫኑ መዝገቦች፦ "+window.adminLedgerEntries.length+(data.archiveRangeLoaded?" · Archive ተካትቷል":" · Recent Ledger");
+    $("ledgerFilterNote").textContent="የተጫኑ መዝገቦች፦ "+window.adminLedgerEntries.length+" / "+window.adminLedgerExportTotal+(data.archiveRangeLoaded?" · Archive ተካትቷል":" · Recent Ledger")+(data.truncated?" · ዝርዝሩ ተገድቧል":"");
     return true;
   }catch(e){$("ledgerFilterNote").textContent="Archive መፈለግ አልተቻለም፦ "+e.message;return false;}
 }
