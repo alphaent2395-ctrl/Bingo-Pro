@@ -36,7 +36,7 @@ function makeRoom({ phase = "countdown", cards = { "12": "player-1", "13": "play
     }
   };
   return {
-    room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000" }),
+    room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000", DEMO_MODE: "false" }),
     data
   };
 }
