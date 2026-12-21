@@ -1407,15 +1407,23 @@ var BingoRoom = class {
       const latestLedgerEntryAt = lifetimeEntries.length
         ? Math.max(...lifetimeEntries.map(item => Number(item.createdAt) || 0))
         : null;
-      // Match the same wallet store used by player wallet and card operations.
-      // This keeps the admin total aligned with the balances players actually see.
+      // Prefer the active wallet store, but fall back to a player's legacy
+      // wallet when their balance predates the store split. Never add both
+      // records for the same player, so a migrated wallet cannot be double-counted.
       const walletStoreKey = demoMode ? "demoWallets" : "wallets";
-      const wallets = await this.state.storage.get(walletStoreKey) || {};
+      const legacyWalletStoreKey = demoMode ? "wallets" : "demoWallets";
+      const activeWallets = await this.state.storage.get(walletStoreKey) || {};
+      const legacyWallets = await this.state.storage.get(legacyWalletStoreKey) || {};
+      const playerIds = new Set([...Object.keys(legacyWallets), ...Object.keys(activeWallets)]);
       let walletBalanceTotal = 0;
       let negativeBalanceCount = 0;
       let invalidBalanceCount = 0;
       let walletCount = 0;
-      for (const wallet of Object.values(wallets)) {
+      let legacyFallbackCount = 0;
+      for (const playerId of playerIds) {
+        const hasActiveWallet = Object.prototype.hasOwnProperty.call(activeWallets, playerId);
+        const wallet = hasActiveWallet ? activeWallets[playerId] : legacyWallets[playerId];
+        if (!hasActiveWallet && wallet) legacyFallbackCount++;
         if (!wallet || typeof wallet !== "object") { invalidBalanceCount++; continue; }
         walletCount++;
         const balance = Number(wallet.balance);
@@ -1428,6 +1436,7 @@ var BingoRoom = class {
       const ledgerNet = Math.round((ledgerCredits - ledgerDebits) * 100) / 100;
       const walletAudit = {
         walletCount,
+        legacyFallbackCount,
         totalBalance: Math.round(walletBalanceTotal * 100) / 100,
         negativeBalanceCount,
         invalidBalanceCount,
