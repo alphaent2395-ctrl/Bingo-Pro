@@ -3,7 +3,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 
 // worker.js
 var ADMIN_ID = "7838251296";
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/confirm-withdrawal-paid"]);
 function isAdminOnlyRouteAuthorized(pathname, userId) {
   return !ADMIN_ONLY_ROUTES.has(pathname) || String(userId) === ADMIN_ID;
 }
@@ -412,6 +412,7 @@ var worker_default = {
       "/withdraw-request",
       "/admin-withdrawals",
       "/review-withdrawal",
+      "/confirm-withdrawal-paid",
       "/admin-agents",
       "/admin-agent",
       "/admin-agent-history",
@@ -1145,7 +1146,7 @@ var BingoRoom = class {
     }
     if (method === "GET" && url.pathname === "/admin-withdrawals") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
-      const requests = (await this.state.storage.get("withdrawalRequests") || []).filter(r => r.status === "pending");
+      const requests = (await this.state.storage.get("withdrawalRequests") || []).filter(r => ["pending", "approved_pending_payout"].includes(r.status));
       const wallets = await this.state.storage.get("wallets") || {};
       return json({ ok: true, requests: requests.map(r => ({
         ...r,
@@ -1562,18 +1563,20 @@ var BingoRoom = class {
         } else {
           const existing = (wallet.transactions || []).some(t => t.id === req.id);
           wallet.transactions = existing
-            ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdraw", reviewedBy: userId, reviewedAt, note: "Withdrawal ተፈቅዷል — ክፍያው በእጅ ይፈጸማል።" } : t)
-            : [{ id: req.id, type: "withdraw", amount: req.amount, note: "Withdrawal ተፈቅዷል — ክፍያው በእጅ ይፈጸማል።", reviewedBy: userId, reviewedAt, createdAt: req.createdAt || reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
+            ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdrawal_approved", reviewedBy: userId, reviewedAt, note: "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።" } : t)
+            : [{ id: req.id, type: "withdrawal_approved", amount: req.amount, note: "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።", reviewedBy: userId, reviewedAt, createdAt: req.createdAt || reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
         }
         wallets[req.playerId] = wallet;
         await txn.put("wallets", wallets);
-        await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: decision === "accept" ? "withdrawal_accepted" : "withdrawal_refunded", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
+        if (decision === "reject") {
+          await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_refunded", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
+        }
         const assignmentAtReview = assignments[String(req.playerId)] || {};
         const assignedAgentIdAtReview = String(req.reviewAgentId || req.agentId || assignmentAtReview.agentId || "");
         requests[idx] = {
           ...req,
           ...(decision === "accept" && assignedAgentIdAtReview ? { agentId: assignedAgentIdAtReview } : {}),
-          status: decision === "accept" ? "accepted" : "rejected",
+          status: decision === "accept" ? "approved_pending_payout" : "rejected",
           reviewedAt, reviewedBy: userId, reviewerName: userName,
           reviewerRole: isAdmin ? "admin" : "agent", reviewReason: reason
         };
@@ -1583,6 +1586,32 @@ var BingoRoom = class {
         await txn.put("agentApprovalHistory", history.slice(0, 1000));
         await txn.put("withdrawalRequests", requests);
         return { ok: true, request: requests[idx], balance: wallet.balance || 0 };
+      });
+      return json(result, result.error ? 409 : 200);
+    }
+    if (url.pathname === "/confirm-withdrawal-paid") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      const requestId = String(body.id || "");
+      if (!requestId) return json({ error: "Withdrawal request ID is required." }, 400);
+      const result = await this.state.storage.transaction(async txn => {
+        const requests = await txn.get("withdrawalRequests") || [];
+        const idx = requests.findIndex(r => r.id === requestId);
+        if (idx < 0) return { error: "Withdrawal request not found." };
+        const req = requests[idx];
+        if (req.status !== "approved_pending_payout") return { error: "Only an approved, unpaid withdrawal can be marked as paid." };
+        const paidAt = Date.now();
+        requests[idx] = { ...req, status: "paid", paidAt, paidBy: userId, paidByName: userName };
+        const wallets = await txn.get("wallets") || {};
+        const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
+        const exists = (wallet.transactions || []).some(t => t.id === req.id);
+        wallet.transactions = exists
+          ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdraw", paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal በእውነት ተከፍሏል።" } : t).slice(0, 100)
+          : [{ id: req.id, type: "withdraw", amount: req.amount, paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal በእውነት ተከፍሏል።", createdAt: paidAt }, ...(wallet.transactions || [])].slice(0, 100);
+        wallets[req.playerId] = wallet;
+        await txn.put("wallets", wallets);
+        await txn.put("withdrawalRequests", requests);
+        await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_accepted", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: req.reviewedBy || null, paidBy: userId, paidByName: userName, createdAt: paidAt });
+        return { ok: true, request: requests[idx] };
       });
       return json(result, result.error ? 409 : 200);
     }
