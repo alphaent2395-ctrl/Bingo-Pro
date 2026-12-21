@@ -1433,7 +1433,8 @@ var BingoRoom = class {
       if (!/^\d{4,20}$/.test(targetId) || !["get", "add", "subtract"].includes(action)) return json({ error: "የተጫዋች ID ወይም ተግባር ትክክል አይደለም።" }, 400);
       if (action !== "get" && (!Number.isFinite(amount) || amount <= 0 || amount > 1000000 || !/^[a-f0-9-]{36}$/i.test(operationId))) return json({ error: "ትክክለኛ መጠን ወይም Operation ID ያስገቡ።" }, 400);
       const result = await this.state.storage.transaction(async txn => {
-        const wallets = await txn.get("wallets") || {};
+        const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+        const wallets = await txn.get(walletStoreKey) || {};
         const processedOps = await txn.get("adminWalletOperations") || {};
         const now = Date.now();
         // Financial operation IDs must remain reserved permanently. Expiring
@@ -1448,10 +1449,10 @@ var BingoRoom = class {
                previousFingerprint.amount !== amount)) {
             return { error: "ይህ Operation ID ለሌላ የWallet ተግባር ተጠቅሟል።" };
           }
-          const replayWallet = wallets[targetId] || { balance: 0, transactions: [] };
+          const replayWallet = wallets[targetId] || (demoMode ? { balance: 1000, transactions: [] } : { balance: 0, transactions: [] });
           return { ...(previousOperation.response || previousOperation), transactions: replayWallet.transactions || [] };
         }
-        const wallet = wallets[targetId] || { balance: 0, transactions: [] };
+        const wallet = wallets[targetId] || (demoMode ? { balance: 1000, transactions: [] } : { balance: 0, transactions: [] });
         if (action === "get") return { ok: true, playerId: targetId, balance: wallet.balance || 0, transactions: wallet.transactions || [] };
         const delta = action === "add" ? amount : -amount;
         const next = Math.round(((Number(wallet.balance) || 0) + delta) * 100) / 100;
@@ -1467,7 +1468,7 @@ var BingoRoom = class {
           createdAt: now
         }, ...(wallet.transactions || [])].slice(0, 100);
         wallets[targetId] = wallet;
-        await txn.put("wallets", wallets);
+        await txn.put(walletStoreKey, wallets);
         const ledgerEntry = {
           id: operationId,
           type: action === "add" ? "admin_wallet_credit" : "admin_wallet_debit",
