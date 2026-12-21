@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, financeReviewAuthorizationError, hasUnresolvedFinancialRequest } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest } from "../worker.js";
 
 test("financial request retention never drops pending requests", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -215,4 +215,16 @@ test("account deletion is blocked while an approved withdrawal awaits manual pay
   assert.equal(hasUnresolvedFinancialRequest(deposits, withdrawals, "1003"), false);
   assert.equal(hasUnresolvedFinancialRequest([{ playerId: "1001", status: "pending" }], [], "1001"), true);
   assert.equal(hasUnresolvedFinancialRequest(null, null, "1001"), false);
+});
+
+
+test("demo mode blocks every real-money route while non-money routes remain available", () => {
+  const moneyRoutes = ["/deposit-request", "/withdraw-request", "/review-deposit", "/review-withdrawal", "/confirm-withdrawal-paid", "/admin-wallet", "/admin-agent-commission-payout"];
+  for (const route of moneyRoutes) {
+    assert.equal(isDemoMoneyRouteBlocked(true, route), true, route);
+    assert.equal(isDemoMoneyRouteBlocked(false, route), false, route);
+  }
+  for (const route of ["/state", "/join", "/wallet", "/admin-platform-ledger", "/agent-inbox"]) {
+    assert.equal(isDemoMoneyRouteBlocked(true, route), false, route);
+  }
 });
