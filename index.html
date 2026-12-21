@@ -2300,7 +2300,7 @@ function renderAdminLedgerEntries(source){
   const start=from?new Date(from+"T00:00:00").getTime():-Infinity;
   const end=to?new Date(to+"T23:59:59.999").getTime():Infinity;
   if(from&&to&&start>end){$("ledgerFilterNote").textContent="የቀን ክልሉ ትክክል አይደለም።";return;}
-  const labels={card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ",referral_bonus:"Referral ሽልማት"};
+  const labels={card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved_pending_payout:"Withdrawal ተፈቅዷል — ክፍያ ይጠብቃል",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ",referral_bonus:"Referral ሽልማት"};
   const dateFiltered=(source||[]).filter(e=>Number(e.createdAt||0)>=start&&Number(e.createdAt||0)<=end);
   const query=String($("ledgerSearchInput")?.value||"").trim().toLowerCase();
   const filtered=dateFiltered.filter(e=>!query||[e.playerId,e.id,e.requestId,e.roundId,e.referredPlayerId,e.adminId].some(v=>String(v??"").toLowerCase().includes(query)));
