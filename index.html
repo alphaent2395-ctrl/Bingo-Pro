@@ -2256,14 +2256,12 @@ async function loadAdminWithdrawals(){
   }catch(e){$("adminWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
 }
 $("adminWithdrawalRequests")?.addEventListener("click",async e=>{
-  const paidBtn=e.target.closest("[data-withdraw-paid]");
-  if(paidBtn){if(!confirm("ገንዘቡን በTelebirr/CBE በእውነት ልከዋል? ከሆነ ብቻ ያረጋግጡ።"))return;paidBtn.disabled=true;try{await api("/confirm-withdrawal-paid",{id:paidBtn.dataset.id});await Promise.all([loadAdminWithdrawals(),loadAdminPlatformLedger(),loadAdminHistory()]);say("✓ ክፍያው ተመዝግቧል።");}catch(err){alert(err.message);paidBtn.disabled=false;}return;}
   const btn=e.target.closest("[data-withdraw-review]");if(!btn)return;
   const decision=btn.dataset.withdrawReview;
   const reason=decision==="reject"?(prompt("የመከልከያ ምክንያት (አማራጭ):")||""):"";
-  if(decision==="accept"&&!confirm("ይህን Withdrawal ጥያቄ ማጽደቅ ይፈልጋሉ? ገንዘቡን በእጅ ከላኩ በኋላ በተለየ እርምጃ ተከፍሏል ብለው ያረጋግጣሉ።"))return;
+  if(decision==="accept"&&!confirm("ይህን Points ጥያቄ ማጽደቅ ይፈልጋሉ?"))return;
   btn.disabled=true;
-  try{await api("/review-withdrawal",{id:btn.dataset.id,decision,reason});await Promise.all([loadAdminWithdrawals(),loadAdminHistory(),loadAdminPlatformLedger()]);say("✓ Withdrawal ጥያቄው ተመልሷል።");}
+  try{await api("/review-withdrawal",{id:btn.dataset.id,decision,reason});await Promise.all([loadAdminWithdrawals(),loadAdminHistory(),loadAdminPlatformLedger()]);say("✓ Points ጥያቄው ተመልሷል።");}
   catch(e){alert("ማስተናገድ አልተቻለም፦ "+e.message);btn.disabled=false;}
 });
 async function loadMyDepositRequests(){
