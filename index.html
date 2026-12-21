@@ -1759,7 +1759,7 @@ function paintCards(){
       b.style.removeProperty("box-shadow");
     }
     b.setAttribute("aria-pressed",String(isSelected));
-    b.disabled=isTaken||pendingRemoved.has(id)||!["waiting","countdown"].includes(game.phase)||(selected.length-pendingRemoved.size+pendingSelected.size)>=MAX_CARDS&&!isSelected;
+    b.disabled=isTaken||pendingRemoved.has(id)||(selected.length-pendingRemoved.size+pendingSelected.size)>=MAX_CARDS&&!isSelected;
   });
 }
 function getWinners(){
@@ -2081,6 +2081,7 @@ async function removeCard(id){
   }
 }
 async function choose(id){
+  if(!["waiting","countdown"].includes(game.phase))return say(game.phase==="paused"?"ጨዋታው በAdmin ቆሟል፤ ካርድ መምረጥ አይቻልም።":game.phase==="finished"?"ዙሩ ተጠናቋል፤ Admin አዲስ ዙር እስኪጀምር ይጠብቁ።":"ጨዋታው ተጀምሯል፤ በሚቀጥለው ዙር ካርድ ይምረጡ።");
   if(selected.includes(id)||pendingSelected.has(id))return say("ይህን ካርድ አስቀድመው መርጠዋል።");
   if(selected.length+pendingSelected.size>=MAX_CARDS)return say("ከፍተኛው 4 ካርዶች ብቻ ነው።");
   // Paint immediately on tap; do not wait for the network round trip.
