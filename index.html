@@ -2339,8 +2339,8 @@ $("filterLedgerMonth")?.addEventListener("click",()=>{
 $("exportPlatformLedgerCsv")?.addEventListener("click",async()=>{
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){say("ይህን ሪፖርት ማውረድ የሚችለው Admin ብቻ ነው።");return;}
   const from=$("ledgerFromDate")?.value||"",to=$("ledgerToDate")?.value||"";
-  if(Boolean(from)!==Boolean(to)){say("ለማውረድ ሁለቱንም የመጀመሪያና የመጨረሻ ቀን ይምረጡ።");return;}
-  if(from&&!await loadLedgerDateRange())return;
+  if(!from||!to){say("ሙሉ የArchive መረጃ ለማውረድ የመጀመሪያና የመጨረሻ ቀን ይምረጡ።");return;}
+  if(!(await loadLedgerDateRange()))return;
   const start=from?new Date(from+"T00:00:00").getTime():-Infinity;
   const end=to?new Date(to+"T23:59:59.999").getTime():Infinity;
   if(from&&to&&start>end){say("የቀን ክልሉ ትክክል አይደለም።");return;}
@@ -2348,7 +2348,7 @@ $("exportPlatformLedgerCsv")?.addEventListener("click",async()=>{
   const headers=["Date","Type","Amount ETB","Gross ETB","Service Fee ETB","Prize Contribution ETB","Player ID","Admin ID","Method","Request ID","Round ID","Referred Player ID","Transaction ID"];
   const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
   const rows=entries.map(e=>[new Date(e.createdAt||0).toISOString(),e.type,e.amount??"",e.grossAmount??"",e.serviceFee??"",e.prizeContribution??"",e.playerId??"",e.adminId??"",e.method??"",e.requestId??"",e.roundId??"",e.referredPlayerId??"",e.id??""]);
-  const csv="\\uFEFF"+[headers,...rows].map(row=>row.map(cell).join(",")).join("\\r\\n");
+  const csv="\uFEFF"+[headers,...rows].map(row=>row.map(cell).join(",")).join("\r\n");
   const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
   const url=URL.createObjectURL(blob);
   const link=document.createElement("a");
@@ -2360,8 +2360,8 @@ $("exportPlatformLedgerCsv")?.addEventListener("click",async()=>{
 $("exportPlatformLedgerExcel")?.addEventListener("click",async()=>{
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){say("ይህን ሪፖርት ማውረድ የሚችለው Admin ብቻ ነው።");return;}
   const from=$("ledgerFromDate")?.value||"",to=$("ledgerToDate")?.value||"";
-  if(Boolean(from)!==Boolean(to)){say("ለማውረድ ሁለቱንም የመጀመሪያና የመጨረሻ ቀን ይምረጡ።");return;}
-  if(from && !(await loadLedgerDateRange()))return;
+  if(!from||!to){say("ሙሉ የArchive መረጃ ለማውረድ የመጀመሪያና የመጨረሻ ቀን ይምረጡ።");return;}
+  if(!(await loadLedgerDateRange()))return;
   const start=from?new Date(from+"T00:00:00").getTime():-Infinity;
   const end=to?new Date(to+"T23:59:59.999").getTime():Infinity;
   if(from&&to&&start>end){say("የቀን ክልሉ ትክክል አይደለም።");return;}
