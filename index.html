@@ -1821,6 +1821,8 @@ $("enableAlerts").addEventListener("click",async()=>{
   }catch(e){$("alertStatus").textContent="ማሳወቂያ ማንቃት አልተቻለም።";}
 });
 function paintGame(){
+  // API/JSON may deliver called numbers as strings; normalize once so board, history, and cards all mark consistently.
+  const calledNumbers=Array.isArray(game.calledNumbers)?[...new Set(game.calledNumbers.map(Number).filter(value=>Number.isInteger(value)&&value>=1&&value<=75))]:[];
   selected=(game.players?.[String(user?.id)]?.cards||[]).map(Number);
   // Reconcile optimistic taps once the authoritative state confirms ownership.
   selected.forEach(id=>pendingSelected.delete(id));
@@ -1831,7 +1833,7 @@ function paintGame(){
   paintProfile();
   $("phase").textContent=game.phase==="finished"&&getWinners().length?"🏆 BINGO! ዙሩ ተጠናቋል":({waiting:"Waiting",countdown:"30 ሰከንድ ቆጠራ",playing:"Playing",paused:"⏸ ቆሟል",finished:"ዙሩ ተጠናቋል"})[game.phase]||game.phase;
 $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
-  $("calls").textContent=(game.calledNumbers||[]).length;
+  $("calls").textContent=calledNumbers.length;
   $("gameStatusNotice").classList.toggle("winner-item",game.phase==="paused");
   if(game.phase==="paused")$("gameStatusNotice").setAttribute("aria-label","ጨዋታው በአስተዳዳሪ ቆሟል");
   else $("gameStatusNotice").removeAttribute("aria-label");
@@ -1841,15 +1843,15 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   $("liveGameId").textContent=game.roundId||("NB-"+String(game.roundNumber||0).padStart(6,"0"));
   $("liveJackpot").textContent=Number(game.prizePool||0).toFixed(2)+" ብር";
   if($("liveJackpotInline"))$("liveJackpotInline").textContent=Number(game.prizePool||0).toFixed(2)+" ብር";
-  $("calls").textContent=(game.calledNumbers||[]).length+"/75";
-  $("flashBoard").innerHTML=Array.from({length:5},(_,row)=>{const letter=letters[row],start=row*15+1;return '<div class="flash-row bingo-row-'+letter.toLowerCase()+'"><b class="flash-letter">'+letter+'</b>'+Array.from({length:15},(_,col)=>{const value=start+col,called=(game.calledNumbers||[]).includes(value);return '<div class="flash-cell '+(called?'called ':'')+(Number(n)===value?'current':'')+'" aria-label="'+letter+' '+value+'">'+value+'</div>';}).join("")+'</div>';}).join("");
+  $("calls").textContent=calledNumbers.length+"/75";
+  $("flashBoard").innerHTML=Array.from({length:5},(_,row)=>{const letter=letters[row],start=row*15+1;return '<div class="flash-row bingo-row-'+letter.toLowerCase()+'"><b class="flash-letter">'+letter+'</b>'+Array.from({length:15},(_,col)=>{const value=start+col,called=calledNumbers.includes(value);return '<div class="flash-cell '+(called?'called ':'')+(Number(n)===value?'current':'')+'" aria-label="'+letter+' '+value+'">'+value+'</div>';}).join("")+'</div>';}).join("");
   if($("livePlayers"))$("livePlayers").textContent=Object.keys(game.players||{}).length;
   $("liveGameMessage").textContent=game.phase==="countdown"?"ቆጠራው ተጀምሯል፤ ጨዋታው በቅርቡ ይጀምራል።":game.phase==="playing"?"በተጠራው ቁጥር ካርድዎን ይከታተሉ።":game.phase==="paused"?"ጨዋታው ለጊዜው ቆሟል።":game.phase==="finished"?"ዙሩ ተጠናቋል።":"ተጫዋቾች ካርድ እስኪመርጡ ይጠብቁ።";
   document.body.classList.toggle("game-live",game.phase==="playing"||game.phase==="paused"||game.phase==="finished");
   $("gamePage").classList.toggle("countdown-mode",game.phase==="countdown");
   $("gamePage").classList.toggle("playing-mode",game.phase==="playing"||game.phase==="paused"||game.phase==="finished");
   if(typeof updateCountdownDisplay==="function")updateCountdownDisplay();
-  const calledNow=Array.isArray(game.calledNumbers)?game.calledNumbers:[];
+  const calledNow=calledNumbers;
   if(lastAnnouncedCallCount===null){
     // Do not replay old calls when a player first opens or reloads the game.
     lastAnnouncedCallCount=calledNow.length;
@@ -1878,13 +1880,13 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   }else{
     lastAnnouncedNumber=n??null;
   }
-  $("history").innerHTML=(game.calledNumbers||[]).slice(-12).reverse().map(x=>`<span>${letters[Math.floor((x-1)/15)]}-${x}</span>`).join("");
+  $("history").innerHTML=calledNumbers.slice(-12).reverse().map(x=>`<span>${letters[Math.floor((x-1)/15)]}-${x}</span>`).join("");
   const winners=getWinners();
   if(game.phase==="finished"&&winners.length)announceWinners(winners);
   let spotlight=document.getElementById("winnerSpotlight");
   if(!spotlight){spotlight=document.createElement("div");spotlight.id="winnerSpotlight";spotlight.className="winner-spotlight";spotlight.setAttribute("role","dialog");spotlight.setAttribute("aria-modal","true");document.body.appendChild(spotlight);}
   if(game.phase==="finished"&&winners.length){
-    const calledSet=new Set(game.calledNumbers||[]);
+    const calledSet=new Set(calledNumbers);
     const winningCards=winners.map(w=>{
       const cardId=Number(w.cardId),grid=Number.isInteger(cardId)&&cardId>0?makeCard(cardId):null;
       const marked=new Set();
@@ -1943,7 +1945,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
     : "እስካሁን አሸናፊ የለም።";
   // Admin histories are loaded separately through the protected endpoint.
   $("myCards").innerHTML=selected.map(id=>{
-    const grid=makeCard(id),called=new Set(game.calledNumbers||[]);
+    const grid=makeCard(id),called=new Set(calledNumbers);
     return `<div class="mycard"><div class="row"><b>🎟 CARD #${id}</b><span class="muted">${game.phase==="finished"?"ዙሩ ተጠናቋል":"ራስ-ሰር አሸናፊ ማረጋገጫ"}</span></div><div class="board">${letters.map((l,c)=>`<div class="head card-col-${l.toLowerCase()}">${l}</div>`).join("")}${grid.flatMap((row,r)=>row.map((x,c)=>{const hit=x!=="FREE"&&called.has(x);return `<div class="cell card-col-${letters[c].toLowerCase()} ${x==="FREE"?"free":hit?"hit":""} ${hit&&Number(x)===Number(game.currentNumber)?"just-called":""}" aria-label="${letters[c]} ${x}">${x}</div>`;})).join("")}</div></div>`;
   }).join("")||'<div class="muted">እስካሁን ካርድ አልመረጡም።</div>';
   const countdownRaw=Number(game.countdownEndsAt);
@@ -1982,7 +1984,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   if(isAdmin){
     $("adminPlayers").textContent=Object.keys(game.players||{}).length;
     $("adminCards").textContent=Object.keys(game.cards||{}).length;
-    $("adminCalls").textContent=(game.calledNumbers||[]).length;
+    $("adminCalls").textContent=calledNumbers.length;
     $("pauseGame").disabled=game.phase!=="playing";
     $("resumeGame").disabled=game.phase!=="paused";
     $("adminWinners").textContent=getWinners().length;
