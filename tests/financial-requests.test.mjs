@@ -259,3 +259,17 @@ test("net service fee deducts referral bonuses without mislabeling it as final c
   assert.equal(totals.referralBonuses, 5);
   assert.equal(totals.netServiceFeeAfterReferralBonuses, 15);
 });
+
+
+test("deposit and withdrawal ledger summary separates accepted, pending, paid, and refunded funds", () => {
+  const totals = summarizePlatformLedger([
+    { type: "deposit_accepted", amount: 300, reviewedBy: "agent-1" },
+    { type: "withdrawal_pending", amount: 150 },
+    { type: "withdrawal_accepted", amount: 80, pendingDelta: -80, paidBy: "admin-1" },
+    { type: "withdrawal_refunded", amount: 20, pendingDelta: -20, reviewedBy: "agent-1" }
+  ]);
+  assert.equal(totals.depositCredits, 300);
+  assert.equal(totals.pendingWithdrawals, 50);
+  assert.equal(totals.withdrawalPaid, 80);
+  assert.equal(totals.withdrawalRefunds, 20);
+});
