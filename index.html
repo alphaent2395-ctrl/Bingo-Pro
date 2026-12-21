@@ -2221,7 +2221,7 @@ async function loadMyWithdrawalRequests(){
   try{
     const data=await api("/wallet");
     const requests=Array.isArray(data.withdrawals)?data.withdrawals:[];
-    const statusLabel=s=>({pending:"በመጠባበቅ ላይ",approved_pending_payout:"ጸድቋል — ክፍያ ይጠብቃል",paid:"ተከፍሏል",accepted:"ጸድቋል (የቀድሞ)",approved:"ጸድቋል",rejected:"ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b>'+escapeHtml(r.method||"Withdrawal")+'</b> · '+Number(r.amount||0).toFixed(2)+' Points<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'የገመገመው ID: '+escapeHtml(r.reviewedBy)+(r.reviewerName?' · '+escapeHtml(r.reviewerName):"")+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+(r.paidBy?'<br>ክፍያውን ያረጋገጠው Admin: '+escapeHtml(r.paidByName||r.paidBy):"")+(r.paidAt?'<br>የተከፈለበት ጊዜ: '+new Date(r.paidAt).toLocaleString():"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";
+    const statusLabel=s=>({pending:"በAdmin ግምገማ ላይ",accepted:"Points ተፈቅዷል",approved:"Points ተፈቅዷል",rejected:"ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b>'+escapeHtml(r.method||"Withdrawal")+'</b> · '+Number(r.amount||0).toFixed(2)+' Points<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'የገመገመው ID: '+escapeHtml(r.reviewedBy)+(r.reviewerName?' · '+escapeHtml(r.reviewerName):"")+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+(r.paidBy?'<br>ክፍያውን ያረጋገጠው Admin: '+escapeHtml(r.paidByName||r.paidBy):"")+(r.paidAt?'<br>የተከፈለበት ጊዜ: '+new Date(r.paidAt).toLocaleString():"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";
   }catch(e){$("myWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም።";}
 }
 $("submitWithdrawal")?.addEventListener("click",async()=>{
@@ -2242,18 +2242,16 @@ async function loadAdminWithdrawals(){
   try{
     const data=await api("/admin-withdrawals");
     const list=Array.isArray(data.requests)?data.requests:[];
-    const labels={pending:"በመጠባበቅ ላይ",approved_pending_payout:"ጸድቋል — ክፍያ ይጠብቃል",paid:"ተከፍሏል",rejected:"ተከልክሏል",accepted:"ጸድቋል (የቀድሞ)",approved:"ጸድቋል"};
+    const labels={pending:"በመጠባበቅ ላይ",accepted:"Points ተፈቅዷል",rejected:"ተከልክሏል",approved:"Points ተፈቅዷል"};
     $("adminWithdrawalRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{
       const status=String(r.status||"");
-      const action=status==="approved_pending_payout"
-        ? '<div class="row" style="margin-top:8px"><button data-withdraw-paid data-id="'+escapeHtml(r.id)+'" class="success">✓ ተከፍሏል አረጋግጥ</button></div>'
-        : status==="pending"
-          ? '<div class="row" style="margin-top:8px"><button data-withdraw-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">Approve</button><button data-withdraw-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>'
-          : "";
+      const action=status==="pending"
+        ? '<div class="row" style="margin-top:8px"><button data-withdraw-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">Approve Points</button><button data-withdraw-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>'
+        : "";
       const reviewer=r.reviewedBy?'<br>የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+' · '+escapeHtml(r.reviewerRole||""):"";
       const reason=r.reviewReason?'<br>ምክንያት: '+escapeHtml(r.reviewReason):"";
       const paid=r.paidBy?'<br>ክፍያውን ያረጋገጠው: '+escapeHtml(r.paidByName||r.paidBy):"";
-      return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br>'+escapeHtml(r.method||"Withdrawal")+' · '+Number(r.amount||0).toFixed(2)+' Points<br><b>ሁኔታ: '+escapeHtml(labels[status]||status||"ያልታወቀ")+'</b><br><b>ቀሪ Balance: '+Number(r.currentBalance||0).toFixed(2)+' Points</b><br>ሂሳብ: '+escapeHtml(r.account||"")+'<br>ባለቤት: '+escapeHtml(r.accountName||"")+'<br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+reviewer+reason+paid+(r.paidAt?'<br>የተከፈለበት: '+new Date(r.paidAt).toLocaleString():"")+'</span>'+action+'</div>';
+      return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br>Points · '+Number(r.amount||0).toFixed(2)+' Points<br><b>ሁኔታ: '+escapeHtml(labels[status]||status||"ያልታወቀ")+'</b><br><b>ቀሪ Points: '+Number(r.currentBalance||0).toFixed(2)+'</b><br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+reviewer+reason+'</span>'+action+'</div>';
     }).join(""):"የWithdrawal ታሪክ የለም።";
   }catch(e){$("adminWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
 }
