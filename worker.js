@@ -1382,6 +1382,8 @@ var BingoRoom = class {
         }
         entries = [...byId.values()].sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0, 20000);
       }
+      const totalEntries = entries.length;
+      const truncated = totalEntries > 20000;
       // Monthly archives retain the complete history after the recent ledger is capped.
       // Merge by transaction identity so entries present in both stores count only once.
       const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
@@ -1416,7 +1418,7 @@ var BingoRoom = class {
         checkedAt: Date.now(),
         note: "Read-only comparison. Opening balances and historical ledger entries before tracking may create a residual; this is not proof of a discrepancy."
       };
-      return json({ ok: true, totals, walletAudit, entries: entries.slice(0, 20000), archiveRangeLoaded: entries !== ledger });
+      return json({ ok: true, totals, walletAudit, entries: entries.slice(0, 20000), totalEntries, truncated, archiveRangeLoaded: entries !== ledger });
     }
     if (url.pathname === "/admin-wallet") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
