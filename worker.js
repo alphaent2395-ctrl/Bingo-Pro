@@ -1416,19 +1416,34 @@ var BingoRoom = class {
       const legacyWallets = await this.state.storage.get(legacyWalletStoreKey) || {};
       const playerIds = new Set([...Object.keys(legacyWallets), ...Object.keys(activeWallets)]);
       let walletBalanceTotal = 0;
+      let activeWalletBalanceTotal = 0;
+      let legacyOnlyBalanceTotal = 0;
       let negativeBalanceCount = 0;
       let invalidBalanceCount = 0;
       let walletCount = 0;
+      let activeWalletCount = 0;
       let legacyFallbackCount = 0;
+      let overlappingWalletCount = 0;
+      let overlappingBalanceMismatchCount = 0;
       for (const playerId of playerIds) {
         const hasActiveWallet = Object.prototype.hasOwnProperty.call(activeWallets, playerId);
+        const hasLegacyWallet = Object.prototype.hasOwnProperty.call(legacyWallets, playerId);
         const wallet = hasActiveWallet ? activeWallets[playerId] : legacyWallets[playerId];
+        if (hasActiveWallet) activeWalletCount++;
+        if (hasActiveWallet && hasLegacyWallet) {
+          overlappingWalletCount++;
+          const activeBalance = Number(activeWallets[playerId]?.balance);
+          const legacyBalance = Number(legacyWallets[playerId]?.balance);
+          if (Number.isFinite(activeBalance) && Number.isFinite(legacyBalance) && Math.abs(activeBalance - legacyBalance) > 0.01) overlappingBalanceMismatchCount++;
+        }
         if (!hasActiveWallet && wallet) legacyFallbackCount++;
         if (!wallet || typeof wallet !== "object") { invalidBalanceCount++; continue; }
         walletCount++;
         const balance = Number(wallet.balance);
         if (!Number.isFinite(balance)) { invalidBalanceCount++; continue; }
         walletBalanceTotal += balance;
+        if (hasActiveWallet) activeWalletBalanceTotal += balance;
+        else legacyOnlyBalanceTotal += balance;
         if (balance < 0) negativeBalanceCount++;
       }
       const ledgerCredits = Number(totals.walletLedgerCredits) || 0;
@@ -1436,7 +1451,12 @@ var BingoRoom = class {
       const ledgerNet = Math.round((ledgerCredits - ledgerDebits) * 100) / 100;
       const walletAudit = {
         walletCount,
+        activeWalletCount,
         legacyFallbackCount,
+        overlappingWalletCount,
+        overlappingBalanceMismatchCount,
+        activeWalletBalanceTotal: Math.round(activeWalletBalanceTotal * 100) / 100,
+        legacyOnlyBalanceTotal: Math.round(legacyOnlyBalanceTotal * 100) / 100,
         totalBalance: Math.round(walletBalanceTotal * 100) / 100,
         negativeBalanceCount,
         invalidBalanceCount,
