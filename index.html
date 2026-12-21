@@ -2667,13 +2667,14 @@ setInterval(()=>{
 // Update the large countdown display locally every second between state refreshes.
 function updateCountdownDisplay(){
   const stage=$("countdownStage"),number=$("countdownNumber"),ring=$("countdownRing"),subtitle=$("countdownSubtitle"),caption=$("countdownCaption");
-  if(!stage||!number)return;
   const active=game.phase==="countdown"&&!!game.countdownEndsAt;
   const homeStage=$("homeCountdownStage"),homeNumber=$("homeCountdownNumber"),homeCaption=$("homeCountdownCaption"),homeSubtitle=$("homeCountdownSubtitle");
+  // Keep the Home countdown independent from the live-game countdown markup.
   if(homeStage)homeStage.classList.toggle("active",active);
   if(homeNumber)homeNumber.textContent=game.phase==="waiting"?"30":game.phase==="playing"?"✓":game.phase==="countdown"?"--":"--";
   if(homeCaption)homeCaption.textContent=active?"የጨዋታ መጀመሪያ ቆጠራ":"የመጀመሪያ ካርድ ሲመረጥ";
   if(homeSubtitle)homeSubtitle.textContent=active?"ቆጠራው እየቀነሰ ነው":"ካርድ ሲመርጡ ይቆጥራል";
+  if(!stage||!number)return;
   stage.classList.toggle("active",active);
   if(!active){
     number.textContent=game.phase==="waiting"?"30":game.phase==="playing"?"0":"--";
