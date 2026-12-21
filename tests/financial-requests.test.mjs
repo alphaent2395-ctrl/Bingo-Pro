@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, financeReviewAuthorizationError } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, financeReviewAuthorizationError, hasUnresolvedFinancialRequest } from "../worker.js";
 
 test("financial request retention never drops pending requests", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -200,4 +200,19 @@ test("bulk agent transfer preserves explicit ownership by another agent", async 
   assert.equal(reroutePendingAgentRequests(requests, "3001", "3002", assignments), 1);
   assert.equal(requests[0].reviewAgentId, "3999");
   assert.equal(requests[1].reviewAgentId, "3002");
+});
+
+
+test("account deletion is blocked while an approved withdrawal awaits manual payout", () => {
+  const deposits = [];
+  const withdrawals = [
+    { playerId: "1001", status: "approved_pending_payout" },
+    { playerId: "1002", status: "paid" },
+    { playerId: "1003", status: "rejected" }
+  ];
+  assert.equal(hasUnresolvedFinancialRequest(deposits, withdrawals, "1001"), true);
+  assert.equal(hasUnresolvedFinancialRequest(deposits, withdrawals, "1002"), false);
+  assert.equal(hasUnresolvedFinancialRequest(deposits, withdrawals, "1003"), false);
+  assert.equal(hasUnresolvedFinancialRequest([{ playerId: "1001", status: "pending" }], [], "1001"), true);
+  assert.equal(hasUnresolvedFinancialRequest(null, null, "1001"), false);
 });
