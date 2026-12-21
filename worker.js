@@ -321,6 +321,20 @@ async function appendPlatformLedger(txn, item) {
 __name(addPlatformLedgerEntry, "addPlatformLedgerEntry");
 __name(appendPlatformLedger, "appendPlatformLedger");
 
+function mergePlatformLedgerEntries(...collections) {
+  const byIdentity = new Map();
+  for (const item of collections.flatMap(list => Array.isArray(list) ? list : [])) {
+    if (!item || typeof item !== "object") continue;
+    const identity = item.id || item.requestId ||
+      [item.type, item.playerId, item.createdAt, item.amount, item.grossAmount].join(":");
+    if (!byIdentity.has(identity)) byIdentity.set(identity, item);
+  }
+  return [...byIdentity.values()].sort((a, b) =>
+    (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)
+  );
+}
+__name(mergePlatformLedgerEntries, "mergePlatformLedgerEntries");
+
 function summarizePlatformLedger(ledger) {
   const totals = (Array.isArray(ledger) ? ledger : []).reduce((sum, item) => {
     const amount = Number(item.amount) || 0;
@@ -1366,10 +1380,12 @@ var BingoRoom = class {
         }
         entries = [...byId.values()].sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0, 20000);
       }
-      // The ledger is the source of truth. Rebuild every aggregate from its entries
-      // so stale or partially written cached totals cannot hide accepted deposits.
-      const totals = summarizePlatformLedger(ledger);
-      await this.state.storage.put("platformLedgerTotals", totals);
+      // Monthly archives retain the complete history after the recent ledger is capped.
+      // Merge by transaction identity so entries present in both stores count only once.
+      const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
+      const archivedEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+      const lifetimeEntries = mergePlatformLedgerEntries(archivedEntries, ledger);
+      const totals = summarizePlatformLedger(lifetimeEntries);
       const wallets = await this.state.storage.get("wallets") || {};
       let walletBalanceTotal = 0;
       let negativeBalanceCount = 0;
@@ -2101,7 +2117,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
