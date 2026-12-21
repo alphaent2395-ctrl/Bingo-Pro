@@ -1623,7 +1623,7 @@ var BingoRoom = class {
       }
       const result = await this.state.storage.transaction(async txn => {
         const requests = await txn.get("withdrawalRequests") || [];
-        if (requests.some(r => r.playerId === userId && r.status === "pending")) return { error: "አንድ ያልተመለሰ Withdrawal ጥያቄ አስቀድሞ አለዎት።" };
+        if (requests.some(r => r.playerId === userId && ["pending", "approved_pending_payout"].includes(r.status))) return { error: "አንድ ያልተጠናቀቀ Withdrawal ጥያቄ አስቀድሞ አለዎት። ክፍያው ወይም ግምገማው እስኪጠናቀቅ ይጠብቁ።" };
         const walletStoreKey = demoMode ? "demoWallets" : "wallets";
         const wallets = await txn.get(walletStoreKey) || {};
         const wallet = wallets[userId] || (demoMode ? { balance: 1000, transactions: [] } : { balance: 0, transactions: [] });
