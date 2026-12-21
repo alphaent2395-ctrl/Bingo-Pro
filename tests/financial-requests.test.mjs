@@ -2,27 +2,28 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest } from "../worker.js";
 
-test("financial request retention never drops pending requests", () => {
+test("financial request retention never drops pending or approved unpaid withdrawals", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
     id: String(i),
-    status: i < 5 ? "pending" : "accepted"
+    status: i < 5 ? "pending" : i < 10 ? "approved_pending_payout" : "accepted"
   }));
   const retained = retainFinancialRequests(requests);
   assert.equal(retained.length, 300);
-  assert.equal(retained.filter(r => r.status === "pending").length, 5);
-  assert.deepEqual(retained.slice(0, 5).map(r => r.id), ["0", "1", "2", "3", "4"]);
+  assert.equal(retained.filter(r => ["pending", "approved_pending_payout"].includes(r.status)).length, 10);
+  assert.deepEqual(retained.slice(0, 10).map(r => r.id), ["0","1","2","3","4","5","6","7","8","9"]);
 });
 
 test("financial request retention caps completed history after preserving pending", () => {
   const requests = [
     ...Array.from({ length: 4 }, (_, i) => ({ id: "p" + i, status: "pending" })),
+    ...Array.from({ length: 3 }, (_, i) => ({ id: "a" + i, status: "approved_pending_payout" })),
     ...Array.from({ length: 400 }, (_, i) => ({ id: "c" + i, status: "rejected" }))
   ];
   const retained = retainFinancialRequests(requests);
   assert.equal(retained.length, 300);
-  assert.equal(retained.filter(r => r.status === "pending").length, 4);
-  assert.equal(retained[4].id, "c0");
-  assert.equal(retained.at(-1).id, "c295");
+  assert.equal(retained.filter(r => ["pending", "approved_pending_payout"].includes(r.status)).length, 7);
+  assert.equal(retained[7].id, "c0");
+  assert.equal(retained.at(-1).id, "c292");
 });
 
 test("financial request retention handles empty and invalid inputs", () => {
