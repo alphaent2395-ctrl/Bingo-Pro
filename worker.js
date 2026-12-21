@@ -1698,7 +1698,7 @@ var BingoRoom = class {
           const existing = (wallet.transactions || []).some(t => t.id === req.id);
           wallet.transactions = existing
             ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: demoMode ? "withdraw" : "withdrawal_approved", reviewedBy: userId, reviewedAt, note: demoMode ? "Withdrawal በDemo ተፈቅዷል፤ እውነተኛ ብር አይከፈልም።" : "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።" } : t)
-            : [{ id: req.id, type: demoMode ? "withdraw" : "withdrawal_approved", amount: req.amount, note: demoMode ? "Withdrawal Points ተፈቅዷል።" : "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።", reviewedBy: userId, reviewedAt, createdAt: req.createdAt || reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
+            : [{ id: req.id, type: demoMode ? "withdraw" : "withdrawal_approved", amount: req.amount, note: demoMode ? "Withdrawal በDemo ተፈቅዷል፤ እውነተኛ ብር አይከፈልም።" : "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።", reviewedBy: userId, reviewedAt, createdAt: req.createdAt || reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
         }
         wallets[req.playerId] = wallet;
         await txn.put(walletStoreKey, wallets);
