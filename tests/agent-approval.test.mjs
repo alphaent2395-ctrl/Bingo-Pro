@@ -34,7 +34,7 @@ function makeRoom(seed) {
       });
     }
   };
-  return { room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000" }), data };
+  return { room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000", DEMO_MODE: "false" }), data };
 }
 
 test("deposit approval records the exact agent reviewer in request and audit history", async () => {
