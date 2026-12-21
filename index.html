@@ -1666,7 +1666,9 @@ function escapeHtml(value){
 }
 async function api(path, body){
   if(!DEMO_MODE) throw new Error("DEMO mode is disabled.");
-  if(!initData) throw new Error("BINGO PRO ን ከTelegram Bot ውስጥ በStart ይክፈቱ።");
+  // Public completed-round history is intentionally readable without Telegram identity.
+  // Every wallet, player, and admin route still requires verified Telegram initData.
+  if(!initData && !(path==="/public-history" && body===undefined)) throw new Error("BINGO PRO ን ከTelegram Bot ውስጥ በStart ይክፈቱ።");
   const res = await fetch(API_BASE+path,{method:body===undefined?"GET":"POST",headers:{"X-Telegram-Init-Data":initData,...(body===undefined?{}:{"Content-Type":"application/json"})},body:body===undefined?undefined:JSON.stringify(body)});
   const data=await res.json().catch(()=>({error:"Server returned invalid response."}));
   if(!res.ok) throw new Error(data.error||("HTTP "+res.status));
