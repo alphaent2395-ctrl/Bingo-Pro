@@ -2297,8 +2297,6 @@ async function loadAdminPlatformLedger(){
 $("refreshPlatformLedger")?.addEventListener("click",loadAdminPlatformLedger);
 function renderAdminLedgerEntries(source){
   const from=$("ledgerFromDate")?.value||"",to=$("ledgerToDate")?.value||"";
-  if(Boolean(from)!==Boolean(to)){say("ለማውረድ ሁለቱንም የመጀመሪያና የመጨረሻ ቀን ይምረጡ።");return;}
-  if(from && !(await loadLedgerDateRange()))return;
   const start=from?new Date(from+"T00:00:00").getTime():-Infinity;
   const end=to?new Date(to+"T23:59:59.999").getTime():Infinity;
   if(from&&to&&start>end){$("ledgerFilterNote").textContent="የቀን ክልሉ ትክክል አይደለም።";return;}
