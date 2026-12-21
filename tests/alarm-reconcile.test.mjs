@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BingoRoom, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, HISTORY_LIMIT, retainHistory, prepareCardJoin } from "../worker.js";
 
-function makeRoom(initialGame, initialAlarm = null) {
-  const data = new Map([["game", initialGame]]);
+function makeRoom(initialGame, initialAlarm = null, initialRoundCounter = 0) {
+  const data = new Map([["game", initialGame], ["roundCounter", initialRoundCounter]]);
   let alarm = initialAlarm;
   const storage = {
     async get(key) { return data.get(key); },
@@ -180,6 +180,65 @@ test("alarm refuses to start countdown when its snapshot deadline is stale", asy
   assert.equal(mock.getStoredGame().phase, "countdown");
   assert.equal(mock.getStoredGame().countdownEndsAt, extendedDeadline);
   assert.equal(mock.getAlarm(), null);
+});
+
+test("finished round records history once and automatically starts a clean next round", async () => {
+  const mock = makeRoom({
+    phase: "finished",
+    roundId: "NB-000103",
+    roundNumber: 103,
+    restartAt: Date.now() - 1,
+    startedAt: 1000,
+    cards: { "12": "player-1" },
+    players: { "player-1": { name: "One", cards: [12] } },
+    winners: [{ playerId: "player-1", name: "One", cardId: 12, prize: 80 }],
+    winner: { playerId: "player-1", name: "One", cardId: 12, prize: 80 },
+    calledNumbers: [7, 19, 42],
+    currentNumber: 42,
+    prizePool: 0
+  }, null, 103);
+
+  await mock.room.alarm();
+
+  const next = mock.getStoredGame();
+  assert.equal(next.phase, "waiting");
+  assert.equal(next.roundNumber, 104);
+  assert.equal(next.roundId, "NB-000104");
+  assert.deepEqual(next.cards, {});
+  assert.deepEqual(next.players, {});
+  assert.deepEqual(next.calledNumbers, []);
+  assert.equal(next.currentNumber, null);
+  assert.deepEqual(next.winners, []);
+  assert.equal(next.winner, null);
+  assert.equal(next.prizePool, 0);
+
+  const history = await mock.room.gamesHistory();
+  assert.equal(history.length, 1);
+  assert.equal(history[0].roundId, "NB-000103");
+  assert.equal(history[0].calledCount, 3);
+  assert.equal(history[0].winners[0].playerId, "player-1");
+});
+
+test("finished round keeps its scheduled restart when the alarm arrives early", async () => {
+  const restartAt = Date.now() + 30000;
+  const mock = makeRoom({
+    phase: "finished",
+    roundId: "NB-000104",
+    roundNumber: 104,
+    restartAt,
+    cards: {},
+    players: {},
+    winners: [],
+    calledNumbers: [],
+    currentNumber: null
+  }, Date.now() + 1000, 104);
+
+  await mock.room.alarm();
+
+  assert.equal(mock.getStoredGame().phase, "finished");
+  assert.equal(mock.getStoredGame().restartAt, restartAt);
+  assert.equal(mock.getAlarm(), restartAt);
+  assert.equal((await mock.room.gamesHistory()).length, 1);
 });
 
 test("expired countdown transitions to playing and schedules first draw after the configured interval", async () => {
