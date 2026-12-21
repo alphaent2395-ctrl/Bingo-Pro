@@ -249,7 +249,7 @@ function isValidWithdrawalAmount(amount) {
 __name(isValidWithdrawalAmount, "isValidWithdrawalAmount");
 
 function addPlatformLedgerEntry(totals, item) {
-  const next = { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, referralBonuses: 0, agentCommissionPaid: 0, ...(totals || {}) };
+  const next = { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, referralBonuses: 0, agentCommissionPaid: 0, agentCommissionAccrued: 0, ...(totals || {}) };
   const amount = Number(item.amount) || 0;
   if (item.type === "deposit_accepted") next.depositCredits += amount;
   if (item.type === "withdrawal_pending") next.pendingWithdrawals += amount;
@@ -266,6 +266,7 @@ function addPlatformLedgerEntry(totals, item) {
   if (item.type === "admin_wallet_debit") next.adminWalletDebits += amount;
   if (item.type === "referral_bonus") next.referralBonuses += amount;
   if (item.type === "agent_commission_paid") next.agentCommissionPaid += amount;
+  if (item.type === "agent_commission_accrued") next.agentCommissionAccrued += amount;
   const walletCredits = (item.type === "deposit_accepted" || item.type === "withdrawal_refunded" ||
     item.type === "bingo_prize_paid" || item.type === "admin_wallet_credit" || item.type === "referral_bonus")
     ? amount : (item.type === "card_refund" ? Math.abs(Number(item.grossAmount) || 0) : 0);
@@ -278,7 +279,7 @@ function addPlatformLedgerEntry(totals, item) {
   next.prizeContribution += Number(item.prizeContribution) || 0;
   next.serviceFee += Number(item.serviceFee) || 0;
   next.netServiceFeeAfterReferralBonuses = Math.round((next.serviceFee - next.referralBonuses) * 100) / 100;
-  next.netServiceFeeAfterReferralBonusesAndAgentCommission = Math.round((next.serviceFee - next.referralBonuses - next.agentCommissionPaid) * 100) / 100;
+  next.netServiceFeeAfterReferralBonusesAndAgentCommission = Math.round((next.serviceFee - next.referralBonuses - next.agentCommissionAccrued) * 100) / 100;
   for (const key of Object.keys(next)) next[key] = Math.round((Number(next[key]) || 0) * 100) / 100;
   return next;
 }
@@ -364,6 +365,7 @@ function summarizePlatformLedger(ledger) {
     if (item.type === "admin_wallet_debit") sum.adminWalletDebits += amount;
     if (item.type === "referral_bonus") sum.referralBonuses += amount;
     if (item.type === "agent_commission_paid") sum.agentCommissionPaid += amount;
+    if (item.type === "agent_commission_accrued") sum.agentCommissionAccrued += amount;
     if (item.type === "card_refund") sum.cardRefundCredits += Math.abs(Number(item.grossAmount) || 0);
     if (item.type === "card_sale") sum.cardSalesDebits += Number(item.grossAmount) || 0;
     if (item.type === "withdrawal_pending") sum.withdrawalHolds += amount;
@@ -377,10 +379,10 @@ function summarizePlatformLedger(ledger) {
     sum.prizeContribution += Number(item.prizeContribution) || 0;
     sum.serviceFee += Number(item.serviceFee) || 0;
     return sum;
-  }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, referralBonuses: 0, agentCommissionPaid: 0, cardRefundCredits: 0, cardSalesDebits: 0, withdrawalHolds: 0, walletLedgerCredits: 0, walletLedgerDebits: 0 });
+  }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, referralBonuses: 0, agentCommissionPaid: 0, agentCommissionAccrued: 0, cardRefundCredits: 0, cardSalesDebits: 0, withdrawalHolds: 0, walletLedgerCredits: 0, walletLedgerDebits: 0 });
   totals.walletLedgerNet = Math.round((totals.walletLedgerCredits - totals.walletLedgerDebits) * 100) / 100;
   totals.netServiceFeeAfterReferralBonuses = Math.round((totals.serviceFee - totals.referralBonuses) * 100) / 100;
-  totals.netServiceFeeAfterReferralBonusesAndAgentCommission = Math.round((totals.serviceFee - totals.referralBonuses - totals.agentCommissionPaid) * 100) / 100;
+  totals.netServiceFeeAfterReferralBonusesAndAgentCommission = Math.round((totals.serviceFee - totals.referralBonuses - totals.agentCommissionAccrued) * 100) / 100;
   for (const key of Object.keys(totals)) totals[key] = Math.round(totals[key] * 100) / 100;
   return totals;
 }
@@ -1605,6 +1607,9 @@ var BingoRoom = class {
             commissionRateApplied: appliedRate,
             commissionAmount: assignedAgentId ? Math.round(Number(req.amount || 0) * appliedRate) / 100 : 0
           };
+        }
+        if (decision === "accept" && commissionFields.agentId && commissionFields.commissionAmount > 0) {
+          await appendPlatformLedger(txn, { id: `agent-commission-accrued-${req.id}`, requestId: req.id, type: "agent_commission_accrued", playerId: req.playerId, agentId: commissionFields.agentId, amount: commissionFields.commissionAmount, createdAt: reviewedAt });
         }
         requests[idx] = { ...req, ...commissionFields, status: decision === "accept" ? "accepted" : "rejected", reviewedAt, reviewedBy: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reviewReason: reason };
         const history = await txn.get("agentApprovalHistory") || [];
