@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest } from "../worker.js";
 
 test("financial request retention never drops pending requests", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -227,4 +227,23 @@ test("demo mode blocks every real-money route while non-money routes remain avai
   for (const route of ["/state", "/join", "/wallet", "/admin-platform-ledger", "/agent-inbox"]) {
     assert.equal(isDemoMoneyRouteBlocked(true, route), false, route);
   }
+});
+
+
+test("lifetime ledger merge deduplicates archived and recent entries without dropping older transactions", () => {
+  const archived = [
+    { id: "old-card", type: "card_sale", grossAmount: 10, prizeContribution: 8, serviceFee: 2, createdAt: 100 },
+    { id: "deposit-1", type: "deposit_accepted", amount: 40, createdAt: 200 }
+  ];
+  const recent = [
+    { id: "deposit-1", type: "deposit_accepted", amount: 40, createdAt: 200 },
+    { id: "new-card", type: "card_sale", grossAmount: 20, prizeContribution: 16, serviceFee: 4, createdAt: 300 }
+  ];
+  const merged = mergePlatformLedgerEntries(archived, recent);
+  assert.equal(merged.length, 3);
+  const totals = summarizePlatformLedger(merged);
+  assert.equal(totals.grossAmount, 30);
+  assert.equal(totals.depositCredits, 40);
+  assert.equal(totals.serviceFee, 6);
+  assert.equal(totals.prizeContribution, 24);
 });
