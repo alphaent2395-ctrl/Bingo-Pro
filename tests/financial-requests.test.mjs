@@ -40,7 +40,7 @@ test("deposit amount boundaries are enforced in ETB", () => {
   }
 });
 
-test("withdrawal amount boundaries are enforced in ETB", () => {
+test("approved but unpaid withdrawals still count as unresolved", () => {\n  assert.equal(hasUnresolvedFinancialRequest([], [{ playerId: "2001", status: "approved_pending_payout" }], "2001"), true);\n  assert.equal(hasUnresolvedFinancialRequest([], [{ playerId: "2001", status: "paid" }], "2001"), false);\n});\n\ntest("withdrawal amount boundaries are enforced in ETB", () => {
   assert.equal(isValidWithdrawalAmount(0.01), true);
   assert.equal(isValidWithdrawalAmount(5000), true);
   for (const amount of [0, -1, 5000.01, NaN, Infinity]) {
