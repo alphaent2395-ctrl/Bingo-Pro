@@ -968,6 +968,10 @@ var BingoRoom = class {
           String(r.reviewAgentId || r.agentId || assigned[String(r.playerId)]?.agentId || "") === String(agentId)).length;
         const pendingWithdrawalCount = withdrawalRows.filter(r => r.status === "pending" &&
           String(r.reviewAgentId || r.agentId || assigned[String(r.playerId)]?.agentId || "") === String(agentId)).length;
+        const approvedPendingPayouts = withdrawalRows.filter(r => r.status === "approved_pending_payout" &&
+          String(r.reviewAgentId || r.agentId || assigned[String(r.playerId)]?.agentId || "") === String(agentId));
+        const approvedPendingPayoutCount = approvedPendingPayouts.length;
+        const approvedPendingPayoutTotal = Math.round(approvedPendingPayouts.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
         const historicalCustomerIds = new Set();
         for (const item of managementRows || []) {
           if (item.action === "assign_customer" && item.playerId) {
@@ -1011,7 +1015,7 @@ var BingoRoom = class {
         return {
           agentId, agentName: agent.name || ("Agent " + agentId), active: !!agent.active,
           customerCount: customerIds.length, currentAssignedCustomerCount: customerIds.length,
-          pendingDepositCount, pendingWithdrawalCount,
+          pendingDepositCount, pendingWithdrawalCount, approvedPendingPayoutCount, approvedPendingPayoutTotal,
           historicalCustomerCount: historicalCustomerIds.size,
           historicalAcceptedDepositCount: acceptedDeposits.filter(r => String(r.agentId || "") === String(agentId)).length,
           depositCount: acceptedDeposits.length, depositTotal,
