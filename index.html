@@ -2256,10 +2256,15 @@ async function loadMyHistory(){
 }
 async function loadAdminPlatformLedger(){
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+  const walletStatus=$("walletAuditStatus");
+  if(walletStatus)walletStatus.textContent="የWallet ሂሳብ መረጃ በመጫን ላይ…";
   try{
     const data=await api("/admin-platform-ledger");
+    if(!data || data.ok!==true || !data.walletAudit || typeof data.walletAudit!=="object"){
+      throw new Error("የAdmin Wallet ምርመራ መረጃ ከServer አልተገኘም።");
+    }
     const t=data.totals||{};
-    const audit=data.walletAudit||{};
+    const audit=data.walletAudit;
     $("auditWalletBalance").textContent=Number(audit.totalBalance||0).toFixed(2);
     $("adminWalletBalanceHeadline").textContent=Number(audit.totalBalance||0).toFixed(2);
     $("auditWalletCount").textContent=Number(audit.walletCount||0);
@@ -2311,7 +2316,12 @@ async function loadAdminPlatformLedger(){
     }
     renderAdminLedgerEntries(entries);
     // Initial rendering is handled by renderAdminLedgerEntries.
-  }catch(e){$("platformLedgerEntries").textContent="የሂሳብ ሪፖርት መጫን አልተቻለም፦ "+e.message;}
+  }catch(e){
+    $("adminWalletBalanceHeadline").textContent="—";
+    $("auditWalletBalance").textContent="—";
+    if(walletStatus)walletStatus.textContent="⚠ የWallet ሂሳብ መረጃ መጫን አልተቻለም፦ "+e.message;
+    $("platformLedgerEntries").textContent="የሂሳብ ሪፖርት መጫን አልተቻለም፦ "+e.message;
+  }
 }
 $("refreshPlatformLedger")?.addEventListener("click",loadAdminPlatformLedger);
 function renderAdminLedgerEntries(source){
