@@ -253,9 +253,12 @@ function addPlatformLedgerEntry(totals, item) {
   const amount = Number(item.amount) || 0;
   if (item.type === "deposit_accepted") next.depositCredits += amount;
   if (item.type === "withdrawal_pending") next.pendingWithdrawals += amount;
-  if (item.type === "withdrawal_accepted") next.withdrawalPaid += amount;
-  // A withdrawal leaves the pending queue when it is approved or refunded.
-  // Marking an already-approved request as paid must not subtract it twice.
+  if (item.type === "withdrawal_accepted") {
+    next.withdrawalPaid += amount;
+    // Legacy paid records cleared pending on payout. New records mark that
+    // approval already released the pending amount, preventing a double subtraction.
+    if (!item.pendingAlreadyReleased) next.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0;
+  }
   if (item.type === "withdrawal_approved_pending_payout") next.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0;
   if (item.type === "withdrawal_refunded") { next.withdrawalRefunds += amount; next.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0; }
   if (item.type === "bingo_prize_paid") next.prizesPaid += amount;
@@ -343,7 +346,14 @@ function summarizePlatformLedger(ledger) {
   const totals = (Array.isArray(ledger) ? ledger : []).reduce((sum, item) => {
     const amount = Number(item.amount) || 0;
     if (item.type === "deposit_accepted") sum.depositCredits += amount;
-    if (item.type === "withdrawal_accepted") sum.withdrawalPaid += amount;
+    if (item.type === "withdrawal_accepted") {
+      sum.withdrawalPaid += amount;
+      const alreadyReleased = item.pendingAlreadyReleased ||
+        (item.requestId && (Array.isArray(ledger) ? ledger : []).some(entry =>
+          entry.type === "withdrawal_approved_pending_payout" && entry.requestId === item.requestId
+        ));
+      if (!alreadyReleased) sum.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0;
+    }
     if (item.type === "withdrawal_refunded") sum.withdrawalRefunds += amount;
     if (item.type === "withdrawal_pending") sum.pendingWithdrawals += amount;
     if (item.type === "withdrawal_refunded" || item.type === "withdrawal_approved_pending_payout") sum.pendingWithdrawals -= Number(item.pendingDelta === undefined ? amount : -item.pendingDelta) || 0;
@@ -1722,7 +1732,7 @@ var BingoRoom = class {
         wallets[req.playerId] = wallet;
         await txn.put(walletStoreKey, wallets);
         await txn.put("withdrawalRequests", requests);
-        await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_accepted", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: req.reviewedBy || null, paidBy: userId, paidByName: userName, createdAt: paidAt });
+        await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_accepted", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, pendingAlreadyReleased: true, method: req.method, reviewedBy: req.reviewedBy || null, paidBy: userId, paidByName: userName, createdAt: paidAt });
         return { ok: true, request: requests[idx] };
       });
       return json(result, result.error ? 409 : 200);
