@@ -64,6 +64,7 @@ test("platform ledger totals clear pending withdrawals when accepted or refunded
   assert.equal(totals.grossAmount, 10);
   assert.equal(totals.prizeContribution, 8);
   assert.equal(totals.serviceFee, 2);
+  assert.equal(totals.netServiceFeeAfterReferralBonuses, 2);
 });
 
 test("admin wallet adjustments are included in ledger history and lifetime totals", () => {
@@ -246,4 +247,15 @@ test("lifetime ledger merge deduplicates archived and recent entries without dro
   assert.equal(totals.depositCredits, 40);
   assert.equal(totals.serviceFee, 6);
   assert.equal(totals.prizeContribution, 24);
+});
+
+
+test("net service fee deducts referral bonuses without mislabeling it as final company profit", () => {
+  const totals = summarizePlatformLedger([
+    { type: "card_sale", grossAmount: 100, prizeContribution: 80, serviceFee: 20 },
+    { type: "referral_bonus", amount: 5 }
+  ]);
+  assert.equal(totals.serviceFee, 20);
+  assert.equal(totals.referralBonuses, 5);
+  assert.equal(totals.netServiceFeeAfterReferralBonuses, 15);
 });
