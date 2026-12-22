@@ -1366,8 +1366,8 @@ var BingoRoom = class {
       }
       const id = crypto.randomUUID();
       const reference = suppliedReference || ("DEMO-" + id);
-      const normalizedReference = reference.toLowerCase().replace(/\\s+/g, "");
-      const request = { id, playerId: userId, playerName: userName, method: "Points", amount, reference, normalizedReference, status: "pending", createdAt: Date.now() };
+      const normalizedReference = reference.toLowerCase().replace(/\s+/g, "");
+      const request = { id, playerId: userId, playerName: userName, method: methodName, amount, reference, normalizedReference, status: "pending", createdAt: Date.now(), demo: true };
       const result = await this.state.storage.transaction(async txn => {
         const requests = await txn.get("depositRequests") || [];
         const assignments = await txn.get("agentCustomers") || {};
