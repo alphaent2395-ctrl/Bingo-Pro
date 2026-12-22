@@ -1357,6 +1357,7 @@ var BingoRoom = class {
       return json(result);
     }
     if (url.pathname === "/deposit-request") {
+      if (!demoMode) return json({ error: "Demo የDeposit ጥያቄዎች በLive ሁኔታ አይፈቀዱም።" }, 403);
       const methodName = String(body.method || "");
       const amount = Math.round(Number(body.amount) * 100) / 100;
       const suppliedReference = String(body.reference || "").trim().slice(0, 100);
@@ -1628,6 +1629,7 @@ var BingoRoom = class {
       return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/withdraw-request") {
+      if (!demoMode) return json({ error: "Demo የWithdrawal ጥያቄዎች በLive ሁኔታ አይፈቀዱም።" }, 403);
       const methodName = String(body.method || "");
       const amount = Math.round(Number(body.amount) * 100) / 100;
       const account = "";
