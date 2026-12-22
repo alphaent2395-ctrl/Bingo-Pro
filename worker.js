@@ -1199,7 +1199,7 @@ var BingoRoom = class {
         const wallets = await txn.get(walletStoreKey) || {};
         if (!wallets[userId]) {
           wallets[userId] = demoMode
-            ? { balance: 1000, transactions: [{ id: "demo-opening-" + userId, type: "demo_credit", amount: 1000, note: "የመጀመሪያ የመክፈቻ ቀሪ ሂሳብ", createdAt: Date.now() }] }
+            ? { balance: 1000, transactions: [{ id: "demo-opening-" + userId, type: "demo_credit", amount: 1000, note: "የDemo መክፈቻ ቀሪ ሂሳብ — ሙከራ ብቻ", createdAt: Date.now() }] }
             : { balance: 0, transactions: [] };
           await txn.put(walletStoreKey, wallets);
         }
