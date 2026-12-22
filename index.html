@@ -2221,7 +2221,7 @@ async function loadMyWithdrawalRequests(){
   try{
     const data=await api("/wallet");
     const requests=Array.isArray(data.withdrawals)?data.withdrawals:[];
-    const statusLabel=s=>({pending:"በAdmin ግምገማ ላይ (Demo)",accepted:"በDemo ተፈቅዷል",approved:"በDemo ተፈቅዷል",rejected:"በDemo ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr (Demo)","DEMO-CBEBIRR":"CBE Birr (Demo)","DEMO-CBE":"CBE Bank (Demo)","Points":"Demo ብር"})[String(m||"")]||"Demo ብር";$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b><span class="badge">DEMO</span> '+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'የገመገመው ID: '+escapeHtml(r.reviewedBy)+(r.reviewerName?' · '+escapeHtml(r.reviewerName):"")+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+(r.paidBy?'<br>ክፍያውን ያረጋገጠው Admin: '+escapeHtml(r.paidByName||r.paidBy):"")+(r.paidAt?'<br>የተከፈለበት ጊዜ: '+new Date(r.paidAt).toLocaleString():"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";
+    const statusLabel=s=>({pending:"በAdmin ግምገማ ላይ (Demo)",accepted:"በDemo ተፈቅዷል",approved:"በDemo ተፈቅዷል",rejected:"በDemo ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr (Demo)","DEMO-CBEBIRR":"CBE Birr (Demo)","DEMO-CBE":"CBE Bank (Demo)","Points":"Demo ብር"})[String(m||"")]||"Demo ብር";$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b><span class="badge">DEMO</span> '+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'የDemo ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";
   }catch(e){$("myWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም።";}
 }
 $("submitWithdrawal")?.addEventListener("click",async()=>{
@@ -2295,14 +2295,16 @@ async function loadAdminDeposits(){
     const data=await api("/admin-deposits");
     const list=Array.isArray(data.requests)?data.requests:[];
     const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr (Demo)","DEMO-CBEBIRR":"CBE Birr (Demo)","DEMO-CBE":"CBE Bank (Demo)","Points":"Demo ብር"})[String(m||"")]||"Demo ብር";
-    $("adminDepositRequests").innerHTML=list.length?list.map(r=>'<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br><span class="badge">DEMO</span> '+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br>Demo Ref: '+escapeHtml(r.reference||"—")+'<br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+'</span><div class="row" style="margin-top:8px"><button data-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">Demo ብር ጨምር</button><button data-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div></div>').join(""):"ያልተመለሱ የDemo ጥያቄዎች የሉም።";
+    const statusLabel={pending:"በመጠባበቅ ላይ (Demo)",approved:"በDemo ተፈቅዷል",accepted:"በDemo ተፈቅዷል",rejected:"በDemo ተከልክሏል"};
+    $("adminDepositRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{const status=String(r.status||"pending");const action=status==="pending"?' <div class="row" style="margin-top:8px"><button data-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">Demo ብር ጨምር</button><button data-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>':"";return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br><span class="badge">DEMO</span> '+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(statusLabel[status]||status)+'</b><br>Demo Ref: '+escapeHtml(r.reference||"—")+'<br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+'</span>'+action+'</div>';}).join(""):"የDemo Deposit ጥያቄዎች የሉም။";
   }catch(e){$("adminDepositRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
 }
 $("adminDepositRequests")?.addEventListener("click",async e=>{
   const btn=e.target.closest("[data-review]");if(!btn)return;
   const reason=btn.dataset.review==="reject"?(prompt("የመከልከያ ምክንያት (አማራጭ):")||""):"";
-  btn.disabled=true;
-  try{await api("/review-deposit",{id:btn.dataset.id,decision:btn.dataset.review,reason});await Promise.all([loadAdminDeposits(),loadAdminHistory(),loadAdminPlatformLedger()]);say("✓ የክፍያ ጥያቄው ተመልሷል።");}
+   if(btn.dataset.review==="accept"&&!confirm("ይህን Demo Deposit ጥያቄ ማጽደቅ ይፈልጋሉ? Demo ብር ብቻ ይጨመራል፤ እውነተኛ ብር አይከፈልም።"))return;
+   btn.disabled=true;
+   try{await api("/review-deposit",{id:btn.dataset.id,decision:btn.dataset.review,reason});await Promise.all([loadAdminDeposits(),loadAdminHistory(),loadAdminPlatformLedger()]);say("✓ የDemo Deposit ጥያቄው ተመልሷል።");}
   catch(e){alert("ማስተናገድ አልተቻለም፦ "+e.message);btn.disabled=false;}
 });
 async function loadMyHistory(){
