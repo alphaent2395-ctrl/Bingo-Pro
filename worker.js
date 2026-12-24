@@ -3,7 +3,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 
 // worker.js
 var ADMIN_ID = "7838251296";
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/confirm-withdrawal-paid"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/confirm-withdrawal-paid", "/admin-activity"]);
 function isAdminOnlyRouteAuthorized(pathname, userId) {
   return !ADMIN_ONLY_ROUTES.has(pathname) || String(userId) === ADMIN_ID;
 }
@@ -59,6 +59,13 @@ function hasUnresolvedFinancialRequest(deposits = [], withdrawals = [], playerId
 }
 function retainHistory(records) {
   return (Array.isArray(records) ? records : []).slice(0, HISTORY_LIMIT);
+}
+async function appendAdminActivity(storage, entry) {
+  await storage.transaction(async txn => {
+    const logs = await txn.get("adminActivityLog") || [];
+    logs.unshift({ id: crypto.randomUUID(), at: Date.now(), ...entry });
+    await txn.put("adminActivityLog", logs.slice(0, 2000));
+  });
 }
 var CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -445,6 +452,7 @@ var worker_default = {
       "/referrals",
       "/state",
       "/admin-history",
+      "/admin-activity",
       "/my-history",
       "/winners",
       "/join",
@@ -1127,6 +1135,12 @@ var BingoRoom = class {
       }));
       return json({ ok: true, history: history || [], management: enrichedManagement });
     }
+    if (method === "GET" && url.pathname === "/admin-activity") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      const logs = await this.state.storage.get("adminActivityLog") || [];
+      const limit = Math.min(500, Math.max(1, Number(url.searchParams.get("limit")) || 200));
+      return json({ ok: true, activity: logs.slice(0, limit), total: logs.length });
+    }
     if (method === "GET" && url.pathname === "/admin-bans") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       return json({ ok: true, bans: await this.state.storage.get("bannedPlayers") || {} });
@@ -1143,6 +1157,7 @@ var BingoRoom = class {
       const bans = await this.state.storage.get("bannedPlayers") || {};
       if (action === "ban") bans[targetId] = { reason, bannedAt: Date.now() }; else delete bans[targetId];
       await this.state.storage.put("bannedPlayers", bans);
+      await appendAdminActivity(this.state.storage, { adminId: userId, adminName: userName, action: action === "ban" ? "player_ban" : "player_unban", targetPlayerId: targetId, reason });
       if (action === "ban") {
         const g = await this.game();
         for (const [cardId, owner] of Object.entries(g.cards || {})) if (String(owner) === targetId) delete g.cards[cardId];
@@ -1564,6 +1579,7 @@ var BingoRoom = class {
         await txn.put("adminWalletOperations", processedOps);
         return response;
       });
+      if (result.ok && action !== "get") await appendAdminActivity(this.state.storage, { adminId: userId, adminName: userName, action: action === "add" ? "demo_wallet_credit" : "demo_wallet_debit", targetPlayerId: targetId, amount, note: "Demo wallet adjustment only" });
       return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/review-deposit") {
@@ -1929,6 +1945,7 @@ var BingoRoom = class {
       });
       if (result.error) return json(result, 409);
       await this.reconcileAlarm();
+      await appendAdminActivity(this.state.storage, { adminId: userId, adminName: userName, action: "game_pause", roundId: result.game.roundId || null });
       return json({ ok: true, game: this.publicGame(result.game, userId) });
     }
     if (url.pathname === "/resume") {
@@ -1947,6 +1964,7 @@ var BingoRoom = class {
       });
       if (result.error) return json(result, 409);
       await this.reconcileAlarm();
+      await appendAdminActivity(this.state.storage, { adminId: userId, adminName: userName, action: "game_resume", roundId: result.game.roundId || null });
       return json({ ok: true, game: this.publicGame(result.game, userId) });
     }
     if (url.pathname === "/reset") {
@@ -1975,6 +1993,7 @@ var BingoRoom = class {
         return next;
       });
       await this.reconcileAlarm();
+      await appendAdminActivity(this.state.storage, { adminId: userId, adminName: userName, action: "game_reset", roundId: g.roundId || null });
       return json({
         ok: true,
         game: g,
