@@ -2037,9 +2037,7 @@ var BingoRoom = class {
           const wallets = demoMode
             ? (await txn.get("demoWallets") || {})
             : (await txn.get("wallets") || {});
-          const wallet = wallets[userId] || (demoMode
-            ? { balance: 1000, transactions: [] }
-            : { balance: 0, transactions: [] });
+          const wallet = wallets[userId] || { balance: 0, transactions: [] };
           const refund = removed.length * 10;
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + refund) * 100) / 100;
           wallet.transactions = [{ id: crypto.randomUUID(), type: demoMode ? "demo_card_refund" : "card_refund", amount: refund, note: demoMode ? "DEMO card refund; test credits only" : `Bingo card removal refund: ${removed.length} × 10 ETB`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
@@ -2298,9 +2296,7 @@ var BingoRoom = class {
           ? (await txn.get("demoWallets") || {})
           : (await txn.get("wallets") || {});
         for (const [playerId, cents] of Object.entries(payout.payoutsByPlayer)) {
-          const wallet = wallets[playerId] || (demoMode
-            ? { balance: 1000, transactions: [] }
-            : { balance: 0, transactions: [] });
+          const wallet = wallets[playerId] || { balance: 0, transactions: [] };
           const amount = cents / 100;
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + amount) * 100) / 100;
           const priorWinTotal = Number.isFinite(Number(wallet.totalBingoWinnings))
