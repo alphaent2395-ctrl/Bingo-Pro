@@ -2488,15 +2488,17 @@ function renderAdminLedgerEntries(source){
   const dateFiltered=(source||[]).filter(e=>Number(e.createdAt||0)>=start&&Number(e.createdAt||0)<=end);
   const query=String($("ledgerSearchInput")?.value||"").trim().toLowerCase();
   const filtered=dateFiltered.filter(e=>!query||[e.playerId,e.id,e.requestId,e.roundId,e.referredPlayerId,e.adminId].some(v=>String(v??"").toLowerCase().includes(query)));
-  const sum=(type,key)=>filtered.filter(e=>e.type===type).reduce((n,e)=>n+Number(e[key]??0),0);
+  // Financial period totals always use the complete date range; text search only filters rows.
+  const sum=(type,key)=>dateFiltered.filter(e=>e.type===type).reduce((n,e)=>n+Number(e[key]??0),0);
+  const sumFiltered=(type,key)=>filtered.filter(e=>e.type===type).reduce((n,e)=>n+Number(e[key]??0),0);
   const summary=$("playerLedgerSummary");
   if(summary)summary.classList.toggle("hidden",!query);
   if(query){
     $("playerLedgerCount").textContent=filtered.length;
-    $("playerLedgerDeposits").textContent=sum("deposit_accepted","amount").toFixed(2);
-    $("playerLedgerWithdrawals").textContent=sum("withdrawal_accepted","amount").toFixed(2);
-    $("playerLedgerReferral").textContent=sum("referral_bonus","amount").toFixed(2);
-    $("playerLedgerPrize").textContent=sum("bingo_prize_paid","amount").toFixed(2);
+    $("playerLedgerDeposits").textContent=sumFiltered("deposit_accepted","amount").toFixed(2);
+    $("playerLedgerWithdrawals").textContent=sumFiltered("withdrawal_accepted","amount").toFixed(2);
+    $("playerLedgerReferral").textContent=sumFiltered("referral_bonus","amount").toFixed(2);
+    $("playerLedgerPrize").textContent=sumFiltered("bingo_prize_paid","amount").toFixed(2);
   }
   const money=(id,value)=>{if($(id))$(id).textContent=value.toFixed(2);};
   const walletCredits =
