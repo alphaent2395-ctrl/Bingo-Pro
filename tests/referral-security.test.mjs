@@ -94,6 +94,20 @@ test("demo mode blocks live payout routes while simulated wallet routes remain e
   assert.match(worker, /isDemoMoneyRouteBlocked\(demoMode, url\.pathname\)/);
   assert.match(worker, /demoMode: true\s*\}, 403\)/);
 });;
+test("admin Excel report includes signup bonus, agent commission, and reconciled wallet movement metrics", () => {
+  const excelStart = html.indexOf('$("exportPlatformLedgerExcel")');
+  const excelEnd = html.indexOf("async function loadSinglePlayerLedger", excelStart);
+  const exportCode = html.slice(excelStart, excelEnd);
+  assert.match(exportCode, /Signup bonuses/);
+  assert.match(exportCode, /Agent commission accrued/);
+  assert.match(exportCode, /Agent commission paid/);
+  assert.match(exportCode, /Wallet credits/);
+  assert.match(exportCode, /Wallet debits/);
+  assert.match(exportCode, /Net wallet movement/);
+  assert.match(exportCode, /Net service income after referral and agent commission/);
+  assert.match(exportCode, /Period net prize contributions less prizes paid/);
+});
+
 test("first registration awards exactly one 10 ETB signup bonus and stores it in the selected wallet", () => {
   const registerStart = worker.indexOf('if (url.pathname === "/register")');
   const registerEnd = worker.indexOf('if (url.pathname === "/deposit-request")', registerStart);
