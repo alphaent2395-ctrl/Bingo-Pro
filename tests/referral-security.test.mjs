@@ -109,7 +109,7 @@ test("first registration awards exactly one 10 ETB signup bonus and stores it in
 test("legacy 1000 ETB test opening balance is removed and recorded as a reversal, not a bonus", () => {
   assert.doesNotMatch(worker, /balance: 1000, transactions: \[\{ id: "demo-opening-/);
   assert.match(worker, /async function removeLegacyOpeningCredit[\s\S]*type: "demo_credit_reversal"/);
-  assert.match(worker, /"demo_credit_reversal"\].*amount/);
+  assert.match(worker, /type: "demo_credit_reversal",[\s\S]*amount,/);
 });
 
 test("signup bonuses are included in platform wallet-credit totals", () => {
