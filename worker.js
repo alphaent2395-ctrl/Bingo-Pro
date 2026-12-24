@@ -1652,7 +1652,7 @@ var BingoRoom = class {
         for (const item of [...archived, ...ledger]) {
           const itemTime = Number(item.createdAt) || 0;
           if (itemTime < from || itemTime > to) continue;
-          const identity = item.id || item.requestId || [item.type, item.playerId, itemTime, item.amount].join(":");
+          const identity = item.id || (item.requestId ? [item.requestId, item.type || "unknown"].join(":") : [item.type, item.playerId, itemTime, item.amount].join(":"));
           if (!byId.has(identity)) byId.set(identity, item);
         }
         entries = [...byId.values()].sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
