@@ -148,3 +148,21 @@ test("admin daily close button filters ledger to the browser local current date"
   assert.match(handler, /ledgerToDate/);
   assert.match(handler, /loadLedgerDateRange\(\)/);
 });
+
+test("admin monthly and annual filters set inclusive calendar date ranges", () => {
+  const monthStart = html.indexOf('$("filterLedgerMonth")?.addEventListener("click"');
+  const monthEnd = html.indexOf('$("exportPlatformLedgerCsv")?.addEventListener', monthStart);
+  assert.ok(monthStart >= 0 && monthEnd > monthStart, "monthly filter handler must exist");
+  const monthHandler = html.slice(monthStart, monthEnd);
+  assert.match(monthHandler, /ledgerFromDate/);
+  assert.match(monthHandler, /ledgerToDate/);
+  assert.match(monthHandler, /new Date\(year,mon,0\)\.getDate\(\)/);
+  const yearStart = html.indexOf('$("filterLedgerYear")?.addEventListener("click"');
+  const yearEnd = html.indexOf('$("filterLedgerMonth")?.addEventListener', yearStart);
+  assert.ok(yearStart >= 0 && yearEnd > yearStart, "annual filter handler must exist");
+  const yearHandler = html.slice(yearStart, yearEnd);
+  assert.match(yearHandler, /year\+"-01-01"/);
+  assert.match(yearHandler, /year\+"-12-31"/);
+  assert.match(yearHandler, /ledgerFromDate/);
+  assert.match(yearHandler, /ledgerToDate/);
+});
