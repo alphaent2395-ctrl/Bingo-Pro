@@ -373,8 +373,10 @@ function mergePlatformLedgerEntries(...collections) {
   const byIdentity = new Map();
   for (const item of collections.flatMap(list => Array.isArray(list) ? list : [])) {
     if (!item || typeof item !== "object") continue;
-    const identity = item.id || item.requestId ||
-      [item.type, item.playerId, item.createdAt, item.amount, item.grossAmount].join(":");
+    // Keep lifecycle events for one request distinct; only the same event is a duplicate.
+    const identity = item.id || (item.requestId
+      ? [item.requestId, item.type || "unknown"].join(":")
+      : [item.type, item.playerId, item.createdAt, item.amount, item.grossAmount].join(":"));
     if (!byIdentity.has(identity)) byIdentity.set(identity, item);
   }
   return [...byIdentity.values()].sort((a, b) =>
