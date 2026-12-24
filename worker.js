@@ -3,7 +3,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 
 // worker.js
 var ADMIN_ID = "7838251296";
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics"]);
 function isAdminOnlyRouteAuthorized(pathname, userId) {
   return !ADMIN_ONLY_ROUTES.has(pathname) || String(userId) === ADMIN_ID;
 }
@@ -503,6 +503,8 @@ var worker_default = {
       "/admin-ban",
       "/admin-wallet",
       "/admin-platform-ledger",
+      "/admin-ledger-close",
+      "/admin-ledger-closes",
       "/review-deposit",
       "/withdraw-request",
       "/admin-withdrawals",
@@ -1552,6 +1554,76 @@ var BingoRoom = class {
         return { ok: true, request };
       });
       return json(result, result.error ? 409 : 200);
+    }
+    if (url.pathname === "/admin-ledger-close" && method === "POST") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      const date = String(body.date || "").trim();
+      const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(date);
+      if (!match) return json({ error: "ትክክለኛ ቀን ያስገቡ።" }, 400);
+      const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+      const localDayStart = Date.UTC(year, month - 1, day);
+      if (new Date(localDayStart).getUTCFullYear() !== year ||
+          new Date(localDayStart).getUTCMonth() + 1 !== month ||
+          new Date(localDayStart).getUTCDate() !== day) {
+        return json({ error: "የቀኑ ቀን ትክክል አይደለም።" }, 400);
+      }
+      // Ethiopia uses UTC+3; close a complete Addis Ababa calendar day.
+      const from = localDayStart - 3 * 60 * 60 * 1000;
+      const to = localDayStart + 24 * 60 * 60 * 1000 - 3 * 60 * 60 * 1000 - 1;
+      if (to > Date.now()) return json({ error: "የወደፊት ቀን መዝጋት አይቻልም።" }, 400);
+      const snapshotKey = "platformLedgerDailyClose:" + date;
+      const result = await this.state.storage.transaction(async txn => {
+        const existing = await txn.get(snapshotKey);
+        if (existing) return { ok: true, alreadyClosed: true, snapshot: existing };
+        const recent = await txn.get("platformLedger") || [];
+        const first = new Date(from), last = new Date(to);
+        const monthKeys = new Set([
+          "platformLedgerArchive:" + first.getUTCFullYear() + "-" + String(first.getUTCMonth() + 1).padStart(2, "0"),
+          "platformLedgerArchive:" + last.getUTCFullYear() + "-" + String(last.getUTCMonth() + 1).padStart(2, "0")
+        ]);
+        const archived = [];
+        for (const key of monthKeys) archived.push(...(await txn.get(key) || []));
+        const entries = mergePlatformLedgerEntries(archived, recent)
+          .filter(item => Number(item.createdAt) >= from && Number(item.createdAt) <= to);
+        const totals = summarizePlatformLedger(entries);
+        const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+        const wallets = await txn.get(walletStoreKey) || {};
+        let closingWalletBalance = 0, walletCount = 0, invalidWalletCount = 0;
+        for (const wallet of Object.values(wallets)) {
+          if (!wallet || typeof wallet !== "object" || !Number.isFinite(Number(wallet.balance))) {
+            invalidWalletCount++;
+            continue;
+          }
+          closingWalletBalance += Number(wallet.balance);
+          walletCount++;
+        }
+        const snapshot = {
+          date, timezone: "Africa/Addis_Ababa (UTC+03:00)", from, to,
+          closedAt: Date.now(), closedBy: userId,
+          entryCount: entries.length, totals,
+          closingWallet: {
+            walletCount, invalidWalletCount,
+            balance: Math.round(closingWalletBalance * 100) / 100
+          },
+          entries
+        };
+        await txn.put(snapshotKey, snapshot);
+        return { ok: true, alreadyClosed: false, snapshot };
+      });
+      return json(result, 200);
+    }
+    if (url.pathname === "/admin-ledger-closes" && method === "GET") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      const archives = await this.state.storage.list({ prefix: "platformLedgerDailyClose:" });
+      const closes = [...archives.values()]
+        .filter(item => item && typeof item === "object" && item.date)
+        .map(item => ({
+          date: item.date, closedAt: item.closedAt, closedBy: item.closedBy,
+          entryCount: item.entryCount, totals: item.totals,
+          closingWallet: item.closingWallet
+        }))
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      return json({ ok: true, closes });
     }
     if (url.pathname === "/admin-platform-ledger") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
