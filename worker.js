@@ -299,9 +299,11 @@ async function appendPlatformLedger(txn, item) {
   const idKey = item.id ? "platformLedgerIndex:id:" + String(item.id) : null;
   const requestKey = item.requestId ? "platformLedgerIndex:request:" + String(item.requestId) + ":" + String(item.type) : null;
   // Durable idempotency keys survive the 5,000-row recent-ledger window.
-  if ((idKey && await txn.get(idKey)) || (requestKey && await txn.get(requestKey)) ||
-      ledger.some(entry => (item.id && entry.id === item.id) ||
-        (item.requestId && entry.requestId === item.requestId && entry.type === item.type))) return false;
+  const duplicate = ledger.some(entry =>
+    (item.id && entry.id === item.id) ||
+    (item.requestId && entry.requestId === item.requestId && entry.type === item.type)
+  );
+  if (duplicate || (idKey && await txn.get(idKey)) || (requestKey && await txn.get(requestKey))) return false;
   const createdAt = Number(item.createdAt) || Date.now();
   const archiveBackfilled = await txn.get("platformLedgerArchiveBackfilled");
   if (!archiveBackfilled) {
