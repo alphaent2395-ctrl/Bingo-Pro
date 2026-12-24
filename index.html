@@ -1471,6 +1471,15 @@ body.game-live #gamePage #history{
 #gamePage .flash-cell.current{background:linear-gradient(145deg,#a5ff18,#68d900)!important;border:2px solid #d5ff79!important;color:#07120a!important;box-shadow:0 0 12px #9bff1c99!important}
 @media(max-width:430px){#gamePage .flash-board{padding:5px!important;border-radius:13px!important}#gamePage .flash-row{grid-template-columns:22px repeat(15,minmax(0,1fr))!important;gap:2px!important;margin-bottom:4px!important}#gamePage .flash-cell{font-size:clamp(7px,2.25vw,10px)!important;border-radius:4px!important}#gamePage .flash-letter{font-size:11px!important}}
 #gamePage.countdown-mode .flash-board{display:none!important}
+
+/* Branded payment-method cards for Telebirr, CBE Birr and CBE */
+.payment-method-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.payment-method-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:9px 0 14px}
+.payment-method-card{min-width:0;min-height:88px;padding:9px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:linear-gradient(145deg,#132d4e,#091a31);border:1px solid #38577c;border-radius:13px;color:#f4f6fb;box-shadow:inset 0 1px 0 #ffffff12}
+.payment-method-card img{display:block;width:100%;height:36px;max-width:100px;object-fit:contain;background:#fff;border-radius:6px;padding:4px}
+.payment-method-card span{font-size:12px;font-weight:800;white-space:nowrap}
+.payment-method-card.selected{border:2px solid #e8bd58;background:linear-gradient(145deg,#263d5c,#102342);box-shadow:0 0 0 2px #e8bd5830,0 5px 14px #0005;color:#ffdf8a}
+@media(max-width:360px){.payment-method-grid{gap:5px}.payment-method-card{min-height:80px;padding:7px 3px}.payment-method-card span{font-size:11px}.payment-method-card img{height:32px}}
 </style>
 </head>
 <body>
@@ -1595,7 +1604,7 @@ body.game-live #gamePage #history{
 <div id="walletDepositPanel" class="wallet-extra"><h2 style="margin-top:16px">＋ ብር ጨምር</h2>
 <div class="notice"><p>ይህ የብር ሂሳብ ነው፤ በጨዋታው ውስጥ ለሙከራ ብቻ ይጠቀማል፣ እውነተኛ ብር አይደለም።</p>
 <label for="depositAmount">የሚጨመር ብር መጠን (ቢያንስ 40)</label><input id="depositAmount" type="number" min="40" max="1000000" step="1" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<label for="depositMethod">የDemo ክፍያ ዘዴ</label><select id="depositMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option value="DEMO-TELEBIRR">Telebirr (Demo)</option><option value="DEMO-CBEBIRR">CBE Birr (Demo)</option><option value="DEMO-CBE">CBE Bank (Demo)</option></select><label for="depositReference">የDemo ማጣቀሻ ቁጥር</label><input id="depositReference" type="text" maxlength="100" placeholder="ለምሳሌ DEMO12345" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><small class="muted">እውነተኛ ክፍያ አትፈጽሙ፤ ለሙከራ ቁጥር ብቻ ያስገቡ።</small>
+<label for="depositMethod">የክፍያ ዘዴ</label><select id="depositMethod" class="payment-method-native" aria-label="Deposit payment method"><option value="DEMO-TELEBIRR">Telebirr</option><option value="DEMO-CBEBIRR">CBE Birr</option><option value="DEMO-CBE">CBE Bank</option></select><div class="payment-method-grid" data-payment-picker="depositMethod"><button type="button" class="payment-method-card selected" data-payment-choice="DEMO-TELEBIRR"><img src="https://ethiopianlogos.com/logos/tele_birr/tele_birr.svg" alt="Telebirr logo"><span>Telebirr</span></button><button type="button" class="payment-method-card" data-payment-choice="DEMO-CBEBIRR"><img src="https://ethiopianlogos.com/logos/cbe_birr_normal/cbe_birr_normal.svg" alt="CBE Birr logo"><span>CBE Birr</span></button><button type="button" class="payment-method-card" data-payment-choice="DEMO-CBE"><img src="https://ethiopianlogos.com/logos/commercial_bank_of_ethiopia/commercial_bank_of_ethiopia.svg" alt="CBE logo"><span>CBE Bank</span></button></div><label for="depositReference">የDemo ማጣቀሻ ቁጥር</label><input id="depositReference" type="text" maxlength="100" placeholder="ለምሳሌ DEMO12345" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><small class="muted">እውነተኛ ክፍያ አትፈጽሙ፤ ለሙከራ ቁጥር ብቻ ያስገቡ።</small>
 <button id="submitDeposit" type="button" >ብር ጥያቄ ላክ</button><div id="depositMessage" class="muted" role="status" aria-live="polite" style="margin-top:8px">የብር ጥያቄዎ ለAdmin ይላካል።</div></div>
 <h2 style="margin-top:16px">የብር Deposit ጥያቄ ሁኔታ</h2><div id="myDepositRequests" class="notice">ጥያቄዎች የሉም።</div>
 </div>
@@ -1606,7 +1615,7 @@ body.game-live #gamePage #history{
 <div class="notice"><div class="muted" style="margin-bottom:10px">ያሉዎት ብር፦ <b id="withdrawAvailableBalance">0 ብር</b></div>
 <p>ይህ የብር ሂሳብ ነው፤ በጨዋታው ውስጥ ለሙከራ ብቻ ይጠቀማል፣ እውነተኛ ብር አይደለም።</p>
 <label for="withdrawAmount">የሚወጣ ብር መጠን (ከፍተኛው 5,000)</label><input id="withdrawAmount" type="number" min="0.01" max="5000" step="1" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<label for="withdrawMethod">የDemo የመውጫ ዘዴ</label><select id="withdrawMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option value="DEMO-TELEBIRR">Telebirr (Demo)</option><option value="DEMO-CBEBIRR">CBE Birr (Demo)</option><option value="DEMO-CBE">CBE Bank (Demo)</option></select><div class="muted">የመውጫ ጥያቄው ለሙከራ ብቻ ነው፤ ወደ ስልክ ወይም የባንክ ሂሳብ እውነተኛ ክፍያ አይፈጸምም።</div>
+<label for="withdrawMethod">የመውጫ ዘዴ</label><select id="withdrawMethod" class="payment-method-native" aria-label="Withdrawal payment method"><option value="DEMO-TELEBIRR">Telebirr</option><option value="DEMO-CBEBIRR">CBE Birr</option><option value="DEMO-CBE">CBE Bank</option></select><div class="payment-method-grid" data-payment-picker="withdrawMethod"><button type="button" class="payment-method-card selected" data-payment-choice="DEMO-TELEBIRR"><img src="https://ethiopianlogos.com/logos/tele_birr/tele_birr.svg" alt="Telebirr logo"><span>Telebirr</span></button><button type="button" class="payment-method-card" data-payment-choice="DEMO-CBEBIRR"><img src="https://ethiopianlogos.com/logos/cbe_birr_normal/cbe_birr_normal.svg" alt="CBE Birr logo"><span>CBE Birr</span></button><button type="button" class="payment-method-card" data-payment-choice="DEMO-CBE"><img src="https://ethiopianlogos.com/logos/commercial_bank_of_ethiopia/commercial_bank_of_ethiopia.svg" alt="CBE logo"><span>CBE Bank</span></button></div><div class="muted">የመውጫ ጥያቄው ለሙከራ ብቻ ነው፤ ወደ ስልክ ወይም የባንክ ሂሳብ እውነተኛ ክፍያ አይፈጸምም።</div>
 <button id="submitWithdrawal" type="button">ብር ማውጣት ጥያቄ ላክ</button><div id="withdrawMessage" class="muted" style="margin-top:8px">ጥያቄው Admin እስኪያጸድቅ ድረስ ብር ከቀሪዎ ይያዛሉ።</div></div>
 <h3>የብር Withdrawal ጥያቄዎቼ</h3><div id="myWithdrawalRequests" class="notice">ጥያቄዎች የሉም።</div>
 </div>
@@ -2225,7 +2234,7 @@ async function loadMyWithdrawalRequests(){
   try{
     const data=await api("/wallet");
     const requests=Array.isArray(data.withdrawals)?data.withdrawals:[];
-    const statusLabel=s=>({pending:"በAdmin ግምገማ ላይ (Demo)",accepted:"በDemo ተፈቅዷል",approved:"በDemo ተፈቅዷል",rejected:"በDemo ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr (Demo)","DEMO-CBEBIRR":"CBE Birr (Demo)","DEMO-CBE":"CBE Bank (Demo)","Points":"ብር"})[String(m||"")]||"ብር";$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b><span class="badge">DEMO</span> '+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'የDemo ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";
+    const statusLabel=s=>({pending:"በAdmin ግምገማ ላይ (Demo)",accepted:"በDemo ተፈቅዷል",approved:"በDemo ተፈቅዷል",rejected:"በDemo ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b><span class="badge">DEMO</span> '+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'የDemo ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";
   }catch(e){$("myWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም።";}
 }
 $("submitWithdrawal")?.addEventListener("click",async()=>{
@@ -2248,7 +2257,7 @@ async function loadAdminWithdrawals(){
     const data=await api("/admin-withdrawals");
     const list=Array.isArray(data.requests)?data.requests:[];
     const labels={pending:"በመጠባበቅ ላይ (Demo)",accepted:"በDemo ተፈቅዷል",rejected:"በDemo ተከልክሏል",approved:"በDemo ተፈቅዷል"};
-    const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr (Demo)","DEMO-CBEBIRR":"CBE Birr (Demo)","DEMO-CBE":"CBE Bank (Demo)","Points":"ብር"})[String(m||"")]||"ብር";
+    const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";
     $("adminWithdrawalRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{
       const status=String(r.status||"");
       const action=status==="pending"
@@ -2274,7 +2283,7 @@ async function loadMyDepositRequests(){
   try{
     const data=await api("/wallet");
     const requests=Array.isArray(data.requests)?data.requests:[];
-    const statusLabel=s=>({pending:"በመጠባበቅ ላይ (Demo)",approved_pending_payout:"በDemo ተፈቅዷል",paid:"Demo ተጠናቋል",accepted:"በDemo ተፈቅዷል",approved:"በDemo ተፈቅዷል",rejected:"በDemo ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr (Demo)","DEMO-CBEBIRR":"CBE Birr (Demo)","DEMO-CBE":"CBE Bank (Demo)","Points":"ብር"})[String(m||"")]||"ብር";$("myDepositRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b><span class="badge">DEMO</span> '+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br><span class="muted">Ref: '+escapeHtml(r.reference||"—")+' · '+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+'<br>'+(r.reviewedBy?'የገመገመው ID: '+escapeHtml(r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+"</span></div>";}).join(""):"ያሉ የDeposit ጥያቄዎች አልተገኙም።";
+    const statusLabel=s=>({pending:"በመጠባበቅ ላይ (Demo)",approved_pending_payout:"በDemo ተፈቅዷል",paid:"Demo ተጠናቋል",accepted:"በDemo ተፈቅዷል",approved:"በDemo ተፈቅዷል",rejected:"በDemo ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";$("myDepositRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b><span class="badge">DEMO</span> '+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br><span class="muted">Ref: '+escapeHtml(r.reference||"—")+' · '+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+'<br>'+(r.reviewedBy?'የገመገመው ID: '+escapeHtml(r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+"</span></div>";}).join(""):"ያሉ የDeposit ጥያቄዎች አልተገኙም።";
   }catch(e){$("myDepositRequests").textContent="ጥያቄ መጫን አልተቻለም።";}
 }
 $("submitDeposit").onclick=async()=>{
@@ -2298,7 +2307,7 @@ async function loadAdminDeposits(){
   try{
     const data=await api("/admin-deposits");
     const list=Array.isArray(data.requests)?data.requests:[];
-    const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr (Demo)","DEMO-CBEBIRR":"CBE Birr (Demo)","DEMO-CBE":"CBE Bank (Demo)","Points":"ብር"})[String(m||"")]||"ብር";
+    const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";
     const statusLabel={pending:"በመጠባበቅ ላይ (Demo)",approved:"በDemo ተፈቅዷል",accepted:"በDemo ተፈቅዷል",rejected:"በDemo ተከልክሏል"};
     $("adminDepositRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{const status=String(r.status||"pending");const action=status==="pending"?' <div class="row" style="margin-top:8px"><button data-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">ብር ጨምር</button><button data-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>':"";return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br><span class="badge">DEMO</span> '+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(statusLabel[status]||status)+'</b><br>Demo Ref: '+escapeHtml(r.reference||"—")+'<br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+'</span>'+action+'</div>';}).join(""):"የDemo Deposit ጥያቄዎች የሉም။";
   }catch(e){$("adminDepositRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
@@ -2445,7 +2454,7 @@ function renderAdminLedgerEntries(source){
   money("periodAgentCommission",sum("agent_commission_paid","amount"));
   money("periodNetServiceFee",sum("card_sale","serviceFee")+sum("card_refund","serviceFee")-sum("referral_bonus","amount")-sum("agent_commission_accrued","amount"));
   $("ledgerFilterNote").textContent="የታዩ መዝገቦች፦ "+filtered.length+" / "+dateFiltered.length+" (በቅርብ 5,000 ውስጥ)"+(query?" · የፍለጋ ቃል: "+query:"")+"።";
-  const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr (Demo)","DEMO-CBEBIRR":"CBE Birr (Demo)","DEMO-CBE":"CBE Bank (Demo)","Points":"ብር"})[String(m||"")]||"Demo";
+  const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"Demo";
   const movementFor=e=>{
     if(e.type==="card_sale")return {label:"Wallet ቅናሽ",sign:"−",amount:Math.abs(Number(e.grossAmount)||0)};
     if(e.type==="card_refund")return {label:"Wallet ጭማሪ",sign:"+",amount:Math.abs(Number(e.grossAmount)||0)};
@@ -2545,7 +2554,7 @@ async function loadSinglePlayerLedger(){
     $("singlePlayerReferral").textContent=sum("referral_bonus").toFixed(2);
     $("singlePlayerPrize").textContent=sum("bingo_prize_paid").toFixed(2);
     $("singlePlayerCardSpend").textContent=sum("card_sale").toFixed(2);
-    const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr (Demo)","DEMO-CBEBIRR":"CBE Birr (Demo)","DEMO-CBE":"CBE Bank (Demo)","Points":"ብር"})[String(m||"")]||"Demo";
+    const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"Demo";
      const labels={demo_credit:"የመነሻ ብር",card_sale:"የካርድ ግዢ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት",admin_wallet_credit:"Admin ገንዘብ ጨመረ",admin_wallet_debit:"Admin ገንዘብ ቀነሰ",referral_bonus:"Referral ሽልማት"};
     $("singlePlayerLedgerEntries").innerHTML=entries.length?entries.map(e=>'<div class="notice"><b>'+escapeHtml(labels[e.type]||e.type)+'</b> · '+Number(e.amount??e.grossAmount??0).toFixed(2)+' ብር<br><span class="muted">'+(e.method?'ዘዴ: '+escapeHtml(methodLabel(e.method))+' · ':'')+(e.requestId?'Request: '+escapeHtml(e.requestId)+' · ':"")+(e.roundId?'Round: '+escapeHtml(e.roundId)+' · ':"")+(e.id?'Transaction: '+escapeHtml(e.id)+' · ':"")+new Date(e.createdAt||0).toLocaleString()+'</span></div>').join(""):"በ36 ወር የArchive መዝገብ ውስጥ ለዚህ ID ግብይት አልተገኘም።";
     $("singlePlayerLedgerEntries").insertAdjacentHTML("afterbegin",'<div class="muted">የተፈተሸው ክልል: '+fromDate.toLocaleDateString()+' – '+now.toLocaleDateString()+' · የተገኙ መዝገቦች: '+entries.length+'</div>');
@@ -2633,7 +2642,7 @@ async function loadAdminHistory(){
   }catch(e){$("gamesHistory").textContent="የAdmin ታሪክ መጫን አልተቻለም። "+e.message;}
 }
 async function loadAdminAgents(){
- const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr (Demo)","DEMO-CBEBIRR":"CBE Birr (Demo)","DEMO-CBE":"CBE Bank (Demo)","Points":"ብር"})[String(m||"")]||"ብር";
+ const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";
  try{
  const d=await api("/admin-agents");const a=d.agents||[];
  $("adminAgents").innerHTML=a.length?a.map(x=>{
@@ -2765,6 +2774,22 @@ $("deleteAccountBtn")?.addEventListener("click",async()=>{
   }catch(e){alert("መሰረዝ አልተቻለም፦ "+e.message);btn.disabled=false;}
 });
 
+
+
+// Keep the hidden form value in sync with the visible branded payment cards.
+document.querySelectorAll("[data-payment-picker]").forEach(picker=>{
+  const select=document.getElementById(picker.dataset.paymentPicker);
+  if(!select)return;
+  const sync=()=>picker.querySelectorAll("[data-payment-choice]").forEach(card=>card.classList.toggle("selected",card.dataset.paymentChoice===select.value));
+  picker.addEventListener("click",event=>{
+    const card=event.target.closest("[data-payment-choice]");
+    if(!card)return;
+    select.value=card.dataset.paymentChoice;
+    select.dispatchEvent(new Event("change",{bubbles:true}));
+    sync();
+  });
+  sync();
+});
 
 document.querySelectorAll("[data-copy-payment]").forEach(button=>{
   button.addEventListener("click",async()=>{
