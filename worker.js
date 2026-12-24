@@ -1902,12 +1902,13 @@ var BingoRoom = class {
           wallet.transactions = [{ id: crypto.randomUUID(), type: demoMode ? "demo_card_purchase" : "card_purchase", amount: charge, note: demoMode ? "DEMO card fee; test credits only" : `Bingo card fee: ${newCards.length} × 10 ETB (2 ETB service fee + 8 ETB prize pool per card)`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[userId] = wallet;
           g.prizePool = Math.round(((Number(g.prizePool) || 0) + newCards.length * 8) * 100) / 100;
+          await appendPlatformLedger(txn, {
+            id: crypto.randomUUID(), type: "card_sale", playerId: userId, cards: newCards,
+            grossAmount: charge, prizeContribution: newCards.length * 8,
+            serviceFee: newCards.length * 2, mode: demoMode ? "simulated" : "live",
+            createdAt: Date.now()
+          });
           if (!demoMode) {
-            await appendPlatformLedger(txn, {
-              id: crypto.randomUUID(), type: "card_sale", playerId: userId, cards: newCards,
-              grossAmount: charge, prizeContribution: newCards.length * 8,
-              serviceFee: newCards.length * 2, createdAt: Date.now()
-            });
             await txn.put("wallets", wallets);
           } else {
             wallets[userId] = wallet;
@@ -1971,12 +1972,13 @@ var BingoRoom = class {
           wallet.transactions = [{ id: crypto.randomUUID(), type: demoMode ? "demo_card_refund" : "card_refund", amount: refund, note: demoMode ? "DEMO card refund; test credits only" : `Bingo card removal refund: ${removed.length} × 10 ETB`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[userId] = wallet;
           g.prizePool = Math.max(0, Math.round(((Number(g.prizePool) || 0) - removed.length * 8) * 100) / 100);
+          await appendPlatformLedger(txn, {
+            id: crypto.randomUUID(), type: "card_refund", playerId: userId, cards: removed,
+            grossAmount: -(removed.length * 10), prizeContribution: -(removed.length * 8),
+            serviceFee: -(removed.length * 2), mode: demoMode ? "simulated" : "live",
+            createdAt: Date.now()
+          });
           if (!demoMode) {
-            await appendPlatformLedger(txn, {
-              id: crypto.randomUUID(), type: "card_refund", playerId: userId, cards: removed,
-              grossAmount: -(removed.length * 10), prizeContribution: -(removed.length * 8),
-              serviceFee: -(removed.length * 2), createdAt: Date.now()
-            });
             await txn.put("wallets", wallets);
           } else {
             wallets[userId] = wallet;
@@ -2241,17 +2243,16 @@ var BingoRoom = class {
           }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[playerId] = wallet;
         }
-        if (!demoMode) {
-          await appendPlatformLedger(txn, {
-            id: `bingo-prize-${g.roundId}`,
-            requestId: g.roundId,
-            type: "bingo_prize_paid",
-            amount: Object.values(payout.payoutsByPlayer).reduce((sum, cents) => sum + cents, 0) / 100,
-            winners: payout.paidWinners.map(w => ({ playerId: w.playerId, cardId: w.cardId, prize: w.prize })),
-            roundId: g.roundId,
-            createdAt: Date.now()
-          });
-        }
+        await appendPlatformLedger(txn, {
+          id: `bingo-prize-${g.roundId}`,
+          requestId: g.roundId,
+          type: "bingo_prize_paid",
+          amount: Object.values(payout.payoutsByPlayer).reduce((sum, cents) => sum + cents, 0) / 100,
+          winners: payout.paidWinners.map(w => ({ playerId: w.playerId, cardId: w.cardId, prize: w.prize })),
+          roundId: g.roundId,
+          mode: demoMode ? "simulated" : "live",
+          createdAt: Date.now()
+        });
         const saved = await txn.get("winnersHistory") || [];
         const ids = new Set(saved.map(w => w.id));
         const combined = retainHistory([...payout.paidWinners.filter(w => !ids.has(w.id)), ...saved]);
