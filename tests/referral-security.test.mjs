@@ -135,18 +135,19 @@ test("signup bonuses are included in platform wallet-credit totals", () => {
   assert.match(fn, /"signup_bonus"/);
 });
 
-test("admin daily close button filters ledger to the browser local current date", () => {
+test("admin daily close archives the previous completed Ethiopia-local calendar day", () => {
   assert.match(html, /id="dailyLedgerClose"/);
+  assert.match(html, /function ethiopiaCalendarDate\(offsetDays=0\)/);
+  assert.match(html, /timeZone:"Africa\/Addis_Ababa"/);
+  assert.match(html, /ethiopiaCalendarDate\(-1\)/);
   const start = html.indexOf('$("dailyLedgerClose")?.addEventListener("click"');
   const end = html.indexOf('$("filterLedgerDates")?.addEventListener', start);
   assert.ok(start >= 0 && end > start, "daily close click handler must exist");
   const handler = html.slice(start, end);
-  assert.match(handler, /getFullYear\(\)/);
-  assert.match(handler, /getMonth\(\)\+1/);
-  assert.match(handler, /getDate\(\)/);
   assert.match(handler, /ledgerFromDate/);
   assert.match(handler, /ledgerToDate/);
   assert.match(handler, /loadLedgerDateRange\(\)/);
+  assert.match(handler, /api\("\/admin-ledger-close",\{date\}\)/);
 });
 
 test("admin monthly and annual filters set inclusive calendar date ranges", () => {
