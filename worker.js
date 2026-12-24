@@ -3,7 +3,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 
 // worker.js
 var ADMIN_ID = "7838251296";
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics"]);
 function isAdminOnlyRouteAuthorized(pathname, userId) {
   return !ADMIN_ONLY_ROUTES.has(pathname) || String(userId) === ADMIN_ID;
 }
@@ -1134,6 +1134,37 @@ var BingoRoom = class {
         customerName: customerNames[String(item.playerId)] || ""
       }));
       return json({ ok: true, history: history || [], management: enrichedManagement });
+    }
+    if (method === "GET" && url.pathname === "/admin-analytics") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      const game = await this.game();
+      const registered = await this.state.storage.get("registeredUsers") || {};
+      const walletKey = demoMode ? "demoWallets" : "wallets";
+      const wallets = await this.state.storage.get(walletKey) || {};
+      const games = await this.gamesHistory();
+      const winners = await this.history();
+      const activity = await this.state.storage.get("adminActivityLog") || [];
+      const playerIds = new Set([...Object.keys(registered), ...Object.keys(wallets), ...Object.keys(game.players || {})]);
+      const walletTotal = Object.values(wallets).reduce((sum, w) => sum + Math.max(0, Number(w?.balance) || 0), 0);
+      const sevenDaysAgo = Date.now() - 7 * 86400000;
+      const recentActivity = activity.filter(x => Number(x.at) >= sevenDaysAgo);
+      const activityByType = {};
+      for (const item of recentActivity) activityByType[item.action] = (activityByType[item.action] || 0) + 1;
+      return json({
+        ok: true,
+        demoWallet: demoMode,
+        players: playerIds.size,
+        registeredPlayers: Object.keys(registered).length,
+        currentRoundPlayers: Object.keys(game.players || {}).length,
+        currentRoundCards: Object.keys(game.cards || {}).length,
+        currentRound: game.roundId || null,
+        currentPhase: game.phase,
+        completedRounds: games.length,
+        winners: winners.length,
+        walletBalanceTotal: Math.round(walletTotal * 100) / 100,
+        adminActionsLast7Days: recentActivity.length,
+        activityByType
+      });
     }
     if (method === "GET" && url.pathname === "/admin-players") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
