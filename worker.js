@@ -1687,10 +1687,10 @@ var BingoRoom = class {
                previousFingerprint.amount !== amount)) {
             return { error: "ይህ Operation ID ለሌላ የWallet ተግባር ተጠቅሟል።" };
           }
-          const replayWallet = wallets[targetId] || (demoMode ? { balance: 1000, transactions: [] } : { balance: 0, transactions: [] });
+          const replayWallet = wallets[targetId] || { balance: 0, transactions: [] };
           return { ...(previousOperation.response || previousOperation), transactions: replayWallet.transactions || [] };
         }
-        const wallet = wallets[targetId] || (demoMode ? { balance: 1000, transactions: [] } : { balance: 0, transactions: [] });
+        const wallet = wallets[targetId] || { balance: 0, transactions: [] };
         if (action === "get") return { ok: true, playerId: targetId, balance: wallet.balance || 0, transactions: wallet.transactions || [] };
         const delta = action === "add" ? amount : -amount;
         const next = Math.round(((Number(wallet.balance) || 0) + delta) * 100) / 100;
@@ -1751,7 +1751,7 @@ var BingoRoom = class {
         if (decision === "accept" && indexedReference && indexedReference.requestId !== req.id) return { error: "ይህ Reference ቁጥር በሌላ ጥያቄ ተጠቅሟል።" };
         const walletStoreKey = demoMode ? "demoWallets" : "wallets";
         const wallets = await txn.get(walletStoreKey) || {};
-        const wallet = wallets[req.playerId] || (demoMode ? { balance: 1000, transactions: [] } : { balance: 0, transactions: [] });
+        const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
         const reviewedAt = Date.now();
         if (decision === "accept") {
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
@@ -1806,7 +1806,7 @@ var BingoRoom = class {
         if (requests.some(r => r.playerId === userId && ["pending", "approved_pending_payout"].includes(r.status))) return { error: "አንድ ያልተጠናቀቀ Withdrawal ጥያቄ አስቀድሞ አለዎት። ክፍያው ወይም ግምገማው እስኪጠናቀቅ ይጠብቁ።" };
         const walletStoreKey = demoMode ? "demoWallets" : "wallets";
         const wallets = await txn.get(walletStoreKey) || {};
-        const wallet = wallets[userId] || (demoMode ? { balance: 1000, transactions: [] } : { balance: 0, transactions: [] });
+        const wallet = wallets[userId] || { balance: 0, transactions: [] };
         const balance = Math.round((Number(wallet.balance) || 0) * 100) / 100;
         if (balance < amount) return { error: "በቂ Balance የለም።" };
         wallet.balance = Math.round((balance - amount) * 100) / 100;
@@ -1840,7 +1840,7 @@ var BingoRoom = class {
         if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
         const walletStoreKey = demoMode ? "demoWallets" : "wallets";
         const wallets = await txn.get(walletStoreKey) || {};
-        const wallet = wallets[req.playerId] || (demoMode ? { balance: 1000, transactions: [] } : { balance: 0, transactions: [] });
+        const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
         const reviewedAt = Date.now();
         if (decision === "reject") {
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
@@ -1904,7 +1904,7 @@ var BingoRoom = class {
         requests[idx] = { ...req, status: "paid", paidAt, paidBy: userId, paidByName: userName };
         const walletStoreKey = demoMode ? "demoWallets" : "wallets";
         const wallets = await txn.get(walletStoreKey) || {};
-        const wallet = wallets[req.playerId] || (demoMode ? { balance: 1000, transactions: [] } : { balance: 0, transactions: [] });
+        const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
         const exists = (wallet.transactions || []).some(t => t.id === req.id);
         wallet.transactions = exists
           ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdraw", paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal በእውነት ተከፍሏል።" } : t).slice(0, 100)
