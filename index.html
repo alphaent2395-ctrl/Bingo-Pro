@@ -2618,12 +2618,27 @@ $("exportPlatformLedgerExcel")?.addEventListener("click",async()=>{
     ["Withdrawals approved, awaiting payout",entries.filter(e=>e.type==="withdrawal_approved_pending_payout").reduce((n,e)=>n+Number(e.amount||0),0)],
     ["Withdrawals accepted and paid",entries.filter(e=>e.type==="withdrawal_accepted").reduce((n,e)=>n+Number(e.amount||0),0)],
     ["Withdrawals refunded",entries.filter(e=>e.type==="withdrawal_refunded").reduce((n,e)=>n+Number(e.amount||0),0)],
-    ["Referral bonuses",entries.filter(e=>e.type==="referral_bonus").reduce((n,e)=>n+Number(e.amount||0),0)]
+    ["Referral bonuses",entries.filter(e=>e.type==="referral_bonus").reduce((n,e)=>n+Number(e.amount||0),0)],
+    ["Signup bonuses",entries.filter(e=>e.type==="signup_bonus").reduce((n,e)=>n+Number(e.amount||0),0)],
+    ["Agent commission accrued",entries.filter(e=>e.type==="agent_commission_accrued").reduce((n,e)=>n+Number(e.amount||0),0)],
+    ["Agent commission paid",entries.filter(e=>e.type==="agent_commission_paid").reduce((n,e)=>n+Number(e.amount||0),0)],
+    ["Wallet credits",entries.reduce((n,e)=>n+(
+      ["demo_credit","signup_bonus","deposit_accepted","withdrawal_refunded","bingo_prize_paid","admin_wallet_credit","referral_bonus"].includes(e.type)?Number(e.amount||0):
+      e.type==="card_refund"?Math.abs(Number(e.grossAmount)||0):0),0)],
+    ["Wallet debits",entries.reduce((n,e)=>n+(
+      ["withdrawal_pending","admin_wallet_debit","demo_credit_reversal"].includes(e.type)?Number(e.amount||0):
+      e.type==="card_sale"?Number(e.grossAmount||0):0),0)],
+    ["Net wallet movement",entries.reduce((n,e)=>n+(
+      ["demo_credit","signup_bonus","deposit_accepted","withdrawal_refunded","bingo_prize_paid","admin_wallet_credit","referral_bonus"].includes(e.type)?Number(e.amount||0):
+      e.type==="card_refund"?Math.abs(Number(e.grossAmount)||0):
+      ["withdrawal_pending","admin_wallet_debit","demo_credit_reversal"].includes(e.type)?-Number(e.amount||0):
+      e.type==="card_sale"?-Number(e.grossAmount||0):0),0)],
+    ["Net service income after referral and agent commission",entries.filter(e=>e.type==="card_sale"||e.type==="card_refund").reduce((n,e)=>n+Number(e.serviceFee||0),0)-entries.filter(e=>e.type==="referral_bonus"||e.type==="agent_commission_accrued").reduce((n,e)=>n+Number(e.amount||0),0)]
   ];
   const xmlEsc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
   const cell=(v,numeric=false)=>numeric?'<Cell><Data ss:Type="Number">'+Number(v||0)+'</Data></Cell>':'<Cell><Data ss:Type="String">'+xmlEsc(v)+'</Data></Cell>';
   const sheet=(name,rows)=>'<Worksheet ss:Name="'+name+'"><Table>'+rows.map(row=>'<Row>'+row.join("")+'</Row>').join("")+'</Table></Worksheet>';
-  const summaryRows=[[cell("Alpha Bingo Pro — Financial Summary")],[cell("Date range"),cell((from||"All") + " to " + (to||"All"))],[cell("Metric"),cell("Amount (ብር)")],...totals.map(([label,value])=>[cell(label),cell(value,true)]),[cell("Prize pool remaining (contributions less prizes paid)"),cell((totals[2][1]-totals[3][1]),true)]];
+  const summaryRows=[[cell("Alpha Bingo Pro — Financial Summary")],[cell("Date range"),cell((from||"All") + " to " + (to||"All"))],[cell("Metric"),cell("Amount (ብር)")],...totals.map(([label,value])=>[cell(label),cell(value,true)]),[cell("Period net prize contributions less prizes paid (not lifetime pool balance)"),cell((totals[2][1]-totals[3][1]),true)]];
   const detailRows=[[ "Date","Type","Amount ብር","Gross ብር","Service Fee ብር","Prize Contribution ብር","Player ID","Admin ID","Method","Request ID","Round ID","Referred Player ID","Transaction ID","Reviewed By ID","Paid By ID","Paid By Name"].map(v=>cell(v))];
   for(const e of entries) detailRows.push([cell(new Date(e.createdAt||0).toLocaleString()),cell(e.type),cell(e.amount??"",typeof e.amount==="number"),cell(e.grossAmount??"",typeof e.grossAmount==="number"),cell(e.serviceFee??"",typeof e.serviceFee==="number"),cell(e.prizeContribution??"",typeof e.prizeContribution==="number"),cell(e.playerId??""),cell(e.adminId??""),cell(e.method??""),cell(e.requestId??""),cell(e.roundId??""),cell(e.referredPlayerId??""),cell(e.id??""),cell(e.reviewedBy??""),cell(e.paidBy??""),cell(e.paidByName??"")]);
   const workbook='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+sheet("Summary",summaryRows)+sheet("Transactions",detailRows)+'</Workbook>';
