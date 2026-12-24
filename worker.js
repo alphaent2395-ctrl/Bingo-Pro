@@ -281,7 +281,7 @@ function addPlatformLedgerEntry(totals, item) {
   const walletCredits = (item.type === "demo_credit" || item.type === "deposit_accepted" || item.type === "withdrawal_refunded" ||
     item.type === "bingo_prize_paid" || item.type === "admin_wallet_credit" || item.type === "referral_bonus")
     ? amount : (item.type === "card_refund" ? Math.abs(Number(item.grossAmount) || 0) : 0);
-  const walletDebits = (item.type === "withdrawal_pending" || item.type === "admin_wallet_debit")
+  const walletDebits = (item.type === "withdrawal_pending" || item.type === "admin_wallet_debit" || item.type === "demo_credit_reversal")
     ? amount : (item.type === "card_sale" ? Number(item.grossAmount) || 0 : 0);
   next.walletLedgerCredits = Math.round(((Number(next.walletLedgerCredits) || 0) + walletCredits) * 100) / 100;
   next.walletLedgerDebits = Math.round(((Number(next.walletLedgerDebits) || 0) + walletDebits) * 100) / 100;
@@ -293,6 +293,27 @@ function addPlatformLedgerEntry(totals, item) {
   next.netServiceFeeAfterReferralBonusesAndAgentCommission = Math.round((next.serviceFee - next.referralBonuses - next.agentCommissionAccrued) * 100) / 100;
   for (const key of Object.keys(next)) next[key] = Math.round((Number(next[key]) || 0) * 100) / 100;
   return next;
+}
+async function removeLegacyOpeningCredit(txn, wallet, playerId) {
+  const transactions = Array.isArray(wallet.transactions) ? wallet.transactions : [];
+  const legacy = transactions.find(entry =>
+    entry && (String(entry.id || "").startsWith("demo-opening-") ||
+      (entry.type === "demo_credit" && Number(entry.amount) === 1000))
+  );
+  if (!legacy) return false;
+  const amount = Math.max(0, Number(legacy.amount) || 1000);
+  wallet.balance = Math.max(0, Math.round(((Number(wallet.balance) || 0) - amount) * 100) / 100);
+  wallet.transactions = transactions.filter(entry => entry !== legacy);
+  await appendPlatformLedger(txn, {
+    id: "demo-opening-reversal-" + playerId,
+    type: "demo_credit_reversal",
+    mode: "simulated",
+    playerId,
+    amount,
+    createdAt: Date.now(),
+    note: "Legacy test opening credit removed"
+  });
+  return true;
 }
 async function appendPlatformLedger(txn, item) {
   const ledger = await txn.get("platformLedger") || [];
@@ -388,7 +409,7 @@ function summarizePlatformLedger(ledger) {
     if (item.type === "withdrawal_pending") sum.withdrawalHolds += amount;
     const walletCredits = ["demo_credit", "deposit_accepted", "withdrawal_refunded", "bingo_prize_paid", "admin_wallet_credit", "referral_bonus"].includes(item.type)
       ? amount : (item.type === "card_refund" ? Math.abs(Number(item.grossAmount) || 0) : 0);
-    const walletDebits = ["withdrawal_pending", "admin_wallet_debit"].includes(item.type)
+    const walletDebits = ["withdrawal_pending", "admin_wallet_debit", "demo_credit_reversal"].includes(item.type)
       ? amount : (item.type === "card_sale" ? Number(item.grossAmount) || 0 : 0);
     sum.walletLedgerCredits += walletCredits;
     sum.walletLedgerDebits += walletDebits;
@@ -1319,17 +1340,9 @@ var BingoRoom = class {
       const walletStoreKey = demoMode ? "demoWallets" : "wallets";
       const wallet = await this.state.storage.transaction(async txn => {
         const wallets = await txn.get(walletStoreKey) || {};
-        if (!wallets[userId]) {
-          wallets[userId] = demoMode
-            ? { balance: 1000, transactions: [{ id: "demo-opening-" + userId, type: "demo_credit", amount: 1000, note: "የDemo መክፈቻ ቀሪ ሂሳብ — ሙከራ ብቻ", createdAt: Date.now() }] }
-            : { balance: 0, transactions: [] };
-          await txn.put(walletStoreKey, wallets);
-          if (demoMode) await appendPlatformLedger(txn, {
-            id: "demo-opening-" + userId, type: "demo_credit", mode: "simulated",
-            playerId: userId, amount: 1000, createdAt: Date.now(),
-            note: "Simulated opening balance; not a real deposit"
-          });
-        }
+        if (!wallets[userId]) wallets[userId] = { balance: 0, transactions: [] };
+        if (demoMode) await removeLegacyOpeningCredit(txn, wallets[userId], userId);
+        await txn.put(walletStoreKey, wallets);
         return wallets[userId];
       });
       const requests = await this.state.storage.get("depositRequests") || [];
@@ -1412,8 +1425,7 @@ var BingoRoom = class {
       return json({ error: "Invalid JSON" }, 400);
     }
     if (url.pathname === "/register") {
-      // Defer registration in DEMO so referral rewards can be attributed once live mode is legally enabled.
-      if (demoMode) return json({ ok: true, demoMode: true, registrationDeferred: true, rewarded: false });
+      // Registration rewards are simulated in demo mode; live money routes remain blocked until licensed.
       // Referral attribution comes only from Telegram initData after HMAC verification.
       // Never trust a referral code supplied in the client-controlled JSON body.
       const rawCode = String(request.headers.get("X-Verified-Referral-Start-Param") || "").trim();
@@ -1426,12 +1438,15 @@ var BingoRoom = class {
         const registered = await txn.get("registeredUsers") || {};
         if (registered[userId]) return { ok: true, alreadyRegistered: true, rewarded: false };
         const g = await this.gameInTransaction(txn);
-        const wallets = await txn.get("wallets") || {};
+        const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+        const wallets = await txn.get(walletStoreKey) || {};
         const winners = await txn.get("winnersHistory") || [];
         const games = await txn.get("gamesHistory") || [];
         const deposits = await txn.get("depositRequests") || [];
         const withdrawals = await txn.get("withdrawalRequests") || [];
-        const existedBefore = !!wallets[userId] ||
+        const existingWallet = wallets[userId];
+        if (demoMode && existingWallet) await removeLegacyOpeningCredit(txn, existingWallet, userId);
+        const existedBefore = !!(existingWallet && (Number(existingWallet.balance) > 0 || (existingWallet.transactions || []).length > 0)) ||
           Object.values(g.cards || {}).some(owner => String(owner) === userId) ||
           !!g.players?.[userId] ||
           winners.some(x => String(x.playerId) === userId) ||
@@ -1439,6 +1454,22 @@ var BingoRoom = class {
           deposits.some(x => String(x.playerId) === userId) ||
           withdrawals.some(x => String(x.playerId) === userId);
         registered[userId] = { registeredAt: Date.now(), inviterId: null, agentId: null };
+        let signupBonusAwarded = false;
+        if (!existedBefore) {
+          const signupWallet = wallets[userId] || { balance: 0, transactions: [] };
+          signupWallet.balance = Math.round(((Number(signupWallet.balance) || 0) + 10) * 100) / 100;
+          signupWallet.transactions = [{
+            id: "signup-bonus-" + userId, type: "signup_bonus", amount: 10,
+            note: "የመጀመሪያ ምዝገባ ቦነስ", createdAt: Date.now()
+          }, ...(signupWallet.transactions || [])].slice(0, 100);
+          wallets[userId] = signupWallet;
+          await appendPlatformLedger(txn, {
+            id: "signup-bonus-" + userId, type: "signup_bonus",
+            mode: demoMode ? "simulated" : "live", playerId: userId,
+            amount: 10, createdAt: Date.now()
+          });
+          signupBonusAwarded = true;
+        }
         const agents = await txn.get("agents") || {};
         if (!existedBefore && agentId && /^\d{4,20}$/.test(agentId) && agentId !== userId && agents[agentId]?.active) {
           registered[userId].agentId = agentId;
@@ -1476,11 +1507,12 @@ var BingoRoom = class {
             referrals[userId] = { inviterId, registeredAt: Date.now(), reward: 20 };
             registered[userId].inviterId = inviterId;
             await txn.put("referrals", referrals);
-            await txn.put("wallets", wallets);
+            await txn.put(walletStoreKey, wallets);
             rewarded = true;
           }
+        await txn.put(walletStoreKey, wallets);
         await txn.put("registeredUsers", registered);
-        return { ok: true, alreadyRegistered: false, rewarded };
+        return { ok: true, alreadyRegistered: false, rewarded, signupBonusAwarded, signupBonus: signupBonusAwarded ? 10 : 0 };
       });
       return json(result);
     }
@@ -1932,9 +1964,8 @@ var BingoRoom = class {
         const wallets = demoMode
           ? (await txn.get("demoWallets") || {})
           : (await txn.get("wallets") || {});
-        const wallet = wallets[userId] || (demoMode
-          ? { balance: 1000, transactions: [{ id: "demo-opening-" + userId, type: "demo_credit", amount: 1000, note: "DEMO test credits only", createdAt: Date.now() }] }
-          : { balance: 0, transactions: [] });
+        const wallet = wallets[userId] || { balance: 0, transactions: [] };
+        if (demoMode) await removeLegacyOpeningCredit(txn, wallet, userId);
         const balance = Math.round((Number(wallet.balance) || 0) * 100) / 100;
         if (balance < charge) return { error: `በቂ Balance የለም። ለ${newCards.length} ካርድ ${charge} ETB ያስፈልጋል።`, required: charge, balance };
         for (const card of newCards) g.cards[String(card)] = userId;
