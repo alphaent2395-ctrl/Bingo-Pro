@@ -2757,7 +2757,7 @@ $("exportDailyLedgerArchivesCsv")?.addEventListener("click",async()=>{
       const totals=item.totals||{},wallet=item.closingWallet||{};
       return [item.date,item.timezone,item.closedAt?new Date(item.closedAt).toISOString():"",item.closedBy,item.entryCount,
         totals.cardGross??totals.grossAmount??"",totals.serviceFee??"",totals.prizeContribution??"",totals.prizesPaid??"",
-        totals.depositCredits??"",totals.withdrawalsPaid??"",totals.referralBonuses??"",totals.agentCommissionPaid??"",
+        totals.depositCredits??"",totals.withdrawalPaid??"",totals.referralBonuses??"",totals.agentCommissionPaid??"",
         wallet.balance??"",wallet.walletCount??"",wallet.invalidWalletCount??""];
     });
     const csv="\uFEFF"+[headers,...rows].map(row=>row.map(cell).join(",")).join("\r\n");
