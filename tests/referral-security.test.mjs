@@ -134,3 +134,17 @@ test("signup bonuses are included in platform wallet-credit totals", () => {
   assert.match(fn, /if \(item\.type === "signup_bonus"\) sum\.signupBonuses \+= amount/);
   assert.match(fn, /"signup_bonus"/);
 });
+
+test("admin daily close button filters ledger to the browser local current date", () => {
+  assert.match(html, /id="dailyLedgerClose"/);
+  const start = html.indexOf('$("dailyLedgerClose")?.addEventListener("click"');
+  const end = html.indexOf('$("filterLedgerDates")?.addEventListener', start);
+  assert.ok(start >= 0 && end > start, "daily close click handler must exist");
+  const handler = html.slice(start, end);
+  assert.match(handler, /getFullYear\(\)/);
+  assert.match(handler, /getMonth\(\)\+1/);
+  assert.match(handler, /getDate\(\)/);
+  assert.match(handler, /ledgerFromDate/);
+  assert.match(handler, /ledgerToDate/);
+  assert.match(handler, /loadLedgerDateRange\(\)/);
+});
