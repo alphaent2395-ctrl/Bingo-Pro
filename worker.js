@@ -3,7 +3,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 
 // worker.js
 var ADMIN_ID = "7838251296";
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/confirm-withdrawal-paid", "/admin-activity"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players"]);
 function isAdminOnlyRouteAuthorized(pathname, userId) {
   return !ADMIN_ONLY_ROUTES.has(pathname) || String(userId) === ADMIN_ID;
 }
@@ -1134,6 +1134,48 @@ var BingoRoom = class {
         customerName: customerNames[String(item.playerId)] || ""
       }));
       return json({ ok: true, history: history || [], management: enrichedManagement });
+    }
+    if (method === "GET" && url.pathname === "/admin-players") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      const game = await this.game();
+      const registered = await this.state.storage.get("registeredUsers") || {};
+      const walletKey = demoMode ? "demoWallets" : "wallets";
+      const wallets = await this.state.storage.get(walletKey) || {};
+      const assignments = await this.state.storage.get("agentCustomers") || {};
+      const bans = await this.state.storage.get("bannedPlayers") || {};
+      const deposits = await this.state.storage.get("depositRequests") || [];
+      const withdrawals = await this.state.storage.get("withdrawalRequests") || [];
+      const referrals = await this.state.storage.get("referrals") || {};
+      const ids = new Set([
+        ...Object.keys(registered), ...Object.keys(wallets),
+        ...Object.keys(game.players || {}),
+        ...Object.values(game.cards || {}).map(String),
+        ...Object.keys(bans), ...Object.keys(assignments)
+      ]);
+      const names = {};
+      for (const [id, player] of Object.entries(game.players || {})) {
+        if (player?.name) names[id] = String(player.name).slice(0, 80);
+      }
+      for (const req of [...deposits, ...withdrawals]) {
+        const id = String(req.playerId || "");
+        if (id && req.playerName && !names[id]) names[id] = String(req.playerName).slice(0, 80);
+      }
+      const q = String(url.searchParams.get("q") || "").trim().toLowerCase();
+      const players = [...ids].filter(id => /^\d{4,20}$/.test(id)).map(id => ({
+        playerId: id,
+        name: names[id] || "Player",
+        registeredAt: Number(registered[id]?.registeredAt) || null,
+        balance: Math.round((Number(wallets[id]?.balance) || 0) * 100) / 100,
+        cardsInCurrentRound: Object.values(game.cards || {}).filter(owner => String(owner) === id).length,
+        currentRound: Object.values(game.cards || {}).some(owner => String(owner) === id) ? game.roundId : null,
+        banned: !!bans[id],
+        banReason: bans[id]?.reason || "",
+        agentId: assignments[id]?.agentId || registered[id]?.agentId || null,
+        invitedBy: referrals[id]?.inviterId || registered[id]?.inviterId || null
+      })).filter(p => !q || [p.playerId, p.name, p.agentId].join(" ").toLowerCase().includes(q))
+        .sort((a, b) => (b.registeredAt || 0) - (a.registeredAt || 0));
+      const limit = Math.min(1000, Math.max(1, Number(url.searchParams.get("limit")) || 500));
+      return json({ ok: true, players: players.slice(0, limit), total: players.length, demoWallet: demoMode });
     }
     if (method === "GET" && url.pathname === "/admin-activity") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
