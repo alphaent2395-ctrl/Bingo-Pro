@@ -94,3 +94,28 @@ test("demo mode blocks live payout routes while simulated wallet routes remain e
   assert.match(worker, /isDemoMoneyRouteBlocked\(demoMode, url\.pathname\)/);
   assert.match(worker, /demoMode: true\s*\}, 403\)/);
 });;
+test("first registration awards exactly one 10 ETB signup bonus and stores it in the selected wallet", () => {
+  const registerStart = worker.indexOf('if (url.pathname === "/register")');
+  const registerEnd = worker.indexOf('if (url.pathname === "/deposit-request")', registerStart);
+  const route = worker.slice(registerStart, registerEnd);
+  assert.match(route, /if \(!existedBefore\) \{[\s\S]*signupWallet\.balance[\s\S]*\+ 10/);
+  assert.match(route, /id: "signup-bonus-" \+ userId, type: "signup_bonus", amount: 10/);
+  assert.match(route, /type: "signup_bonus",[\s\S]*playerId: userId,[\s\S]*amount: 10/);
+  assert.match(route, /signupBonusAwarded, signupBonus: signupBonusAwarded \? 10 : 0/);
+  assert.match(route, /if \(registered\[userId\]\) return \{ ok: true, alreadyRegistered: true, rewarded: false \}/);
+  assert.match(route, /const walletStoreKey = demoMode \? "demoWallets" : "wallets"/);
+});
+
+test("legacy 1000 ETB test opening balance is removed and recorded as a reversal, not a bonus", () => {
+  assert.doesNotMatch(worker, /balance: 1000, transactions: \[\{ id: "demo-opening-/);
+  assert.match(worker, /async function removeLegacyOpeningCredit[\s\S]*type: "demo_credit_reversal"/);
+  assert.match(worker, /"demo_credit_reversal"\].*amount/);
+});
+
+test("signup bonuses are included in platform wallet-credit totals", () => {
+  const start = worker.indexOf("function summarizePlatformLedger(ledger)");
+  const end = worker.indexOf("__name(summarizePlatformLedger", start);
+  const fn = worker.slice(start, end);
+  assert.match(fn, /if \(item\.type === "signup_bonus"\) sum\.signupBonuses \+= amount/);
+  assert.match(fn, /"signup_bonus"/);
+});
