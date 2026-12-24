@@ -2281,7 +2281,7 @@ async function loadWallet(){
     if($("Income"))$("Income").textContent=depositTotal.toFixed(2)+" ብር";
     if($("Expense"))$("Expense").textContent=withdrawalTotal.toFixed(2)+" ብር";
     const transactions=$("demoTransactions");
-    if(transactions){const ordered=[...tx].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));transactions.innerHTML=ordered.length?ordered.map(t=>{const positive=["demo_credit","deposit","card_refund","bingo_prize","admin_add","admin_adjustment","withdrawal_refund","referral_bonus"].includes(t.type);const sign=positive?"+":"−";const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({demo_credit:"የመነሻ ብር",deposit:"Deposit (Demo)",card_purchase:"Bingo ካርድ ክፍያ",card_refund:"Bingo ካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል — ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin Wallet ጨመረ",admin_subtract:"Admin ቀነሰ",referral_bonus:"Referral ጉርሻ"})[t.type]||t.type;const date=new Date(t.createdAt);return '<div class="notice" style="margin-bottom:8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(label)+'</b><b>'+sign+escapeHtml(Math.abs(Number(t.amount||0)).toFixed(2))+' ብር</b></div><div class="muted" style="font-size:12px">'+escapeHtml(t.note||"")+((t.adminId||t.reviewedBy)?" · የፈጸመው ID: "+escapeHtml(t.adminId||t.reviewedBy):"")+(t.operationId?" · Ref: "+escapeHtml(t.operationId):"")+"</div><div class=\"muted\" style=\"font-size:11px\">"+(Number.isNaN(date.getTime())?"ቀን አልታወቀም":date.toLocaleString())+"</div></div>";}).join(""):"ገና ግብይት የለም።";}
+    if(transactions){const ordered=[...tx].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));transactions.innerHTML=ordered.length?ordered.map(t=>{const positive=["demo_credit","signup_bonus","deposit","card_refund","bingo_prize","admin_add","admin_adjustment","withdrawal_refund","referral_bonus"].includes(t.type);const sign=positive?"+":"−";const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({demo_credit:"የቀድሞ የሙከራ ግቤት",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",deposit:"Deposit (Demo)",card_purchase:"Bingo ካርድ ክፍያ",card_refund:"Bingo ካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል — ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin Wallet ጨመረ",admin_subtract:"Admin ቀነሰ",referral_bonus:"Referral ጉርሻ"})[t.type]||t.type;const date=new Date(t.createdAt);return '<div class="notice" style="margin-bottom:8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(label)+'</b><b>'+sign+escapeHtml(Math.abs(Number(t.amount||0)).toFixed(2))+' ብር</b></div><div class="muted" style="font-size:12px">'+escapeHtml(t.note||"")+((t.adminId||t.reviewedBy)?" · የፈጸመው ID: "+escapeHtml(t.adminId||t.reviewedBy):"")+(t.operationId?" · Ref: "+escapeHtml(t.operationId):"")+"</div><div class=\"muted\" style=\"font-size:11px\">"+(Number.isNaN(date.getTime())?"ቀን አልታወቀም":date.toLocaleString())+"</div></div>";}).join(""):"ገና ግብይት የለም።";}
   }catch(e){
     const transactions=$("demoTransactions");if(transactions)transactions.textContent="Wallet መጫን አልተቻለም፦ "+e.message;
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="Balance ማሳየት አልተቻለም። ኔትወርክን ያረጋግጡ።";
@@ -2448,7 +2448,7 @@ async function loadAdminPlatformLedger(){
     $("ledgerAgentCommissionAccrued").textContent=Number(t.agentCommissionAccrued||0).toFixed(2);
     $("ledgerAgentCommissionPaid").textContent=Number(t.agentCommissionPaid||0).toFixed(2);
     $("ledgerNetServiceFee").textContent=Number(t.netServiceFeeAfterReferralBonusesAndAgentCommission??(Number(t.serviceFee||0)-Number(t.referralBonuses||0)-Number(t.agentCommissionAccrued||0))).toFixed(2);
-    const labels={demo_credit:"የመነሻ ብር",card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved_pending_payout:"Withdrawal ተፈቅዷል — ክፍያ ይጠብቃል",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ",referral_bonus:"Referral ሽልማት",agent_commission_paid:"Agent ኮሚሽን ክፍያ",agent_commission_accrued:"Agent ኮሚሽን ተገኘ"};
+    const labels={demo_credit:"የቀድሞ የሙከራ ግቤት",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved_pending_payout:"Withdrawal ተፈቅዷል — ክፍያ ይጠብቃል",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ",referral_bonus:"Referral ሽልማት",agent_commission_paid:"Agent ኮሚሽን ክፍያ",agent_commission_accrued:"Agent ኮሚሽን ተገኘ"};
     const entries=Array.isArray(data.entries)?data.entries:[];
     window.adminLedgerEntries=entries;
     const ledgerStatus=$("ledgerDataStatus");
@@ -2474,7 +2474,7 @@ function renderAdminLedgerEntries(source){
   const start=from?new Date(from+"T00:00:00").getTime():-Infinity;
   const end=to?new Date(to+"T23:59:59.999").getTime():Infinity;
   if(from&&to&&start>end){$("ledgerFilterNote").textContent="የቀን ክልሉ ትክክል አይደለም።";return;}
-  const labels={demo_credit:"የመነሻ ብር",card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved_pending_payout:"Withdrawal ተፈቅዷል — ክፍያ ይጠብቃል",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ",referral_bonus:"Referral ሽልማት",agent_commission_accrued:"Agent ኮሚሽን ተገኘ",agent_commission_paid:"Agent ኮሚሽን ክፍያ"};
+  const labels={demo_credit:"የቀድሞ የሙከራ ግቤት",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved_pending_payout:"Withdrawal ተፈቅዷል — ክፍያ ይጠብቃል",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ",referral_bonus:"Referral ሽልማት",agent_commission_accrued:"Agent ኮሚሽን ተገኘ",agent_commission_paid:"Agent ኮሚሽን ክፍያ"};
   const dateFiltered=(source||[]).filter(e=>Number(e.createdAt||0)>=start&&Number(e.createdAt||0)<=end);
   const query=String($("ledgerSearchInput")?.value||"").trim().toLowerCase();
   const filtered=dateFiltered.filter(e=>!query||[e.playerId,e.id,e.requestId,e.roundId,e.referredPlayerId,e.adminId].some(v=>String(v??"").toLowerCase().includes(query)));
@@ -2491,6 +2491,7 @@ function renderAdminLedgerEntries(source){
   const money=(id,value)=>{if($(id))$(id).textContent=value.toFixed(2);};
   const walletCredits =
     sum("demo_credit","amount") +
+    sum("signup_bonus","amount") +
     sum("deposit_accepted","amount") +
     Math.abs(sum("card_refund","grossAmount")) +
     sum("withdrawal_refunded","amount") +
@@ -2538,7 +2539,7 @@ function renderAdminLedgerEntries(source){
   const movementFor=e=>{
     if(e.type==="card_sale")return {label:"Wallet ቅናሽ",sign:"−",amount:Math.abs(Number(e.grossAmount)||0)};
     if(e.type==="card_refund")return {label:"Wallet ጭማሪ",sign:"+",amount:Math.abs(Number(e.grossAmount)||0)};
-    if(["demo_credit","deposit_accepted","withdrawal_refunded","bingo_prize_paid","admin_wallet_credit","referral_bonus"].includes(e.type))return {label:"Wallet ጭማሪ",sign:"+",amount:Number(e.amount)||0};
+    if(["demo_credit","signup_bonus","deposit_accepted","withdrawal_refunded","bingo_prize_paid","admin_wallet_credit","referral_bonus"].includes(e.type))return {label:"Wallet ጭማሪ",sign:"+",amount:Number(e.amount)||0};
     if(["withdrawal_pending","admin_wallet_debit"].includes(e.type))return {label:e.type==="withdrawal_pending"?"Wallet ቅናሽ (የታገደ)":"Wallet ቅናሽ",sign:"−",amount:Number(e.amount)||0};
     if(e.type==="withdrawal_accepted")return {label:"የWithdrawal ክፍያ ወጪ",sign:"−",amount:Number(e.amount)||0};
     if(e.type==="withdrawal_approved_pending_payout")return {label:"ክፍያ የሚጠብቅ ጥያቄ",sign:"",amount:Number(e.amount)||0};
@@ -2635,7 +2636,7 @@ async function loadSinglePlayerLedger(){
     $("singlePlayerPrize").textContent=sum("bingo_prize_paid").toFixed(2);
     $("singlePlayerCardSpend").textContent=sum("card_sale").toFixed(2);
     const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"Demo";
-     const labels={demo_credit:"የመነሻ ብር",card_sale:"የካርድ ግዢ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት",admin_wallet_credit:"Admin ገንዘብ ጨመረ",admin_wallet_debit:"Admin ገንዘብ ቀነሰ",referral_bonus:"Referral ሽልማት"};
+     const labels={demo_credit:"የቀድሞ የሙከራ ግቤት",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",card_sale:"የካርድ ግዢ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት",admin_wallet_credit:"Admin ገንዘብ ጨመረ",admin_wallet_debit:"Admin ገንዘብ ቀነሰ",referral_bonus:"Referral ሽልማት"};
     $("singlePlayerLedgerEntries").innerHTML=entries.length?entries.map(e=>'<div class="notice"><b>'+escapeHtml(labels[e.type]||e.type)+'</b> · '+Number(e.amount??e.grossAmount??0).toFixed(2)+' ብር<br><span class="muted">'+(e.method?'ዘዴ: '+escapeHtml(methodLabel(e.method))+' · ':'')+(e.requestId?'Request: '+escapeHtml(e.requestId)+' · ':"")+(e.roundId?'Round: '+escapeHtml(e.roundId)+' · ':"")+(e.id?'Transaction: '+escapeHtml(e.id)+' · ':"")+new Date(e.createdAt||0).toLocaleString()+'</span></div>').join(""):"በ36 ወር የArchive መዝገብ ውስጥ ለዚህ ID ግብይት አልተገኘም።";
     $("singlePlayerLedgerEntries").insertAdjacentHTML("afterbegin",'<div class="muted">የተፈተሸው ክልል: '+fromDate.toLocaleDateString()+' – '+now.toLocaleDateString()+' · የተገኙ መዝገቦች: '+entries.length+'</div>');
   }catch(e){
