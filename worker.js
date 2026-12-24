@@ -62,9 +62,15 @@ function retainHistory(records) {
 }
 async function appendAdminActivity(storage, entry) {
   await storage.transaction(async txn => {
+    const record = { id: crypto.randomUUID(), at: Date.now(), ...entry };
     const logs = await txn.get("adminActivityLog") || [];
-    logs.unshift({ id: crypto.randomUUID(), at: Date.now(), ...entry });
+    logs.unshift(record);
     await txn.put("adminActivityLog", logs.slice(0, 2000));
+    const stamp = new Date(record.at);
+    const key = "adminActivityArchive:" + stamp.getUTCFullYear() + "-" + String(stamp.getUTCMonth() + 1).padStart(2, "0");
+    const archive = await txn.get(key) || [];
+    archive.unshift(record);
+    await txn.put(key, archive);
   });
 }
 var CORS = {
@@ -1210,9 +1216,31 @@ var BingoRoom = class {
     }
     if (method === "GET" && url.pathname === "/admin-activity") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
-      const logs = await this.state.storage.get("adminActivityLog") || [];
-      const limit = Math.min(500, Math.max(1, Number(url.searchParams.get("limit")) || 200));
-      return json({ ok: true, activity: logs.slice(0, limit), total: logs.length });
+      const from = Number(url.searchParams.get("from"));
+      const to = Number(url.searchParams.get("to"));
+      let logs = await this.state.storage.get("adminActivityLog") || [];
+      if (Number.isFinite(from) && Number.isFinite(to) && from <= to) {
+        const first = new Date(from), last = new Date(to), keys = [];
+        let cursor = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1));
+        const lastMonth = Date.UTC(last.getUTCFullYear(), last.getUTCMonth(), 1);
+        while (cursor.getTime() <= lastMonth) {
+          if (keys.length >= 36) return json({ error: "የቀን ክልሉ ከ36 ወር በላይ ነው።" }, 400);
+          keys.push("adminActivityArchive:" + cursor.getUTCFullYear() + "-" + String(cursor.getUTCMonth() + 1).padStart(2, "0"));
+          cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+        }
+        const archived = [];
+        for (const key of keys) archived.push(...(await this.state.storage.get(key) || []));
+        const unique = new Map();
+        for (const item of [...archived, ...logs]) {
+          const at = Number(item.at) || 0;
+          if (at < from || at > to) continue;
+          if (!unique.has(item.id)) unique.set(item.id, item);
+        }
+        logs = [...unique.values()].sort((a,b) => (Number(b.at)||0) - (Number(a.at)||0));
+      }
+      const total = logs.length;
+      const limit = Math.min(20000, Math.max(1, Number(url.searchParams.get("limit")) || 500));
+      return json({ ok: true, activity: logs.slice(0, limit), total, truncated: total > limit });
     }
     if (method === "GET" && url.pathname === "/admin-bans") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
