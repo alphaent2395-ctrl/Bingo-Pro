@@ -177,3 +177,21 @@ test("period financial totals remain stable when a player search filters ledger 
   assert.match(renderer, /periodOperatingNet/);
   assert.match(renderer, /sumFiltered\("deposit_accepted","amount"\)/);
 });
+
+test("daily close archive is admin-only, immutable, and records a completed Ethiopia-local day", () => {
+  assert.match(worker, /"admin-ledger-close"/);
+  assert.match(worker, /"admin-ledger-closes"/);
+  assert.match(worker, /if \(url\.pathname === "\/admin-ledger-close" && method === "POST"\)/);
+  assert.match(worker, /platformLedgerDailyClose:/);
+  assert.match(worker, /alreadyClosed: true/);
+  assert.match(worker, /Africa\/Addis_Ababa \(UTC\+03:00\)/);
+  assert.match(worker, /to > Date\.now\(\)/);
+  assert.match(worker, /closedBy: userId/);
+  assert.match(worker, /entryCount: entries\.length, totals/);
+  assert.match(worker, /ADMIN_ONLY_ROUTES = new Set\([\s\S]*"\/admin-ledger-close"[\s\S]*"\/admin-ledger-closes"/);
+  assert.match(html, /id="dailyLedgerArchiveList"/);
+  assert.match(html, /api\("\/admin-ledger-close",\{date\}\)/);
+  assert.match(html, /api\("\/admin-ledger-closes"\)/);
+  assert.match(html, /ethiopiaCalendarDate\(-1\)/);
+  assert.match(html, /አንዴ ከተቀመጠ አይቀየርም/);
+});
