@@ -296,22 +296,23 @@ function addPlatformLedgerEntry(totals, item) {
 }
 async function appendPlatformLedger(txn, item) {
   const ledger = await txn.get("platformLedger") || [];
-  // A request may be retried by the client or reviewed twice concurrently.
-  // Keep both the ledger row and its aggregate totals idempotent.
-  const duplicate = ledger.some(entry =>
-    (item.id && entry.id === item.id) ||
-    (item.requestId && entry.requestId === item.requestId && entry.type === item.type)
-  );
-  if (duplicate) return false;
-  ledger.unshift(item);
-  await txn.put("platformLedger", ledger.slice(0, 5000));
+  const idKey = item.id ? "platformLedgerIndex:id:" + String(item.id) : null;
+  const requestKey = item.requestId ? "platformLedgerIndex:request:" + String(item.requestId) + ":" + String(item.type) : null;
+  // Durable idempotency keys survive the 5,000-row recent-ledger window.
+  if ((idKey && await txn.get(idKey)) || (requestKey && await txn.get(requestKey)) ||
+      ledger.some(entry => (item.id && entry.id === item.id) ||
+        (item.requestId && entry.requestId === item.requestId && entry.type === item.type))) return false;
   const createdAt = Number(item.createdAt) || Date.now();
   const archiveBackfilled = await txn.get("platformLedgerArchiveBackfilled");
   if (!archiveBackfilled) {
-    // One-time migration: seed monthly archives from the existing recent ledger
-    // so records created before archive support remain searchable.
+    // Backfill monthly archives and idempotency keys from all existing archives
+    // plus the recent ledger before recording the new transaction.
     const monthly = new Map();
-    for (const entry of ledger.slice(0, 5000)) {
+    const archiveMap = await txn.list({ prefix: "platformLedgerArchive:" });
+    const existingEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+    for (const entry of [...existingEntries, ...ledger]) {
+      if (entry.id) await txn.put("platformLedgerIndex:id:" + String(entry.id), true);
+      if (entry.requestId) await txn.put("platformLedgerIndex:request:" + String(entry.requestId) + ":" + String(entry.type), true);
       const entryTime = Number(entry.createdAt) || Date.now();
       const date = new Date(entryTime);
       const key = "platformLedgerArchive:" + date.getUTCFullYear() + "-" + String(date.getUTCMonth() + 1).padStart(2, "0");
@@ -328,13 +329,16 @@ async function appendPlatformLedger(txn, item) {
       await txn.put(key, [...byIdentity.values()].sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)));
     }
     await txn.put("platformLedgerArchiveBackfilled", true);
-  } else {
-    const stamp = new Date(createdAt);
-    const archiveKey = "platformLedgerArchive:" + stamp.getUTCFullYear() + "-" + String(stamp.getUTCMonth() + 1).padStart(2, "0");
-    const monthArchive = await txn.get(archiveKey) || [];
-    monthArchive.unshift(item);
-    await txn.put(archiveKey, monthArchive);
   }
+  ledger.unshift(item);
+  await txn.put("platformLedger", ledger.slice(0, 5000));
+  if (idKey) await txn.put(idKey, true);
+  if (requestKey) await txn.put(requestKey, true);
+  const stamp = new Date(createdAt);
+  const archiveKey = "platformLedgerArchive:" + stamp.getUTCFullYear() + "-" + String(stamp.getUTCMonth() + 1).padStart(2, "0");
+  const monthArchive = await txn.get(archiveKey) || [];
+  monthArchive.unshift(item);
+  await txn.put(archiveKey, monthArchive);
   const totals = addPlatformLedgerEntry(await txn.get("platformLedgerTotals"), item);
   await txn.put("platformLedgerTotals", totals);
   return true;
@@ -1456,6 +1460,7 @@ var BingoRoom = class {
               id: "referral-bonus-" + userId,
               requestId: "referral-" + userId,
               type: "referral_bonus",
+              mode: demoMode ? "simulated" : "live",
               playerId: inviterId,
               referredPlayerId: userId,
               amount: 20,
@@ -1665,6 +1670,7 @@ var BingoRoom = class {
         const ledgerEntry = {
           id: operationId,
           type: action === "add" ? "admin_wallet_credit" : "admin_wallet_debit",
+          mode: demoMode ? "simulated" : "live",
           amount,
           playerId: targetId,
           adminId: userId,
@@ -1712,7 +1718,7 @@ var BingoRoom = class {
           wallet.transactions = [{ id: req.id, type: "deposit", amount: req.amount, note: req.method + " deposit accepted", reviewedBy: userId, reviewedAt, createdAt: reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
           wallets[req.playerId] = wallet;
           await txn.put(walletStoreKey, wallets);
-          await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "deposit_accepted", playerId: req.playerId, requestId: req.id, amount: req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
+          await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "deposit_accepted", mode: demoMode ? "simulated" : "live", playerId: req.playerId, requestId: req.id, amount: req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
         }
         let commissionFields = {};
         if (decision === "accept" && !demoMode) {
@@ -1771,7 +1777,7 @@ var BingoRoom = class {
         const request = { id, playerId: userId, playerName: userName, method: methodName, amount, account, accountName, balanceAfterRequest: wallet.balance, agentId: assignments[userId]?.agentId || null, status: "pending", createdAt: Date.now() };
         await txn.put(walletStoreKey, wallets);
         await txn.put("withdrawalRequests", retainFinancialRequests([request, ...requests]));
-        await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_pending", playerId: userId, requestId: id, amount, method: methodName, createdAt: Date.now() });
+        await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_pending", mode: demoMode ? "simulated" : "live", playerId: userId, requestId: id, amount, method: methodName, createdAt: Date.now() });
         return { ok: true, request, balance: wallet.balance };
       });
       return json(result, result.error ? 409 : 200);
@@ -1822,9 +1828,9 @@ var BingoRoom = class {
         wallets[req.playerId] = wallet;
         await txn.put(walletStoreKey, wallets);
         if (decision === "reject") {
-          await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_refunded", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
+          await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_refunded", mode: demoMode ? "simulated" : "live", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
         } else {
-          await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: demoMode ? "withdrawal_accepted" : "withdrawal_approved_pending_payout", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
+          await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: demoMode ? "withdrawal_accepted" : "withdrawal_approved_pending_payout", mode: demoMode ? "simulated" : "live", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
         }
         const assignmentAtReview = assignments[String(req.playerId)] || {};
         const assignedAgentIdAtReview = String(req.reviewAgentId || req.agentId || assignmentAtReview.agentId || "");
@@ -1866,7 +1872,7 @@ var BingoRoom = class {
         wallets[req.playerId] = wallet;
         await txn.put(walletStoreKey, wallets);
         await txn.put("withdrawalRequests", requests);
-        await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_accepted", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, pendingAlreadyReleased: true, method: req.method, reviewedBy: req.reviewedBy || null, paidBy: userId, paidByName: userName, createdAt: paidAt });
+        await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_accepted", mode: demoMode ? "simulated" : "live", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, pendingAlreadyReleased: true, method: req.method, reviewedBy: req.reviewedBy || null, paidBy: userId, paidByName: userName, createdAt: paidAt });
         return { ok: true, request: requests[idx] };
       });
       return json(result, result.error ? 409 : 200);
