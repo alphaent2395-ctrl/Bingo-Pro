@@ -308,7 +308,7 @@ async function appendPlatformLedger(txn, item) {
     // Backfill monthly archives and idempotency keys from all existing archives
     // plus the recent ledger before recording the new transaction.
     const monthly = new Map();
-    const archiveMap = await txn.list({ prefix: "platformLedgerArchive:" });
+    const archiveMap = typeof txn.list === "function" ? await txn.list({ prefix: "platformLedgerArchive:" }) : new Map();
     const existingEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
     for (const entry of [...existingEntries, ...ledger]) {
       if (entry.id) await txn.put("platformLedgerIndex:id:" + String(entry.id), true);
