@@ -166,3 +166,14 @@ test("admin monthly and annual filters set inclusive calendar date ranges", () =
   assert.match(yearHandler, /ledgerFromDate/);
   assert.match(yearHandler, /ledgerToDate/);
 });
+
+test("period financial totals remain stable when a player search filters ledger rows", () => {
+  const start = html.indexOf("function renderAdminLedgerEntries(source)");
+  const end = html.indexOf('$("filterLedgerYear")?.addEventListener', start);
+  assert.ok(start >= 0 && end > start, "admin ledger renderer must exist");
+  const renderer = html.slice(start, end);
+  assert.match(renderer, /const sum=\(type,key\)=>dateFiltered\.filter/);
+  assert.match(renderer, /const sumFiltered=\(type,key\)=>filtered\.filter/);
+  assert.match(renderer, /periodOperatingNet/);
+  assert.match(renderer, /sumFiltered\("deposit_accepted","amount"\)/);
+});
