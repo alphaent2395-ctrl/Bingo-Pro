@@ -260,7 +260,7 @@ function isValidWithdrawalAmount(amount) {
 __name(isValidWithdrawalAmount, "isValidWithdrawalAmount");
 
 function addPlatformLedgerEntry(totals, item) {
-  const next = { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, referralBonuses: 0, agentCommissionPaid: 0, agentCommissionAccrued: 0, ...(totals || {}) };
+  const next = { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, referralBonuses: 0, signupBonuses: 0, agentCommissionPaid: 0, agentCommissionAccrued: 0, ...(totals || {}) };
   const amount = Number(item.amount) || 0;
   if (item.type === "deposit_accepted") next.depositCredits += amount;
   if (item.type === "withdrawal_pending") next.pendingWithdrawals += amount;
@@ -402,12 +402,13 @@ function summarizePlatformLedger(ledger) {
     if (item.type === "admin_wallet_credit") sum.adminWalletCredits += amount;
     if (item.type === "admin_wallet_debit") sum.adminWalletDebits += amount;
     if (item.type === "referral_bonus") sum.referralBonuses += amount;
+    if (item.type === "signup_bonus") sum.signupBonuses += amount;
     if (item.type === "agent_commission_paid") sum.agentCommissionPaid += amount;
     if (item.type === "agent_commission_accrued") sum.agentCommissionAccrued += amount;
     if (item.type === "card_refund") sum.cardRefundCredits += Math.abs(Number(item.grossAmount) || 0);
     if (item.type === "card_sale") sum.cardSalesDebits += Number(item.grossAmount) || 0;
     if (item.type === "withdrawal_pending") sum.withdrawalHolds += amount;
-    const walletCredits = ["demo_credit", "deposit_accepted", "withdrawal_refunded", "bingo_prize_paid", "admin_wallet_credit", "referral_bonus"].includes(item.type)
+    const walletCredits = ["demo_credit", "signup_bonus", "deposit_accepted", "withdrawal_refunded", "bingo_prize_paid", "admin_wallet_credit", "referral_bonus"].includes(item.type)
       ? amount : (item.type === "card_refund" ? Math.abs(Number(item.grossAmount) || 0) : 0);
     const walletDebits = ["withdrawal_pending", "admin_wallet_debit", "demo_credit_reversal"].includes(item.type)
       ? amount : (item.type === "card_sale" ? Number(item.grossAmount) || 0 : 0);
