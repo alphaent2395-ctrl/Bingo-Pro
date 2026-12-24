@@ -180,8 +180,8 @@ test("period financial totals remain stable when a player search filters ledger 
 });
 
 test("daily close archive is admin-only, immutable, and records a completed Ethiopia-local day", () => {
-  assert.match(worker, /"admin-ledger-close"/);
-  assert.match(worker, /"admin-ledger-closes"/);
+  assert.ok(worker.includes('"/admin-ledger-close"'));
+  assert.ok(worker.includes('"/admin-ledger-closes"'));
   assert.match(worker, /if \(url\.pathname === "\/admin-ledger-close" && method === "POST"\)/);
   assert.match(worker, /platformLedgerDailyClose:/);
   assert.match(worker, /alreadyClosed: true/);
