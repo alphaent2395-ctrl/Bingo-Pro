@@ -278,7 +278,7 @@ function addPlatformLedgerEntry(totals, item) {
   if (item.type === "referral_bonus") next.referralBonuses += amount;
   if (item.type === "agent_commission_paid") next.agentCommissionPaid += amount;
   if (item.type === "agent_commission_accrued") next.agentCommissionAccrued += amount;
-  const walletCredits = (item.type === "deposit_accepted" || item.type === "withdrawal_refunded" ||
+  const walletCredits = (item.type === "demo_credit" || item.type === "deposit_accepted" || item.type === "withdrawal_refunded" ||
     item.type === "bingo_prize_paid" || item.type === "admin_wallet_credit" || item.type === "referral_bonus")
     ? amount : (item.type === "card_refund" ? Math.abs(Number(item.grossAmount) || 0) : 0);
   const walletDebits = (item.type === "withdrawal_pending" || item.type === "admin_wallet_debit")
@@ -384,7 +384,7 @@ function summarizePlatformLedger(ledger) {
     if (item.type === "card_refund") sum.cardRefundCredits += Math.abs(Number(item.grossAmount) || 0);
     if (item.type === "card_sale") sum.cardSalesDebits += Number(item.grossAmount) || 0;
     if (item.type === "withdrawal_pending") sum.withdrawalHolds += amount;
-    const walletCredits = ["deposit_accepted", "withdrawal_refunded", "bingo_prize_paid", "admin_wallet_credit", "referral_bonus"].includes(item.type)
+    const walletCredits = ["demo_credit", "deposit_accepted", "withdrawal_refunded", "bingo_prize_paid", "admin_wallet_credit", "referral_bonus"].includes(item.type)
       ? amount : (item.type === "card_refund" ? Math.abs(Number(item.grossAmount) || 0) : 0);
     const walletDebits = ["withdrawal_pending", "admin_wallet_debit"].includes(item.type)
       ? amount : (item.type === "card_sale" ? Number(item.grossAmount) || 0 : 0);
@@ -1322,6 +1322,11 @@ var BingoRoom = class {
             ? { balance: 1000, transactions: [{ id: "demo-opening-" + userId, type: "demo_credit", amount: 1000, note: "የDemo መክፈቻ ቀሪ ሂሳብ — ሙከራ ብቻ", createdAt: Date.now() }] }
             : { balance: 0, transactions: [] };
           await txn.put(walletStoreKey, wallets);
+          if (demoMode) await appendPlatformLedger(txn, {
+            id: "demo-opening-" + userId, type: "demo_credit", mode: "simulated",
+            playerId: userId, amount: 1000, createdAt: Date.now(),
+            note: "Simulated opening balance; not a real deposit"
+          });
         }
         return wallets[userId];
       });
