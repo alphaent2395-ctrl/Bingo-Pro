@@ -1637,7 +1637,57 @@ var BingoRoom = class {
       const ledgerCredits = Number(totals.walletLedgerCredits) || 0;
       const ledgerDebits = Number(totals.walletLedgerDebits) || 0;
       const ledgerNet = Math.round((ledgerCredits - ledgerDebits) * 100) / 100;
+      const ledgerByPlayer = new Map();
+      for (const item of lifetimeEntries) {
+        const playerId = String(item.playerId || "");
+        if (!playerId) continue;
+        const amount = Number(item.amount) || 0;
+        const credits = ["demo_credit", "signup_bonus", "deposit_accepted", "withdrawal_refunded", "bingo_prize_paid", "admin_wallet_credit", "referral_bonus"].includes(item.type)
+          ? amount : (item.type === "card_refund" ? Math.abs(Number(item.grossAmount) || 0) : 0);
+        const debits = ["withdrawal_pending", "admin_wallet_debit", "demo_credit_reversal"].includes(item.type)
+          ? amount : (item.type === "card_sale" ? Number(item.grossAmount) || 0 : 0);
+        const current = ledgerByPlayer.get(playerId) || { credits: 0, debits: 0, entries: 0 };
+        current.credits += credits;
+        current.debits += debits;
+        current.entries++;
+        ledgerByPlayer.set(playerId, current);
+      }
+      const reconciliationIds = new Set([...playerIds, ...ledgerByPlayer.keys()]);
+      const playerReconciliation = [];
+      let playerMismatchCount = 0;
+      let playerMissingWalletCount = 0;
+      for (const playerId of reconciliationIds) {
+        const hasActiveWallet = Object.prototype.hasOwnProperty.call(activeWallets, playerId);
+        const wallet = hasActiveWallet ? activeWallets[playerId] : legacyWallets[playerId];
+        const walletBalance = wallet && Number.isFinite(Number(wallet.balance))
+          ? Math.round(Number(wallet.balance) * 100) / 100 : null;
+        const recorded = ledgerByPlayer.get(playerId) || { credits: 0, debits: 0, entries: 0 };
+        const playerLedgerNet = Math.round((recorded.credits - recorded.debits) * 100) / 100;
+        const difference = walletBalance === null ? null : Math.round((walletBalance - playerLedgerNet) * 100) / 100;
+        const mismatch = difference === null || Math.abs(difference) > 0.01;
+        if (mismatch) playerMismatchCount++;
+        if (walletBalance === null) playerMissingWalletCount++;
+        playerReconciliation.push({
+          playerId,
+          walletBalance,
+          ledgerCredits: Math.round(recorded.credits * 100) / 100,
+          ledgerDebits: Math.round(recorded.debits * 100) / 100,
+          ledgerNet: playerLedgerNet,
+          difference,
+          ledgerEntryCount: recorded.entries,
+          status: walletBalance === null ? "missing_wallet" : (Math.abs(difference) > 0.01 ? "review" : "matched")
+        });
+      }
+      playerReconciliation.sort((a, b) =>
+        (b.status === "review" ? 1 : 0) - (a.status === "review" ? 1 : 0) ||
+        Math.abs(Number(b.difference) || 0) - Math.abs(Number(a.difference) || 0)
+      );
       const walletAudit = {
+        playerReconciliation,
+        playerReconciliationTotal: playerReconciliation.length,
+        playerMismatchCount,
+        playerMissingWalletCount,
+        playerReconciliationNote: "Per-player differences are read-only review flags. Old wallet activity before complete ledger tracking may cause a residual; do not treat a residual alone as proof of missing money.",
         walletCount,
         activeWalletCount,
         legacyFallbackCount,
