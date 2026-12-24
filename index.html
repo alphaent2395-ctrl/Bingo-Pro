@@ -2596,7 +2596,7 @@ $("exportPlatformLedgerCsv")?.addEventListener("click",async()=>{
   const url=URL.createObjectURL(blob);
   const link=document.createElement("a");
   link.href=url;link.download="alpha-bingo-ledger-"+(from||"all")+"-"+(to||"records")+".csv";
-  document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+  document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   say("✓ "+entries.length+" የግብይት መዝገቦች CSV ተዘጋጅተዋል።");
 });
 
@@ -2756,8 +2756,8 @@ $("exportDailyLedgerArchivesCsv")?.addEventListener("click",async()=>{
     const rows=closes.map(item=>{
       const totals=item.totals||{},wallet=item.closingWallet||{};
       return [item.date,item.timezone,item.closedAt?new Date(item.closedAt).toISOString():"",item.closedBy,item.entryCount,
-        totals.cardGross??totals.grossAmount??"",totals.serviceFee??"",totals.prizeContribution??"",totals.prizePaid??"",
-        totals.deposits??"",totals.withdrawalsPaid??"",totals.referralBonus??"",totals.agentCommission??"",
+        totals.cardGross??totals.grossAmount??"",totals.serviceFee??"",totals.prizeContribution??"",totals.prizesPaid??"",
+        totals.depositCredits??"",totals.withdrawalsPaid??"",totals.referralBonuses??"",totals.agentCommissionPaid??"",
         wallet.balance??"",wallet.walletCount??"",wallet.invalidWalletCount??""];
     });
     const csv="\uFEFF"+[headers,...rows].map(row=>row.map(cell).join(",")).join("\r\n");
