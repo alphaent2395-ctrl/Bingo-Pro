@@ -1492,7 +1492,7 @@ body.game-live #gamePage #history{
 <div class="profile-history" id="referralPanel" style="padding:15px">
 <b style="color:#ffdf8a;font-size:17px">👥 ጓደኛ ጋብዝ — 20 ብር (Demo)</b>
 <p style="margin:8px 0;color:#d5e0ef">በእርስዎ ሊንክ አዲስ መለያ የፈጠረ እያንዳንዱ ጓደኛ 20 ብር (Demo ሙከራ) ያስገኝልዎታል።</p>
-<div class="row"><div class="notice">የጋበዝኳቸው፦ <b id="referralCount">0</b></div><div class="notice">ሽልማት፦ <b id="referralReward">0.00 ብር</b></div></div>
+<div class="row"><div class="notice">የጋበዝኳቸው፦ <b id="referralCount">0</b></div><div class="notice">ሽልማት፦ <b id="referralReward">0.00 Demo ብር</b></div></div>
 <input id="referralLink" readonly style="width:100%;margin:8px 0;padding:11px;border-radius:10px;background:#07152c;color:#ffdf8a;border:1px solid #9b7c3d">
 <div class="row"><button id="copyReferralLink" type="button">🔗 ሊንኩን ቅዳ</button><button id="shareReferralLink" class="secondary" type="button">📤 አጋራ</button></div>
 <div id="referralMessage" class="muted" style="margin-top:7px"></div><details class="profile-history" style="margin-top:12px"><summary>📋 የጋበዝኳቸው ታሪክ <span>ዝርዝሩን ለማየት ይጫኑ　⌄</span></summary><div id="referralHistory" class="notice" style="margin:10px">ገና ማንም አልተመዘገበም።</div></details></div>
@@ -1559,10 +1559,10 @@ body.game-live #gamePage #history{
 <section class="panel tab-page hidden" id="walletPage">
 <div class="wallet-hero">
   <div class="wallet-balances">
-    <div class="wallet-balance-card"><b>🎮 PLAY WALLET</b><strong id="demoBalance">...</strong></div>
-    <div class="wallet-balance-card"><b>🏆 WIN WALLET</b><strong id="demoWinBalance">...</strong></div>
+    <div class="wallet-balance-card"><b>🎮 PLAY WALLET · DEMO</b><strong id="demoBalance">...</strong></div>
+    <div class="wallet-balance-card"><b>🏆 WIN WALLET · DEMO</b><strong id="demoWinBalance">...</strong></div>
   </div>
-  <div class="wallet-intro">DEMO ሙከራ ብቻ — ሁሉም መጠኖች በብር (ETB) ይታያሉ፤ እውነተኛ ገንዘብ አይቀበልም ወይም አይከፍልም።</div><div class="wallet-intro">ለማንኛውም ችግር ወይም ጥያቄ፤ እርዳታ እና ሌሎች ግንኙነቶች ከእኛ ያግኙ።</div>
+  <div class="wallet-intro">DEMO ሙከራ ብቻ — ሁሉም መጠኖች Demo ብር (ETB ማሳያ) ናቸው፤ እውነተኛ ገንዘብ አይቀበልም፣ አይላክም፣ አይከፈልም።</div><div class="wallet-intro">ለማንኛውም ችግር ወይም ጥያቄ፤ እርዳታ እና ሌሎች ግንኙነቶች ከእኛ ያግኙ።</div>
   <button type="button" class="wallet-sos" id="walletHelp">🆘 እርዳታ</button>
 </div>
 <div class="wallet-actions">
@@ -1584,31 +1584,31 @@ body.game-live #gamePage #history{
 </div>
 
 <div class="row">
-  <div class="notice">⬇ ጠቅላላ ገቢ<br><b id="Income" style="font-size:18px">0.00 ብር</b></div>
-  <div class="notice">⬆ ጠቅላላ Withdraw<br><b id="Expense" style="font-size:18px">0.00 ብር</b></div>
+  <div class="notice">⬇ ጠቅላላ ገቢ<br><b id="Income" style="font-size:18px">0.00 Demo ብር</b></div>
+  <div class="notice">⬆ ጠቅላላ Withdraw<br><b id="Expense" style="font-size:18px">0.00 Demo ብር</b></div>
 </div>
 <div class="wallet-history-heading">RECENT HISTORY (የቅርብ ግብይቶች)</div>
 <div id="demoTransactions" class="wallet-history-panel">ገና ግብይት የለም።</div>
 </section>
 <section class="panel tab-page hidden" id="depositPage">
 <div class="deposit-heading"><div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromDeposit">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💳 DEPOSIT</h2></div><button type="button" id="closeDeposit" class="deposit-close" aria-label="Close deposit" title="Close">×</button></div>
-<div id="walletDepositPanel" class="wallet-extra"><h2 style="margin-top:16px">＋ ብር ጨምር</h2>
+<div id="walletDepositPanel" class="wallet-extra"><h2 style="margin-top:16px">＋ Demo ብር ጨምር</h2>
 <div class="notice"><p>ይህ የDemo ብር ሂሳብ ነው፤ በጨዋታው ውስጥ ለሙከራ ብቻ ይጠቀማል፣ እውነተኛ ብር አይደለም።</p>
-<label for="depositAmount">የሚጨመር ብር ብዛት (ቢያንስ 40)</label><input id="depositAmount" type="number" min="40" max="1000000" step="1" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+<label for="depositAmount">የሚጨመር Demo ብር መጠን (ቢያንስ 40)</label><input id="depositAmount" type="number" min="40" max="1000000" step="1" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
 <label for="depositMethod">የDemo ክፍያ ዘዴ</label><select id="depositMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option value="DEMO-TELEBIRR">Telebirr (Demo)</option><option value="DEMO-CBEBIRR">CBE Birr (Demo)</option><option value="DEMO-CBE">CBE Bank (Demo)</option></select><label for="depositReference">የDemo ማጣቀሻ ቁጥር</label><input id="depositReference" type="text" maxlength="100" placeholder="ለምሳሌ DEMO12345" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><small class="muted">እውነተኛ ክፍያ አትፈጽሙ፤ ለሙከራ ቁጥር ብቻ ያስገቡ።</small>
-<button id="submitDeposit" type="button">ብር ጥያቄ ላክ</button><div id="depositMessage" class="muted" role="status" aria-live="polite" style="margin-top:8px">የብር ጥያቄዎ ለAdmin ይላካል።</div></div>
-<h2 style="margin-top:16px">የብር ጥያቄ ሁኔታ</h2><div id="myDepositRequests" class="notice">ጥያቄዎች የሉም።</div>
+<button id="submitDeposit" type="button" >Demo ብር ጥያቄ ላክ</button><div id="depositMessage" class="muted" role="status" aria-live="polite" style="margin-top:8px">የብር ጥያቄዎ ለAdmin ይላካል።</div></div>
+<h2 style="margin-top:16px">የDemo ብር Deposit ጥያቄ ሁኔታ</h2><div id="myDepositRequests" class="notice">ጥያቄዎች የሉም።</div>
 </div>
 </section>
 <section class="panel tab-page hidden" id="withdrawPage">
 <div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromWithdraw">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💸 WITHDRAW</h2></div>
-<div id="walletWithdrawPanel" class="wallet-extra"><h2 style="margin-top:16px">− ብር ማውጣት</h2>
-<div class="notice"><div class="muted" style="margin-bottom:10px">ያሉዎት ብር፦ <b id="withdrawAvailableBalance">0 ብር</b></div>
+<div id="walletWithdrawPanel" class="wallet-extra"><h2 style="margin-top:16px">− Demo ብር ማውጣት</h2>
+<div class="notice"><div class="muted" style="margin-bottom:10px">ያሉዎት Demo ብር፦ <b id="withdrawAvailableBalance">0 Demo ብር</b></div>
 <p>ይህ የDemo ብር ሂሳብ ነው፤ በጨዋታው ውስጥ ለሙከራ ብቻ ይጠቀማል፣ እውነተኛ ብር አይደለም።</p>
-<label for="withdrawAmount">የሚወጣ ብር ብዛት (ከፍተኛው 5,000)</label><input id="withdrawAmount" type="number" min="0.01" max="5000" step="1" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
+<label for="withdrawAmount">የሚወጣ Demo ብር መጠን (ከፍተኛው 5,000)</label><input id="withdrawAmount" type="number" min="0.01" max="5000" step="1" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
 <label for="withdrawMethod">የDemo የመውጫ ዘዴ</label><select id="withdrawMethod" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><option value="DEMO-TELEBIRR">Telebirr (Demo)</option><option value="DEMO-CBEBIRR">CBE Birr (Demo)</option><option value="DEMO-CBE">CBE Bank (Demo)</option></select><div class="muted">የመውጫ ጥያቄው ለሙከራ ብቻ ነው፤ ወደ ስልክ ወይም የባንክ ሂሳብ እውነተኛ ክፍያ አይፈጸምም።</div>
-<button id="submitWithdrawal" type="button">ብር ማውጣት ጥያቄ ላክ</button><div id="withdrawMessage" class="muted" style="margin-top:8px">ጥያቄው Admin እስኪያጸድቅ ድረስ ብር ከቀሪዎ ይያዛሉ።</div></div>
-<h3>የWithdrawal ጥያቄዎቼ</h3><div id="myWithdrawalRequests" class="notice">ጥያቄዎች የሉም።</div>
+<button id="submitWithdrawal" type="button">Demo ብር ማውጣት ጥያቄ ላክ</button><div id="withdrawMessage" class="muted" style="margin-top:8px">ጥያቄው Admin እስኪያጸድቅ ድረስ ብር ከቀሪዎ ይያዛሉ።</div></div>
+<h3>የDemo ብር Withdrawal ጥያቄዎቼ</h3><div id="myWithdrawalRequests" class="notice">ጥያቄዎች የሉም።</div>
 </div>
 </section>
 <section class="panel tab-page hidden" id="adminPage">
@@ -1764,7 +1764,7 @@ function getWinners(){
 }
 function getReferralLink(){return user?.id?"https://t.me/AlphaBingoProBot?startapp=ref_"+encodeURIComponent(user.id):"";}
 async function loadReferralStats(){
-  try{const d=await api("/referrals");$("referralCount").textContent=String(d.count||0);$("referralReward").textContent=Number(d.reward||0).toFixed(2)+" ብር";const rows=Array.isArray(d.referrals)?d.referrals:[];$("referralHistory").innerHTML=rows.length?rows.map(r=>{const dt=r.registeredAt?new Date(r.registeredAt).toLocaleString():"—";return '<div class="notice" style="margin:7px 0;border:1px solid #385a82;border-radius:12px;padding:10px"><b style="color:#ffdf8a">+'+escapeHtml(Number(r.reward||20).toFixed(2))+' ብር</b><br>ተጋባዥ፦ '+escapeHtml(r.invitee||"••••")+'<br>የተመዘገበበት፦ '+escapeHtml(dt)+'</div>';}).join(""):"ገና ማንም አልተመዘገበም።";}
+  try{const d=await api("/referrals");$("referralCount").textContent=String(d.count||0);$("referralReward").textContent=Number(d.reward||0).toFixed(2)+" ብር";const rows=Array.isArray(d.referrals)?d.referrals:[];$("referralHistory").innerHTML=rows.length?rows.map(r=>{const dt=r.registeredAt?new Date(r.registeredAt).toLocaleString():"—";return '<div class="notice" style="margin:7px 0;border:1px solid #385a82;border-radius:12px;padding:10px"><b style="color:#ffdf8a">+'+escapeHtml(Number(r.reward||20).toFixed(2))+' Demo ብር</b><br>ተጋባዥ፦ '+escapeHtml(r.invitee||"••••")+'<br>የተመዘገበበት፦ '+escapeHtml(dt)+'</div>';}).join(""):"ገና ማንም አልተመዘገበም።";}
   catch(e){$("referralMessage").textContent="የመጋበዣ መረጃ አልተጫነም።";}
 }
 async function registerReferral(){
@@ -1946,7 +1946,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
           completedLines.flat().forEach(i=>marked.add(i));
         }
       }
-      return '<div class="winner-card-wrap"><div class="winner-spotlight-card-title">CARD #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+'</div>'+(grid?'<div class="winner-spotlight-grid">'+letters.map(l=>'<b>'+l+'</b>').join("")+grid.flat().map((v,i)=>'<span class="'+(v==="FREE"?"free ":"")+(marked.has(i)?" winning-line":"")+'">'+v+'</span>').join("")+'</div>':'')+'<b class="winner-card-prize">'+Number(w.prize||0).toFixed(2)+' ብር</b></div>';
+      return '<div class="winner-card-wrap"><div class="winner-spotlight-card-title">CARD #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+'</div>'+(grid?'<div class="winner-spotlight-grid">'+letters.map(l=>'<b>'+l+'</b>').join("")+grid.flat().map((v,i)=>'<span class="'+(v==="FREE"?"free ":"")+(marked.has(i)?" winning-line":"")+'">'+v+'</span>').join("")+'</div>':'')+'<b class="winner-card-prize">'+Number(w.prize||0).toFixed(2)+' Demo ብር</b></div>';
     }).join("");
     const roundKey=String(game.roundId||game.roundNumber||"finished");
     if(window.__winnerSpotlightRound!==roundKey){
@@ -2196,10 +2196,10 @@ async function loadWallet(){
     const tx=Array.isArray(data.transactions)?data.transactions:[];
     // WIN shows recorded Bingo prize payouts present in the wallet transaction history.
     const winTotal=Number.isFinite(Number(data.totalBingoWinnings))?Number(data.totalBingoWinnings):tx.filter(t=>t.type==="bingo_prize").reduce((n,t)=>n+Number(t.amount||0),0);
-    const balanceText=Number(data.balance||0).toFixed(2)+" ብር";
+    const balanceText=Number(data.balance||0).toFixed(2)+" Demo ብር";
     if($("withdrawAvailableBalance"))$("withdrawAvailableBalance").textContent=balanceText;
     if($("demoBalance"))$("demoBalance").textContent=balanceText;
-    if($("demoWinBalance"))$("demoWinBalance").textContent=winTotal.toFixed(2)+" ብር";
+    if($("demoWinBalance"))$("demoWinBalance").textContent=winTotal.toFixed(2)+" Demo ብር";
     if($("livePlayBalance"))$("livePlayBalance").textContent=Number(data.balance||0).toFixed(2);
     if($("liveWinBalance"))$("liveWinBalance").textContent=winTotal.toFixed(2);
     if($("homeBalance"))$("homeBalance").textContent=balanceText;
@@ -2207,7 +2207,7 @@ async function loadWallet(){
     if($("Income"))$("Income").textContent=tx.filter(t=>["deposit","card_refund","admin_adjustment","admin_add","bingo_prize","withdrawal_refund","referral_bonus"].includes(t.type)).reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ብር";
     if($("Expense"))$("Expense").textContent=tx.filter(t=>["withdraw","withdrawal_pending","withdrawal_approved"].includes(t.type)&&!String(t.note||"").startsWith("Bingo card fee:")).reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ብር";
     const transactions=$("demoTransactions");
-    if(transactions){const ordered=[...tx].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));transactions.innerHTML=ordered.length?ordered.map(t=>{const positive=["demo_credit","deposit","card_refund","bingo_prize","admin_add","admin_adjustment","withdrawal_refund","referral_bonus"].includes(t.type);const sign=positive?"+":"−";const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({demo_credit:"የመነሻ Demo ብር",deposit:"Deposit (Demo)",card_purchase:"Bingo ካርድ ክፍያ",card_refund:"Bingo ካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል — ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin Wallet ጨመረ",admin_subtract:"Admin ቀነሰ",referral_bonus:"Referral ጉርሻ"})[t.type]||t.type;const date=new Date(t.createdAt);return '<div class="notice" style="margin-bottom:8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(label)+'</b><b>'+sign+escapeHtml(Math.abs(Number(t.amount||0)).toFixed(2))+' ብር</b></div><div class="muted" style="font-size:12px">'+escapeHtml(t.note||"")+((t.adminId||t.reviewedBy)?" · የፈጸመው ID: "+escapeHtml(t.adminId||t.reviewedBy):"")+(t.operationId?" · Ref: "+escapeHtml(t.operationId):"")+"</div><div class=\"muted\" style=\"font-size:11px\">"+(Number.isNaN(date.getTime())?"ቀን አልታወቀም":date.toLocaleString())+"</div></div>";}).join(""):"ገና ግብይት የለም።";}
+    if(transactions){const ordered=[...tx].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));transactions.innerHTML=ordered.length?ordered.map(t=>{const positive=["demo_credit","deposit","card_refund","bingo_prize","admin_add","admin_adjustment","withdrawal_refund","referral_bonus"].includes(t.type);const sign=positive?"+":"−";const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({demo_credit:"የመነሻ Demo ብር",deposit:"Deposit (Demo)",card_purchase:"Bingo ካርድ ክፍያ",card_refund:"Bingo ካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል — ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin Wallet ጨመረ",admin_subtract:"Admin ቀነሰ",referral_bonus:"Referral ጉርሻ"})[t.type]||t.type;const date=new Date(t.createdAt);return '<div class="notice" style="margin-bottom:8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(label)+'</b><b>'+sign+escapeHtml(Math.abs(Number(t.amount||0)).toFixed(2))+' Demo ብር</b></div><div class="muted" style="font-size:12px">'+escapeHtml(t.note||"")+((t.adminId||t.reviewedBy)?" · የፈጸመው ID: "+escapeHtml(t.adminId||t.reviewedBy):"")+(t.operationId?" · Ref: "+escapeHtml(t.operationId):"")+"</div><div class=\"muted\" style=\"font-size:11px\">"+(Number.isNaN(date.getTime())?"ቀን አልታወቀም":date.toLocaleString())+"</div></div>";}).join(""):"ገና ግብይት የለም።";}
   }catch(e){
     const transactions=$("demoTransactions");if(transactions)transactions.textContent="Wallet መጫን አልተቻለም፦ "+e.message;
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="Balance ማሳየት አልተቻለም። ኔትወርክን ያረጋግጡ።";
@@ -2229,12 +2229,12 @@ async function loadMyWithdrawalRequests(){
 $("submitWithdrawal")?.addEventListener("click",async()=>{
   const btn=$("submitWithdrawal");
   const amount=Number($("withdrawAmount").value);
-  if(!Number.isFinite(amount)||amount<=0||amount>5000){$("withdrawMessage").textContent="❌ የሚወጣው ብር ከ0 በላይ እና ከ5,000 መብለጥ የለበትም።";return;}
+  if(!Number.isFinite(amount)||amount<=0||amount>5000){$("withdrawMessage").textContent="❌ የሚወጣው Demo ብር ከ0 በላይ እና ከ5,000 መብለጥ የለበትም።";return;}
   btn.disabled=true;
   try{
     const method=$("withdrawMethod").value;
     await api("/withdraw-request",{method,amount});
-    $("withdrawMessage").textContent="✓ ጥያቄው ተልኳል። Admin እስኪመልስ ይጠብቁ።";
+    $("withdrawMessage").textContent="✓ የDemo ጥያቄው ተልኳል። Admin እስኪመልስ ይጠብቁ።";
     $("withdrawAmount").value="";
     await Promise.all([loadWallet(),loadMyWithdrawalRequests()]);
   }catch(e){$("withdrawMessage").textContent="❌ "+e.message;}
@@ -2278,14 +2278,14 @@ async function loadMyDepositRequests(){
 $("submitDeposit").onclick=async()=>{
   const btn=$("submitDeposit");
   const amount=Number($("depositAmount").value);
-  if(!Number.isFinite(amount)||amount<40){$("depositMessage").textContent="❌ ዝቅተኛው Deposit 40 ብር ነው።";return;}
+  if(!Number.isFinite(amount)||amount<40){$("depositMessage").textContent="❌ ዝቅተኛው Demo Deposit 40 ብር ነው።";return;}
   btn.disabled=true;
   try{
     const method=$("depositMethod").value;
   const reference=$("depositReference").value.trim();
   if(reference.length<4){$("depositMessage").textContent="❌ የDemo ማጣቀሻ ቁጥር ቢያንስ 4 ቁምፊ ይሁን።";return;}
     await api("/deposit-request",{method,amount,reference});
-    $("depositMessage").textContent="✓ ጥያቄዎ ተልኳል። Admin እስኪመልስ ይጠብቁ።";
+    $("depositMessage").textContent="✓ የDemo ጥያቄዎ ተልኳል። Admin እስኪመልስ ይጠብቁ።";
     $("depositAmount").value="";$("depositReference").value="";
     await loadWallet();await loadMyDepositRequests();await loadMyWithdrawalRequests();
   }catch(e){$("depositMessage").textContent="❌ "+e.message;}
