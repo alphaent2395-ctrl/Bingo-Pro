@@ -225,9 +225,14 @@ test("account deletion is blocked while an approved withdrawal awaits manual pay
 });
 
 
-test("demo mode blocks every real-money route while non-money routes remain available", () => {
-  const moneyRoutes = ["/deposit-request", "/withdraw-request", "/review-deposit", "/review-withdrawal", "/confirm-withdrawal-paid", "/admin-wallet", "/admin-agent-commission-payout"];
-  for (const route of moneyRoutes) {
+test("demo mode keeps simulated wallet routes available and blocks live payout routes", () => {
+  const simulatedWalletRoutes = ["/deposit-request", "/withdraw-request", "/review-deposit", "/review-withdrawal", "/admin-wallet"];
+  for (const route of simulatedWalletRoutes) {
+    assert.equal(isDemoMoneyRouteBlocked(true, route), false, route);
+    assert.equal(isDemoMoneyRouteBlocked(false, route), false, route);
+  }
+  const livePayoutRoutes = ["/confirm-withdrawal-paid", "/admin-agent-commission-payout"];
+  for (const route of livePayoutRoutes) {
     assert.equal(isDemoMoneyRouteBlocked(true, route), true, route);
     assert.equal(isDemoMoneyRouteBlocked(false, route), false, route);
   }
