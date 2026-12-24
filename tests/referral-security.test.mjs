@@ -196,3 +196,13 @@ test("daily close archive is admin-only, immutable, and records a completed Ethi
   assert.match(html, /ethiopiaCalendarDate\(-1\)/);
   assert.match(html, /አንዴ ከተቀመጠ አይቀየርም/);
 });
+
+test("monthly and recent ledger merge preserves separate events for one request", () => {
+  const start = worker.indexOf("function mergePlatformLedgerEntries");
+  const end = worker.indexOf("__name(mergePlatformLedgerEntries", start);
+  assert.ok(start >= 0 && end > start, "ledger merge helper must exist");
+  const merge = worker.slice(start, end);
+  assert.match(merge, /item\.requestId[\s\S]*item\.type \|\| "unknown"/);
+  assert.match(merge, /item\.id \|\|/);
+  assert.match(merge, /byIdentity\.has\(identity\)/);
+});
