@@ -1559,10 +1559,10 @@ body.game-live #gamePage #history{
 <section class="panel tab-page hidden" id="walletPage">
 <div class="wallet-hero">
   <div class="wallet-balances">
-    <div class="wallet-balance-card"><b>🎮 PLAY WALLET · DEMO</b><strong id="demoBalance">...</strong></div>
-    <div class="wallet-balance-card"><b>🏆 WIN WALLET · DEMO</b><strong id="demoWinBalance">...</strong></div>
+    <div class="wallet-balance-card"><b>🎮 PLAY WALLET</b><strong id="demoBalance">...</strong></div>
+    <div class="wallet-balance-card"><b>🏆 WIN WALLET</b><strong id="demoWinBalance">...</strong></div>
   </div>
-  <div class="wallet-intro">DEMO ሙከራ ብቻ — ሁሉም መጠኖች ብር (ETB ማሳያ) ናቸው፤ እውነተኛ ገንዘብ አይቀበልም፣ አይላክም፣ አይከፈልም።</div><div class="wallet-intro">ለማንኛውም ችግር ወይም ጥያቄ፤ እርዳታ እና ሌሎች ግንኙነቶች ከእኛ ያግኙ።</div>
+  <div class="muted" style="text-align:center;margin:8px 4px">የሙከራ ሂሳብ ነው፤ እውነተኛ ገንዘብ አይንቀሳቀስም።</div><div class="wallet-intro">ለማንኛውም ችግር ወይም ጥያቄ፤ እርዳታ እና ሌሎች ግንኙነቶች ከእኛ ያግኙ።</div>
   <button type="button" class="wallet-sos" id="walletHelp">🆘 እርዳታ</button>
 </div>
 <div class="wallet-actions">
@@ -1584,7 +1584,7 @@ body.game-live #gamePage #history{
 </div>
 
 <div class="row">
-  <div class="notice">⬇ ጠቅላላ ገቢ<br><b id="Income" style="font-size:18px">0.00 ብር</b></div>
+  <div class="notice">⬇ ጠቅላላ Deposit<br><b id="Income" style="font-size:18px">0.00 ብር</b></div>
   <div class="notice">⬆ ጠቅላላ Withdraw<br><b id="Expense" style="font-size:18px">0.00 ብር</b></div>
 </div>
 <div class="wallet-history-heading">RECENT HISTORY (የቅርብ ግብይቶች)</div>
@@ -2204,8 +2204,10 @@ async function loadWallet(){
     if($("liveWinBalance"))$("liveWinBalance").textContent=winTotal.toFixed(2);
     if($("homeBalance"))$("homeBalance").textContent=balanceText;
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="✓ የመጨረሻ ማደሻ፦ "+new Date().toLocaleTimeString();
-    if($("Income"))$("Income").textContent=tx.filter(t=>["deposit","card_refund","admin_adjustment","admin_add","bingo_prize","withdrawal_refund","referral_bonus"].includes(t.type)).reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ብር";
-    if($("Expense"))$("Expense").textContent=tx.filter(t=>["withdraw","withdrawal_pending","withdrawal_approved"].includes(t.type)&&!String(t.note||"").startsWith("Bingo card fee:")).reduce((n,t)=>n+Number(t.amount||0),0).toFixed(2)+" ብር";
+    const depositTotal=(Array.isArray(data.requests)?data.requests:[]).filter(r=>["accepted","approved","paid"].includes(String(r.status||"").toLowerCase())).reduce((n,r)=>n+Number(r.amount||0),0);
+    const withdrawalTotal=(Array.isArray(data.withdrawals)?data.withdrawals:[]).filter(r=>["pending","accepted","approved","approved_pending_payout","paid"].includes(String(r.status||"").toLowerCase())).reduce((n,r)=>n+Number(r.amount||0),0);
+    if($("Income"))$("Income").textContent=depositTotal.toFixed(2)+" ብር";
+    if($("Expense"))$("Expense").textContent=withdrawalTotal.toFixed(2)+" ብር";
     const transactions=$("demoTransactions");
     if(transactions){const ordered=[...tx].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));transactions.innerHTML=ordered.length?ordered.map(t=>{const positive=["demo_credit","deposit","card_refund","bingo_prize","admin_add","admin_adjustment","withdrawal_refund","referral_bonus"].includes(t.type);const sign=positive?"+":"−";const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({demo_credit:"የመነሻ ብር",deposit:"Deposit (Demo)",card_purchase:"Bingo ካርድ ክፍያ",card_refund:"Bingo ካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል — ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin Wallet ጨመረ",admin_subtract:"Admin ቀነሰ",referral_bonus:"Referral ጉርሻ"})[t.type]||t.type;const date=new Date(t.createdAt);return '<div class="notice" style="margin-bottom:8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(label)+'</b><b>'+sign+escapeHtml(Math.abs(Number(t.amount||0)).toFixed(2))+' ብር</b></div><div class="muted" style="font-size:12px">'+escapeHtml(t.note||"")+((t.adminId||t.reviewedBy)?" · የፈጸመው ID: "+escapeHtml(t.adminId||t.reviewedBy):"")+(t.operationId?" · Ref: "+escapeHtml(t.operationId):"")+"</div><div class=\"muted\" style=\"font-size:11px\">"+(Number.isNaN(date.getTime())?"ቀን አልታወቀም":date.toLocaleString())+"</div></div>";}).join(""):"ገና ግብይት የለም።";}
   }catch(e){
