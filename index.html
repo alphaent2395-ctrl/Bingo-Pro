@@ -2501,7 +2501,8 @@ function renderAdminLedgerEntries(source){
   const walletDebits =
     sum("card_sale","grossAmount") +
     sum("withdrawal_pending","amount") +
-    sum("admin_wallet_debit","amount");
+    sum("admin_wallet_debit","amount") +
+    sum("demo_credit_reversal","amount");
   const cardGross=sum("card_sale","grossAmount")+sum("card_refund","grossAmount");
   const serviceIncome=sum("card_sale","serviceFee")+sum("card_refund","serviceFee");
   const prizeReserve=sum("card_sale","prizeContribution")+sum("card_refund","prizeContribution");
@@ -2540,7 +2541,7 @@ function renderAdminLedgerEntries(source){
     if(e.type==="card_sale")return {label:"Wallet ቅናሽ",sign:"−",amount:Math.abs(Number(e.grossAmount)||0)};
     if(e.type==="card_refund")return {label:"Wallet ጭማሪ",sign:"+",amount:Math.abs(Number(e.grossAmount)||0)};
     if(["demo_credit","signup_bonus","deposit_accepted","withdrawal_refunded","bingo_prize_paid","admin_wallet_credit","referral_bonus"].includes(e.type))return {label:"Wallet ጭማሪ",sign:"+",amount:Number(e.amount)||0};
-    if(["withdrawal_pending","admin_wallet_debit"].includes(e.type))return {label:e.type==="withdrawal_pending"?"Wallet ቅናሽ (የታገደ)":"Wallet ቅናሽ",sign:"−",amount:Number(e.amount)||0};
+    if(["withdrawal_pending","admin_wallet_debit","demo_credit_reversal"].includes(e.type))return {label:e.type==="withdrawal_pending"?"Wallet ቅናሽ (የታገደ)":e.type==="demo_credit_reversal"?"የቀድሞ ሙከራ ሂሳብ ማስተካከያ":"Wallet ቅናሽ",sign:"−",amount:Number(e.amount)||0};
     if(e.type==="withdrawal_accepted")return {label:"የWithdrawal ክፍያ ወጪ",sign:"−",amount:Number(e.amount)||0};
     if(e.type==="withdrawal_approved_pending_payout")return {label:"ክፍያ የሚጠብቅ ጥያቄ",sign:"",amount:Number(e.amount)||0};
     return {label:"የገንዘብ እንቅስቃሴ",sign:"",amount:Number(e.amount??e.grossAmount??0)};
