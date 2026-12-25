@@ -3,7 +3,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 
 // worker.js
 var ADMIN_ID = "7838251296";
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics"]);
 function isAdminOnlyRouteAuthorized(pathname, userId) {
   return !ADMIN_ONLY_ROUTES.has(pathname) || String(userId) === ADMIN_ID;
 }
@@ -1075,6 +1075,40 @@ var BingoRoom = class {
         return { ok: true, payout: record, outstanding: Math.round((outstanding - amount) * 100) / 100 };
       });
       return json(result, result.error ? 400 : 200);
+    }
+    if (method === "POST" && url.pathname === "/admin-agent-commission-evidence") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      let body = {};
+      try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+      const payoutId = String(body.payoutId || "").trim();
+      const evidenceReference = String(body.evidenceReference || "").trim().slice(0, 120);
+      const evidenceNote = String(body.evidenceNote || "").trim().slice(0, 600);
+      if (!payoutId || !evidenceReference) return json({ error: "Payout ID and evidence reference are required." }, 400);
+      const result = await this.state.storage.transaction(async txn => {
+        const payouts = await txn.get("agentCommissionPayouts") || [];
+        const payout = payouts.find(row => String(row.id) === payoutId);
+        if (!payout) return { error: "Commission payout record not found." };
+        const normalized = evidenceReference.replace(/\\s+/g, "").toLowerCase();
+        const duplicate = payouts.some(row => String(row.id) !== payoutId &&
+          String(row.evidenceReference || "").replace(/\\s+/g, "").toLowerCase() === normalized);
+        if (duplicate) return { error: "This evidence reference is already linked to another payout." };
+        const previous = String(payout.evidenceReference || "").replace(/\\s+/g, "").toLowerCase();
+        if (previous && previous !== normalized) return { error: "Evidence is already attached. Use the existing reference or request a separate audit correction." };
+        payout.evidenceReference = evidenceReference;
+        payout.evidenceNote = evidenceNote;
+        payout.evidenceStatus = "recorded_pending_independent_check";
+        payout.evidenceRecordedBy = userId;
+        payout.evidenceRecordedByName = userName;
+        payout.evidenceRecordedAt = Date.now();
+        await txn.put("agentCommissionPayouts", payouts);
+        return { ok: true, payout: { id: payout.id, evidenceReference, evidenceStatus: payout.evidenceStatus, evidenceRecordedAt: payout.evidenceRecordedAt } };
+      });
+      if (result.error) return json(result, 400);
+      await appendAdminActivity(this.state.storage, {
+        adminId: userId, adminName: userName, action: "agent_commission_evidence_recorded",
+        requestId: payoutId, evidenceReference, reason: evidenceNote, reviewerRole: "admin"
+      });
+      return json(result);
     }
     if (method === "GET" && url.pathname === "/agent-commission-report") {
       const agents = await this.state.storage.get("agents") || {};
