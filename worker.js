@@ -1047,7 +1047,29 @@ var worker_default = {
           const response = await fetch("https://api.telegram.org/bot" + token + "/sendPhoto", { method: "POST", body: form });
           const telegramResult = await response.json();
           if (!response.ok || !telegramResult.ok) throw new Error(telegramResult.description || "Telegram sendPhoto failed");
-          return json({ ok: true, messageId: telegramResult.result?.message_id || null });
+          // A Telegram photo notification is not enough: persist a pending request
+          // in the same Durable Object read by the Admin approval screen.
+          const proofMessageId = telegramResult.result?.message_id || null;
+          const roomId = env.BINGO_ROOM.idFromName("bingo-pro-demo-room");
+          const internalHeaders = new Headers({
+            "Content-Type": "application/json",
+            "X-Verified-Telegram-Id": user.id,
+            "X-Verified-Telegram-Name": fullName || user.name
+          });
+          const queuedResponse = await env.BINGO_ROOM.get(roomId).fetch(new Request("https://bingo-pro-internal/deposit-request", {
+            method: "POST",
+            headers: internalHeaders,
+            body: JSON.stringify({
+              method: ({ Telebirr: "DEMO-TELEBIRR", CBEBirr: "DEMO-CBEBIRR", CBE: "DEMO-CBE" })[paymentMethod],
+              amount, reference, proofMessageId,
+              proofPaymentMethod: methodLabel,
+              proofPayerName: fullName,
+              proofPayerPhone: phone
+            })
+          }));
+          const queued = await queuedResponse.json().catch(() => ({ error: "Deposit request storage returned an invalid response." }));
+          if (!queuedResponse.ok || !queued.ok) throw new Error(queued.error || "Deposit request could not be saved for Admin review.");
+          return json({ ok: true, messageId: proofMessageId, requestId: queued.request?.id || null, queued: true });
         } catch (error) {
           return json({ error: "ማስረጃውን ወደ Admin መላክ አልተቻለም። " + String(error.message || "").slice(0, 180) }, 502);
         }
@@ -2204,7 +2226,17 @@ var BingoRoom = class {
       const id = crypto.randomUUID();
       const reference = suppliedReference || ("DEMO-" + id);
       const normalizedReference = reference.toLowerCase().replace(/\s+/g, "");
-      const request = { id, playerId: userId, playerName: userName, method: methodName, amount, reference, normalizedReference, status: "pending", createdAt: Date.now(), demo: true };
+      const request = {
+         id, playerId: userId, playerName: userName, method: methodName, amount,
+         reference, normalizedReference, status: "pending", createdAt: Date.now(), demo: true,
+         proof: body.proofMessageId ? {
+           channel: "telegram",
+           messageId: String(body.proofMessageId).slice(0, 40),
+           paymentMethod: String(body.proofPaymentMethod || "").slice(0, 40),
+           payerName: String(body.proofPayerName || userName).slice(0, 80),
+           payerPhone: String(body.proofPayerPhone || "").slice(0, 24)
+         } : null
+       };
       const result = await this.state.storage.transaction(async txn => {
         const requests = await txn.get("depositRequests") || [];
         const assignments = await txn.get("agentCustomers") || {};
