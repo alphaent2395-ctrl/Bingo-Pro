@@ -477,7 +477,7 @@ test("new simulated wallet adjustment records receive a verifiable hash immediat
   );
 });
 
-test("wallet adjustment audit hash chain detects edits and preserves legacy boundary", async () => {
+test("wallet adjustment audit hash chain detects edits and marks legacy boundary unverified", async () => {
   const oldest = buildWalletAdjustmentAuditEntry({operationId:"old",playerId:"1234",action:"add",amount:10,adminId:"9",reason:"legacy row",balanceBefore:0,balanceAfter:10,createdAt:100});
   const middle = buildWalletAdjustmentAuditEntry({operationId:"middle",playerId:"1234",action:"subtract",amount:2,adminId:"9",reason:"test debit",balanceBefore:10,balanceAfter:8,createdAt:200});
   middle.previousHash = "LEGACY_UNVERIFIED";
@@ -489,8 +489,23 @@ test("wallet adjustment audit hash chain detects edits and preserves legacy boun
   assert.equal(verified.ok,true);
   assert.equal(verified.checked,2);
   assert.equal(verified.legacy,1);
+  assert.equal(verified.boundaryUnverified,1);
   const altered = {...newest,amount:300};
   const failed = await verifyWalletAdjustmentAudit([altered,middle,oldest]);
   assert.equal(failed.ok,false);
   assert.deepEqual(failed.tampered,["newest"]);
+});
+
+test("wallet audit hash verification accepts a retained chain whose older predecessor was truncated", async () => {
+  const retainedOldest = buildWalletAdjustmentAuditEntry({operationId:"retained-oldest",playerId:"1234",action:"add",amount:4,adminId:"9",reason:"retained record",balanceBefore:0,balanceAfter:4,createdAt:100});
+  retainedOldest.previousHash = "hash-of-pruned-predecessor";
+  retainedOldest.hash = await createWalletAuditHash(retainedOldest);
+  const newest = buildWalletAdjustmentAuditEntry({operationId:"retained-newest",playerId:"1234",action:"subtract",amount:1,adminId:"9",reason:"newer retained record",balanceBefore:4,balanceAfter:3,createdAt:200});
+  newest.previousHash = retainedOldest.hash;
+  newest.hash = await createWalletAuditHash(newest);
+  const result = await verifyWalletAdjustmentAudit([newest,retainedOldest]);
+  assert.equal(result.ok,true);
+  assert.equal(result.checked,2);
+  assert.equal(result.boundaryUnverified,1);
+  assert.deepEqual(result.tampered,[]);
 });
