@@ -2624,18 +2624,55 @@ var BingoRoom = class {
       const requestId = String(body.requestId || "").trim().slice(0, 240);
       const issue = String(body.issue || "").trim().slice(0, 100);
       const note = String(body.note || "").trim().slice(0, 500);
-      if (!requestId || !/^[a-z0-9_]{3,100}$/i.test(issue) || note.length < 5) {
-        return json({ error: "Request ID፣ የAudit ችግር እና ቢያንስ 5 ፊደል ያለው ማብራሪያ ያስፈልጋል።" }, 400);
+      const resolution = String(body.resolution || "investigating").trim();
+      const operationId = String(body.operationId || "").trim();
+      const allowedIssues = new Set([
+        "withdrawal_wallet_missing", "missing_wallet_transaction", "duplicate_wallet_transaction",
+        "wallet_transaction_type_mismatch", "wallet_transaction_amount_mismatch",
+        "missing_admin_activity", "duplicate_admin_activity", "unexpected_admin_activity",
+        "missing_withdrawal_ledger_event", "duplicate_withdrawal_ledger_event",
+        "ledger_amount_mismatch", "duplicate_active_withdrawal_requests",
+        "unexpected_withdrawal_ledger_event"
+      ]);
+      if (!requestId || !allowedIssues.has(issue) ||
+          !["investigating", "resolved_no_change", "wallet_adjustment_recorded"].includes(resolution) ||
+          note.length < 5) {
+        return json({ error: "Request ID፣ ትክክለኛ Audit Issue፣ የመፍትሄ ሁኔታ እና ቢያንስ 5 ፊደል ማብራሪያ ያስገቡ።" }, 400);
+      }
+      if (resolution === "wallet_adjustment_recorded" && !/^[a-f0-9-]{36}$/i.test(operationId)) {
+        return json({ error: "የተፈጸመው Wallet Adjustment Operation ID ያስገቡ።" }, 400);
+      }
+      if (resolution !== "wallet_adjustment_recorded" && operationId) {
+        return json({ error: "Operation ID ለWallet Adjustment መፍትሄ ብቻ ይፈቀዳል።" }, 400);
       }
       const result = await this.state.storage.transaction(async txn => {
         const requests = await txn.get("withdrawalRequests") || [];
-        const requestIds = requestId.split(",").map(value => value.trim()).filter(Boolean);
-        if (!requestIds.some(id => requests.some(item => String(item.id) === id))) {
+        const requestIds = [...new Set(requestId.split(",").map(value => value.trim()).filter(Boolean))];
+        const matchedRequests = requestIds.map(id => requests.find(item => String(item.id) === id)).filter(Boolean);
+        if (!requestIds.length || matchedRequests.length !== requestIds.length) {
           return { error: "Withdrawal request not found." };
+        }
+        const playerIds = [...new Set(matchedRequests.map(item => String(item.playerId || "")))];
+        if (playerIds.length !== 1 || !playerIds[0]) {
+          return { error: "የተመረጡት Withdrawal ጥያቄዎች አንድ ተጫዋች መሆን አለባቸው።" };
+        }
+        let linkedAdjustment = null;
+        if (resolution === "wallet_adjustment_recorded") {
+          const operations = await txn.get("adminWalletOperations") || {};
+          const operation = operations[operationId];
+          const adjustmentAudit = await txn.get("adminWalletAdjustmentAudit") || [];
+          linkedAdjustment = adjustmentAudit.find(entry => String(entry.operationId) === operationId) || null;
+          if (!operation || !linkedAdjustment ||
+              String(operation.fingerprint?.playerId || "") !== playerIds[0] ||
+              String(linkedAdjustment.playerId || "") !== playerIds[0]) {
+            return { error: "የተጠቀሰው Wallet Adjustment አልተገኘም ወይም ከWithdrawal ተጫዋች ጋር አይዛመድም።" };
+          }
         }
         const records = await txn.get("withdrawalAuditReviews") || [];
         const record = {
-          id: crypto.randomUUID(), requestId, issue, note,
+          id: crypto.randomUUID(), requestId, playerId: playerIds[0], issue, note,
+          resolution, operationId: operationId || null,
+          adjustmentAmount: linkedAdjustment ? linkedAdjustment.amount : null,
           reviewedBy: userId, reviewedByName: userName, reviewedAt: Date.now(),
           mode: "simulated", status: "reviewed"
         };
@@ -2644,12 +2681,12 @@ var BingoRoom = class {
         await appendAdminActivityInTransaction(txn, {
           adminId: userId, adminName: userName,
           action: "withdrawal_audit_reviewed",
-          requestId, auditIssue: issue, reason: note,
-          reviewerRole: "admin", mode: "simulated"
+          requestId, auditIssue: issue, resolution, operationId: operationId || null,
+          reason: note, reviewerRole: "admin", mode: "simulated"
         });
         return { ok: true, record };
       });
-      return json(result, result.error ? 404 : 200);
+      return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/confirm-withdrawal-paid") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
