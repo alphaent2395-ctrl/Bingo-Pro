@@ -2579,10 +2579,13 @@ async function refreshAdminIntegrityBanner(){
  try{
   const d=await api("/admin-wallet-audit-integrity",{});
   const v=d.integrity||{},tampered=Array.isArray(v.tampered)?v.tampered:[];
-  const checked=Number(v.checked||0),legacy=Number(v.legacy||0);
+  const checked=Number(v.checked||0),legacy=Number(v.legacy||0),totalEntries=Number(d.totalEntries||0);
   if(tampered.length){
    wrap.style.borderLeftColor="#dc2626";
    el.textContent="⚠ ማስጠንቀቂያ፦ "+tampered.length+" የተጠረጠሩ/የተቀየሩ Wallet Audit መዝገቦች ተገኝተዋል። የተፈተሹ፦ "+checked+" · የቆዩ Hash የሌላቸው፦ "+legacy+" · IDs: "+tampered.map(x=>String(x)).join(", ");
+  }else if(totalEntries===0||checked===0){
+   wrap.style.borderLeftColor="#d97706";
+   el.textContent="ℹ Wallet Audit መዝገብ ገና የለም። የተፈተሹ፦ 0 · የቆዩ፦ "+legacy+". ስለዚህ Hash ሰንሰለቱ ትክክል ነው ብለን ገና ማረጋገጥ አንችልም።";
   }else if(v.ok&&legacy===0){
    wrap.style.borderLeftColor="#16a34a";
    el.textContent="✓ Wallet Audit Hash ማረጋገጫ ተሳክቷል። የተፈተሹ፦ "+checked+" · የቆዩ Hash የሌላቸው የሉም።";
@@ -2605,9 +2608,11 @@ async function verifyWalletAuditIntegrity(){
   const d=await api("/admin-wallet-audit-integrity",{});
   const v=d.integrity||{};
   walletAuditIntegritySnapshot=v;
-  const status=v.ok?"✓ Hash ሰንሰለቱ ትክክል ነው":"⚠ የተቀየረ መዝገብ ተገኝቷል";
-  $("walletAuditSummary").textContent=status+" · የተፈተሹ፦ "+Number(v.checked||0)+" · የቆዩ Hash የሌላቸው፦ "+Number(v.legacy||0)+" · የተጠረጠሩ፦ "+(v.tampered||[]).length+" · "+String(v.note||"");
+  const checked=Number(v.checked||0),totalEntries=Number(d.totalEntries||0);
+  const status=totalEntries===0||checked===0?"ℹ ለማረጋገጥ የWallet Audit መዝገብ የለም":v.ok?"✓ Hash ሰንሰለቱ ተረጋግጧል":"⚠ የተቀየረ መዝገብ ተገኝቷል";
+  $("walletAuditSummary").textContent=status+" · ጠቅላላ መዝገቦች፦ "+totalEntries+" · የተፈተሹ፦ "+checked+" · የቆዩ Hash የሌላቸው፦ "+Number(v.legacy||0)+" · የተጠረጠሩ፦ "+(v.tampered||[]).length+" · "+String(v.note||"");
   if(v.tampered?.length)say("⚠ የWallet Audit መዝገብ ላይ የHash ልዩነት ተገኝቷል።");
+  else if(totalEntries===0||checked===0)say("ℹ ገና የWallet Audit Hash መዝገብ የለም፤ ማረጋገጫ አልተደረገም።");
   else say("✓ የተመዘገቡት አዲስ Wallet Audit Hash መዝገቦች ተረጋግጠዋል።");
  }catch(e){$("walletAuditSummary").textContent="Integrity ማረጋገጥ አልተቻለም፦ "+e.message;}
 }
