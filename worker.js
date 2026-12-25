@@ -1970,10 +1970,10 @@ var BingoRoom = class {
       const account = String(body.account || "").trim().slice(0, 32);
       const accountName = String(body.accountName || "").trim().slice(0, 80);
       const demoMethods = new Set(["DEMO-TELEBIRR", "DEMO-CBEBIRR", "DEMO-CBE", "Points"]);
-      const phoneAccount = /^\\+?[0-9][0-9\\s-]{7,19}$/;
+      const phoneAccount = /^\+?[0-9][0-9\s-]{7,19}$/;
       const bankAccount = /^[0-9]{8,24}$/;
       const validAccount = methodName === "DEMO-CBE"
-        ? bankAccount.test(account.replace(/\\s/g, ""))
+        ? bankAccount.test(account.replace(/\s/g, ""))
         : phoneAccount.test(account);
       if (!demoMethods.has(methodName) || !isValidWithdrawalAmount(amount) || accountName.length < 2 || !validAccount) {
         return json({ error: "የክፍያ ዘዴ፣ ሙሉ ስም፣ ትክክለኛ ስልክ/የባንክ ቁጥር እና ከ0 በላይ እስከ 5,000 ብር ያስገቡ።" }, 400);
