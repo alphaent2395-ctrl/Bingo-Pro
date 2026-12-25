@@ -1602,24 +1602,13 @@ body.game-live #gamePage #history{
 <section class="panel tab-page hidden" id="depositPage">
 <div class="deposit-heading"><div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromDeposit">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💳 DEPOSIT</h2></div><button type="button" id="closeDeposit" class="deposit-close" aria-label="Close deposit" title="Close">×</button></div>
 <div id="walletDepositPanel" class="wallet-extra"><h2 style="margin-top:16px">＋ ብር ጨምር</h2>
-<div class="notice"><p>ይህ የብር ሂሳብ ነው፤ በጨዋታው ውስጥ ለሙከራ ብቻ ይጠቀማል፣ እውነተኛ ብር አይደለም።</p>
-<label for="depositAmount">የሚጨመር ብር መጠን (ቢያንስ 40)</label><input id="depositAmount" type="number" min="40" max="1000000" step="1" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<label for="depositMethod">የክፍያ ዘዴ</label><select id="depositMethod" class="payment-method-native" aria-label="Deposit payment method"><option value="DEMO-TELEBIRR">Telebirr</option><option value="DEMO-CBEBIRR">CBE Birr</option><option value="DEMO-CBE">CBE</option></select><div class="payment-method-grid" data-payment-picker="depositMethod"><button type="button" class="payment-method-card selected" data-payment-choice="DEMO-TELEBIRR"><img src="https://ethiopianlogos.com/logos/tele_birr/tele_birr.svg" alt="Telebirr logo"><span>Telebirr</span></button><button type="button" class="payment-method-card" data-payment-choice="DEMO-CBEBIRR"><img src="https://ethiopianlogos.com/logos/cbe_birr_normal/cbe_birr_normal.svg" alt="CBE Birr logo"><span>CBE Birr</span></button><button type="button" class="payment-method-card" data-payment-choice="DEMO-CBE"><img src="https://ethiopianlogos.com/logos/commercial_bank_of_ethiopia/commercial_bank_of_ethiopia.svg" alt="CBE logo"><span>CBE</span></button></div>
-<div id="bankPaymentDetails" class="notice" hidden style="margin:10px 0">
-  <div id="cbeBirrDetails" hidden>
-    <strong>የCBEBirr ክፍያ መረጃ</strong>
-    <p style="margin:8px 0 4px">የተቀባይ ስም፦ <strong>Alfa Tewele Tesfay</strong></p>
-    <div style="display:flex;align-items:center;gap:8px"><span>ስልክ፦ <strong>0936402055</strong></span><button type="button" data-copy-payment="0936402055">📋 ኮፒ</button></div>
-  </div>
-  <div id="cbeBankDetails" hidden>
-    <strong>የCBE Bank ክፍያ መረጃ</strong>
-    <p style="margin:8px 0 4px">የተቀባይ ስም፦ <strong>Alfa Tewele Tesfay</strong></p>
-    <div style="display:flex;align-items:center;gap:8px"><span>የሂሳብ ቁጥር፦ <strong>1000600593718</strong></span><button type="button" data-copy-payment="1000600593718">📋 ኮፒ</button></div>
-  </div>
-</div>
-<label for="depositReference">የDemo ማጣቀሻ ቁጥር</label><input id="depositReference" type="text" maxlength="100" placeholder="ለምሳሌ DEMO12345" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><small class="muted">እውነተኛ ክፍያ አትፈጽሙ፤ ለሙከራ ቁጥር ብቻ ያስገቡ።</small>
-<button id="submitDeposit" type="button" >ብር ጥያቄ ላክ</button><div id="depositMessage" class="muted" role="status" aria-live="polite" style="margin-top:8px">የብር ጥያቄዎ ለAdmin ይላካል።</div></div>
-<h2 style="margin-top:16px">የብር Deposit ጥያቄ ሁኔታ</h2><div id="myDepositRequests" class="notice">ጥያቄዎች የሉም።</div>
+<div class="notice"><p>ይህ የብር ሂሳብ ለሙከራ ብቻ ነው፤ እውነተኛ ገንዘብ አይንቀሳቀስም።</p>
+<p>ለመቀጠል ከታች ካሉት አንዱን ይምረጡ።</p>
+<div class="payment-method-grid" id="depositPaymentChoices">
+<button type="button" class="payment-method-card" data-open-payment="telebirrProof"><img src="https://ethiopianlogos.com/logos/tele_birr/tele_birr.svg" alt="Telebirr logo"><span>Telebirr</span></button>
+<button type="button" class="payment-method-card" data-open-payment="cbeBirr"><img src="https://ethiopianlogos.com/logos/cbe_birr_normal/cbe_birr_normal.svg" alt="CBE Birr logo"><span>CBEBirr</span></button>
+<button type="button" class="payment-method-card" data-open-payment="cbeBank"><img src="https://ethiopianlogos.com/logos/commercial_bank_of_ethiopia/commercial_bank_of_ethiopia.svg" alt="CBE logo"><span>CBE</span></button>
+</div></div>
 </div>
 </section>
 <section class="panel tab-page hidden" id="telebirrProofPage">
@@ -2392,29 +2381,6 @@ $("adminWithdrawalRequests")?.addEventListener("click",async e=>{
   try{await api("/review-withdrawal",{id:btn.dataset.id,decision,reason});await Promise.all([loadAdminWithdrawals(),loadAdminHistory(),loadAdminPlatformLedger()]);say("✓ የDemo Withdrawal ጥያቄው ተመልሷል።");}
   catch(e){alert("ማስተናገድ አልተቻለም፦ "+e.message);btn.disabled=false;}
 });
-async function loadMyDepositRequests(){
-  try{
-    const data=await api("/wallet");
-    const requests=Array.isArray(data.requests)?data.requests:[];
-    const statusLabel=s=>({pending:"በመጠባበቅ ላይ (Demo)",approved_pending_payout:"በDemo ተፈቅዷል",paid:"Demo ተጠናቋል",accepted:"በDemo ተፈቅዷል",approved:"በDemo ተፈቅዷል",rejected:"በDemo ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";$("myDepositRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b><span class="badge">DEMO</span> '+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br><span class="muted">Ref: '+escapeHtml(r.reference||"—")+' · '+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+'<br>'+(r.reviewedBy?'የገመገመው ID: '+escapeHtml(r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+"</span></div>";}).join(""):"ያሉ የDeposit ጥያቄዎች አልተገኙም።";
-  }catch(e){$("myDepositRequests").textContent="ጥያቄ መጫን አልተቻለም።";}
-}
-$("submitDeposit").onclick=async()=>{
-  const btn=$("submitDeposit");
-  const amount=Number($("depositAmount").value);
-  if(!Number.isFinite(amount)||amount<40){$("depositMessage").textContent="❌ ዝቅተኛው Demo Deposit 40 ብር ነው።";return;}
-  btn.disabled=true;
-  try{
-    const method=$("depositMethod").value;
-  const reference=$("depositReference").value.trim();
-  if(reference.length<4){$("depositMessage").textContent="❌ የDemo ማጣቀሻ ቁጥር ቢያንስ 4 ቁምፊ ይሁን።";return;}
-    await api("/deposit-request",{method,amount,reference});
-    $("depositMessage").textContent="✓ የDemo ጥያቄዎ ተልኳል። Admin እስኪመልስ ይጠብቁ።";
-    $("depositAmount").value="";$("depositReference").value="";
-    await loadWallet();await loadMyDepositRequests();await loadMyWithdrawalRequests();
-  }catch(e){$("depositMessage").textContent="❌ "+e.message;}
-  finally{btn.disabled=false;}
-};
 async function loadAdminDeposits(){
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
   try{
@@ -2924,7 +2890,7 @@ async function refreshWalletView(){
   const button=$("walletRefresh");
   if(button){button.disabled=true;button.textContent="↻ በማደስ ላይ...";}
   try{
-    await Promise.all([loadWallet(),loadMyDepositRequests(),loadMyWithdrawalRequests()]);
+    await Promise.all([loadWallet(),loadMyWithdrawalRequests()]);
     if($("walletRefresh"))$("walletRefresh").textContent="✓ ዋሌት ታድሷል";
   }catch(e){
     if($("walletRefresh"))$("walletRefresh").textContent="↻ እንደገና ይሞክሩ";
@@ -3000,36 +2966,28 @@ $("deleteAccountBtn")?.addEventListener("click",async()=>{
 
 
 
-// Keep the hidden form value in sync with the visible branded payment cards.
+// Deposit options open their dedicated proof forms directly.
+document.querySelectorAll("[data-open-payment]").forEach(button=>{
+  button.addEventListener("click",()=>{
+    const page=button.dataset.openPayment;
+    if(page==="telebirrProof"){
+      $("telebirrFullName").value="Alfa Tewele Tesfay";
+      $("telebirrPhone").value="0936402055";
+    }
+    showWalletSubpage(page);
+  });
+});
+// Keep the withdrawal payment picker working independently.
 document.querySelectorAll("[data-payment-picker]").forEach(picker=>{
   const select=document.getElementById(picker.dataset.paymentPicker);
   if(!select)return;
-  const sync=()=>{
-    picker.querySelectorAll("[data-payment-choice]").forEach(card=>card.classList.toggle("selected",card.dataset.paymentChoice===select.value));
-    if(select.id==="depositMethod"){
-      const panel=$("bankPaymentDetails"),birr=$("cbeBirrDetails"),bank=$("cbeBankDetails");
-      if(panel&&birr&&bank){
-        birr.hidden=select.value!=="DEMO-CBEBIRR";
-        bank.hidden=select.value!=="DEMO-CBE";
-        panel.hidden=select.value==="DEMO-TELEBIRR";
-      }
-    }
-  };
+  const sync=()=>picker.querySelectorAll("[data-payment-choice]").forEach(card=>card.classList.toggle("selected",card.dataset.paymentChoice===select.value));
   picker.addEventListener("click",event=>{
     const card=event.target.closest("[data-payment-choice]");
     if(!card)return;
     select.value=card.dataset.paymentChoice;
     select.dispatchEvent(new Event("change",{bubbles:true}));
     sync();
-    if(select.id==="depositMethod"){
-      if(card.dataset.paymentChoice==="DEMO-TELEBIRR"){
-        $("telebirrFullName").value="Alfa Tewele Tesfay";
-        $("telebirrPhone").value="0936402055";
-        const a=Number($("depositAmount").value||0); if(a>=40) $("telebirrAmount").value=String(a);
-        showWalletSubpage("telebirrProof");
-      }else if(card.dataset.paymentChoice==="DEMO-CBEBIRR") showWalletSubpage("cbeBirr");
-      else if(card.dataset.paymentChoice==="DEMO-CBE") showWalletSubpage("cbeBank");
-    }
   });
   sync();
 });
@@ -3101,7 +3059,7 @@ function showWalletSubpage(page){
   // Refresh the authenticated balance whenever a money-action page opens,
   // so the displayed available amount is not left stale from an older visit.
   if(page==="wallet"){loadWallet();}
-  if(page==="deposit"){loadWallet();loadMyDepositRequests();}
+  if(page==="deposit"){loadWallet();}
   if(page==="withdraw"){loadWallet();loadMyWithdrawalRequests();}
   window.scrollTo({top:0,behavior:"smooth"});
 }
