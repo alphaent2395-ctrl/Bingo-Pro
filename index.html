@@ -2589,9 +2589,9 @@ async function refreshAdminIntegrityBanner(){
   }else if(v.ok&&legacy===0&&boundary===0){
    wrap.style.borderLeftColor="#16a34a";
    el.textContent="✓ Wallet Audit Hash ማረጋገጫ ተሳክቷል። የተፈተሹ፦ "+checked+" · የቆዩ Hash የሌላቸው የሉም።";
-  }else if(v.ok&&legacy>0){
+  }else if(v.ok&&(legacy>0||boundary>0)){
    wrap.style.borderLeftColor="#d97706";
-   el.textContent="⚠ አዲሶቹ Hash መዝገቦች ተረጋግጠዋል፤ "+legacy+" የቆዩ መዝገቦች Hash ስለሌላቸው ማረጋገጥ አልተቻለም። የተፈተሹ፦ "+checked+". ይህ የተቀየሩ መዝገቦች አሉ ማለት አይደለም።";
+   el.textContent="⚠ የተፈተሹ Hash መዝገቦች፦ "+checked+" · የቆዩ Hash የሌላቸው፦ "+legacy+" · ያልተረጋገጠ የሰንሰለት ድንበር፦ "+boundary+". የHash ልዩነት አልተገኘም፣ ግን ሙሉ ሰንሰለቱ አልተረጋገጠም።";
   }else{
    wrap.style.borderLeftColor="#d97706";
    el.textContent="⚠ Wallet Audit ማረጋገጫ ሙሉ አይደለም። የተፈተሹ፦ "+checked+" · የቆዩ Hash የሌላቸው፦ "+legacy+" · "+String(v.note||"ውጤቱ አልተረጋገጠም።");
@@ -2613,6 +2613,7 @@ async function verifyWalletAuditIntegrity(){
   $("walletAuditSummary").textContent=status+" · ጠቅላላ መዝገቦች፦ "+totalEntries+" · የተፈተሹ፦ "+checked+" · የቆዩ Hash የሌላቸው፦ "+Number(v.legacy||0)+" · ያልተረጋገጠ ድንበር፦ "+boundary+" · የተጠረጠሩ፦ "+(v.tampered||[]).length+" · "+String(v.note||"");
   if(v.tampered?.length)say("⚠ የWallet Audit መዝገብ ላይ የHash ልዩነት ተገኝቷል።");
   else if(totalEntries===0||checked===0)say("ℹ ገና የWallet Audit Hash መዝገብ የለም፤ ማረጋገጫ አልተደረገም።");
+  else if(boundary>0||Number(v.legacy||0)>0)say("⚠ የታዩት Hash መዝገቦች ተፈትሸዋል፤ የቆዩ/የተቆረጡ ድንበር ግን ሙሉ በሙሉ አልተረጋገጠም።");
   else say("✓ የተመዘገቡት አዲስ Wallet Audit Hash መዝገቦች ተረጋግጠዋል።");
  }catch(e){$("walletAuditSummary").textContent="Integrity ማረጋገጥ አልተቻለም፦ "+e.message;}
 }
