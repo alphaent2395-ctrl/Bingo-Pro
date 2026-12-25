@@ -1141,6 +1141,17 @@ var BingoRoom = class {
         const at = Number(value) || 0;
         return (from === null || at >= from) && (to === null || at <= to);
       };
+      const monthlyBuckets = new Map();
+      const addMonthly = (agentId, agentName, timestamp, accrued, paid, type) => {
+        const at = Number(timestamp) || 0;
+        if (!at || !inRange(at)) return;
+        const month = new Date(at).toISOString().slice(0, 7);
+        const key = String(agentId) + "|" + month;
+        const item = monthlyBuckets.get(key) || { agentId: String(agentId), agentName, month, depositCount: 0, accrued: 0, payoutCount: 0, paid: 0 };
+        if (type === "deposit") { item.depositCount++; item.accrued += accrued; }
+        if (type === "payout") { item.payoutCount++; item.paid += paid; }
+        monthlyBuckets.set(key, item);
+      };
       const report = Object.entries(agentMap).map(([agentId, agent]) => {
         const customerIds = Object.entries(assigned)
           .filter(([, assignment]) => String(assignment?.agentId) === String(agentId))
@@ -1188,7 +1199,11 @@ var BingoRoom = class {
         const legacyUnratedDeposits = acceptedDeposits.filter(r => r.commissionAmount === undefined || r.commissionAmount === null || !Number.isFinite(Number(r.commissionAmount)));
         const legacyUnratedDepositTotal = Math.round(legacyUnratedDeposits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
         const commission = Math.round(acceptedDeposits.reduce((sum, r) => sum + (r.commissionAmount !== undefined && r.commissionAmount !== null && Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : 0), 0) * 100) / 100;
+        for (const row of acceptedDeposits) addMonthly(agentId, agent.name || ("Agent " + agentId), row.reviewedAt || row.acceptedAt || row.createdAt,
+          row.commissionAmount !== undefined && row.commissionAmount !== null && Number.isFinite(Number(row.commissionAmount)) ? Number(row.commissionAmount) : 0, 0, "deposit");
         const agentPayoutRows = payouts.filter(p => String(p.agentId) === String(agentId) && inRange(p.paidAt || p.createdAt));
+        for (const row of agentPayoutRows) addMonthly(agentId, agent.name || ("Agent " + agentId), row.paidAt || row.createdAt, 0,
+          Number.isFinite(Number(row.amount)) && Number(row.amount) > 0 ? Number(row.amount) : 0, "payout");
         const recordedPayoutTotal = Math.round(agentPayoutRows.reduce((sum, p) =>
           sum + (Number.isFinite(Number(p.amount)) && Number(p.amount) > 0 ? Number(p.amount) : 0), 0) * 100) / 100;
         const storedPayoutTotal = Object.prototype.hasOwnProperty.call(payoutTotals, String(agentId)) && Number.isFinite(Number(payoutTotals[String(agentId)]))
@@ -1225,8 +1240,12 @@ var BingoRoom = class {
         };
       }).sort((a, b) => b.depositTotal - a.depositTotal);
       const filteredPayouts = payouts.filter(p => inRange(p.paidAt || p.createdAt));
+      const monthlyBreakdown = [...monthlyBuckets.values()].map(x => ({
+        ...x, accrued: Math.round(x.accrued * 100) / 100, paid: Math.round(x.paid * 100) / 100,
+        unpaid: Math.max(0, Math.round((x.accrued - x.paid) * 100) / 100)
+      })).sort((a, b) => b.month.localeCompare(a.month) || a.agentName.localeCompare(b.agentName));
       return json({ ok: true, commissionRate, rateConfigured: rate !== undefined && rate !== null, from: fromValue, to: toValue,
-        agents: report, payouts: filteredPayouts.slice(0, 300), rateHistory: rateHistory || [] });
+        agents: report, payouts: filteredPayouts.slice(0, 300), monthlyBreakdown, rateHistory: rateHistory || [] });
     }
     if (method === "GET" && url.pathname === "/admin-agent-history") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
