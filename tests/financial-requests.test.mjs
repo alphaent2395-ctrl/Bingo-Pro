@@ -448,6 +448,35 @@ test("wallet adjustment audit trims reason and rounds amounts to cents", () => {
 });
 
 
+test("new simulated wallet adjustment records receive a verifiable hash immediately", async () => {
+  const first = buildWalletAdjustmentAuditEntry({
+    operationId: "11111111-1111-4111-8111-111111111111",
+    playerId: "1234", action: "add", amount: 5, adminId: "9",
+    reason: "test-only adjustment", balanceBefore: 0, balanceAfter: 5, createdAt: 100
+  });
+  first.previousHash = "LEGACY_UNVERIFIED";
+  first.hash = await createWalletAuditHash(first);
+  assert.match(first.hash, /^[a-f0-9]{64}$/);
+  const firstCheck = await verifyWalletAdjustmentAudit([first]);
+  assert.deepEqual(
+    { ok: firstCheck.ok, checked: firstCheck.checked, legacy: firstCheck.legacy, tampered: firstCheck.tampered },
+    { ok: true, checked: 1, legacy: 0, tampered: [] }
+  );
+
+  const second = buildWalletAdjustmentAuditEntry({
+    operationId: "22222222-2222-4222-8222-222222222222",
+    playerId: "1234", action: "subtract", amount: 2, adminId: "9",
+    reason: "second test adjustment", balanceBefore: 5, balanceAfter: 3, createdAt: 200
+  });
+  second.previousHash = first.hash;
+  second.hash = await createWalletAuditHash(second);
+  const chainCheck = await verifyWalletAdjustmentAudit([second, first]);
+  assert.deepEqual(
+    { ok: chainCheck.ok, checked: chainCheck.checked, legacy: chainCheck.legacy, tampered: chainCheck.tampered },
+    { ok: true, checked: 2, legacy: 0, tampered: [] }
+  );
+});
+
 test("wallet adjustment audit hash chain detects edits and preserves legacy boundary", async () => {
   const oldest = buildWalletAdjustmentAuditEntry({operationId:"old",playerId:"1234",action:"add",amount:10,adminId:"9",reason:"legacy row",balanceBefore:0,balanceAfter:10,createdAt:100});
   const middle = buildWalletAdjustmentAuditEntry({operationId:"middle",playerId:"1234",action:"subtract",amount:2,adminId:"9",reason:"test debit",balanceBefore:10,balanceAfter:8,createdAt:200});
