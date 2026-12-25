@@ -1757,11 +1757,17 @@ body.game-live #gamePage #history{
 <input id="withdrawalAuditSearch" type="search" placeholder="በWithdrawal Request ID ፈልግ" aria-label="በWithdrawal Request ID ፈልግ" style="margin-top:10px;width:100%"><div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Audit</th><th>Request ID</th><th>Player ID</th><th>Status</th><th>የተገኘ ችግር</th></tr></thead><tbody id="withdrawalReconciliationRows"><tr><td colspan="5">ምርመራውን ለማስጀመር ቁልፉን ይጫኑ።</td></tr></tbody></table></div>
 <div class="notice" style="margin-top:14px">
  <h4>የAudit ግኝት የAdmin ግምገማ ማስታወሻ</h4>
- <p class="muted">ይህ ማስታወሻ ግኝቱን ተመልክተው እንደገመገሙ ብቻ ይመዘግባል፤ Wallet ወይም Ledger መዝገብን አይቀይርም።</p>
+ <p class="muted">ግምገማው በራሱ Wallet/Ledger አይቀይርም። የተደረገ Wallet Adjustment ካለ ትክክለኛ Operation ID በHash ይረጋገጣል።</p>
  <div class="row" style="flex-wrap:wrap;gap:8px">
   <input id="withdrawalAuditReviewRequestId" placeholder="Withdrawal Request ID" aria-label="Withdrawal Request ID">
   <input id="withdrawalAuditReviewIssue" placeholder="Audit Issue Code" aria-label="Audit Issue Code">
  </div>
+ <select id="withdrawalAuditReviewResolution" aria-label="የመፍትሄ ሁኔታ" style="width:100%;margin-top:8px">
+  <option value="investigating">በምርመራ ላይ</option>
+  <option value="resolved_no_change">ምንም Wallet ለውጥ ሳያስፈልግ ተፈትቷል</option>
+  <option value="wallet_adjustment_recorded">Wallet Adjustment ተፈጽሟል (Operation ID አስፈላጊ)</option>
+ </select>
+ <input id="withdrawalAuditReviewOperationId" placeholder="Wallet Adjustment Operation ID (ካለ)" aria-label="Wallet Adjustment Operation ID" style="width:100%;margin-top:8px">
  <textarea id="withdrawalAuditReviewNote" rows="2" maxlength="500" placeholder="የግምገማ ማብራሪያ ያስገቡ (ቢያንስ 5 ፊደል)"></textarea>
  <button id="saveWithdrawalAuditReview" class="secondary" type="button">የግምገማ ማስታወሻ መዝግብ</button>
  <span id="withdrawalAuditReviewStatus" class="muted" role="status" aria-live="polite"></span>
@@ -2908,7 +2914,7 @@ async function loadAdminWithdrawalReconciliation(){
   if(rows)rows.innerHTML=items.length?items.map(x=>'<tr data-audit-request="'+esc(x.requestId||"")+'"><td>'+esc(x.auditType)+'</td><td>'+esc(x.requestId||"—")+'</td><td>'+esc(x.playerId||"—")+'</td><td>'+esc(x.status||"—")+'</td><td>'+esc(labels[x.issue]||x.issue||"—")+(x.action?' · '+esc(x.action):"")+(x.eventType?' · '+esc(x.eventType):"")+(x.count>1?' ('+Number(x.count)+'×)':"")+' <button type="button" class="secondary" data-withdrawal-audit-review="1" data-request-id="'+esc(x.requestId||"")+'" data-issue="'+esc(x.issue||"")+'">ግምገማ መዝግብ</button></td></tr>').join(""):'<tr><td colspan="5">✓ በተፈተሹት Wallet፣ Ledger እና Admin Activity መዝገቦች ልዩነት አልተገኘም።</td></tr>';
   const reviewHistory=Array.isArray(data.auditReviews)?data.auditReviews:[];
   const historyEl=$("withdrawalAuditReviewHistory");
-  if(historyEl)historyEl.innerHTML=reviewHistory.length?reviewHistory.slice(0,100).map(x=>'<div style="padding:8px 0;border-bottom:1px solid var(--line,#444)"><b>'+esc(x.requestId)+'</b> · '+esc(x.issue)+' · '+esc(x.reviewedByName||x.reviewedBy||"Admin")+' · '+(x.reviewedAt?new Date(x.reviewedAt).toLocaleString():"—")+'<br>'+esc(x.note||"")+'</div>').join(""):"ገና የግምገማ መዝገብ የለም።";
+  if(historyEl)historyEl.innerHTML=reviewHistory.length?reviewHistory.slice(0,100).map(x=>'<div style="padding:8px 0;border-bottom:1px solid var(--line,#444)"><b>'+esc(x.requestId)+'</b> · '+esc(x.issue)+' · '+esc(x.resolution||"investigating")+' · '+esc(x.reviewedByName||x.reviewedBy||"Admin")+' · '+(x.reviewedAt?new Date(x.reviewedAt).toLocaleString():"—")+(x.operationId?'<br>Operation ID: '+esc(x.operationId):"")+'<br>'+esc(x.note||"")+'</div>').join(""):"ገና የግምገማ መዝገብ የለም።";
   rows?.querySelectorAll("[data-withdrawal-audit-review]").forEach(button=>button.addEventListener("click",()=>{
    $("withdrawalAuditReviewRequestId").value=button.dataset.requestId||"";
    $("withdrawalAuditReviewIssue").value=button.dataset.issue||"";
@@ -2935,8 +2941,11 @@ $("saveWithdrawalAuditReview")?.addEventListener("click",async()=>{
  if(!requestId||!issue||note.length<5){if(status)status.textContent="Request ID፣ Issue እና ቢያንስ 5 ፊደል ያለው ማብራሪያ ያስገቡ።";return;}
  button.disabled=true;
  try{
-  await api("/admin-withdrawal-audit-review",{requestId,issue,note});
+  const resolution=String($("withdrawalAuditReviewResolution")?.value||"investigating");
+  const operationId=String($("withdrawalAuditReviewOperationId")?.value||"").trim();
+  await api("/admin-withdrawal-audit-review",{requestId,issue,note,resolution,operationId});
   $("withdrawalAuditReviewNote").value="";
+  $("withdrawalAuditReviewOperationId").value="";
   if(status)status.textContent="✓ የግምገማ ማስታወሻ ተመዝግቧል።";
   await loadAdminWithdrawalReconciliation();
  }catch(e){if(status)status.textContent="⚠ "+e.message;}
