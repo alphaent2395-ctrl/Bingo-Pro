@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry } from "../worker.js";
 
 test("financial request retention never drops pending or approved unpaid withdrawals", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -414,4 +414,35 @@ test("player wallet reconciliation detects a mismatch only when a ledger opening
   const mismatch = reconcilePlayerWalletLedger(["1001"], active, {}, ledger);
   assert.equal(mismatch.reconciliation[0].status, "verified_mismatch");
   assert.equal(mismatch.mismatchCount, 1);
+});
+
+
+test("wallet adjustment audit preserves actor, reason, operation ID and before/after balances", () => {
+  const entry = buildWalletAdjustmentAuditEntry({
+    operationId: "op-123", playerId: "1001", action: "add", amount: 25.5,
+    adminId: "7838251296", adminName: "Main Admin", reason: "Correction approved",
+    balanceBefore: 40, balanceAfter: 65.5, createdAt: 1700000000000
+  });
+  assert.equal(entry.operationId, "op-123");
+  assert.equal(entry.playerId, "1001");
+  assert.equal(entry.action, "credit");
+  assert.equal(entry.adminId, "7838251296");
+  assert.equal(entry.adminName, "Main Admin");
+  assert.equal(entry.reason, "Correction approved");
+  assert.equal(entry.balanceBefore, 40);
+  assert.equal(entry.balanceAfter, 65.5);
+  assert.equal(entry.mode, "simulated");
+  assert.equal(entry.createdAt, 1700000000000);
+});
+
+test("wallet adjustment audit trims reason and rounds amounts to cents", () => {
+  const entry = buildWalletAdjustmentAuditEntry({
+    operationId: "op-124", playerId: "1002", action: "subtract", amount: 10.126,
+    reason: "  reviewed correction  ", balanceBefore: 20.005, balanceAfter: 9.879
+  });
+  assert.equal(entry.action, "debit");
+  assert.equal(entry.amount, 10.13);
+  assert.equal(entry.reason, "reviewed correction");
+  assert.equal(entry.balanceBefore, 20.01);
+  assert.equal(entry.balanceAfter, 9.88);
 });
