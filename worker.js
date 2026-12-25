@@ -1130,6 +1130,17 @@ var BingoRoom = class {
       const agentMap = agents || {}, assigned = assignments || {};
       const depositRows = deposits || [], withdrawalRows = withdrawals || [], payouts = payoutRows || [], payoutTotals = payoutTotalRows || {};
       const commissionRate = Number.isFinite(Number(rate)) ? Number(rate) : 0;
+      const fromValue = url.searchParams.get("from");
+      const toValue = url.searchParams.get("to");
+      const from = fromValue === null ? null : Number(fromValue);
+      const to = toValue === null ? null : Number(toValue);
+      if ((fromValue !== null && !Number.isFinite(from)) || (toValue !== null && !Number.isFinite(to)) ||
+          (from !== null && to !== null && from > to)) return json({ error: "Invalid commission report date range." }, 400);
+      const inRange = value => {
+        if (from === null && to === null) return true;
+        const at = Number(value) || 0;
+        return (from === null || at >= from) && (to === null || at <= to);
+      };
       const report = Object.entries(agentMap).map(([agentId, agent]) => {
         const customerIds = Object.entries(assigned)
           .filter(([, assignment]) => String(assignment?.agentId) === String(agentId))
@@ -1165,7 +1176,8 @@ var BingoRoom = class {
         // Commission remains tied to the agent captured at approval; only legacy
         // deposits without attribution fall back to the customer's current assignment.
         const acceptedDeposits = depositRows.filter(r => r.status === "accepted" &&
-          (r.agentId ? String(r.agentId) === String(agentId) : ownsCustomer.has(String(r.playerId))));
+          (r.agentId ? String(r.agentId) === String(agentId) : ownsCustomer.has(String(r.playerId))) &&
+          inRange(r.reviewedAt || r.acceptedAt || r.createdAt));
         // Accepted withdrawals belong in the report of the agent who reviewed them.
         // Preserve original agentId for audit history; reviewAgentId captures reassigned reviewer.
         const acceptedWithdrawals = withdrawalRows.filter(r => ["accepted", "approved_pending_payout", "paid"].includes(r.status) &&
@@ -1176,7 +1188,7 @@ var BingoRoom = class {
         const legacyUnratedDeposits = acceptedDeposits.filter(r => r.commissionAmount === undefined || r.commissionAmount === null || !Number.isFinite(Number(r.commissionAmount)));
         const legacyUnratedDepositTotal = Math.round(legacyUnratedDeposits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
         const commission = Math.round(acceptedDeposits.reduce((sum, r) => sum + (r.commissionAmount !== undefined && r.commissionAmount !== null && Number.isFinite(Number(r.commissionAmount)) ? Number(r.commissionAmount) : 0), 0) * 100) / 100;
-        const agentPayoutRows = payouts.filter(p => String(p.agentId) === String(agentId));
+        const agentPayoutRows = payouts.filter(p => String(p.agentId) === String(agentId) && inRange(p.paidAt || p.createdAt));
         const recordedPayoutTotal = Math.round(agentPayoutRows.reduce((sum, p) =>
           sum + (Number.isFinite(Number(p.amount)) && Number(p.amount) > 0 ? Number(p.amount) : 0), 0) * 100) / 100;
         const storedPayoutTotal = Object.prototype.hasOwnProperty.call(payoutTotals, String(agentId)) && Number.isFinite(Number(payoutTotals[String(agentId)]))
@@ -1210,7 +1222,9 @@ var BingoRoom = class {
           })).sort((a, b) => b.acceptedAt - a.acceptedAt).slice(0, 300)
         };
       }).sort((a, b) => b.depositTotal - a.depositTotal);
-      return json({ ok: true, commissionRate, rateConfigured: rate !== undefined && rate !== null, agents: report, payouts: payouts.slice(0, 300), rateHistory: rateHistory || [] });
+      const filteredPayouts = payouts.filter(p => inRange(p.paidAt || p.createdAt));
+      return json({ ok: true, commissionRate, rateConfigured: rate !== undefined && rate !== null, from: fromValue, to: toValue,
+        agents: report, payouts: filteredPayouts.slice(0, 300), rateHistory: rateHistory || [] });
     }
     if (method === "GET" && url.pathname === "/admin-agent-history") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
