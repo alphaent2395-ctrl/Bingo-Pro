@@ -1022,56 +1022,61 @@ var worker_default = {
             !encoded || encoded.length > 8 * 1024 * 1024) {
           return json({ error: "ስም፣ ስልክ፣ ቢያንስ 40 ብር፣ Transaction ID እና ትክክለኛ ፎቶ ያስገቡ።" }, 400);
         }
+        // Persist first so a Telegram outage cannot hide a submitted request from Admin.
+        const roomId = env.BINGO_ROOM.idFromName("bingo-pro-demo-room");
+        const internalHeaders = new Headers({
+          "Content-Type": "application/json",
+          "X-Verified-Telegram-Id": user.id,
+          "X-Verified-Telegram-Name": fullName || user.name
+        });
+        const queuedResponse = await env.BINGO_ROOM.get(roomId).fetch(new Request("https://bingo-pro-internal/deposit-request", {
+          method: "POST",
+          headers: internalHeaders,
+          body: JSON.stringify({
+            method: ({ Telebirr: "DEMO-TELEBIRR", CBEBirr: "DEMO-CBEBIRR", CBE: "DEMO-CBE" })[paymentMethod],
+            amount, reference,
+            proofPaymentMethod: methodLabel,
+            proofPayerName: fullName,
+            proofPayerPhone: phone
+          })
+        }));
+        const queued = await queuedResponse.json().catch(() => ({ error: "Deposit request storage returned an invalid response." }));
+        if (!queuedResponse.ok || !queued.ok) return json({ error: queued.error || "Deposit request could not be saved for Admin review." }, queuedResponse.status || 502);
+
         const token = env.TELEGRAM_BOT_TOKEN;
-        if (!token) return json({ error: "Telegram Bot አልተዋቀረም።" }, 503);
-        let binary;
+        if (!token) return json({ ok: true, queued: true, requestId: queued.request.id, notificationSent: false, warning: "ጥያቄው ተቀምጧል፤ Telegram Bot ግን አልተዋቀረም።" });
         try {
           const raw = atob(encoded);
-          if (raw.length > 6 * 1024 * 1024) return json({ error: "ፎቶው ከ6MB በላይ ነው።" }, 413);
-          binary = new Uint8Array(raw.length);
+          if (raw.length > 6 * 1024 * 1024) throw new Error("ፎቶው ከ6MB በላይ ነው።");
+          const binary = new Uint8Array(raw.length);
           for (let i = 0; i < raw.length; i++) binary[i] = raw.charCodeAt(i);
-        } catch { return json({ error: "የፎቶ ፋይሉ ትክክል አይደለም።" }, 400); }
-        const form = new FormData();
-        form.set("chat_id", ADMIN_ID);
-        form.set("caption", [
-          "የ" + methodLabel + " ብር ጥያቄ",
-          "የተቀባይ ስም: " + fullName,
-          (methodLabel === "CBE Bank" ? "የሂሳብ ቁጥር: " : "የተቀባይ ስልክ: ") + phone,
-          "መጠን: " + amount.toFixed(2) + " ETB",
-          "Transaction ID: " + reference,
-          "Telegram ID: " + user.id,
-          "ማስታወሻ: በ" + methodLabel + " መተግበሪያ/የባንክ መዝገብ በቀጥታ ያረጋግጡ፤ ስክሪንሾት ብቻ የክፍያ ማረጋገጫ አይደለም።"
-        ].join("\n"));
-        form.set("photo", new Blob([binary], { type: mime }), "payment-proof." + (mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg"));
-        try {
+          const form = new FormData();
+          form.set("chat_id", ADMIN_ID);
+          form.set("caption", [
+            "የ" + methodLabel + " ብር ጥያቄ",
+            "የተቀባይ ስም: " + fullName,
+            (methodLabel === "CBE Bank" ? "የሂሳብ ቁጥር: " : "የተቀባይ ስልክ: ") + phone,
+            "መጠን: " + amount.toFixed(2) + " ETB",
+            "Transaction ID: " + reference,
+            "Telegram ID: " + user.id,
+            "Admin ጥያቄ ID: " + queued.request.id,
+            "ማስታወሻ: በ" + methodLabel + " መተግበሪያ/የባንክ መዝገብ በቀጥታ ያረጋግጡ፤ ስክሪንሾት ብቻ የክፍያ ማረጋገጫ አይደለም።"
+          ].join("\n"));
+          form.set("photo", new Blob([binary], { type: mime }), "payment-proof." + (mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg"));
           const response = await fetch("https://api.telegram.org/bot" + token + "/sendPhoto", { method: "POST", body: form });
           const telegramResult = await response.json();
           if (!response.ok || !telegramResult.ok) throw new Error(telegramResult.description || "Telegram sendPhoto failed");
-          // A Telegram photo notification is not enough: persist a pending request
-          // in the same Durable Object read by the Admin approval screen.
           const proofMessageId = telegramResult.result?.message_id || null;
-          const roomId = env.BINGO_ROOM.idFromName("bingo-pro-demo-room");
-          const internalHeaders = new Headers({
-            "Content-Type": "application/json",
-            "X-Verified-Telegram-Id": user.id,
-            "X-Verified-Telegram-Name": fullName || user.name
-          });
-          const queuedResponse = await env.BINGO_ROOM.get(roomId).fetch(new Request("https://bingo-pro-internal/deposit-request", {
-            method: "POST",
-            headers: internalHeaders,
-            body: JSON.stringify({
-              method: ({ Telebirr: "DEMO-TELEBIRR", CBEBirr: "DEMO-CBEBIRR", CBE: "DEMO-CBE" })[paymentMethod],
-              amount, reference, proofMessageId,
-              proofPaymentMethod: methodLabel,
-              proofPayerName: fullName,
-              proofPayerPhone: phone
-            })
-          }));
-          const queued = await queuedResponse.json().catch(() => ({ error: "Deposit request storage returned an invalid response." }));
-          if (!queuedResponse.ok || !queued.ok) throw new Error(queued.error || "Deposit request could not be saved for Admin review.");
-          return json({ ok: true, messageId: proofMessageId, requestId: queued.request?.id || null, queued: true });
+          if (proofMessageId) {
+            await env.BINGO_ROOM.get(roomId).fetch(new Request("https://bingo-pro-internal/deposit-proof-message", {
+              method: "POST",
+              headers: internalHeaders,
+              body: JSON.stringify({ requestId: queued.request.id, messageId: proofMessageId })
+            }));
+          }
+          return json({ ok: true, messageId: proofMessageId, requestId: queued.request.id, queued: true, notificationSent: true });
         } catch (error) {
-          return json({ error: "ማስረጃውን ወደ Admin መላክ አልተቻለም። " + String(error.message || "").slice(0, 180) }, 502);
+          return json({ ok: true, queued: true, requestId: queued.request.id, notificationSent: false, warning: "ጥያቄው ተቀምጧል፤ Telegram ማሳወቂያ ግን አልተላከም። " + String(error.message || "").slice(0, 120) });
         }
       }
       const headers = new Headers(request.headers);
@@ -2229,9 +2234,9 @@ var BingoRoom = class {
       const request = {
          id, playerId: userId, playerName: userName, method: methodName, amount,
          reference, normalizedReference, status: "pending", createdAt: Date.now(), demo: true,
-         proof: body.proofMessageId ? {
+         proof: body.proofPaymentMethod ? {
            channel: "telegram",
-           messageId: String(body.proofMessageId).slice(0, 40),
+           messageId: body.proofMessageId ? String(body.proofMessageId).slice(0, 40) : null,
            paymentMethod: String(body.proofPaymentMethod || "").slice(0, 40),
            payerName: String(body.proofPayerName || userName).slice(0, 80),
            payerPhone: String(body.proofPayerPhone || "").slice(0, 24)
@@ -2259,6 +2264,20 @@ var BingoRoom = class {
         return { ok: true, request };
       });
       return json(result, result.error ? 409 : 200);
+    }
+    if (method === "POST" && url.pathname === "/deposit-proof-message") {
+      const requestId = String(body.requestId || "");
+      const messageId = String(body.messageId || "").slice(0, 40);
+      if (!requestId || !messageId) return json({ error: "Invalid proof message metadata." }, 400);
+      const updated = await this.state.storage.transaction(async txn => {
+        const requests = await txn.get("depositRequests") || [];
+        const index = requests.findIndex(r => r.id === requestId && String(r.playerId) === userId && r.status === "pending");
+        if (index < 0) return false;
+        requests[index] = { ...requests[index], proof: { ...(requests[index].proof || {}), channel: "telegram", messageId } };
+        await txn.put("depositRequests", requests);
+        return true;
+      });
+      return json({ ok: updated }, updated ? 200 : 404);
     }
     if (url.pathname === "/admin-ledger-close" && method === "POST") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
