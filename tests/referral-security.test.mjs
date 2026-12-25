@@ -206,3 +206,12 @@ test("monthly and recent ledger merge preserves separate events for one request"
   assert.match(merge, /item\.id \|\|/);
   assert.match(merge, /byIdentity\.has\(identity\)/);
 });
+
+test("date-range ledger merge preserves multiple event types for one request", () => {
+  const routeStart = worker.indexOf('if (url.pathname === "/admin-platform-ledger")');
+  const routeEnd = worker.indexOf('if (url.pathname === "/admin-wallet")', routeStart);
+  assert.ok(routeStart >= 0 && routeEnd > routeStart, "admin ledger route must exist");
+  const route = worker.slice(routeStart, routeEnd);
+  assert.ok(route.includes('item.id || (item.requestId ? [item.requestId, item.type || "unknown"].join(":")'));
+  assert.ok(!route.includes('item.id || item.requestId ||'));
+});
