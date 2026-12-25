@@ -1194,7 +1194,9 @@ var BingoRoom = class {
         const storedPayoutTotal = Object.prototype.hasOwnProperty.call(payoutTotals, String(agentId)) && Number.isFinite(Number(payoutTotals[String(agentId)]))
           ? Math.max(0, Math.round(Number(payoutTotals[String(agentId)]) * 100) / 100)
           : 0;
-        const paidCommission = Math.max(recordedPayoutTotal, storedPayoutTotal);
+        const paidCommission = from === null && to === null
+          ? Math.max(recordedPayoutTotal, storedPayoutTotal)
+          : recordedPayoutTotal;
         return {
           agentId, agentName: agent.name || ("Agent " + agentId), active: !!agent.active,
           customerCount: customerIds.length, currentAssignedCustomerCount: customerIds.length,
