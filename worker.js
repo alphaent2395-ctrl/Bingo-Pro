@@ -413,9 +413,37 @@ function mergePlatformLedgerEntries(...collections) {
 }
 __name(mergePlatformLedgerEntries, "mergePlatformLedgerEntries");
 
+const PLAYER_WALLET_LEDGER_TYPES = new Set([
+  "demo_credit", "signup_bonus", "deposit_accepted", "withdrawal_refunded",
+  "bingo_prize_paid", "admin_wallet_credit", "referral_bonus",
+  "withdrawal_pending", "admin_wallet_debit", "demo_credit_reversal",
+  "card_sale", "card_refund"
+]);
+function aggregatePlayerWalletLedger(entries = []) {
+  const ledgerByPlayer = new Map();
+  for (const item of Array.isArray(entries) ? entries : []) {
+    if (!item || !PLAYER_WALLET_LEDGER_TYPES.has(item.type)) continue;
+    const playerId = String(item.playerId || "");
+    if (!playerId) continue;
+    const amount = Number(item.amount) || 0;
+    const credits = ["demo_credit","signup_bonus","deposit_accepted","withdrawal_refunded","bingo_prize_paid","admin_wallet_credit","referral_bonus"].includes(item.type)
+      ? amount : (item.type === "card_refund" ? Math.abs(Number(item.grossAmount) || 0) : 0);
+    const debits = ["withdrawal_pending","admin_wallet_debit","demo_credit_reversal"].includes(item.type)
+      ? amount : (item.type === "card_sale" ? Number(item.grossAmount) || 0 : 0);
+    const current = ledgerByPlayer.get(playerId) || { credits: 0, debits: 0, entries: 0 };
+    current.credits += credits;
+    current.debits += debits;
+    current.entries++;
+    ledgerByPlayer.set(playerId, current);
+  }
+  return ledgerByPlayer;
+}
+__name(aggregatePlayerWalletLedger, "aggregatePlayerWalletLedger");
+
 function reconcilePlayerWalletLedger(playerIds, activeWallets = {}, legacyWallets = {}, ledgerByPlayer = new Map()) {
   const reconciliation = [];
   let reviewCount = 0;
+  let mismatchCount = 0;
   let missingWalletCount = 0;
   for (const playerId of playerIds || []) {
     const hasActiveWallet = Object.prototype.hasOwnProperty.call(activeWallets, playerId);
@@ -424,26 +452,30 @@ function reconcilePlayerWalletLedger(playerIds, activeWallets = {}, legacyWallet
       ? Math.round(Number(wallet.balance) * 100) / 100 : null;
     const recorded = ledgerByPlayer.get(String(playerId)) || { credits: 0, debits: 0, entries: 0 };
     const ledgerNet = Math.round((Number(recorded.credits || 0) - Number(recorded.debits || 0)) * 100) / 100;
-    const difference = walletBalance === null ? null : Math.round((walletBalance - ledgerNet) * 100) / 100;
-    // A non-zero residual is not a proven mismatch: no per-player opening balance
-    // is stored for legacy activity that predates complete ledger tracking.
+    const hasOpeningBalance = wallet && Number.isFinite(Number(wallet.ledgerOpeningBalance));
+    const openingBalance = hasOpeningBalance ? Math.round(Number(wallet.ledgerOpeningBalance) * 100) / 100 : null;
+    const expectedBalance = hasOpeningBalance ? Math.round((openingBalance + ledgerNet) * 100) / 100 : ledgerNet;
+    const difference = walletBalance === null ? null : Math.round((walletBalance - expectedBalance) * 100) / 100;
+    // Without a recorded ledger opening balance, historical residuals remain review-only.
     const status = walletBalance === null ? "missing_wallet"
-      : Number(recorded.entries || 0) === 0 ? "no_ledger_history"
-      : Math.abs(difference) > 0.01 ? "opening_balance_review" : "matched";
+      : hasOpeningBalance && Math.abs(difference) > 0.01 ? "verified_mismatch"
+      : Number(recorded.entries || 0) === 0 && !hasOpeningBalance ? "no_ledger_history"
+      : !hasOpeningBalance && Math.abs(difference) > 0.01 ? "opening_balance_review" : "matched";
     if (status !== "matched") reviewCount++;
+    if (status === "verified_mismatch") mismatchCount++;
     if (walletBalance === null) missingWalletCount++;
     reconciliation.push({
-      playerId: String(playerId), walletBalance,
+      playerId: String(playerId), walletBalance, openingBalance,
       ledgerCredits: Math.round(Number(recorded.credits || 0) * 100) / 100,
       ledgerDebits: Math.round(Number(recorded.debits || 0) * 100) / 100,
-      ledgerNet, difference, ledgerEntryCount: Number(recorded.entries || 0), status
+      ledgerNet, expectedBalance, difference, ledgerEntryCount: Number(recorded.entries || 0), status
     });
   }
   reconciliation.sort((a, b) =>
     (b.status === "matched" ? 0 : 1) - (a.status === "matched" ? 0 : 1) ||
     Math.abs(Number(b.difference) || 0) - Math.abs(Number(a.difference) || 0)
   );
-  return { reconciliation, reviewCount, missingWalletCount };
+  return { reconciliation, reviewCount, mismatchCount, missingWalletCount };
 }
 __name(reconcilePlayerWalletLedger, "reconcilePlayerWalletLedger");
 
@@ -1928,26 +1960,12 @@ var BingoRoom = class {
       const ledgerCredits = Number(totals.walletLedgerCredits) || 0;
       const ledgerDebits = Number(totals.walletLedgerDebits) || 0;
       const ledgerNet = Math.round((ledgerCredits - ledgerDebits) * 100) / 100;
-      const ledgerByPlayer = new Map();
-      for (const item of lifetimeEntries) {
-        const playerId = String(item.playerId || "");
-        if (!playerId) continue;
-        const amount = Number(item.amount) || 0;
-        const credits = ["demo_credit", "signup_bonus", "deposit_accepted", "withdrawal_refunded", "bingo_prize_paid", "admin_wallet_credit", "referral_bonus"].includes(item.type)
-          ? amount : (item.type === "card_refund" ? Math.abs(Number(item.grossAmount) || 0) : 0);
-        const debits = ["withdrawal_pending", "admin_wallet_debit", "demo_credit_reversal"].includes(item.type)
-          ? amount : (item.type === "card_sale" ? Number(item.grossAmount) || 0 : 0);
-        const current = ledgerByPlayer.get(playerId) || { credits: 0, debits: 0, entries: 0 };
-        current.credits += credits;
-        current.debits += debits;
-        current.entries++;
-        ledgerByPlayer.set(playerId, current);
-      }
+      const ledgerByPlayer = aggregatePlayerWalletLedger(lifetimeEntries);
       const reconciliationIds = new Set([...playerIds, ...ledgerByPlayer.keys()]);
       const playerAudit = reconcilePlayerWalletLedger(reconciliationIds, activeWallets, legacyWallets, ledgerByPlayer);
       const playerReconciliation = playerAudit.reconciliation;
       const playerReviewCount = playerAudit.reviewCount;
-      const playerMismatchCount = 0;
+      const playerMismatchCount = playerAudit.mismatchCount;
       const playerMissingWalletCount = playerAudit.missingWalletCount;
       const walletAudit = {
         playerReconciliation,
@@ -2729,7 +2747,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
