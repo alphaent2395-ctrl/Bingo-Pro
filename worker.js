@@ -254,6 +254,25 @@ function isValidDepositAmount(amount) {
 }
 __name(isValidDepositAmount, "isValidDepositAmount");
 
+function getWithdrawableBalance(wallet, withdrawalRequests = [], playerId = null) {
+  const source = wallet && typeof wallet === "object" ? wallet : {};
+  const lifetimeWinnings = Number.isFinite(Number(source.totalBingoWinnings))
+    ? Number(source.totalBingoWinnings)
+    : (source.transactions || []).filter(entry => entry && entry.type === "bingo_prize")
+        .reduce((sum, entry) => sum + (Number(entry.amount) || 0), 0);
+  if (Number.isFinite(Number(source.withdrawableBalance))) {
+    return Math.max(0, Math.round(Number(source.withdrawableBalance) * 100) / 100);
+  }
+  // Safe migration for wallets created before prize money had its own balance.
+  // Historical approved/pending payouts are deducted so they cannot be withdrawn twice.
+  const alreadyCommitted = (Array.isArray(withdrawalRequests) ? withdrawalRequests : [])
+    .filter(request => (!playerId || String(request.playerId) === String(playerId)) &&
+      ["pending", "accepted", "approved", "approved_pending_payout", "paid"].includes(String(request.status || "").toLowerCase()))
+    .reduce((sum, request) => sum + (Number(request.amount) || 0), 0);
+  return Math.max(0, Math.round((lifetimeWinnings - alreadyCommitted) * 100) / 100);
+}
+__name(getWithdrawableBalance, "getWithdrawableBalance");
+
 function isValidWithdrawalAmount(amount) {
   return Number.isFinite(amount) && amount > 0 && amount <= 5000;
 }
@@ -1400,11 +1419,12 @@ var BingoRoom = class {
       });
       const requests = await this.state.storage.get("depositRequests") || [];
       const withdrawals = await this.state.storage.get("withdrawalRequests") || [];
+      const withdrawableBalance = getWithdrawableBalance(wallet, withdrawals, userId);
       const legacyWinTotal = (wallet.transactions || []).filter(t => t.type === "bingo_prize")
         .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
       const totalBingoWinnings = Number.isFinite(Number(wallet.totalBingoWinnings))
         ? Number(wallet.totalBingoWinnings) : Math.round(legacyWinTotal * 100) / 100;
-      return json({ ok: true, balance: wallet.balance || 0, transactions: wallet.transactions || [],
+      return json({ ok: true, balance: wallet.balance || 0, withdrawableBalance, transactions: wallet.transactions || [],
         demoMode, totalBingoWinnings: demoMode ? Number(wallet.totalBingoWinnings) || 0 : totalBingoWinnings,
         requests: requests.filter(r => r.playerId === userId),
         withdrawals: withdrawals.filter(r => r.playerId === userId) });
@@ -1985,13 +2005,18 @@ var BingoRoom = class {
         const wallets = await txn.get(walletStoreKey) || {};
         const wallet = wallets[userId] || { balance: 0, transactions: [] };
         const balance = Math.round((Number(wallet.balance) || 0) * 100) / 100;
-        if (balance < amount) return { error: "በቂ Balance የለም።" };
+        const withdrawableBalance = getWithdrawableBalance(wallet, requests, userId);
+        if (withdrawableBalance < amount) {
+          return { error: "Deposit ወይም ሌላ የWallet ብር ሳይሆን በBingo ያሸነፉት የሚወጣ ብር ብቻ ነው። የሚወጣ የWinning Balance በቂ አይደለም።" };
+        }
+        if (balance < amount) return { error: "በWallet ውስጥ በቂ ቀሪ ብር የለም።" };
+        wallet.withdrawableBalance = Math.round((withdrawableBalance - amount) * 100) / 100;
         wallet.balance = Math.round((balance - amount) * 100) / 100;
         const id = crypto.randomUUID();
         wallet.transactions = [{ id, type: "withdrawal_pending", amount, note: "Withdrawal ጥያቄ በAdmin ግምገማ ላይ", createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
         wallets[userId] = wallet;
         const assignments = await txn.get("agentCustomers") || {};
-        const request = { id, playerId: userId, playerName: userName, method: methodName, amount, account, accountName, balanceAfterRequest: wallet.balance, agentId: assignments[userId]?.agentId || null, status: "pending", createdAt: Date.now() };
+        const request = { id, playerId: userId, playerName: userName, method: methodName, amount, account, accountName, withdrawableDeducted: true, balanceAfterRequest: wallet.balance, agentId: assignments[userId]?.agentId || null, status: "pending", createdAt: Date.now() };
         await txn.put(walletStoreKey, wallets);
         await txn.put("withdrawalRequests", retainFinancialRequests([request, ...requests]));
         await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_pending", mode: demoMode ? "simulated" : "live", playerId: userId, requestId: id, amount, method: methodName, createdAt: Date.now() });
@@ -2021,6 +2046,10 @@ var BingoRoom = class {
         const reviewedAt = Date.now();
         if (decision === "reject") {
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
+          if (req.withdrawableDeducted) {
+            const priorWithdrawable = getWithdrawableBalance(wallet, requests, req.playerId);
+            wallet.withdrawableBalance = Math.round((priorWithdrawable + Number(req.amount || 0)) * 100) / 100;
+          }
           const refundTransaction = {
             id: req.id,
             type: "withdrawal_refund",
@@ -2480,7 +2509,10 @@ var BingoRoom = class {
             ? Number(wallet.totalBingoWinnings)
             : (wallet.transactions || []).filter(t => t.type === "bingo_prize")
                 .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+          const withdrawalHistory = await txn.get("withdrawalRequests") || [];
+          const currentWithdrawable = getWithdrawableBalance(wallet, withdrawalHistory, playerId);
           wallet.totalBingoWinnings = Math.round((priorWinTotal + amount) * 100) / 100;
+          wallet.withdrawableBalance = Math.round((currentWithdrawable + amount) * 100) / 100;
           wallet.transactions = [{
             id: `bingo-prize-${g.roundId}-${playerId}`,
             type: "bingo_prize", amount,
@@ -2551,7 +2583,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
