@@ -2115,7 +2115,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   $("adminArea").classList.toggle("hidden",!isAdmin);
   $("adminDenied").classList.toggle("hidden",isAdmin);
   $("bottomNav").querySelector('[data-tab="admin"]').classList.toggle("hidden",!isAdmin);
-  if(isAdmin){loadAdminAgents();loadAgentApprovalHistory();}
+  if(isAdmin){loadAdminAgents();loadAgentApprovalHistory();loadAgentCommissionReport();}
   if(isAdmin){
     $("pauseGame").disabled=game.phase!=="playing";
     $("resumeGame").disabled=game.phase!=="paused";
@@ -2428,7 +2428,7 @@ $("agentReportClear")?.addEventListener("click",()=>{
  ["agentReportSearch","agentReportFrom","agentReportTo"].forEach(id=>{if($(id))$(id).value="";});
  renderAgentDailyReport();
 });
-$("agentReportRefresh")?.addEventListener("click",async()=>{await loadAdminActivity();renderAgentDailyReport();});
+$("agentReportRefresh")?.addEventListener("click",loadAdminActivity);
 $("agentReportExportCsv")?.addEventListener("click",exportAgentReportCsv);
 $("agentReportExportExcel")?.addEventListener("click",exportAgentReportExcel);
 async function moderatePlayer(action,targetPlayerId){
@@ -3119,7 +3119,6 @@ $("commissionReportCsv")?.addEventListener("click",exportAgentCommissionCsv);
 $("commissionReportExcel")?.addEventListener("click",exportAgentCommissionExcel);
 async function loadAgentApprovalHistory(){
  try{
- await loadAgentCommissionReport();
  const d=await api("/admin-agent-history");const a=d.history||[];
  $("agentApprovalHistory").innerHTML=a.length?a.map(x=>'<div class="notice"><b>'+ (x.type==="deposit"?"Deposit":"Withdrawal") +' · '+(x.decision==="accept"?"ተፈቅዷል":"ተከልክሏል")+'</b><br>ጥያቄ ID: '+escapeHtml(x.requestId||"—")+'<br>ደንበኛ: '+escapeHtml(x.playerName||x.playerId)+' · ID '+escapeHtml(x.playerId||"—")+'<br>ዘዴ: '+escapeHtml(methodLabel(x.method))+' · '+Number(x.amount||0).toFixed(2)+' ብር<br>በዚያ ጊዜ የተመደበው Agent: '+escapeHtml(x.assignedAgentName||"—")+' · ID '+escapeHtml(x.assignedAgentId||"—")+'<br>የወሰነው: '+escapeHtml(x.reviewerName||"—")+' · '+(x.reviewerRole==="admin"?"Admin":"Agent")+' · ID '+escapeHtml(x.reviewerId||"—")+(x.reason?'<br>ምክንያት: '+escapeHtml(x.reason):"")+'<br><span class="muted">'+(Number.isFinite(Number(x.at))&&Number(x.at)>0?new Date(Number(x.at)).toLocaleString():"—")+'</span></div>').join(""):"የማጽደቅ ታሪክ የለም።";
  const m=d.management||[];
@@ -3188,7 +3187,7 @@ function showTab(tab){
         console.warn("Telegram fullscreen request failed",error);
       }
     }
-    loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadAdminPlatformLedger();loadAdminAgents();loadAgentApprovalHistory();
+    loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadAdminPlatformLedger();loadAdminAgents();loadAgentApprovalHistory();loadAgentCommissionReport();
   }
   if(tab==="agent")loadAgentInbox();
   if(tab==="wallet"){refreshWalletView();}
