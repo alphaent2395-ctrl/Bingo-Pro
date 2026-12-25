@@ -123,7 +123,7 @@ test("incremental lifetime ledger totals remain accurate when detailed history i
 });
 
 test("admin-only platform and finance routes reject every non-admin identity", () => {
-  for (const route of ["/admin-platform-ledger", "/admin-wallet", "/admin-withdrawals", "/admin-deposits", "/admin-history"]) {
+  for (const route of ["/admin-platform-ledger", "/admin-withdrawal-reconciliation", "/admin-wallet", "/admin-withdrawals", "/admin-deposits", "/admin-history"]) {
     assert.equal(isAdminOnlyRouteAuthorized(route, "111111"), false, route);
     assert.equal(isAdminOnlyRouteAuthorized(route, "7838251296"), true, route);
   }
@@ -236,7 +236,7 @@ test("demo mode keeps simulated wallet routes available and blocks live payout r
     assert.equal(isDemoMoneyRouteBlocked(true, route), true, route);
     assert.equal(isDemoMoneyRouteBlocked(false, route), false, route);
   }
-  for (const route of ["/state", "/join", "/wallet", "/admin-platform-ledger", "/agent-inbox"]) {
+  for (const route of ["/state", "/join", "/wallet", "/admin-platform-ledger", "/admin-withdrawal-reconciliation", "/agent-inbox"]) {
     assert.equal(isDemoMoneyRouteBlocked(true, route), false, route);
   }
 });
