@@ -547,6 +547,37 @@ async function verifyWithdrawalAuditAdjustmentLink(operationId, playerId, operat
 }
 __name(verifyWithdrawalAuditAdjustmentLink, "verifyWithdrawalAuditAdjustmentLink");
 
+async function reconcileWithdrawalAuditReviews(requests = [], reviews = [], operations = {}, adjustmentAudit = []) {
+  const requestMap = new Map((Array.isArray(requests) ? requests : []).map(item => [String(item.id), item]));
+  const rows = Array.isArray(reviews) ? reviews : [];
+  const mismatches = [];
+  const adjustmentOwners = new Map();
+  for (const review of rows) {
+    const requestIds = [...new Set(String(review.requestId || "").split(",").map(value => value.trim()).filter(Boolean))];
+    const matched = requestIds.map(id => requestMap.get(id)).filter(Boolean);
+    if (!requestIds.length || matched.length !== requestIds.length) {
+      mismatches.push({ issue: "withdrawal_audit_request_missing", requestId: review.requestId || "", playerId: review.playerId || "", reviewId: review.id || "", status: review.resolution || review.status || "" });
+      continue;
+    }
+    const playerIds = [...new Set(matched.map(item => String(item.playerId || "")))];
+    if (playerIds.length !== 1 || playerIds[0] !== String(review.playerId || "")) {
+      mismatches.push({ issue: "withdrawal_audit_player_mismatch", requestId: review.requestId || "", playerId: review.playerId || "", reviewId: review.id || "", status: review.resolution || review.status || "" });
+    }
+    if (review.resolution === "wallet_adjustment_recorded") {
+      const operationId = String(review.operationId || "");
+      const linkCheck = await verifyWithdrawalAuditAdjustmentLink(operationId, String(review.playerId || ""), operations, adjustmentAudit);
+      if (!linkCheck.ok) mismatches.push({ issue: "withdrawal_audit_adjustment_link_invalid", requestId: review.requestId || "", playerId: review.playerId || "", reviewId: review.id || "", operationId, status: review.resolution });
+      if (operationId) {
+        const prior = adjustmentOwners.get(operationId);
+        if (prior && prior !== String(review.requestId || "")) mismatches.push({ issue: "withdrawal_audit_adjustment_reused", requestId: review.requestId || "", playerId: review.playerId || "", reviewId: review.id || "", operationId, status: review.resolution });
+        else adjustmentOwners.set(operationId, String(review.requestId || ""));
+      }
+    }
+  }
+  return { checkedReviews: rows.length, mismatchCount: mismatches.length, mismatches };
+}
+__name(reconcileWithdrawalAuditReviews, "reconcileWithdrawalAuditReviews");
+
 function buildWalletAdjustmentAuditEntry(input = {}) {
   return {
     id: String(input.operationId || ""), operationId: String(input.operationId || ""),
@@ -2612,12 +2643,17 @@ var BingoRoom = class {
         }
         const ledger = [...ledgerByIdentity.values()];
         const ledgerAudit = reconcileWithdrawalLedgerRecords(requests, ledger);
+        const auditReviews = await txn.get("withdrawalAuditReviews") || [];
+        const walletOperations = await txn.get("adminWalletOperations") || {};
+        const walletAdjustmentAudit = await txn.get("adminWalletAdjustmentAudit") || [];
+        const reviewAudit = await reconcileWithdrawalAuditReviews(requests, auditReviews, walletOperations, walletAdjustmentAudit);
         const allMismatches = [
           ...ledgerAudit.mismatches.map(item => ({ ...item, auditType: "Ledger" })),
           ...walletAudit.mismatches.map(item => ({ ...item, auditType: "Wallet" })),
-          ...activityAudit.mismatches.map(item => ({ ...item, auditType: "Admin Activity" }))
+          ...activityAudit.mismatches.map(item => ({ ...item, auditType: "Admin Activity" })),
+          ...reviewAudit.mismatches.map(item => ({ ...item, auditType: "Audit Review" }))
         ];
-        const mismatchCount = ledgerAudit.mismatchCount + walletAudit.mismatchCount + activityAudit.mismatchCount;
+        const mismatchCount = ledgerAudit.mismatchCount + walletAudit.mismatchCount + activityAudit.mismatchCount + reviewAudit.mismatchCount;
         return {
           ok: true,
           checkedRequests: ledgerAudit.checkedRequests,
@@ -2630,6 +2666,9 @@ var BingoRoom = class {
           activityRequestsChecked: activityAudit.checkedRequests,
           activityMismatchCount: activityAudit.mismatchCount,
           activityMismatches: activityAudit.mismatches.slice(0, 200),
+          auditReviewsChecked: reviewAudit.checkedReviews,
+          auditReviewMismatchCount: reviewAudit.mismatchCount,
+          auditReviewMismatches: reviewAudit.mismatches.slice(0, 200),
           mismatchCount,
           mismatches: allMismatches.slice(0, 200),
           truncated: mismatchCount > 200,
@@ -3204,7 +3243,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
