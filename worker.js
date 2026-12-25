@@ -1988,6 +1988,16 @@ var BingoRoom = class {
         await txn.put("depositRequests", requests);
         return { ok: true, request: requests[idx], balance: wallet.balance || 0 };
       });
+      if (result.ok) await appendAdminActivity(this.state.storage, {
+        adminId: userId, adminName: userName,
+        action: "deposit_request_" + decision,
+        targetPlayerId: result.request.playerId,
+        amount: result.request.amount,
+        requestId: result.request.id,
+        method: result.request.method,
+        reviewerRole: userId === ADMIN_ID ? "admin" : "agent",
+        reason
+      });
       return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/withdraw-request") {
@@ -2100,6 +2110,16 @@ var BingoRoom = class {
         await txn.put("agentApprovalHistory", history.slice(0, 1000));
         await txn.put("withdrawalRequests", requests);
         return { ok: true, request: requests[idx], balance: wallet.balance || 0 };
+      });
+      if (result.ok) await appendAdminActivity(this.state.storage, {
+        adminId: userId, adminName: userName,
+        action: "withdrawal_request_" + decision,
+        targetPlayerId: result.request.playerId,
+        amount: result.request.amount,
+        requestId: result.request.id,
+        method: result.request.method,
+        reviewerRole: userId === ADMIN_ID ? "admin" : "agent",
+        reason
       });
       return json(result, result.error ? 409 : 200);
     }
