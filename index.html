@@ -2627,7 +2627,7 @@ async function refreshAdminIntegrityBanner(){
    el.textContent="⚠ ማስጠንቀቂያ፦ "+tampered.length+" የተጠረጠሩ/የተቀየሩ Wallet Audit መዝገቦች ተገኝተዋል። የተፈተሹ፦ "+checked+" · የቆዩ Hash የሌላቸው፦ "+legacy+" · IDs: "+tampered.map(x=>String(x)).join(", ");
   }else if(totalEntries===0||checked===0){
    wrap.style.borderLeftColor="#d97706";
-   el.textContent="ℹ Wallet Audit መዝገብ ገና የለም። የተፈተሹ፦ 0 · የቆዩ፦ "+legacy+". ስለዚህ Hash ሰንሰለቱ ትክክል ነው ብለን ገና ማረጋገጥ አንችልም።";
+   el.textContent="ℹ ገና የAdmin Wallet Adjustment መዝገብ አልተፈጠረም። የተፈተሹ፦ 0። ይህ የHash ስህተት አይደለም፤ ለማረጋገጥ መዝገብ የለም። የመጀመሪያው ሕጋዊ የAdmin ማስተካከያ ሲመዘገብ ሰንሰለቱ ይጀምራል።";
   }else if(v.ok&&legacy===0&&boundary===0){
    wrap.style.borderLeftColor="#16a34a";
    el.textContent="✓ Wallet Audit Hash ማረጋገጫ ተሳክቷል። የተፈተሹ፦ "+checked+" · የቆዩ Hash የሌላቸው የሉም።";
@@ -2651,7 +2651,7 @@ async function verifyWalletAuditIntegrity(){
   const v=d.integrity||{};
   walletAuditIntegritySnapshot=v;
   const checked=Number(v.checked||0),totalEntries=Number(d.totalEntries||0),boundary=Number(v.boundaryUnverified||0);
-  const status=totalEntries===0||checked===0?"ℹ ለማረጋገጥ የWallet Audit መዝገብ የለም":v.tampered?.length?"⚠ የተቀየረ መዝገብ ተገኝቷል":boundary>0||Number(v.legacy||0)>0?"⚠ ከፊል ማረጋገጫ":"✓ Hash ሰንሰለቱ ተረጋግጧል";
+  const status=totalEntries===0||checked===0?"ℹ የAdmin Wallet Adjustment Audit መዝገብ ገና የለም":v.tampered?.length?"⚠ የተቀየረ መዝገብ ተገኝቷል":boundary>0||Number(v.legacy||0)>0?"⚠ ከፊል ማረጋገጫ":"✓ Hash ሰንሰለቱ ተረጋግጧል";
   $("walletAuditSummary").textContent=status+" · ጠቅላላ መዝገቦች፦ "+totalEntries+" · የተፈተሹ፦ "+checked+" · የቆዩ Hash የሌላቸው፦ "+Number(v.legacy||0)+" · ያልተረጋገጠ ድንበር፦ "+boundary+" · የተጠረጠሩ፦ "+(v.tampered||[]).length+" · "+String(v.note||"");
   if(v.tampered?.length)say("⚠ የWallet Audit መዝገብ ላይ የHash ልዩነት ተገኝቷል።");
   else if(totalEntries===0||checked===0)say("ℹ ገና የWallet Audit Hash መዝገብ የለም፤ ማረጋገጫ አልተደረገም።");
