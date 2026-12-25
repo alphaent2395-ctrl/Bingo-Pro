@@ -2397,17 +2397,20 @@ async function loadAdminWithdrawals(){
   try{
     const data=await api("/admin-withdrawals");
     const list=Array.isArray(data.requests)?data.requests:[];
-    const labels={pending:"በመጠባበቅ ላይ",accepted:"ተፈቅዷል",rejected:"ተከልክሏል",approved:"ተፈቅዷል"};
+    const labels={pending:"በመጠባበቅ ላይ",accepted:"በስርዓቱ ተፈቅዷል (እውነተኛ ክፍያ አልተፈጸመም)",approved_pending_payout:"ተፈቅዷል — ክፍያ ይጠብቃል",paid:"ተከፍሏል",rejected:"ተከልክሏል",approved:"ተፈቅዷል"};
     const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";
+    const stamp=v=>{const d=new Date(Number(v||0));return Number.isNaN(d.getTime())||!v?"—":d.toLocaleString();};
     $("adminWithdrawalRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{
       const status=String(r.status||"");
       const action=status==="pending"
-        ? '<div class="row" style="margin-top:8px"><button data-withdraw-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">ብር አጽድቅ</button><button data-withdraw-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>'
+        ? '<div class="row" style="margin-top:8px"><button data-withdraw-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">ጥያቄውን አጽድቅ</button><button data-withdraw-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">ጥያቄውን ከልክል</button></div>'
         : "";
-       const reviewer=r.reviewedBy?'<br>ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+' · '+escapeHtml(r.reviewerRole||""):"";
-       const reason=r.reviewReason?'<br>ምክንያት: '+escapeHtml(r.reviewReason):"";
-       const date=new Date(r.createdAt||0);
-       return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br>'+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(labels[status]||status||"ያልታወቀ")+'</b><br><b>ተቀባይ: '+escapeHtml(r.accountName||"—")+'</b><br><b>ሂሳብ/ስልክ: '+escapeHtml(r.account||"—")+'</b><br><b>ቀሪ ብር: '+Number(r.currentBalance||0).toFixed(2)+'</b><br><span class="muted">'+(Number.isNaN(date.getTime())?"—":date.toLocaleString())+reviewer+reason+'</span>'+action+'</div>';
+      const reviewer=r.reviewedBy?'<br><b>የገመገመው:</b> '+escapeHtml(r.reviewerName||"—")+' · '+escapeHtml(r.reviewerRole==="admin"?"Admin":r.reviewerRole||"")+' · ID '+escapeHtml(r.reviewedBy)+'<br><b>የግምገማ ጊዜ:</b> '+stamp(r.reviewedAt):"";
+      const reason=r.reviewReason?'<br><b>የውሳኔ ምክንያት:</b> '+escapeHtml(r.reviewReason):"";
+      const paid=r.paidAt?'<br><b>የከፈለው:</b> '+escapeHtml(r.paidByName||r.paidBy||"—")+' · <b>የክፍያ ጊዜ:</b> '+stamp(r.paidAt):"";
+      const agent=r.assignedAgentName||r.agentName||"";
+      const assigned=agent||r.assignedAgentId||r.agentId?'<br><b>የተመደበ Agent:</b> '+escapeHtml(agent||"—")+(r.assignedAgentId||r.agentId?' · ID '+escapeHtml(r.assignedAgentId||r.agentId):""):"<br><b>የተመደበ Agent:</b> የለም";
+      return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · Player ID '+escapeHtml(r.playerId)+'<br><b>ጥያቄ መለያ:</b> '+escapeHtml(r.id)+'<br><b>'+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር</b><br><b>ሁኔታ: '+escapeHtml(labels[status]||status||"ያልታወቀ")+'</b><br><b>የተቀባይ ስም:</b> '+escapeHtml(r.accountName||"—")+'<br><b>የሂሳብ/ስልክ ቁጥር:</b> '+escapeHtml(r.account||"—")+'<br><b>ጥያቄው ሲላክ የነበረው Wallet:</b> '+Number(r.balanceAfterRequest||0).toFixed(2)+' ብር<br><b>አሁን ያለው Wallet:</b> '+Number(r.currentBalance||0).toFixed(2)+' ብር'+assigned+'<br><b>የተጠየቀበት ጊዜ:</b> '+stamp(r.createdAt)+reviewer+reason+paid+action+'</div>';
     }).join(""):"የWithdrawal ታሪክ የለም።";
   }catch(e){$("adminWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
 }
