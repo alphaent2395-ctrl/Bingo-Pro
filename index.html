@@ -1604,7 +1604,20 @@ body.game-live #gamePage #history{
 <div id="walletDepositPanel" class="wallet-extra"><h2 style="margin-top:16px">＋ ብር ጨምር</h2>
 <div class="notice"><p>ይህ የብር ሂሳብ ነው፤ በጨዋታው ውስጥ ለሙከራ ብቻ ይጠቀማል፣ እውነተኛ ብር አይደለም።</p>
 <label for="depositAmount">የሚጨመር ብር መጠን (ቢያንስ 40)</label><input id="depositAmount" type="number" min="40" max="1000000" step="1" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<label for="depositMethod">የክፍያ ዘዴ</label><select id="depositMethod" class="payment-method-native" aria-label="Deposit payment method"><option value="DEMO-TELEBIRR">Telebirr</option><option value="DEMO-CBEBIRR">CBE Birr</option><option value="DEMO-CBE">CBE Bank</option></select><div class="payment-method-grid" data-payment-picker="depositMethod"><button type="button" class="payment-method-card selected" data-payment-choice="DEMO-TELEBIRR"><img src="https://ethiopianlogos.com/logos/tele_birr/tele_birr.svg" alt="Telebirr logo"><span>Telebirr</span></button><button type="button" class="payment-method-card" data-payment-choice="DEMO-CBEBIRR"><img src="https://ethiopianlogos.com/logos/cbe_birr_normal/cbe_birr_normal.svg" alt="CBE Birr logo"><span>CBE Birr</span></button><button type="button" class="payment-method-card" data-payment-choice="DEMO-CBE"><img src="https://ethiopianlogos.com/logos/commercial_bank_of_ethiopia/commercial_bank_of_ethiopia.svg" alt="CBE logo"><span>CBE Bank</span></button></div><label for="depositReference">የDemo ማጣቀሻ ቁጥር</label><input id="depositReference" type="text" maxlength="100" placeholder="ለምሳሌ DEMO12345" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><small class="muted">እውነተኛ ክፍያ አትፈጽሙ፤ ለሙከራ ቁጥር ብቻ ያስገቡ።</small>
+<label for="depositMethod">የክፍያ ዘዴ</label><select id="depositMethod" class="payment-method-native" aria-label="Deposit payment method"><option value="DEMO-TELEBIRR">Telebirr</option><option value="DEMO-CBEBIRR">CBE Birr</option><option value="DEMO-CBE">CBE Bank</option></select><div class="payment-method-grid" data-payment-picker="depositMethod"><button type="button" class="payment-method-card selected" data-payment-choice="DEMO-TELEBIRR"><img src="https://ethiopianlogos.com/logos/tele_birr/tele_birr.svg" alt="Telebirr logo"><span>Telebirr</span></button><button type="button" class="payment-method-card" data-payment-choice="DEMO-CBEBIRR"><img src="https://ethiopianlogos.com/logos/cbe_birr_normal/cbe_birr_normal.svg" alt="CBE Birr logo"><span>CBE Birr</span></button><button type="button" class="payment-method-card" data-payment-choice="DEMO-CBE"><img src="https://ethiopianlogos.com/logos/commercial_bank_of_ethiopia/commercial_bank_of_ethiopia.svg" alt="CBE logo"><span>CBE Bank</span></button></div>
+<div id="bankPaymentDetails" class="notice" hidden style="margin:10px 0">
+  <div id="cbeBirrDetails" hidden>
+    <strong>የCBEBirr ክፍያ መረጃ</strong>
+    <p style="margin:8px 0 4px">የተቀባይ ስም፦ <strong>Alfa Tewele Tesfay</strong></p>
+    <div style="display:flex;align-items:center;gap:8px"><span>ስልክ፦ <strong>0936402055</strong></span><button type="button" data-copy-payment="0936402055">📋 ኮፒ</button></div>
+  </div>
+  <div id="cbeBankDetails" hidden>
+    <strong>የCBE Bank ክፍያ መረጃ</strong>
+    <p style="margin:8px 0 4px">የተቀባይ ስም፦ <strong>Alfa Tewele Tesfay</strong></p>
+    <div style="display:flex;align-items:center;gap:8px"><span>የሂሳብ ቁጥር፦ <strong>1000600593718</strong></span><button type="button" data-copy-payment="1000600593718">📋 ኮፒ</button></div>
+  </div>
+</div>
+<label for="depositReference">የDemo ማጣቀሻ ቁጥር</label><input id="depositReference" type="text" maxlength="100" placeholder="ለምሳሌ DEMO12345" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><small class="muted">እውነተኛ ክፍያ አትፈጽሙ፤ ለሙከራ ቁጥር ብቻ ያስገቡ።</small>
 <button id="submitDeposit" type="button" >ብር ጥያቄ ላክ</button><div id="depositMessage" class="muted" role="status" aria-live="polite" style="margin-top:8px">የብር ጥያቄዎ ለAdmin ይላካል።</div></div>
 <h2 style="margin-top:16px">የብር Deposit ጥያቄ ሁኔታ</h2><div id="myDepositRequests" class="notice">ጥያቄዎች የሉም።</div>
 </div>
@@ -2967,7 +2980,17 @@ $("deleteAccountBtn")?.addEventListener("click",async()=>{
 document.querySelectorAll("[data-payment-picker]").forEach(picker=>{
   const select=document.getElementById(picker.dataset.paymentPicker);
   if(!select)return;
-  const sync=()=>picker.querySelectorAll("[data-payment-choice]").forEach(card=>card.classList.toggle("selected",card.dataset.paymentChoice===select.value));
+  const sync=()=>{
+    picker.querySelectorAll("[data-payment-choice]").forEach(card=>card.classList.toggle("selected",card.dataset.paymentChoice===select.value));
+    if(select.id==="depositMethod"){
+      const panel=$("bankPaymentDetails"),birr=$("cbeBirrDetails"),bank=$("cbeBankDetails");
+      if(panel&&birr&&bank){
+        birr.hidden=select.value!=="DEMO-CBEBIRR";
+        bank.hidden=select.value!=="DEMO-CBE";
+        panel.hidden=select.value==="DEMO-TELEBIRR";
+      }
+    }
+  };
   picker.addEventListener("click",event=>{
     const card=event.target.closest("[data-payment-choice]");
     if(!card)return;
