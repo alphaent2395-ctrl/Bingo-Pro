@@ -2847,9 +2847,12 @@ async function loadAdminWithdrawalReconciliation(){
   const data=await api("/admin-withdrawal-reconciliation",{});
   if(!data||data.ok!==true)throw new Error(data?.error||"የማመሳከሪያ ውጤት አልተገኘም።");
   const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-  const ledgerItems=Array.isArray(data.mismatches)?data.mismatches:[];
+  const allItems=Array.isArray(data.mismatches)?data.mismatches:[];
   const walletItems=Array.isArray(data.walletMismatches)?data.walletMismatches:[];
   const activityItems=Array.isArray(data.activityMismatches)?data.activityMismatches:[];
+  const walletIssues=new Set(["missing_wallet_transaction","duplicate_wallet_transaction","wallet_transaction_type_mismatch","wallet_transaction_amount_mismatch","withdrawal_wallet_missing"]);
+  const activityIssues=new Set(["missing_admin_activity","duplicate_admin_activity","unexpected_admin_activity"]);
+  const ledgerItems=allItems.filter(x=>!walletIssues.has(x.issue)&&!activityIssues.has(x.issue));
   const total=Number(data.mismatchCount??(ledgerItems.length+walletItems.length+activityItems.length));
   if(summary)summary.innerHTML=[
    ["የተፈተሹ Withdrawal",Number(data.checkedRequests||0)],
