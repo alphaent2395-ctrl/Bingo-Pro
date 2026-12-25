@@ -231,18 +231,19 @@ function reconcileWithdrawalLedgerRecords(requests = [], ledgerEntries = []) {
       count: duplicate.count
     });
   }
-  const requestIds = new Set(rows.filter(request => request?.id).map(request => String(request.id)));
-  const duplicateGroups = new Map();
-  for (const entry of ledger) {
-    if (!entry?.requestId || !requestIds.has(String(entry.requestId)) || !knownTypes.has(entry.type)) continue;
-    const key = String(entry.requestId) + ":" + String(entry.type);
-    duplicateGroups.set(key, (duplicateGroups.get(key) || 0) + 1);
-  }
-  for (const [key, count] of duplicateGroups) {
-    if (count <= 1) continue;
-    const [requestId] = key.split(":");
-    const request = rows.find(item => String(item?.id) === requestId);
-    mismatches.push({ requestId, playerId: request?.playerId || null, status: request?.status || "unknown", issue: "duplicate_ledger_event", count });
+  for (const request of rows) {
+    if (!request?.id) continue;
+    const expectedTypes = expectedByStatus[request.status];
+    if (!expectedTypes) continue;
+    const related = ledger.filter(entry => String(entry?.requestId || "") === String(request.id));
+    for (const entry of related) {
+      if (knownTypes.has(entry.type) && !expectedTypes.includes(entry.type)) {
+        mismatches.push({
+          requestId: request.id, playerId: request.playerId, status: request.status,
+          issue: "unexpected_withdrawal_ledger_event", eventType: entry.type
+        });
+      }
+    }
   }
   return { checkedRequests, ledgerEntriesChecked: ledger.length, mismatchCount: mismatches.length, mismatches };
 }
