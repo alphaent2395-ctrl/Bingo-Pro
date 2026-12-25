@@ -1652,8 +1652,8 @@ body.game-live #gamePage #history{
 <div class="deposit-heading"><div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromWithdraw">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💸 WITHDRAW</h2></div><button type="button" id="closeWithdraw" class="deposit-close" aria-label="Close withdrawal" title="Close">×</button></div>
 <div id="walletWithdrawPanel" class="wallet-extra">
   <h2 style="margin-top:16px">− ብር ማውጣት</h2>
-  <div class="wallet-balance-card" style="margin:10px 0"><b>AVAILABLE BALANCE</b><strong id="withdrawAvailableBalance">0.00 ብር</strong></div>
-  <div class="notice"><p>የሚያወጡትን ብር ይምረጡ፣ ከዚያ የሚቀበሉበትን ዘዴ ይምረጡ።</p><p>ከ1 እስከ 5,000 ብር ድረስ ጥያቄ ማቅረብ ይችላሉ።</p></div>
+  <div class="wallet-balance-card" style="margin:10px 0"><b>WINNINGS AVAILABLE FOR WITHDRAWAL</b><strong id="withdrawAvailableBalance">0.00 ብር</strong></div>
+  <div class="notice"><p>በBingo ያሸነፉት ብር ብቻ ማውጣት ይችላሉ። Deposit የተደረገ ብር ለጨዋታ ብቻ ነው፤ Withdrawal አይደረግም።</p><p>ከ1 እስከ 5,000 ብር ድረስ ጥያቄ ማቅረብ ይችላሉ።</p></div>
   <div class="payment-method-grid" id="withdrawPaymentChoices">
     <button type="button" class="payment-method-card" data-open-withdraw="telebirrWithdraw"><img src="https://ethiopianlogos.com/logos/tele_birr/tele_birr.svg" alt="Telebirr logo"><span>Telebirr</span></button>
     <button type="button" class="payment-method-card" data-open-withdraw="cbeBirrWithdraw"><img src="https://ethiopianlogos.com/logos/cbe_birr_normal/cbe_birr_normal.svg" alt="CBE Birr logo"><span>CBE Birr</span></button>
@@ -2339,7 +2339,8 @@ async function loadWallet(){
     // WIN shows recorded Bingo prize payouts present in the wallet transaction history.
     const winTotal=Number.isFinite(Number(data.totalBingoWinnings))?Number(data.totalBingoWinnings):tx.filter(t=>t.type==="bingo_prize").reduce((n,t)=>n+Number(t.amount||0),0);
     const balanceText=Number(data.balance||0).toFixed(2)+" ብር";
-    if($("withdrawAvailableBalance"))$("withdrawAvailableBalance").textContent=balanceText;
+    const withdrawableText=Number(data.withdrawableBalance||0).toFixed(2)+" ብር";
+    if($("withdrawAvailableBalance"))$("withdrawAvailableBalance").textContent=withdrawableText;
     if($("demoBalance"))$("demoBalance").textContent=balanceText;
     if($("demoWinBalance"))$("demoWinBalance").textContent=winTotal.toFixed(2)+" ብር";
     if($("livePlayBalance"))$("livePlayBalance").textContent=Number(data.balance||0).toFixed(2);
