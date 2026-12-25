@@ -1609,6 +1609,19 @@ body.game-live #gamePage #history{
 <h2 style="margin-top:16px">የብር Deposit ጥያቄ ሁኔታ</h2><div id="myDepositRequests" class="notice">ጥያቄዎች የሉም።</div>
 </div>
 </section>
+<section class="panel tab-page hidden" id="telebirrProofPage">
+<div class="row"><button type="button" class="secondary" id="backFromTelebirrProof">← ወደ Deposit ተመለስ</button><h2>🟢 Telebirr ክፍያ</h2></div>
+<div class="notice">
+<label for="telebirrFullName">ሙሉ ስም</label><input id="telebirrFullName" type="text" maxlength="80" style="width:100%;margin:8px 0;padding:12px">
+<label for="telebirrPhone">ስልክ ቁጥር</label><input id="telebirrPhone" type="tel" maxlength="24" style="width:100%;margin:8px 0;padding:12px">
+<label for="telebirrAmount">መጠን (ቢያንስ 40 ETB)</label><input id="telebirrAmount" type="number" min="40" style="width:100%;margin:8px 0;padding:12px">
+<label for="telebirrReference">Transaction ID</label><input id="telebirrReference" type="text" maxlength="100" style="width:100%;margin:8px 0;padding:12px">
+<label for="telebirrScreenshot">የክፍያ ስክሪንሾት</label><input id="telebirrScreenshot" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;margin:8px 0;padding:12px">
+<small>JPG, PNG, WEBP እስከ 4MB።</small>
+<button id="submitTelebirrProof" type="button">ማስረጃውን ለAdmin ላክ</button><div id="telebirrProofMessage" class="muted" role="status"></div>
+</div>
+<div class="notice">ስክሪንሾት ብቻ ክፍያን አያረጋግጥም። Admin በTelebirr በቀጥታ ካረጋገጠ በኋላ ብቻ ይወስናል።</div>
+</section>
 <section class="panel tab-page hidden" id="withdrawPage">
 <div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromWithdraw">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💸 WITHDRAW</h2></div>
 <div id="walletWithdrawPanel" class="wallet-extra"><h2 style="margin-top:16px">− ብር ማውጣት</h2>
@@ -2990,6 +3003,7 @@ function showWalletSubpage(page){
   document.querySelectorAll(".tab-page").forEach(el=>el.classList.add("hidden"));
   $("walletPage")?.classList.toggle("hidden",page!=="wallet");
   $("depositPage")?.classList.toggle("hidden",page!=="deposit");
+  $("telebirrProofPage")?.classList.toggle("hidden",page!=="telebirrProof");
   $("withdrawPage")?.classList.toggle("hidden",page!=="withdraw");
   document.body.classList.toggle("wallet-view",true);
   document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab==="wallet"));
@@ -3004,6 +3018,7 @@ $("walletDepositJump")?.addEventListener("click",()=>showWalletSubpage("deposit"
 $("homeDepositPlus")?.addEventListener("click",()=>showWalletSubpage("deposit"));
 $("walletWithdrawJump")?.addEventListener("click",()=>showWalletSubpage("withdraw"));
 $("backFromDeposit")?.addEventListener("click",()=>showWalletSubpage("wallet"));
+$("backFromTelebirrProof")?.addEventListener("click",()=>showWalletSubpage("deposit"));
 $("closeDeposit")?.addEventListener("click",()=>showTab("home"));
 $("backFromWithdraw")?.addEventListener("click",()=>showWalletSubpage("wallet"));
 $("walletHelp")?.addEventListener("click",()=>{window.open("https://t.me/alphaent2395","_blank","noopener,noreferrer");});
