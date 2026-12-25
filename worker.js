@@ -1071,7 +1071,18 @@ var worker_default = {
       headers.set("X-Verified-Referral-Start-Param", user.startParam);
       const forwarded = new Request(request, { headers });
       const id = env.BINGO_ROOM.idFromName("bingo-pro-demo-room");
-      return env.BINGO_ROOM.get(id).fetch(forwarded);
+      try {
+        // Await the Durable Object request so its failures are caught here and
+        // returned with CORS headers instead of becoming an opaque browser
+        // "Failed to fetch" network error.
+        return await env.BINGO_ROOM.get(id).fetch(forwarded);
+      } catch (roomError) {
+        console.error("BINGO_ROOM_FETCH_FAILED", url.pathname, roomError);
+        return json({
+          error: "የጨዋታ አገልጋይ ለጊዜው ምላሽ አልሰጠም። እንደገና ይሞክሩ።",
+          code: "GAME_SERVICE_UNAVAILABLE"
+        }, 503);
+      }
     } catch (e) {
       return json({
         error: e.message || "Authentication failed."
