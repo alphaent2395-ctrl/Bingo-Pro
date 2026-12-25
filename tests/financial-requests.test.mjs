@@ -348,3 +348,34 @@ test("player wallet reconciliation labels residuals as opening-balance review, n
   assert.equal(result.reviewCount, 4);
   assert.equal(result.missingWalletCount, 1);
 });
+
+
+test("platform ledger integrity audit flags missing identifiers, invalid wallet rows, and conflicting duplicate IDs", async () => {
+  const { auditPlatformLedgerIntegrity } = await import("../worker.js");
+  const audit = auditPlatformLedgerIntegrity(
+    [
+      { id: "same", type: "deposit_accepted", playerId: "1001", amount: 40, createdAt: 100 },
+      { type: "card_sale", playerId: "1001", grossAmount: 10, createdAt: 110 },
+      { id: "bad", type: "bingo_prize_paid", playerId: "1002", amount: "not-a-number", createdAt: 120 },
+      { id: "same", type: "deposit_accepted", playerId: "1001", amount: 45, createdAt: 100 }
+    ],
+    [
+      { id: "same", type: "deposit_accepted", playerId: "1001", amount: 40, createdAt: 100 }
+    ]
+  );
+  assert.equal(audit.entryCount, 5);
+  assert.equal(audit.missingIdCount, 1);
+  assert.equal(audit.missingPlayerIdCount, 0);
+  assert.equal(audit.invalidAmountCount, 1);
+  assert.equal(audit.conflictingIdCount, 1);
+  assert.deepEqual(audit.conflictingIds, ["same"]);
+});
+
+test("platform ledger integrity audit ignores identical archive and recent overlap", async () => {
+  const { auditPlatformLedgerIntegrity } = await import("../worker.js");
+  const entry = { id: "deposit-1", type: "deposit_accepted", playerId: "1001", amount: 40, createdAt: 100 };
+  const audit = auditPlatformLedgerIntegrity([entry], [entry]);
+  assert.equal(audit.conflictingIdCount, 0);
+  assert.equal(audit.missingIdCount, 0);
+  assert.equal(audit.invalidAmountCount, 0);
+});
