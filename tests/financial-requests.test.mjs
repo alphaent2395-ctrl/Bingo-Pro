@@ -580,3 +580,49 @@ test("wallet audit hash verification accepts a retained chain whose older predec
   assert.equal(result.boundaryUnverified,1);
   assert.deepEqual(result.tampered,[]);
 });
+
+
+test("withdrawal wallet reconciliation checks request status, transaction identity, type and amount", async () => {
+  const { reconcileWithdrawalWalletRecords } = await import("../worker.js");
+  const requests = [
+    { id: "w1", playerId: "1001", status: "pending", amount: 40 },
+    { id: "w2", playerId: "1001", status: "rejected", amount: 50 },
+    { id: "w3", playerId: "1001", status: "approved_pending_payout", amount: 60 },
+    { id: "w4", playerId: "1001", status: "paid", amount: 70 }
+  ];
+  const wallets = {
+    "1001": { transactions: [
+      { id: "w1", type: "withdrawal_pending", amount: 40 },
+      { id: "w2", type: "withdrawal_refund", amount: 50 },
+      { id: "w3", type: "withdrawal_approved", amount: 60 },
+      { id: "w4", type: "withdraw", amount: 70 }
+    ] }
+  };
+  const clean = reconcileWithdrawalWalletRecords(requests, wallets);
+  assert.equal(clean.checkedRequests, 4);
+  assert.equal(clean.mismatchCount, 0);
+
+  wallets["1001"].transactions[1].amount = 49;
+  wallets["1001"].transactions.push({ id: "w4", type: "withdraw", amount: 70 });
+  const audit = reconcileWithdrawalWalletRecords(requests, wallets);
+  assert.equal(audit.mismatchCount, 2);
+  assert.deepEqual(audit.mismatches.map(item => item.issue), [
+    "wallet_transaction_amount_mismatch",
+    "duplicate_wallet_transaction"
+  ]);
+});
+
+test("withdrawal wallet reconciliation accepts demo-approved withdrawals and flags missing wallet history", async () => {
+  const { reconcileWithdrawalWalletRecords } = await import("../worker.js");
+  const accepted = reconcileWithdrawalWalletRecords(
+    [{ id: "w5", playerId: "1002", status: "accepted", amount: 25 }],
+    { "1002": { transactions: [{ id: "w5", type: "withdraw", amount: 25 }] } }
+  );
+  assert.equal(accepted.mismatchCount, 0);
+  const missing = reconcileWithdrawalWalletRecords(
+    [{ id: "w6", playerId: "1003", status: "paid", amount: 30 }],
+    { "1003": { transactions: [] } }
+  );
+  assert.equal(missing.mismatchCount, 1);
+  assert.equal(missing.mismatches[0].issue, "missing_wallet_transaction");
+});
