@@ -1709,6 +1709,7 @@ body.game-live #gamePage #history{
 </section>
 <section class="panel tab-page hidden" id="adminPage">
 <div class="admin-heading"><div><div class="admin-eyebrow">ALPHA BINGO PRO</div><h2>🛠 Admin Dashboard</h2><p>የመቆጣጠሪያ ማዕከል</p></div><button id="adminRefresh" class="secondary" type="button">↻ ሁሉንም አድስ</button></div>
+<div id="adminIntegrityBanner" class="notice" role="status" aria-live="polite" style="margin:10px 0;border-left:4px solid #64748b">🔐 Wallet Audit ማረጋገጫ፦ ገና አልተፈተሸም።</div>
 <nav class="admin-quick-nav" aria-label="Admin sections"><a href="#adminAnalyticsSection">📊 Analytics</a><a href="#adminPlayersSection">👥 Players</a><a href="#adminActivitySection">🧾 Activity</a><a href="#agentDailyReportPage">🧑‍💼 Agent Report</a><a href="#adminFinanceSection">💰 Finance</a><a href="#adminWalletRequestsSection">💳 Wallet</a><a href="#adminAgentManagement">👤 Agents</a><a href="#adminCommissionManagement">📈 Commission</a><a href="#adminRoundControls">🎮 Rounds</a><a href="#adminRoundHistory">🗂 History</a></nav>
 <div id="adminArea" class="hidden">
 <section class="admin-section" id="adminAnalyticsSection"><h3>📊 Dashboard Analytics</h3><p class="muted">የተጫዋቾች፣ የጨዋታ ዙሮችና የWallet አጠቃላይ ሪፖርት። የWallet መጠኖች የሙከራ መዝገቦች ናቸው።</p><div class="admin-stats"><div class="notice">👥 ተጫዋቾች፦ <b id="analyticsPlayers">—</b></div><div class="notice">🆕 የተመዘገቡ፦ <b id="analyticsRegistered">—</b></div><div class="notice">🎮 በአሁኑ ዙር፦ <b id="analyticsRoundPlayers">—</b></div><div class="notice">🎟 የአሁኑ ዙር ካርዶች፦ <b id="analyticsRoundCards">—</b></div><div class="notice">🏁 የተጠናቀቁ ዙሮች፦ <b id="analyticsRounds">—</b></div><div class="notice">🏆 አሸናፊዎች፦ <b id="analyticsWinners">—</b></div><div class="notice">🧾 ባለፉት 7 ቀናት Admin ያደረጋቸው፦ <b id="analyticsActions">—</b></div></div><div class="notice">🔢 በአሁኑ ዙር የተጠሩ ቁጥሮች፦ <b id="analyticsCalls">0</b>/75</div><div id="analyticsPhase" class="notice" style="margin-top:8px">የዙር ሁኔታ፦ —</div><div id="analyticsActivityTypes" class="notice" style="margin-top:8px">የAdmin ተግባሮች ዝርዝር፦ —</div><button id="analyticsRefresh" class="secondary" type="button">↻ Analytics አድስ</button></section>
@@ -2242,6 +2243,7 @@ $("adminRefresh")?.addEventListener("click",async()=>{
   try{
     await refresh();
     await Promise.all([loadAdminHistory(),loadAdminDeposits(),loadAdminWithdrawals(),loadAdminPlatformLedger(),loadAdminAgents(),loadAgentApprovalHistory(),loadAdminActivity(),loadAdminPlayers(),loadAdminAnalytics()]);
+    await refreshAdminIntegrityBanner();
     say("✓ Admin Dashboard ታድሷል።");
   }finally{btn.disabled=false;}
 });
@@ -2460,6 +2462,30 @@ async function moderatePlayer(action,targetPlayerId){
 let walletAuditEntries=[];
 function walletAuditFilters(){
  return {from:$("walletAuditFrom")?.value||"",to:$("walletAuditTo")?.value||"",adminId:$("walletAuditAdmin")?.value.trim()||"",playerId:$("walletAuditPlayer")?.value.trim()||"",action:$("walletAuditAction")?.value||""};
+}
+async function refreshAdminIntegrityBanner(){
+ if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+ const el=$("adminIntegrityBanner");if(!el)return;
+ el.style.borderLeftColor="#64748b";
+ el.textContent="🔐 Wallet Audit Hash ሰንሰለት በማረጋገጥ ላይ...";
+ try{
+  const d=await api("/admin-wallet-audit-integrity",{});
+  const v=d.integrity||{},tampered=Array.isArray(v.tampered)?v.tampered:[];
+  const checked=Number(v.checked||0),legacy=Number(v.legacy||0);
+  if(tampered.length){
+   el.style.borderLeftColor="#dc2626";
+   el.textContent="⚠ ማስጠንቀቂያ፦ "+tampered.length+" የተጠረጠሩ/የተቀየሩ Wallet Audit መዝገቦች ተገኝተዋል። የተፈተሹ፦ "+checked+" · የቆዩ Hash የሌላቸው፦ "+legacy+" · IDs: "+tampered.map(x=>String(x)).join(", ");
+  }else if(v.ok){
+   el.style.borderLeftColor="#16a34a";
+   el.textContent="✓ Wallet Audit Hash ማረጋገጫ ተሳክቷል። የተፈተሹ፦ "+checked+" · የቆዩ Hash የሌላቸው፦ "+legacy+". "+(legacy?"የቆዩ መዝገቦች በHash አልተረጋገጡም።":"");
+  }else{
+   el.style.borderLeftColor="#d97706";
+   el.textContent="⚠ Wallet Audit ማረጋገጫ ሙሉ አይደለም። የተፈተሹ፦ "+checked+" · የቆዩ Hash የሌላቸው፦ "+legacy+" · "+String(v.note||"ውጤቱ አልተረጋገጠም።");
+  }
+ }catch(e){
+  el.style.borderLeftColor="#d97706";
+  el.textContent="⚠ Wallet Audit ማረጋገጥ አልተቻለም። ይህ ማለት ሰንሰለቱ ትክክል ነው ማለት አይደለም። "+String(e.message||e);
+ }
 }
 async function verifyWalletAuditIntegrity(){
  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
@@ -3275,7 +3301,7 @@ function showTab(tab){
         console.warn("Telegram fullscreen request failed",error);
       }
     }
-    loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadAdminPlatformLedger();loadAdminAgents();loadAgentApprovalHistory();loadAgentCommissionReport();
+    loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadAdminPlatformLedger();loadAdminAgents();loadAgentApprovalHistory();loadAgentCommissionReport();refreshAdminIntegrityBanner();
   }
   if(tab==="agent")loadAgentInbox();
   if(tab==="wallet"){refreshWalletView();}
