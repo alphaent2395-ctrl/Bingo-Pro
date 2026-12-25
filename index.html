@@ -1754,7 +1754,7 @@ body.game-live #gamePage #history{
 <p class="muted">የWithdrawal ጥያቄዎችን ከWallet እና Platform Ledger መዝገቦች ጋር ያመሳክራል። ይህ ምርመራ መዝገቦችን አይቀይርም።</p>
 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="runWithdrawalReconciliation" class="secondary" type="button">🔍 አሁን አመሳክር</button><span id="withdrawalReconciliationStatus" class="muted" role="status" aria-live="polite">ገና አልተፈተሸም።</span></div>
 <div id="withdrawalReconciliationSummary" class="admin-stats" style="margin-top:10px"></div>
-<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px"><input id="withdrawalAuditSearch" type="search" placeholder="በWithdrawal Request ID ፈልግ" aria-label="በWithdrawal Request ID ፈልግ"><input id="withdrawalAuditPlayerSearch" type="search" placeholder="በPlayer ID ፈልግ" aria-label="በPlayer ID ፈልግ"><button id="exportWithdrawalAuditFindings" class="secondary" type="button">⬇ የAudit ግኝቶች CSV</button></div><div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Audit</th><th>Request ID</th><th>Player ID</th><th>Status</th><th>የተገኘ ችግር</th></tr></thead><tbody id="withdrawalReconciliationRows"><tr><td colspan="5">ምርመራውን ለማስጀመር ቁልፉን ይጫኑ።</td></tr></tbody></table></div>
+<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px"><input id="withdrawalAuditSearch" type="search" placeholder="በWithdrawal Request ID ፈልግ" aria-label="በWithdrawal Request ID ፈልግ"><input id="withdrawalAuditPlayerSearch" type="search" placeholder="በPlayer ID ፈልግ" aria-label="በPlayer ID ፈልግ"><input id="withdrawalAuditAdminSearch" type="search" placeholder="በAdmin ID ፈልግ" aria-label="በAdmin ID ፈልግ"><button id="exportWithdrawalAuditFindings" class="secondary" type="button">⬇ የAudit ግኝቶች CSV</button></div><div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Audit</th><th>Request ID</th><th>Player ID</th><th>Status</th><th>የተገኘ ችግር</th></tr></thead><tbody id="withdrawalReconciliationRows"><tr><td colspan="5">ምርመራውን ለማስጀመር ቁልፉን ይጫኑ።</td></tr></tbody></table></div>
 <div class="notice" style="margin-top:14px">
  <h4>የAudit ግኝት የAdmin ግምገማ ማስታወሻ</h4>
  <p class="muted">ግምገማው በራሱ Wallet/Ledger አይቀይርም። የተደረገ Wallet Adjustment ካለ ትክክለኛ Operation ID በHash ይረጋገጣል።</p>
@@ -2940,7 +2940,7 @@ async function loadAdminWithdrawalReconciliation(){
    if(!unique.has(key))unique.set(key,item);
   }
   const items=[...unique.values()];
-  if(rows)rows.innerHTML=items.length?items.map(x=>'<tr data-audit-request="'+esc(x.requestId||"")+'" data-audit-player="'+esc(x.playerId||"")+'"><td>'+esc(x.auditType)+'</td><td>'+esc(x.requestId||"—")+'</td><td>'+esc(x.playerId||"—")+'</td><td>'+esc(x.status||"—")+'</td><td>'+esc(labels[x.issue]||x.issue||"—")+(x.action?' · '+esc(x.action):"")+(x.eventType?' · '+esc(x.eventType):"")+(x.count>1?' ('+Number(x.count)+'×)':"")+' <button type="button" class="secondary" data-withdrawal-audit-review="1" data-request-id="'+esc(x.requestId||"")+'" data-issue="'+esc(x.issue||"")+'">ግምገማ መዝግብ</button></td></tr>').join(""):'<tr><td colspan="5">✓ በተፈተሹት Wallet፣ Ledger እና Admin Activity መዝገቦች ልዩነት አልተገኘም።</td></tr>';
+  if(rows)rows.innerHTML=items.length?items.map(x=>'<tr data-audit-request="'+esc(x.requestId||"")+'" data-audit-player="'+esc(x.playerId||"")+'" data-audit-admin="'+esc(x.adminId||x.reviewedBy||x.actorId||"")+'"><td>'+esc(x.auditType)+'</td><td>'+esc(x.requestId||"—")+'</td><td>'+esc(x.playerId||"—")+'</td><td>'+esc(x.status||"—")+'</td><td>'+esc(labels[x.issue]||x.issue||"—")+(x.action?' · '+esc(x.action):"")+(x.eventType?' · '+esc(x.eventType):"")+(x.count>1?' ('+Number(x.count)+'×)':"")+' <button type="button" class="secondary" data-withdrawal-audit-review="1" data-request-id="'+esc(x.requestId||"")+'" data-issue="'+esc(x.issue||"")+'">ግምገማ መዝግብ</button></td></tr>').join(""):'<tr><td colspan="5">✓ በተፈተሹት Wallet፣ Ledger እና Admin Activity መዝገቦች ልዩነት አልተገኘም።</td></tr>';
   const reviewHistory=Array.isArray(data.auditReviews)?data.auditReviews:[];
   const historyEl=$("withdrawalAuditReviewHistory");
   const localDateKey=value=>{const d=new Date(Number(value)||0);return Number.isNaN(d.getTime())?"":d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
@@ -2982,13 +2982,16 @@ $("runWithdrawalReconciliation")?.addEventListener("click",loadAdminWithdrawalRe
 const filterWithdrawalAuditFindings=()=>{
  const q=String($("withdrawalAuditSearch")?.value||"").trim().toLowerCase();
  const player=String($("withdrawalAuditPlayerSearch")?.value||"").trim().toLowerCase();
+ const admin=String($("withdrawalAuditAdminSearch")?.value||"").trim().toLowerCase();
  $("withdrawalReconciliationRows")?.querySelectorAll("tr[data-audit-request]").forEach(row=>{
   row.hidden=(!!q&&!String(row.dataset.auditRequest||"").toLowerCase().includes(q))||
-   (!!player&&!String(row.dataset.auditPlayer||"").toLowerCase().includes(player));
+   (!!player&&!String(row.dataset.auditPlayer||"").toLowerCase().includes(player))||
+   (!!admin&&!String(row.dataset.auditAdmin||"").toLowerCase().includes(admin));
  });
 };
 $("withdrawalAuditSearch")?.addEventListener("input",filterWithdrawalAuditFindings);
 $("withdrawalAuditPlayerSearch")?.addEventListener("input",filterWithdrawalAuditFindings);
+$("withdrawalAuditAdminSearch")?.addEventListener("input",filterWithdrawalAuditFindings);
 const downloadAuditCsv=(filename,headers,records)=>{
  const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
  const csv="\uFEFF"+[headers,...records].map(row=>row.map(quote).join(",")).join("\r\n");
