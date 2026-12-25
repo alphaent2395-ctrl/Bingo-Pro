@@ -626,3 +626,33 @@ test("withdrawal wallet reconciliation accepts demo-approved withdrawals and fla
   assert.equal(missing.mismatchCount, 1);
   assert.equal(missing.mismatches[0].issue, "missing_wallet_transaction");
 });
+
+
+test("withdrawal activity reconciliation requires exactly one matching review and payout audit event", async () => {
+  const { reconcileWithdrawalActivityRecords } = await import("../worker.js");
+  const requests = [
+    { id: "r1", playerId: "1001", status: "rejected" },
+    { id: "r2", playerId: "1002", status: "accepted" },
+    { id: "r3", playerId: "1003", status: "approved_pending_payout" },
+    { id: "r4", playerId: "1004", status: "paid" }
+  ];
+  const events = [
+    { id: "a1", requestId: "r1", action: "withdrawal_request_reject" },
+    { id: "a2", requestId: "r2", action: "withdrawal_request_accept" },
+    { id: "a3", requestId: "r3", action: "withdrawal_request_accept" },
+    { id: "a4", requestId: "r4", action: "withdrawal_request_accept" },
+    { id: "a5", requestId: "r4", action: "withdrawal_marked_paid" }
+  ];
+  const clean = reconcileWithdrawalActivityRecords(requests, events);
+  assert.equal(clean.checkedRequests, 4);
+  assert.equal(clean.mismatchCount, 0);
+
+  events.push({ id: "a6", requestId: "r4", action: "withdrawal_marked_paid" });
+  events.splice(0, 1);
+  const audit = reconcileWithdrawalActivityRecords(requests, events);
+  assert.equal(audit.mismatchCount, 2);
+  assert.deepEqual(audit.mismatches.map(item => item.issue), [
+    "missing_admin_activity",
+    "duplicate_admin_activity"
+  ]);
+});
