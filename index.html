@@ -2974,6 +2974,13 @@ document.querySelectorAll("[data-payment-picker]").forEach(picker=>{
     select.value=card.dataset.paymentChoice;
     select.dispatchEvent(new Event("change",{bubbles:true}));
     sync();
+    if(select.id==="depositMethod" && card.dataset.paymentChoice==="DEMO-TELEBIRR"){
+      const u=tg && tg.initDataUnsafe ? tg.initDataUnsafe.user||{} : {};
+      const n=[u.first_name,u.last_name].filter(Boolean).join(" ");
+      if(n && !$("telebirrFullName").value) $("telebirrFullName").value=n;
+      const a=Number($("depositAmount").value||0); if(a>=40) $("telebirrAmount").value=String(a);
+      showWalletSubpage("telebirrProof");
+    }
   });
   sync();
 });
@@ -2993,6 +3000,20 @@ document.querySelectorAll("[data-copy-payment]").forEach(button=>{
   });
 });
 
+$("submitTelebirrProof")?.addEventListener("click",async()=>{
+ const b=$("submitTelebirrProof"),m=$("telebirrProofMessage"),f=$("telebirrScreenshot").files[0];
+ const fullName=$("telebirrFullName").value.trim(),phone=$("telebirrPhone").value.trim(),amount=Number($("telebirrAmount").value),reference=$("telebirrReference").value.trim();
+ if(!fullName||!phone||amount<40||!Number.isFinite(amount)||reference.length<4||!f){m.textContent="Please complete all fields.";return;}
+ if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>4194304){m.textContent="Choose JPG, PNG or WEBP up to 4 MB.";return;}
+ if(!initData){m.textContent="Open this Mini App from Telegram.";return;}
+ b.disabled=true;m.textContent="Sending proof...";
+ try{
+  const imageBase64=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result||"").split(",")[1]||"");rd.onerror=()=>reject(new Error("Could not read image."));rd.readAsDataURL(f);});
+  const response=await fetch(API_BASE+"/deposit-proof",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({fullName,phone,amount,reference,mime:f.type,imageBase64})});
+  const data=await response.json().catch(()=>({error:"Invalid server response"}));if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+  m.textContent="Proof sent to admin. Wait for independent payment verification.";$("telebirrReference").value="";$("telebirrScreenshot").value="";
+ }catch(e){m.textContent="Error: "+e.message;}finally{b.disabled=false;}
+});
 // Wallet balances are populated only from the authenticated server response.
 function paintWallet(){
   if($("demoBalance"))$("demoBalance").textContent="...";
