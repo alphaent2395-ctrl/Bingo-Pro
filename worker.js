@@ -552,7 +552,31 @@ async function reconcileWithdrawalAuditReviews(requests = [], reviews = [], oper
   const rows = Array.isArray(reviews) ? reviews : [];
   const mismatches = [];
   const adjustmentOwners = new Map();
+  const seenReviewIds = new Set();
+  const allowedIssues = new Set([
+    "withdrawal_wallet_missing", "missing_wallet_transaction", "duplicate_wallet_transaction",
+    "wallet_transaction_type_mismatch", "wallet_transaction_amount_mismatch",
+    "missing_admin_activity", "duplicate_admin_activity", "unexpected_admin_activity",
+    "missing_withdrawal_ledger_event", "duplicate_withdrawal_ledger_event",
+    "ledger_amount_mismatch", "duplicate_active_withdrawal_requests",
+    "unexpected_withdrawal_ledger_event"
+  ]);
+  const allowedResolutions = new Set(["investigating", "resolved_no_change", "wallet_adjustment_recorded"]);
   for (const review of rows) {
+    const reviewId = String(review.id || "");
+    if (!reviewId || seenReviewIds.has(reviewId)) {
+      mismatches.push({ issue: "withdrawal_audit_review_id_invalid", requestId: review.requestId || "", playerId: review.playerId || "", reviewId, status: review.resolution || review.status || "" });
+    }
+    if (reviewId) seenReviewIds.add(reviewId);
+    if (!allowedIssues.has(String(review.issue || ""))) {
+      mismatches.push({ issue: "withdrawal_audit_issue_invalid", requestId: review.requestId || "", playerId: review.playerId || "", reviewId, status: review.resolution || review.status || "" });
+    }
+    if (!allowedResolutions.has(String(review.resolution || ""))) {
+      mismatches.push({ issue: "withdrawal_audit_resolution_invalid", requestId: review.requestId || "", playerId: review.playerId || "", reviewId, status: review.resolution || "" });
+    }
+    if (String(review.reviewedBy || "") !== ADMIN_ID || !Number.isFinite(Number(review.reviewedAt)) || !String(review.note || "").trim()) {
+      mismatches.push({ issue: "withdrawal_audit_reviewer_metadata_invalid", requestId: review.requestId || "", playerId: review.playerId || "", reviewId, status: review.resolution || review.status || "" });
+    }
     const requestIds = [...new Set(String(review.requestId || "").split(",").map(value => value.trim()).filter(Boolean))];
     const matched = requestIds.map(id => requestMap.get(id)).filter(Boolean);
     if (!requestIds.length || matched.length !== requestIds.length) {
@@ -562,6 +586,9 @@ async function reconcileWithdrawalAuditReviews(requests = [], reviews = [], oper
     const playerIds = [...new Set(matched.map(item => String(item.playerId || "")))];
     if (playerIds.length !== 1 || playerIds[0] !== String(review.playerId || "")) {
       mismatches.push({ issue: "withdrawal_audit_player_mismatch", requestId: review.requestId || "", playerId: review.playerId || "", reviewId: review.id || "", status: review.resolution || review.status || "" });
+    }
+    if (review.resolution !== "wallet_adjustment_recorded" && review.operationId) {
+      mismatches.push({ issue: "withdrawal_audit_unexpected_operation", requestId: review.requestId || "", playerId: review.playerId || "", reviewId: review.id || "", operationId: String(review.operationId), status: review.resolution || "" });
     }
     if (review.resolution === "wallet_adjustment_recorded") {
       const operationId = String(review.operationId || "");
