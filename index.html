@@ -2367,7 +2367,7 @@ function getAgentReportRows(){
   const name=x.reviewerName||x.adminName||x.reviewerId||x.adminId||"ያልታወቀ";
   const id=x.reviewerId||x.adminId||"";
   const role=String(x.reviewerRole||"").toLowerCase();
-  if(role!=="agent"&&!x.reviewerId&&!x.assignedAgentId)return false;
+  if(role!=="agent")return false;
   const at=Number(x.at)||0;
   return (!q||(String(name)+" "+String(id)).toLowerCase().includes(q))&&at>=from&&at<=to;
  });
