@@ -3,7 +3,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 
 // worker.js
 var ADMIN_ID = "7838251296";
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation"]);
 function isAdminOnlyRouteAuthorized(pathname, userId) {
   return !ADMIN_ONLY_ROUTES.has(pathname) || String(userId) === ADMIN_ID;
 }
@@ -686,6 +686,7 @@ var worker_default = {
       "/admin-wallet",
       "/admin-wallet-audit",
       "/admin-wallet-audit-integrity",
+      "/admin-withdrawal-reconciliation",
       "/admin-platform-ledger",
       "/admin-ledger-close",
       "/admin-ledger-closes",
@@ -2360,6 +2361,70 @@ var BingoRoom = class {
         reason
       });
       return json(result, result.error ? 409 : 200);
+    }
+    if (url.pathname === "/admin-withdrawal-reconciliation") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      const result = await this.state.storage.transaction(async txn => {
+        const requests = await txn.get("withdrawalRequests") || [];
+        const recentLedger = await txn.get("platformLedger") || [];
+        const archiveMap = typeof txn.list === "function"
+          ? await txn.list({ prefix: "platformLedgerArchive:" })
+          : new Map();
+        const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+        const ledgerByIdentity = new Map();
+        for (const entry of [...archivedLedger, ...recentLedger]) {
+          const identity = entry.id || [entry.requestId, entry.type, entry.createdAt].join(":");
+          if (!ledgerByIdentity.has(identity)) ledgerByIdentity.set(identity, entry);
+        }
+        const ledger = [...ledgerByIdentity.values()];
+        const mismatches = [];
+        let checked = 0;
+        for (const req of requests) {
+          if (!req || !req.id) continue;
+          checked++;
+          const entries = ledger.filter(entry => String(entry.requestId || "") === String(req.id));
+          const types = entries.map(entry => entry.type);
+          const countType = type => types.filter(value => value === type).length;
+          if (countType("withdrawal_pending") !== 1) {
+            mismatches.push({ requestId: req.id, playerId: req.playerId, status: req.status, issue: countType("withdrawal_pending") === 0 ? "missing_pending_ledger" : "duplicate_pending_ledger" });
+          }
+          if (req.status === "rejected" && countType("withdrawal_refunded") !== 1) {
+            mismatches.push({ requestId: req.id, playerId: req.playerId, status: req.status, issue: countType("withdrawal_refunded") === 0 ? "missing_refund_ledger" : "duplicate_refund_ledger" });
+          }
+          if (["accepted", "approved_pending_payout", "paid"].includes(req.status) && countType("withdrawal_accepted") + countType("withdrawal_approved_pending_payout") !== 1) {
+            mismatches.push({ requestId: req.id, playerId: req.playerId, status: req.status, issue: "accepted_ledger_missing_or_duplicate" });
+          }
+          if (["pending", "rejected", "accepted", "approved_pending_payout", "paid"].includes(req.status) &&
+              entries.some(entry => Number(entry.amount) !== Number(req.amount))) {
+            mismatches.push({ requestId: req.id, playerId: req.playerId, status: req.status, issue: "ledger_amount_mismatch" });
+          }
+        }
+        const requestIds = new Set(requests.filter(req => req?.id).map(req => String(req.id)));
+        const duplicateGroups = new Map();
+        for (const entry of ledger) {
+          if (!entry.requestId || !requestIds.has(String(entry.requestId))) continue;
+          const key = String(entry.requestId) + ":" + String(entry.type);
+          duplicateGroups.set(key, (duplicateGroups.get(key) || 0) + 1);
+        }
+        for (const [key, count] of duplicateGroups) {
+          if (count > 1) {
+            const [requestId] = key.split(":");
+            const req = requests.find(item => String(item.id) === requestId);
+            mismatches.push({ requestId, playerId: req?.playerId || null, status: req?.status || "unknown", issue: "duplicate_ledger_event" });
+          }
+        }
+        return {
+          ok: true,
+          checkedRequests: checked,
+          ledgerEntriesChecked: ledger.length,
+          mismatchCount: mismatches.length,
+          mismatches: mismatches.slice(0, 200),
+          truncated: mismatches.length > 200,
+          checkedAt: Date.now(),
+          mode: "simulated"
+        };
+      });
+      return json(result);
     }
     if (url.pathname === "/confirm-withdrawal-paid") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
