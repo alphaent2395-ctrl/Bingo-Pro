@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots } from "../worker.js";
 
 test("financial request retention never drops pending or approved unpaid withdrawals", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -189,7 +189,7 @@ test("incremental lifetime ledger totals remain accurate when detailed history i
 });
 
 test("admin-only platform and finance routes reject every non-admin identity", () => {
-  for (const route of ["/admin-platform-ledger", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-wallet", "/admin-withdrawals", "/admin-deposits", "/admin-history"]) {
+  for (const route of ["/admin-platform-ledger", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-wallet", "/admin-withdrawals", "/admin-deposits", "/admin-history"]) {
     assert.equal(isAdminOnlyRouteAuthorized(route, "111111"), false, route);
     assert.equal(isAdminOnlyRouteAuthorized(route, "7838251296"), true, route);
   }
@@ -763,4 +763,24 @@ test("withdrawal audit review reconciliation detects broken request and adjustme
     "withdrawal_audit_review_id_invalid",
     "withdrawal_audit_resolution_invalid"
   ]);
+});
+
+
+test("withdrawal audit snapshots are built from stored reconciliation data and history merges archives", async () => {
+  const values = new Map();
+  const txn = {
+    get: async key => values.get(key),
+    list: async ({ prefix }) => new Map([...values.entries()].filter(([key]) => key.startsWith(prefix)))
+  };
+  const audit = await buildWithdrawalReconciliationInTransaction(txn, true);
+  assert.equal(audit.ok, true);
+  assert.equal(audit.mode, "simulated");
+  assert.equal(audit.checkedRequests, 0);
+  assert.equal(audit.mismatchCount, 0);
+  const older = { id: "snapshot-old", checkedAt: 100, mismatchCount: 2 };
+  const newer = { id: "snapshot-new", checkedAt: 200, mismatchCount: 0 };
+  values.set("withdrawalAuditSnapshots", [newer]);
+  values.set("withdrawalAuditSnapshotArchive:2026-12", [older, newer]);
+  const history = await getWithdrawalAuditSnapshots(txn);
+  assert.deepEqual(history.map(item => item.id), ["snapshot-new", "snapshot-old"]);
 });
