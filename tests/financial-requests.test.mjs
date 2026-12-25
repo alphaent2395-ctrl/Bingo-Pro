@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit } from "../worker.js";
 
 test("financial request retention never drops pending or approved unpaid withdrawals", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -445,4 +445,23 @@ test("wallet adjustment audit trims reason and rounds amounts to cents", () => {
   assert.equal(entry.reason, "reviewed correction");
   assert.equal(entry.balanceBefore, 20.01);
   assert.equal(entry.balanceAfter, 9.88);
+});
+
+
+test("wallet adjustment audit hash chain detects edits and preserves legacy boundary", async () => {
+  const oldest = buildWalletAdjustmentAuditEntry({operationId:"old",playerId:"1234",action:"add",amount:10,adminId:"9",reason:"legacy row",balanceBefore:0,balanceAfter:10,createdAt:100});
+  const middle = buildWalletAdjustmentAuditEntry({operationId:"middle",playerId:"1234",action:"subtract",amount:2,adminId:"9",reason:"test debit",balanceBefore:10,balanceAfter:8,createdAt:200});
+  middle.previousHash = "LEGACY_UNVERIFIED";
+  middle.hash = await createWalletAuditHash(middle);
+  const newest = buildWalletAdjustmentAuditEntry({operationId:"newest",playerId:"1234",action:"add",amount:3,adminId:"9",reason:"test credit",balanceBefore:8,balanceAfter:11,createdAt:300});
+  newest.previousHash = middle.hash;
+  newest.hash = await createWalletAuditHash(newest);
+  const verified = await verifyWalletAdjustmentAudit([newest,middle,oldest]);
+  assert.equal(verified.ok,true);
+  assert.equal(verified.checked,2);
+  assert.equal(verified.legacy,1);
+  const altered = {...newest,amount:300};
+  const failed = await verifyWalletAdjustmentAudit([altered,middle,oldest]);
+  assert.equal(failed.ok,false);
+  assert.deepEqual(failed.tampered,["newest"]);
 });
