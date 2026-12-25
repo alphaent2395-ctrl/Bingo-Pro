@@ -2872,7 +2872,7 @@ async function loadAdminWithdrawalReconciliation(){
   const auditReviewItems=Array.isArray(data.auditReviewMismatches)?data.auditReviewMismatches:[];
   const walletIssues=new Set(["missing_wallet_transaction","duplicate_wallet_transaction","wallet_transaction_type_mismatch","wallet_transaction_amount_mismatch","withdrawal_wallet_missing"]);
   const activityIssues=new Set(["missing_admin_activity","duplicate_admin_activity","unexpected_admin_activity"]);
-  const reviewIssues=new Set(["withdrawal_audit_request_missing","withdrawal_audit_player_mismatch","withdrawal_audit_adjustment_link_invalid","withdrawal_audit_adjustment_reused"]);
+  const reviewIssues=new Set(["withdrawal_audit_request_missing","withdrawal_audit_player_mismatch","withdrawal_audit_adjustment_link_invalid","withdrawal_audit_adjustment_reused","withdrawal_audit_review_id_invalid","withdrawal_audit_issue_invalid","withdrawal_audit_resolution_invalid","withdrawal_audit_reviewer_metadata_invalid","withdrawal_audit_unexpected_operation"]);
   const ledgerItems=allItems.filter(x=>!walletIssues.has(x.issue)&&!activityIssues.has(x.issue)&&!reviewIssues.has(x.issue));
   const total=Number(data.mismatchCount??(ledgerItems.length+walletItems.length+activityItems.length));
   if(summary)summary.innerHTML=[
@@ -2906,7 +2906,12 @@ async function loadAdminWithdrawalReconciliation(){
    withdrawal_audit_request_missing:"የAudit ግምገማው የሚያመለክተው Withdrawal ጥያቄ ጎድሏል",
    withdrawal_audit_player_mismatch:"የAudit ግምገማ ተጫዋች ID አልተዛመደም",
    withdrawal_audit_adjustment_link_invalid:"የWallet Adjustment Hash/Operation ማስረጃ ተበላሽቷል",
-   withdrawal_audit_adjustment_reused:"አንድ Wallet Adjustment ለብዙ Withdrawal ጥያቄዎች ተጠቅሟል"
+   withdrawal_audit_adjustment_reused:"አንድ Wallet Adjustment ለብዙ Withdrawal ጥያቄዎች ተጠቅሟል",
+   withdrawal_audit_review_id_invalid:"የAudit Review ID ጎድሏል ወይም ተደግሟል",
+   withdrawal_audit_issue_invalid:"የAudit Issue ኮድ ትክክል አይደለም",
+   withdrawal_audit_resolution_invalid:"የAudit Resolution ሁኔታ ትክክል አይደለም",
+   withdrawal_audit_reviewer_metadata_invalid:"የAdmin ገምጋሚ መረጃ/ቀን/ማብራሪያ አልተሟላም",
+   withdrawal_audit_unexpected_operation:"ከWallet Adjustment ውጭ Operation ID ተመዝግቧል"
   };
   const combined=[
    ...ledgerItems.map(x=>({...x,auditType:"Ledger"})),
