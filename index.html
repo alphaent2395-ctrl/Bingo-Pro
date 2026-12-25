@@ -2940,6 +2940,7 @@ async function loadAdminWithdrawalReconciliation(){
    if(!unique.has(key))unique.set(key,item);
   }
   const items=[...unique.values()];
+  if(rows)rows.dataset.auditCheckedAt=String(data.checkedAt||Date.now());
   if(rows)rows.innerHTML=items.length?items.map(x=>'<tr data-audit-request="'+esc(x.requestId||"")+'" data-audit-player="'+esc(x.playerId||"")+'" data-audit-admin="'+esc(x.adminId||x.reviewedBy||x.actorId||"")+'"><td>'+esc(x.auditType)+'</td><td>'+esc(x.requestId||"—")+'</td><td>'+esc(x.playerId||"—")+'</td><td>'+esc(x.status||"—")+'</td><td>'+esc(labels[x.issue]||x.issue||"—")+(x.action?' · '+esc(x.action):"")+(x.eventType?' · '+esc(x.eventType):"")+(x.count>1?' ('+Number(x.count)+'×)':"")+' <button type="button" class="secondary" data-withdrawal-audit-review="1" data-request-id="'+esc(x.requestId||"")+'" data-issue="'+esc(x.issue||"")+'">ግምገማ መዝግብ</button></td></tr>').join(""):'<tr><td colspan="5">✓ በተፈተሹት Wallet፣ Ledger እና Admin Activity መዝገቦች ልዩነት አልተገኘም።</td></tr>';
   const reviewHistory=Array.isArray(data.auditReviews)?data.auditReviews:[];
   const historyEl=$("withdrawalAuditReviewHistory");
@@ -3004,8 +3005,10 @@ $("exportWithdrawalAuditFindings")?.addEventListener("click",()=>{
  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
  const visible=[...($("withdrawalReconciliationRows")?.querySelectorAll("tr[data-audit-request]:not([hidden])")||[])];
  if(!visible.length){alert("ለማውረድ የሚታይ የAudit ግኝት የለም።");return;}
- const records=visible.map(row=>[...row.cells].map((cell,index)=>{const copy=cell.cloneNode(true);copy.querySelectorAll("button").forEach(button=>button.remove());return copy.innerText.trim();}));
- downloadAuditCsv("alpha-bingo-withdrawal-audit-findings.csv",["Audit","Request ID","Player ID","Status","Issue"],records);
+ const checkedAt=new Date(Number($("withdrawalReconciliationRows")?.dataset.auditCheckedAt)||Date.now()).toISOString();
+ const exportedAt=new Date().toISOString();
+ const records=visible.map(row=>[...row.cells].map(cell=>{const copy=cell.cloneNode(true);copy.querySelectorAll("button").forEach(button=>button.remove());return copy.innerText.trim();}).concat([row.dataset.auditAdmin||"",checkedAt,exportedAt,String(user?.id||"")]));
+ downloadAuditCsv("alpha-bingo-withdrawal-audit-findings.csv",["Audit","Request ID","Player ID","Status","Issue","Admin ID (if recorded)","Reconciliation checked at (UTC)","CSV exported at (UTC)","Exported by Admin ID"],records);
 });
 $("exportWithdrawalAuditReviewHistory")?.addEventListener("click",()=>{
  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
