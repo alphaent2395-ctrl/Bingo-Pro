@@ -41,17 +41,18 @@ test("deposit amount boundaries are enforced in ETB", () => {
   }
 });
 
-test("withdrawal lifecycle permits only one review and one approved-to-paid transition", async () => {
-  const { canTransitionWithdrawal } = await import("../worker.js");
+test("withdrawal lifecycle permits only one review and one approved-to-paid transition", () => {
   const statuses = ["pending", "accepted", "approved_pending_payout", "paid", "rejected", "unknown"];
   for (const status of statuses) {
     assert.equal(canTransitionWithdrawal(status, "review"), status === "pending", "review: " + status);
     assert.equal(canTransitionWithdrawal(status, "confirm_paid"), status === "approved_pending_payout", "confirm paid: " + status);
   }
+  for (const action of ["review", "confirm_paid", "unknown_action"]) {
+    assert.equal(canTransitionWithdrawal("paid", action), false, "paid is terminal: " + action);
+    assert.equal(canTransitionWithdrawal("rejected", action), false, "rejected is terminal: " + action);
+  }
   assert.equal(canTransitionWithdrawal("approved_pending_payout", "review"), false);
-  assert.equal(canTransitionWithdrawal("paid", "confirm_paid"), false);
   assert.equal(canTransitionWithdrawal("pending", "confirm_paid"), false);
-  assert.equal(canTransitionWithdrawal("approved_pending_payout", "unknown_action"), false);
 });
 
 test("approved but unpaid withdrawals still count as unresolved", () => {
@@ -161,6 +162,11 @@ test("finance review follows explicit reassignment and blocks inactive prior age
   assert.match(financeReviewAuthorizationError("3001", request, assignments, agents), /assigned/i);
   agents["3002"].active = false;
   assert.match(financeReviewAuthorizationError("3002", request, assignments, agents), /Not authorized/i);
+});
+
+test("payout confirmation is admin-only", () => {
+  assert.equal(isAdminOnlyRouteAuthorized("/confirm-withdrawal-paid", "7838251296"), true);
+  assert.equal(isAdminOnlyRouteAuthorized("/confirm-withdrawal-paid", "111111"), false);
 });
 
 test("player finance request routes are not blocked by the admin-only gateway", () => {
