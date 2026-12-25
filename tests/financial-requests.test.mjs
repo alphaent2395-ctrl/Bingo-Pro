@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger } from "../worker.js";
 
 test("financial request retention never drops pending or approved unpaid withdrawals", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -326,4 +326,25 @@ test("agent commission report filters accepted withdrawals by decision timestamp
   const result = filterAgentAcceptedWithdrawals(withdrawals, "3001", assignments, inRange);
   assert.deepEqual(result.map(row => row.id), ["in", "current-assignment"]);
   assert.deepEqual(filterAgentAcceptedWithdrawals(withdrawals, "3002", assignments, timestamp => Number(timestamp || 0) >= 150 && Number(timestamp || 0) <= 300).map(row => row.id), ["reassigned"]);
+});
+
+test("player wallet reconciliation labels residuals as opening-balance review, not proven mismatches", () => {
+  const active = { "1001": { balance: 120 }, "1002": { balance: 0 }, "1003": { balance: 55 } };
+  const legacy = { "1004": { balance: 20 } };
+  const ledger = new Map([
+    ["1001", { credits: 100, debits: 30, entries: 4 }],
+    ["1002", { credits: 0, debits: 0, entries: 2 }],
+    ["1003", { credits: 0, debits: 0, entries: 0 }],
+    ["1005", { credits: 40, debits: 0, entries: 1 }]
+  ]);
+  const result = reconcilePlayerWalletLedger(["1001", "1002", "1003", "1004", "1005"], active, legacy, ledger);
+  const byId = Object.fromEntries(result.reconciliation.map(row => [row.playerId, row]));
+  assert.equal(byId["1001"].difference, 50);
+  assert.equal(byId["1001"].status, "opening_balance_review");
+  assert.equal(byId["1002"].status, "matched");
+  assert.equal(byId["1003"].status, "no_ledger_history");
+  assert.equal(byId["1004"].status, "no_ledger_history");
+  assert.equal(byId["1005"].status, "missing_wallet");
+  assert.equal(result.reviewCount, 4);
+  assert.equal(result.missingWalletCount, 1);
 });
