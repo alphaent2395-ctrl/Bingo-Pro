@@ -2857,7 +2857,7 @@ async function loadAdminDeposits(){
     const list=Array.isArray(data.requests)?data.requests:[];
     const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";
     const statusLabel={pending:"በመጠባበቅ ላይ (ሙከራ)",approved:"በሙከራ ተፈቅዷል",accepted:"በሙከራ ተፈቅዷል",rejected:"በሙከራ ተከልክሏል"};
-    $("adminDepositRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{const status=String(r.status||"pending");const action=status==="pending"?' <div class="row" style="margin-top:8px"><button data-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">✓ Accept / አጽድቅ · ብር ጨምር</button><button data-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>':"";return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br><span class="badge">ሙከራ</span> '+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(statusLabel[status]||status)+'</b><br>ሙከራ Ref: '+escapeHtml(r.reference||"—")+(r.proof?.messageId?'<br><b>Telegram ማስረጃ #'+escapeHtml(r.proof.messageId)+'</b>':"")+'<br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+'</span>'+action+'</div>';}).join(""):"የሙከራ Deposit ጥያቄዎች የሉም။";
+    $("adminDepositRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{const status=String(r.status||"pending");const action=status==="pending"?' <div class="row" style="margin-top:8px"><button data-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">✓ Accept / አጽድቅ · ብር ጨምር</button><button data-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>':"";return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br><span class="badge">ሙከራ</span> '+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(statusLabel[status]||status)+'</b><br>ሙከራ Ref: '+escapeHtml(r.reference||"—")+(r.proof?.imageDataUrl?'<br><b>የክፍያ ማስረጃ</b><br><a href="'+escapeHtml(r.proof.imageDataUrl)+'" target="_blank" rel="noopener"><img src="'+escapeHtml(r.proof.imageDataUrl)+'" alt="Deposit proof" loading="lazy" style="display:block;max-width:min(100%,420px);max-height:420px;object-fit:contain;border-radius:12px;margin:8px 0;border:1px solid var(--border)"></a>': '<br><span class="muted">ስክሪንሾት አልተያያዘም።</span>')+'<br><span class="muted">ከ'+escapeHtml(r.proof?.paymentMethod||methodLabel(r.method))+' · '+escapeHtml(r.proof?.payerName||r.playerName||"")+' · '+escapeHtml(r.proof?.payerPhone||"")+'</span><br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+'</span>'+action+'</div>';}).join(""):"የሙከራ Deposit ጥያቄዎች የሉም။";
   }catch(e){$("adminDepositRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
 }
 $("refreshAdminDeposits")?.addEventListener("click",loadAdminDeposits);
@@ -3730,6 +3730,16 @@ document.querySelectorAll("[data-copy-payment]").forEach(button=>{
   });
 });
 
+async function compressDepositProof(file){
+ const dataUrl=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result||""));rd.onerror=()=>reject(new Error("ፎቶውን ማንበብ አልተቻለም።"));rd.readAsDataURL(file);});
+ const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("የፎቶው ቅርጽ ሊከፈት አልቻለም።"));img.src=dataUrl;});
+ const scale=Math.min(1,1400/Math.max(image.naturalWidth,image.naturalHeight));
+ const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+ canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
+ const compressed=canvas.toDataURL("image/jpeg",0.76).split(",")[1]||"";
+ if(compressed.length>1800000)throw new Error("ፎቶው በጣም ትልቅ ነው፤ እባክዎ ትንሽ ስክሪንሹት ይምረጡ።");
+ return compressed;
+}
 $("submitTelebirrProof")?.addEventListener("click",async()=>{
  const b=$("submitTelebirrProof"),m=$("telebirrProofMessage"),f=$("telebirrScreenshot").files[0];
  const fullName=$("telebirrFullName").value.trim(),phone=$("telebirrPhone").value.trim(),amount=Number($("telebirrAmount").value),reference=$("telebirrReference").value.trim();
@@ -3738,10 +3748,10 @@ $("submitTelebirrProof")?.addEventListener("click",async()=>{
  if(!initData){m.textContent="Open this Mini App from Telegram.";return;}
  b.disabled=true;m.textContent="Sending proof...";
  try{
-  const imageBase64=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result||"").split(",")[1]||"");rd.onerror=()=>reject(new Error("Could not read image."));rd.readAsDataURL(f);});
+  const imageBase64=await compressDepositProof(f);
   const response=await fetch(API_BASE+"/deposit-proof",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({fullName,phone,amount,reference,mime:f.type,imageBase64})});
   const data=await response.json().catch(()=>({error:"Invalid server response"}));if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
-  m.textContent=data.notificationSent===false?"Deposit request saved. Admin can review it; Telegram photo notification failed, but the request is still in the Admin queue.":"Deposit request saved and proof sent to Admin. Wait for verification.";$("telebirrReference").value="";$("telebirrScreenshot").value="";
+  m.textContent="Deposit request saved. Your screenshot is now available in Admin → Wallet → Deposit Requests for review.";$("telebirrReference").value="";$("telebirrScreenshot").value="";
  }catch(e){m.textContent="Error: "+e.message;}finally{b.disabled=false;}
 });
 async function sendBankDepositProof(prefix,method,recipient){
@@ -3753,10 +3763,10 @@ async function sendBankDepositProof(prefix,method,recipient){
  if(!initData){m.textContent="ከTelegram Mini App ውስጥ ይክፈቱ።";return;}
  b.disabled=true;m.textContent="ጥያቄው በመላክ ላይ...";
  try{
-  const imageBase64=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result||"").split(",")[1]||"");rd.onerror=()=>reject(new Error("ፎቶውን ማንበብ አልተቻለም።"));rd.readAsDataURL(file);});
+  const imageBase64=await compressDepositProof(file);
   const response=await fetch(API_BASE+"/deposit-proof",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({fullName:"Alfa Tewele Tesfay",phone:recipient,amount,reference,mime:file.type,imageBase64,paymentMethod:method})});
   const data=await response.json().catch(()=>({error:"Server response error"}));if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
-  m.textContent=data.notificationSent===false?"ጥያቄዎ ተመዝግቧል። Telegram ማሳወቂያው ባይሄድም Admin ዝርዝር ውስጥ ይታያል።":"የብር ጥያቄዎ ተመዝግቦ ማስረጃው ለAdmin ተልኳል። ማረጋገጫ ይጠብቁ።";$(prefix+"Reference").value="";f.value="";
+  m.textContent="ጥያቄዎ ተመዝግቧል። ስክሪንሹቱ Admin → Wallet → Deposit Requests ውስጥ ይታያል። ማረጋገጫ ይጠብቁ።";$(prefix+"Reference").value="";f.value="";
  }catch(e){m.textContent="ስህተት፦ "+e.message;}finally{b.disabled=false;}
 }
 $("submitCbeBirrProof")?.addEventListener("click",()=>sendBankDepositProof("cbeBirr","CBEBirr","0936402055"));
