@@ -2370,11 +2370,11 @@ async function loadMyWithdrawalRequests(){
     const statusLabel=s=>({pending:"በAdmin ግምገማ ላይ",accepted:"ተፈቅዷል",approved:"ተፈቅዷል",rejected:"ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b>'+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";
   }catch(e){$("myWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም።";}
 }
-async function sendWithdrawalRequest(prefix,method){
+async function sendWithdrawalRequest(prefix,method,buttonId){
   const amount=Number($(prefix+"Amount").value);
   const accountName=$(prefix+"Name").value.trim();
   const account=$(prefix+"Account").value.trim();
-  const message=$(prefix+"Message"),button=$("submit"+prefix+"Withdrawal");
+  const message=$(prefix+"Message"),button=$(buttonId);
   if(!Number.isFinite(amount)||amount<=0||amount>5000){message.textContent="❌ ከ0 በላይ እና እስከ 5,000 ብር ያስገቡ።";return;}
   if(accountName.length<2||account.length<6){message.textContent="❌ ሙሉ ስምና ትክክለኛ የሂሳብ/ስልክ ቁጥር ያስገቡ።";return;}
   button.disabled=true;message.textContent="ጥያቄው በመላክ ላይ...";
@@ -2388,9 +2388,9 @@ async function sendWithdrawalRequest(prefix,method){
   }catch(e){message.textContent="❌ "+e.message;}
   finally{button.disabled=false;}
 }
-$("submitTelebirrWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("telebirrWithdraw","DEMO-TELEBIRR"));
-$("submitCbeBirrWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("cbeBirrWithdraw","DEMO-CBEBIRR"));
-$("submitCbeBankWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("cbeBankWithdraw","DEMO-CBE"));
+$("submitTelebirrWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("telebirrWithdraw","DEMO-TELEBIRR","submitTelebirrWithdrawal"));
+$("submitCbeBirrWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("cbeBirrWithdraw","DEMO-CBEBIRR","submitCbeBirrWithdrawal"));
+$("submitCbeBankWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("cbeBankWithdraw","DEMO-CBE","submitCbeBankWithdrawal"));
 async function loadAdminWithdrawals(){
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
   try{
@@ -2406,7 +2406,7 @@ async function loadAdminWithdrawals(){
        const reviewer=r.reviewedBy?'<br>ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+' · '+escapeHtml(r.reviewerRole||""):"";
        const reason=r.reviewReason?'<br>ምክንያት: '+escapeHtml(r.reviewReason):"";
        const date=new Date(r.createdAt||0);
-       return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br>'+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(labels[status]||status||"ያልታወቀ")+'</b><br><b>ቀሪ ብር: '+Number(r.currentBalance||0).toFixed(2)+'</b><br><span class="muted">'+(Number.isNaN(date.getTime())?"—":date.toLocaleString())+reviewer+reason+'</span>'+action+'</div>';
+       return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br>'+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(labels[status]||status||"ያልታወቀ")+'</b><br><b>ተቀባይ: '+escapeHtml(r.accountName||"—")+'</b><br><b>ሂሳብ/ስልክ: '+escapeHtml(r.account||"—")+'</b><br><b>ቀሪ ብር: '+Number(r.currentBalance||0).toFixed(2)+'</b><br><span class="muted">'+(Number.isNaN(date.getTime())?"—":date.toLocaleString())+reviewer+reason+'</span>'+action+'</div>';
     }).join(""):"የWithdrawal ታሪክ የለም።";
   }catch(e){$("adminWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
 }
