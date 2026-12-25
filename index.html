@@ -11,12 +11,11 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#15345d,#061126 58%,#030916);color:var(--text);font-family:Arial,sans-serif}
 header{text-align:center;padding:15px;background:#07152f;border-bottom:1px solid var(--line)}.brand{font-size:24px;font-weight:900;color:#ffdf8a;letter-spacing:2px}
 /* Desktop Telegram mini-app window controls */
-.desktop-window-controls{display:none}
-body.desktop-app-controls header#appHeader{position:sticky;top:0;z-index:1000;display:flex;align-items:center;justify-content:center;min-height:62px;padding:10px 76px}
-body.desktop-app-controls .desktop-window-controls{display:flex!important;position:fixed;right:14px;top:10px;z-index:2147483000;gap:7px;align-items:center}
-body.desktop-app-controls .desktop-window-controls button{display:inline-flex!important;align-items:center;justify-content:center;width:38px;height:36px;min-height:36px;padding:0;border:1px solid #456080;border-radius:8px;background:#142c4b;color:#fff;font-size:23px;line-height:1}
-body.desktop-app-controls .desktop-window-controls #appCloseBtn{background:#6e2938;border-color:#a54a5c}
-body.desktop-app-controls .desktop-window-controls button:hover{filter:brightness(1.25)}
+.desktop-window-controls{display:flex!important;position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:2147483000;gap:7px;align-items:center}
+header#appHeader{position:relative;display:flex;align-items:center;justify-content:center;min-height:62px;padding:10px 150px 10px 12px}
+.desktop-window-controls button{display:inline-flex!important;align-items:center;justify-content:center;width:38px;height:36px;min-height:36px;padding:0;border:1px solid #456080;border-radius:8px;background:#142c4b;color:#fff;font-size:23px;line-height:1}
+.desktop-window-controls #appCloseBtn{background:#6e2938;border-color:#a54a5c}
+.desktop-window-controls button:hover{filter:brightness(1.25)}
 body.desktop-minimized main,body.desktop-minimized #bottomNav{display:none!important}
 body.desktop-minimized header#appHeader{justify-content:space-between;min-height:48px;padding:6px 14px}
 body.desktop-minimized header#appHeader .brand{font-size:16px;letter-spacing:1px}
@@ -3913,7 +3912,6 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh()
  const close=document.getElementById("appCloseBtn");
  if(desktop())document.body.classList.add("desktop-app-controls");
  function setMinimized(value){
-  if(!desktop())return;
   document.body.classList.toggle("desktop-minimized",value);
   minimize?.classList.toggle("hidden",value);
   restore?.classList.toggle("hidden",!value);
