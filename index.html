@@ -1522,6 +1522,9 @@ body.desktop-minimized header#appHeader .brand{display:none!important}
 body.desktop-minimized header#appHeader .desktop-window-controls{position:static!important;transform:none!important;margin-left:auto!important;display:flex!important}
 body.desktop-minimized main,body.desktop-minimized #bottomNav{display:none!important}
 
+/* Make every available picker tile receive pointer input in embedded desktop webviews. */
+#homePage #cardGrid{position:relative!important;z-index:5!important;pointer-events:auto!important;}
+#homePage #cardGrid .tile{position:relative!important;z-index:1!important;pointer-events:auto!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent;}
 </style>
 </head>
 <body>
@@ -2297,6 +2300,22 @@ async function choose(id){
     say("❌ "+e.message);
     await Promise.all([refresh(),loadWallet()]);
   }
+}
+// Capture card taps at document level as a fallback for Telegram Desktop/WebView hit-testing.
+if(!window.__bingoCardTapCapture){
+  window.__bingoCardTapCapture=true;
+  document.addEventListener("click",event=>{
+    const tile=event.target?.closest?.("#cardGrid .tile");
+    if(!tile)return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    if(tile.disabled){say("ይህ ካርድ ተወስዷል ወይም ለመምረጥ አልተፈቀደም።");return;}
+    const id=Number(tile.dataset.id);
+    if(!Number.isInteger(id)||id<1||id>600){say("የካርድ ቁጥሩ ትክክል አይደለም።");return;}
+    if(selected.includes(id))removeCard(id);
+    else choose(id);
+  },true);
 }
 // Card taps are bound directly to each button in addCards for WebView compatibility.
 
