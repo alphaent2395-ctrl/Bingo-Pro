@@ -75,18 +75,19 @@ function hasUnresolvedFinancialRequest(deposits = [], withdrawals = [], playerId
 function retainHistory(records) {
   return (Array.isArray(records) ? records : []).slice(0, HISTORY_LIMIT);
 }
+async function appendAdminActivityInTransaction(txn, entry) {
+  const record = { id: crypto.randomUUID(), at: Date.now(), ...entry };
+  const logs = await txn.get("adminActivityLog") || [];
+  logs.unshift(record);
+  await txn.put("adminActivityLog", logs.slice(0, 2000));
+  const stamp = new Date(record.at);
+  const key = "adminActivityArchive:" + stamp.getUTCFullYear() + "-" + String(stamp.getUTCMonth() + 1).padStart(2, "0");
+  const archive = await txn.get(key) || [];
+  archive.unshift(record);
+  await txn.put(key, archive);
+}
 async function appendAdminActivity(storage, entry) {
-  await storage.transaction(async txn => {
-    const record = { id: crypto.randomUUID(), at: Date.now(), ...entry };
-    const logs = await txn.get("adminActivityLog") || [];
-    logs.unshift(record);
-    await txn.put("adminActivityLog", logs.slice(0, 2000));
-    const stamp = new Date(record.at);
-    const key = "adminActivityArchive:" + stamp.getUTCFullYear() + "-" + String(stamp.getUTCMonth() + 1).padStart(2, "0");
-    const archive = await txn.get(key) || [];
-    archive.unshift(record);
-    await txn.put(key, archive);
-  });
+  await storage.transaction(txn => appendAdminActivityInTransaction(txn, entry));
 }
 var CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -2354,17 +2355,18 @@ var BingoRoom = class {
         history.unshift({ id: crypto.randomUUID(), requestId: req.id, type: "withdrawal", method: req.method || "", playerId: req.playerId, playerName: req.playerName, amount: req.amount, decision, assignedAgentId: assignedAgentIdAtReview || null, assignedAgentName: agentAtReview?.name || (assignedAgentIdAtReview ? "Agent " + assignedAgentIdAtReview : "Unassigned"), reviewerId: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reason, at: reviewedAt });
         await txn.put("agentApprovalHistory", history.slice(0, 1000));
         await txn.put("withdrawalRequests", requests);
+        await appendAdminActivityInTransaction(txn, {
+          adminId: userId, adminName: userName,
+          action: "withdrawal_request_" + decision,
+          targetPlayerId: req.playerId,
+          amount: req.amount,
+          requestId: req.id,
+          method: req.method,
+          reviewerRole: isAdmin ? "admin" : "agent",
+          reason,
+          mode: "simulated"
+        });
         return { ok: true, request: requests[idx], balance: wallet.balance || 0 };
-      });
-      if (result.ok) await appendAdminActivity(this.state.storage, {
-        adminId: userId, adminName: userName,
-        action: "withdrawal_request_" + decision,
-        targetPlayerId: result.request.playerId,
-        amount: result.request.amount,
-        requestId: result.request.id,
-        method: result.request.method,
-        reviewerRole: userId === ADMIN_ID ? "admin" : "agent",
-        reason
       });
       return json(result, result.error ? 409 : 200);
     }
@@ -2462,18 +2464,18 @@ var BingoRoom = class {
         await txn.put(walletStoreKey, wallets);
         await txn.put("withdrawalRequests", requests);
         await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_accepted", mode: demoMode ? "simulated" : "live", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, pendingAlreadyReleased: true, method: req.method, reviewedBy: req.reviewedBy || null, paidBy: userId, paidByName: userName, createdAt: paidAt });
+        await appendAdminActivityInTransaction(txn, {
+          adminId: userId, adminName: userName,
+          action: "withdrawal_marked_paid",
+          targetPlayerId: req.playerId,
+          amount: req.amount,
+          requestId: req.id,
+          method: req.method,
+          reviewerRole: "admin",
+          mode: demoMode ? "simulated" : "live",
+          reason: demoMode ? "Simulated withdrawal completion" : "Admin confirmed payout"
+        });
         return { ok: true, request: requests[idx] };
-      });
-      if (result.ok) await appendAdminActivity(this.state.storage, {
-        adminId: userId, adminName: userName,
-        action: "withdrawal_marked_paid",
-        targetPlayerId: result.request.playerId,
-        amount: result.request.amount,
-        requestId: result.request.id,
-        method: result.request.method,
-        reviewerRole: "admin",
-        mode: demoMode ? "simulated" : "live",
-        reason: demoMode ? "Simulated withdrawal completion" : "Admin confirmed payout"
       });
       return json(result, result.error ? 409 : 200);
     }
