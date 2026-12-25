@@ -2857,7 +2857,7 @@ async function loadAdminDeposits(){
     const list=Array.isArray(data.requests)?data.requests:[];
     const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";
     const statusLabel={pending:"በመጠባበቅ ላይ (ሙከራ)",approved:"በሙከራ ተፈቅዷል",accepted:"በሙከራ ተፈቅዷል",rejected:"በሙከራ ተከልክሏል"};
-    $("adminDepositRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{const status=String(r.status||"pending");const action=status==="pending"?' <div class="row" style="margin-top:8px"><button data-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">✓ Accept / አጽድቅ · ብር ጨምር</button><button data-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>':"";return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br><span class="badge">ሙከራ</span> '+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(statusLabel[status]||status)+'</b><br>ሙከራ Ref: '+escapeHtml(r.reference||"—")+'<br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+'</span>'+action+'</div>';}).join(""):"የሙከራ Deposit ጥያቄዎች የሉም။";
+    $("adminDepositRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{const status=String(r.status||"pending");const action=status==="pending"?' <div class="row" style="margin-top:8px"><button data-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">✓ Accept / አጽድቅ · ብር ጨምር</button><button data-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>':"";return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br><span class="badge">ሙከራ</span> '+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(statusLabel[status]||status)+'</b><br>ሙከራ Ref: '+escapeHtml(r.reference||"—")+(r.proof?.messageId?'<br><b>Telegram ማስረጃ #'+escapeHtml(r.proof.messageId)+'</b>':"")+'<br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+'</span>'+action+'</div>';}).join(""):"የሙከራ Deposit ጥያቄዎች የሉም။";
   }catch(e){$("adminDepositRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
 }
 $("refreshAdminDeposits")?.addEventListener("click",loadAdminDeposits);
@@ -3741,7 +3741,7 @@ $("submitTelebirrProof")?.addEventListener("click",async()=>{
   const imageBase64=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result||"").split(",")[1]||"");rd.onerror=()=>reject(new Error("Could not read image."));rd.readAsDataURL(f);});
   const response=await fetch(API_BASE+"/deposit-proof",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({fullName,phone,amount,reference,mime:f.type,imageBase64})});
   const data=await response.json().catch(()=>({error:"Invalid server response"}));if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
-  m.textContent="Proof sent to admin. Wait for independent payment verification.";$("telebirrReference").value="";$("telebirrScreenshot").value="";
+  m.textContent="Deposit request saved and proof sent to Admin. Wait for verification.";$("telebirrReference").value="";$("telebirrScreenshot").value="";
  }catch(e){m.textContent="Error: "+e.message;}finally{b.disabled=false;}
 });
 async function sendBankDepositProof(prefix,method,recipient){
@@ -3756,7 +3756,7 @@ async function sendBankDepositProof(prefix,method,recipient){
   const imageBase64=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result||"").split(",")[1]||"");rd.onerror=()=>reject(new Error("ፎቶውን ማንበብ አልተቻለም።"));rd.readAsDataURL(file);});
   const response=await fetch(API_BASE+"/deposit-proof",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({fullName:"Alfa Tewele Tesfay",phone:recipient,amount,reference,mime:file.type,imageBase64,paymentMethod:method})});
   const data=await response.json().catch(()=>({error:"Server response error"}));if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
-  m.textContent="የብር ጥያቄዎ ለAdmin ተልኳል። ማረጋገጫ ይጠብቁ።";$(prefix+"Reference").value="";f.value="";
+  m.textContent="የብር ጥያቄዎ ተመዝግቦ ማስረጃው ለAdmin ተልኳል። ማረጋገጫ ይጠብቁ።";$(prefix+"Reference").value="";f.value="";
  }catch(e){m.textContent="ስህተት፦ "+e.message;}finally{b.disabled=false;}
 }
 $("submitCbeBirrProof")?.addEventListener("click",()=>sendBankDepositProof("cbeBirr","CBEBirr","0936402055"));
