@@ -3,7 +3,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 
 // worker.js
 var ADMIN_ID = "7838251296";
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review"]);
 function isAdminOnlyRouteAuthorized(pathname, userId) {
   return !ADMIN_ONLY_ROUTES.has(pathname) || String(userId) === ADMIN_ID;
 }
@@ -885,6 +885,7 @@ var worker_default = {
       "/admin-wallet-audit",
       "/admin-wallet-audit-integrity",
       "/admin-withdrawal-reconciliation",
+      "/admin-withdrawal-audit-review",
       "/admin-platform-ledger",
       "/admin-ledger-close",
       "/admin-ledger-closes",
@@ -2616,7 +2617,39 @@ var BingoRoom = class {
           mode: "simulated"
         };
       });
-      return json(result);
+      return json({ ...result, auditReviews: (await this.state.storage.get("withdrawalAuditReviews") || []).slice(0, 200) });
+    }
+    if (url.pathname === "/admin-withdrawal-audit-review") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      const requestId = String(body.requestId || "").trim().slice(0, 240);
+      const issue = String(body.issue || "").trim().slice(0, 100);
+      const note = String(body.note || "").trim().slice(0, 500);
+      if (!requestId || !/^[a-z0-9_]{3,100}$/i.test(issue) || note.length < 5) {
+        return json({ error: "Request ID፣ የAudit ችግር እና ቢያንስ 5 ፊደል ያለው ማብራሪያ ያስፈልጋል።" }, 400);
+      }
+      const result = await this.state.storage.transaction(async txn => {
+        const requests = await txn.get("withdrawalRequests") || [];
+        const requestIds = requestId.split(",").map(value => value.trim()).filter(Boolean);
+        if (!requestIds.some(id => requests.some(item => String(item.id) === id))) {
+          return { error: "Withdrawal request not found." };
+        }
+        const records = await txn.get("withdrawalAuditReviews") || [];
+        const record = {
+          id: crypto.randomUUID(), requestId, issue, note,
+          reviewedBy: userId, reviewedByName: userName, reviewedAt: Date.now(),
+          mode: "simulated", status: "reviewed"
+        };
+        records.unshift(record);
+        await txn.put("withdrawalAuditReviews", records.slice(0, 1000));
+        await appendAdminActivityInTransaction(txn, {
+          adminId: userId, adminName: userName,
+          action: "withdrawal_audit_reviewed",
+          requestId, auditIssue: issue, reason: note,
+          reviewerRole: "admin", mode: "simulated"
+        });
+        return { ok: true, record };
+      });
+      return json(result, result.error ? 404 : 200);
     }
     if (url.pathname === "/confirm-withdrawal-paid") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
