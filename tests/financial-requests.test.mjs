@@ -656,3 +656,13 @@ test("withdrawal activity reconciliation requires exactly one matching review an
     "duplicate_admin_activity"
   ]);
 });
+
+
+test("withdrawal ledger reconciliation retains duplicate active request checks", async () => {
+  const { reconcileWithdrawalLedgerRecords } = await import("../worker.js");
+  const result = reconcileWithdrawalLedgerRecords([
+    { id: "active-1", playerId: "1010", status: "pending", amount: 20 },
+    { id: "active-2", playerId: "1010", status: "approved_pending_payout", amount: 30 }
+  ], []);
+  assert.equal(result.mismatches.some(item => item.issue === "duplicate_active_withdrawal_requests"), true);
+});
