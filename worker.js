@@ -2036,11 +2036,14 @@ var BingoRoom = class {
           if (previousFingerprint &&
               (previousFingerprint.playerId !== targetId ||
                previousFingerprint.action !== action ||
-               previousFingerprint.amount !== amount)) {
+               previousFingerprint.amount !== amount ||
+               previousFingerprint.reason !== reason)) {
             return { error: "ይህ Operation ID ለሌላ የWallet ተግባር ተጠቅሟል።" };
           }
           const replayWallet = wallets[targetId] || { balance: 0, transactions: [] };
-          return { ...(previousOperation.response || previousOperation), transactions: replayWallet.transactions || [] };
+          const auditRows = await txn.get("adminWalletAdjustmentAudit") || [];
+          const replayAudit = auditRows.find(entry => entry.operationId === operationId) || null;
+          return { ...(previousOperation.response || previousOperation), transactions: replayWallet.transactions || [], adjustment: replayAudit };
         }
         const wallet = wallets[targetId] || { balance: 0, transactions: [] };
         if (action === "get") { const adjustments = await txn.get("adminWalletAdjustmentAudit") || []; return { ok: true, playerId: targetId, balance: wallet.balance || 0, transactions: wallet.transactions || [], adjustments: adjustments.filter(entry => entry.playerId === targetId).slice(0, 100) }; }
@@ -2085,7 +2088,7 @@ var BingoRoom = class {
         const response = { ok: true, playerId: targetId, balance: wallet.balance, balanceBefore, balanceAfter: next, transactions: wallet.transactions, adjustment: auditEntry };
         processedOps[operationId] = {
           fingerprint: operationFingerprint,
-          response: { ok: true, playerId: targetId, balance: wallet.balance },
+          response: { ok: true, playerId: targetId, balance: wallet.balance, balanceBefore, balanceAfter: next },
           createdAt: now
         };
         await txn.put("adminWalletOperations", processedOps);
