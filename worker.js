@@ -413,6 +413,40 @@ function mergePlatformLedgerEntries(...collections) {
 }
 __name(mergePlatformLedgerEntries, "mergePlatformLedgerEntries");
 
+function reconcilePlayerWalletLedger(playerIds, activeWallets = {}, legacyWallets = {}, ledgerByPlayer = new Map()) {
+  const reconciliation = [];
+  let reviewCount = 0;
+  let missingWalletCount = 0;
+  for (const playerId of playerIds || []) {
+    const hasActiveWallet = Object.prototype.hasOwnProperty.call(activeWallets, playerId);
+    const wallet = hasActiveWallet ? activeWallets[playerId] : legacyWallets[playerId];
+    const walletBalance = wallet && Number.isFinite(Number(wallet.balance))
+      ? Math.round(Number(wallet.balance) * 100) / 100 : null;
+    const recorded = ledgerByPlayer.get(String(playerId)) || { credits: 0, debits: 0, entries: 0 };
+    const ledgerNet = Math.round((Number(recorded.credits || 0) - Number(recorded.debits || 0)) * 100) / 100;
+    const difference = walletBalance === null ? null : Math.round((walletBalance - ledgerNet) * 100) / 100;
+    // A non-zero residual is not a proven mismatch: no per-player opening balance
+    // is stored for legacy activity that predates complete ledger tracking.
+    const status = walletBalance === null ? "missing_wallet"
+      : Number(recorded.entries || 0) === 0 ? "no_ledger_history"
+      : Math.abs(difference) > 0.01 ? "opening_balance_review" : "matched";
+    if (status !== "matched") reviewCount++;
+    if (walletBalance === null) missingWalletCount++;
+    reconciliation.push({
+      playerId: String(playerId), walletBalance,
+      ledgerCredits: Math.round(Number(recorded.credits || 0) * 100) / 100,
+      ledgerDebits: Math.round(Number(recorded.debits || 0) * 100) / 100,
+      ledgerNet, difference, ledgerEntryCount: Number(recorded.entries || 0), status
+    });
+  }
+  reconciliation.sort((a, b) =>
+    (b.status === "matched" ? 0 : 1) - (a.status === "matched" ? 0 : 1) ||
+    Math.abs(Number(b.difference) || 0) - Math.abs(Number(a.difference) || 0)
+  );
+  return { reconciliation, reviewCount, missingWalletCount };
+}
+__name(reconcilePlayerWalletLedger, "reconcilePlayerWalletLedger");
+
 function summarizePlatformLedger(ledger) {
   const totals = (Array.isArray(ledger) ? ledger : []).reduce((sum, item) => {
     const amount = Number(item.amount) || 0;
@@ -1880,39 +1914,16 @@ var BingoRoom = class {
         ledgerByPlayer.set(playerId, current);
       }
       const reconciliationIds = new Set([...playerIds, ...ledgerByPlayer.keys()]);
-      const playerReconciliation = [];
-      let playerMismatchCount = 0;
-      let playerMissingWalletCount = 0;
-      for (const playerId of reconciliationIds) {
-        const hasActiveWallet = Object.prototype.hasOwnProperty.call(activeWallets, playerId);
-        const wallet = hasActiveWallet ? activeWallets[playerId] : legacyWallets[playerId];
-        const walletBalance = wallet && Number.isFinite(Number(wallet.balance))
-          ? Math.round(Number(wallet.balance) * 100) / 100 : null;
-        const recorded = ledgerByPlayer.get(playerId) || { credits: 0, debits: 0, entries: 0 };
-        const playerLedgerNet = Math.round((recorded.credits - recorded.debits) * 100) / 100;
-        const difference = walletBalance === null ? null : Math.round((walletBalance - playerLedgerNet) * 100) / 100;
-        const mismatch = difference === null || Math.abs(difference) > 0.01;
-        if (mismatch) playerMismatchCount++;
-        if (walletBalance === null) playerMissingWalletCount++;
-        playerReconciliation.push({
-          playerId,
-          walletBalance,
-          ledgerCredits: Math.round(recorded.credits * 100) / 100,
-          ledgerDebits: Math.round(recorded.debits * 100) / 100,
-          ledgerNet: playerLedgerNet,
-          difference,
-          ledgerEntryCount: recorded.entries,
-          status: walletBalance === null ? "missing_wallet" : (Math.abs(difference) > 0.01 ? "review" : "matched")
-        });
-      }
-      playerReconciliation.sort((a, b) =>
-        (b.status === "review" ? 1 : 0) - (a.status === "review" ? 1 : 0) ||
-        Math.abs(Number(b.difference) || 0) - Math.abs(Number(a.difference) || 0)
-      );
+      const playerAudit = reconcilePlayerWalletLedger(reconciliationIds, activeWallets, legacyWallets, ledgerByPlayer);
+      const playerReconciliation = playerAudit.reconciliation;
+      const playerReviewCount = playerAudit.reviewCount;
+      const playerMismatchCount = 0;
+      const playerMissingWalletCount = playerAudit.missingWalletCount;
       const walletAudit = {
         playerReconciliation,
         playerReconciliationTotal: playerReconciliation.length,
         playerMismatchCount,
+        playerReviewCount,
         playerMissingWalletCount,
         playerReconciliationNote: "Per-player differences are read-only review flags. Old wallet activity before complete ledger tracking may cause a residual; do not treat a residual alone as proof of missing money.",
         walletCount,
@@ -2688,7 +2699,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
