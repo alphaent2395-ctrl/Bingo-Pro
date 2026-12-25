@@ -3906,7 +3906,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh()
 /* Desktop-only mini-app minimize, restore and close controls. */
 (function(){
  const telegramDesktop=()=>String(window.Telegram?.WebApp?.platform||"").toLowerCase().includes("tdesktop");
- const desktop=()=>telegramDesktop()||window.matchMedia("(min-width: 769px)").matches||window.matchMedia("(hover:hover) and (pointer:fine)").matches;
+ const desktopOS=()=>/Win|Mac|Linux|X11/i.test(String(navigator.platform||""))&&!/Android|iPhone|iPad|Mobile/i.test(String(navigator.userAgent||""));
+ const desktop=()=>telegramDesktop()||desktopOS()||window.matchMedia("(min-width: 769px)").matches||window.matchMedia("(hover:hover) and (pointer:fine)").matches;
  const minimize=document.getElementById("appMinimizeBtn");
  const restore=document.getElementById("appRestoreBtn");
  const close=document.getElementById("appCloseBtn");
