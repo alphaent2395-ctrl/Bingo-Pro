@@ -287,6 +287,20 @@ function isValidWithdrawalAmount(amount) {
 }
 __name(isValidWithdrawalAmount, "isValidWithdrawalAmount");
 
+function buildWalletAdjustmentAuditEntry(input = {}) {
+  return {
+    id: String(input.operationId || ""), operationId: String(input.operationId || ""),
+    playerId: String(input.playerId || ""), action: input.action === "add" ? "credit" : "debit",
+    amount: Math.round((Number(input.amount) || 0) * 100) / 100,
+    adminId: String(input.adminId || ""), adminName: String(input.adminName || ""),
+    reason: String(input.reason || "").trim().slice(0, 240),
+    balanceBefore: Math.round((Number(input.balanceBefore) || 0) * 100) / 100,
+    balanceAfter: Math.round((Number(input.balanceAfter) || 0) * 100) / 100,
+    createdAt: Number(input.createdAt) || Date.now(), mode: "simulated"
+  };
+}
+__name(buildWalletAdjustmentAuditEntry, "buildWalletAdjustmentAuditEntry");
+
 function addPlatformLedgerEntry(totals, item) {
   const next = { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, referralBonuses: 0, signupBonuses: 0, agentCommissionPaid: 0, agentCommissionAccrued: 0, ...(totals || {}) };
   const amount = Number(item.amount) || 0;
@@ -2004,8 +2018,10 @@ var BingoRoom = class {
       const action = String(body.action || "");
       const amount = Math.round(Number(body.amount) * 100) / 100;
       const operationId = String(body.operationId || "");
+      const reason = String(body.reason || "").trim().slice(0, 240);
       if (!/^\d{4,20}$/.test(targetId) || !["get", "add", "subtract"].includes(action)) return json({ error: "የተጫዋች ID ወይም ተግባር ትክክል አይደለም።" }, 400);
-      if (action !== "get" && (!Number.isFinite(amount) || amount <= 0 || amount > 1000000 || !/^[a-f0-9-]{36}$/i.test(operationId))) return json({ error: "ትክክለኛ መጠን ወይም Operation ID ያስገቡ።" }, 400);
+      if (action !== "get" && !demoMode) return json({ error: "Wallet ማስተካከያ በሙከራ ሁኔታ ብቻ ይፈቀዳል።" }, 403);
+      if (action !== "get" && (!Number.isFinite(amount) || amount <= 0 || amount > 1000000 || !/^[a-f0-9-]{36}$/i.test(operationId) || reason.length < 5)) return json({ error: "መጠን፣ Operation ID እና ቢያንስ 5 ፊደል ያለው ምክንያት ያስገቡ።" }, 400);
       const result = await this.state.storage.transaction(async txn => {
         const walletStoreKey = demoMode ? "demoWallets" : "wallets";
         const wallets = await txn.get(walletStoreKey) || {};
@@ -2013,7 +2029,7 @@ var BingoRoom = class {
         const now = Date.now();
         // Financial operation IDs must remain reserved permanently. Expiring
         // these records could let a delayed retry apply the same wallet change twice.
-        const operationFingerprint = { playerId: targetId, action, amount };
+        const operationFingerprint = { playerId: targetId, action, amount, reason };
         const previousOperation = action !== "get" ? processedOps[operationId] : null;
         if (previousOperation) {
           const previousFingerprint = previousOperation.fingerprint;
@@ -2027,17 +2043,22 @@ var BingoRoom = class {
           return { ...(previousOperation.response || previousOperation), transactions: replayWallet.transactions || [] };
         }
         const wallet = wallets[targetId] || { balance: 0, transactions: [] };
-        if (action === "get") return { ok: true, playerId: targetId, balance: wallet.balance || 0, transactions: wallet.transactions || [] };
+        if (action === "get") { const adjustments = await txn.get("adminWalletAdjustmentAudit") || []; return { ok: true, playerId: targetId, balance: wallet.balance || 0, transactions: wallet.transactions || [], adjustments: adjustments.filter(entry => entry.playerId === targetId).slice(0, 100) }; }
+        const balanceBefore = Math.round((Number(wallet.balance) || 0) * 100) / 100;
         const delta = action === "add" ? amount : -amount;
-        const next = Math.round(((Number(wallet.balance) || 0) + delta) * 100) / 100;
+        const next = Math.round((balanceBefore + delta) * 100) / 100;
         if (next < 0) return { error: "በWallet ውስጥ በቂ ቀሪ ሂሳብ የለም።" };
         wallet.balance = next;
         wallet.transactions = [{
           id: operationId,
           type: action === "add" ? "admin_adjustment" : "withdraw",
           amount,
-          note: action === "add" ? "Admin wallet credit" : "Admin wallet debit",
+          note: reason,
+          reason,
+          balanceBefore,
+          balanceAfter: next,
           adminId: userId,
+          adminName: userName,
           operationId,
           createdAt: now
         }, ...(wallet.transactions || [])].slice(0, 100);
@@ -2050,10 +2071,18 @@ var BingoRoom = class {
           amount,
           playerId: targetId,
           adminId: userId,
+          adminName: userName,
+          reason,
+          balanceBefore,
+          balanceAfter: next,
           createdAt: now
         };
         await appendPlatformLedger(txn, ledgerEntry);
-        const response = { ok: true, playerId: targetId, balance: wallet.balance, transactions: wallet.transactions };
+        const auditEntry = buildWalletAdjustmentAuditEntry({ operationId, playerId: targetId, action, amount, adminId: userId, adminName: userName, reason, balanceBefore, balanceAfter: next, createdAt: now });
+        const adjustmentAudit = await txn.get("adminWalletAdjustmentAudit") || [];
+        adjustmentAudit.unshift(auditEntry);
+        await txn.put("adminWalletAdjustmentAudit", adjustmentAudit.slice(0, 5000));
+        const response = { ok: true, playerId: targetId, balance: wallet.balance, balanceBefore, balanceAfter: next, transactions: wallet.transactions, adjustment: auditEntry };
         processedOps[operationId] = {
           fingerprint: operationFingerprint,
           response: { ok: true, playerId: targetId, balance: wallet.balance },
@@ -2062,7 +2091,7 @@ var BingoRoom = class {
         await txn.put("adminWalletOperations", processedOps);
         return response;
       });
-      if (result.ok && action !== "get") await appendAdminActivity(this.state.storage, { adminId: userId, adminName: userName, action: action === "add" ? "demo_wallet_credit" : "demo_wallet_debit", targetPlayerId: targetId, amount, note: "Demo wallet adjustment only" });
+      if (result.ok && action !== "get") await appendAdminActivity(this.state.storage, { adminId: userId, adminName: userName, action: action === "add" ? "demo_wallet_credit" : "demo_wallet_debit", targetPlayerId: targetId, amount, reason, balanceBefore: result.balanceBefore, balanceAfter: result.balanceAfter, operationId, mode: "simulated", note: reason });
       return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/review-deposit") {
@@ -2747,7 +2776,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
