@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger } from "../worker.js";
 
 test("financial request retention never drops pending or approved unpaid withdrawals", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -378,4 +378,40 @@ test("platform ledger integrity audit ignores identical archive and recent overl
   assert.equal(audit.conflictingIdCount, 0);
   assert.equal(audit.missingIdCount, 0);
   assert.equal(audit.invalidAmountCount, 0);
+});
+
+
+test("player wallet ledger aggregation ignores non-wallet finance events", () => {
+  const ledger = aggregatePlayerWalletLedger([
+    { type: "deposit_accepted", playerId: "1001", amount: 50 },
+    { type: "card_sale", playerId: "1001", grossAmount: 10 },
+    { type: "agent_commission_accrued", playerId: "1001", amount: 5 },
+    { type: "withdrawal_pending", amount: 3 },
+    { type: "bingo_prize_paid", playerId: "1002", amount: 20 }
+  ]);
+  assert.deepEqual(ledger.get("1001"), { credits: 50, debits: 10, entries: 2 });
+  assert.deepEqual(ledger.get("1002"), { credits: 20, debits: 0, entries: 1 });
+  assert.equal(ledger.has(""), false);
+});
+
+test("player wallet reconciliation detects a mismatch only when a ledger opening balance exists", () => {
+  const active = {
+    "1001": { balance: 120, ledgerOpeningBalance: 50 },
+    "1002": { balance: 130 }
+  };
+  const ledger = new Map([
+    ["1001", { credits: 80, debits: 10, entries: 3 }],
+    ["1002", { credits: 80, debits: 0, entries: 2 }]
+  ]);
+  const result = reconcilePlayerWalletLedger(["1001", "1002"], active, {}, ledger);
+  const byId = Object.fromEntries(result.reconciliation.map(row => [row.playerId, row]));
+  assert.equal(byId["1001"].expectedBalance, 120);
+  assert.equal(byId["1001"].difference, 0);
+  assert.equal(byId["1001"].status, "matched");
+  assert.equal(byId["1002"].status, "opening_balance_review");
+  assert.equal(result.mismatchCount, 0);
+  active["1001"].balance = 121;
+  const mismatch = reconcilePlayerWalletLedger(["1001"], active, {}, ledger);
+  assert.equal(mismatch.reconciliation[0].status, "verified_mismatch");
+  assert.equal(mismatch.mismatchCount, 1);
 });
