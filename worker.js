@@ -72,6 +72,26 @@ function hasUnresolvedFinancialRequest(deposits = [], withdrawals = [], playerId
   return (Array.isArray(deposits) && deposits.some(r => String(r.playerId) === id && r.status === "pending")) ||
     (Array.isArray(withdrawals) && withdrawals.some(r => String(r.playerId) === id && ["pending", "approved_pending_payout"].includes(r.status)));
 }
+function findDuplicateActiveWithdrawals(requests = []) {
+  const byPlayer = new Map();
+  for (const request of Array.isArray(requests) ? requests : []) {
+    if (!request || !["pending", "approved_pending_payout"].includes(request.status)) continue;
+    const playerId = String(request.playerId || "");
+    if (!playerId) continue;
+    if (!byPlayer.has(playerId)) byPlayer.set(playerId, []);
+    byPlayer.get(playerId).push(request);
+  }
+  return [...byPlayer.entries()]
+    .filter(([, rows]) => rows.length > 1)
+    .map(([playerId, rows]) => ({
+      playerId,
+      requestIds: rows.map(row => String(row.id || "")).filter(Boolean),
+      statuses: rows.map(row => row.status),
+      count: rows.length
+    }));
+}
+__name(findDuplicateActiveWithdrawals, "findDuplicateActiveWithdrawals");
+
 function retainHistory(records) {
   return (Array.isArray(records) ? records : []).slice(0, HISTORY_LIMIT);
 }
@@ -2427,6 +2447,15 @@ var BingoRoom = class {
             mismatches.push({ requestId: req.id, playerId: req.playerId, status: req.status, issue: "ledger_amount_mismatch" });
           }
         }
+        for (const duplicate of findDuplicateActiveWithdrawals(requests)) {
+          mismatches.push({
+            requestId: duplicate.requestIds.join(","),
+            playerId: duplicate.playerId,
+            status: duplicate.statuses.join(","),
+            issue: "duplicate_active_withdrawal_requests",
+            count: duplicate.count
+          });
+        }
         const requestIds = new Set(requests.filter(req => req?.id).map(req => String(req.id)));
         const duplicateGroups = new Map();
         for (const entry of ledger) {
@@ -2952,7 +2981,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
