@@ -1037,47 +1037,15 @@ var worker_default = {
             amount, reference,
             proofPaymentMethod: methodLabel,
             proofPayerName: fullName,
-            proofPayerPhone: phone
+            proofPayerPhone: phone,
+            proofMime: mime,
+            proofImageBase64: encoded
           })
         }));
         const queued = await queuedResponse.json().catch(() => ({ error: "Deposit request storage returned an invalid response." }));
         if (!queuedResponse.ok || !queued.ok) return json({ error: queued.error || "Deposit request could not be saved for Admin review." }, queuedResponse.status || 502);
 
-        const token = env.TELEGRAM_BOT_TOKEN;
-        if (!token) return json({ ok: true, queued: true, requestId: queued.request.id, notificationSent: false, warning: "ጥያቄው ተቀምጧል፤ Telegram Bot ግን አልተዋቀረም።" });
-        try {
-          const raw = atob(encoded);
-          if (raw.length > 6 * 1024 * 1024) throw new Error("ፎቶው ከ6MB በላይ ነው።");
-          const binary = new Uint8Array(raw.length);
-          for (let i = 0; i < raw.length; i++) binary[i] = raw.charCodeAt(i);
-          const form = new FormData();
-          form.set("chat_id", ADMIN_ID);
-          form.set("caption", [
-            "የ" + methodLabel + " ብር ጥያቄ",
-            "የተቀባይ ስም: " + fullName,
-            (methodLabel === "CBE Bank" ? "የሂሳብ ቁጥር: " : "የተቀባይ ስልክ: ") + phone,
-            "መጠን: " + amount.toFixed(2) + " ETB",
-            "Transaction ID: " + reference,
-            "Telegram ID: " + user.id,
-            "Admin ጥያቄ ID: " + queued.request.id,
-            "ማስታወሻ: በ" + methodLabel + " መተግበሪያ/የባንክ መዝገብ በቀጥታ ያረጋግጡ፤ ስክሪንሾት ብቻ የክፍያ ማረጋገጫ አይደለም።"
-          ].join("\n"));
-          form.set("photo", new Blob([binary], { type: mime }), "payment-proof." + (mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg"));
-          const response = await fetch("https://api.telegram.org/bot" + token + "/sendPhoto", { method: "POST", body: form });
-          const telegramResult = await response.json();
-          if (!response.ok || !telegramResult.ok) throw new Error(telegramResult.description || "Telegram sendPhoto failed");
-          const proofMessageId = telegramResult.result?.message_id || null;
-          if (proofMessageId) {
-            await env.BINGO_ROOM.get(roomId).fetch(new Request("https://bingo-pro-internal/deposit-proof-message", {
-              method: "POST",
-              headers: internalHeaders,
-              body: JSON.stringify({ requestId: queued.request.id, messageId: proofMessageId })
-            }));
-          }
-          return json({ ok: true, messageId: proofMessageId, requestId: queued.request.id, queued: true, notificationSent: true });
-        } catch (error) {
-          return json({ ok: true, queued: true, requestId: queued.request.id, notificationSent: false, warning: "ጥያቄው ተቀምጧል፤ Telegram ማሳወቂያ ግን አልተላከም። " + String(error.message || "").slice(0, 120) });
-        }
+        return json({ ok: true, queued: true, requestId: queued.request.id, notificationSent: false, proofStoredInAdmin: true });
       }
       const headers = new Headers(request.headers);
       headers.delete("X-Verified-Referral-Start-Param");
@@ -2235,11 +2203,12 @@ var BingoRoom = class {
          id, playerId: userId, playerName: userName, method: methodName, amount,
          reference, normalizedReference, status: "pending", createdAt: Date.now(), demo: true,
          proof: body.proofPaymentMethod ? {
-           channel: "telegram",
-           messageId: body.proofMessageId ? String(body.proofMessageId).slice(0, 40) : null,
+           channel: "admin_wallet",
            paymentMethod: String(body.proofPaymentMethod || "").slice(0, 40),
            payerName: String(body.proofPayerName || userName).slice(0, 80),
-           payerPhone: String(body.proofPayerPhone || "").slice(0, 24)
+           payerPhone: String(body.proofPayerPhone || "").slice(0, 24),
+           mime: String(body.proofMime || "").slice(0, 40),
+           imageDataUrl: body.proofImageBase64 ? ("data:" + String(body.proofMime || "image/jpeg") + ";base64," + String(body.proofImageBase64)) : null
          } : null
        };
       const result = await this.state.storage.transaction(async txn => {
