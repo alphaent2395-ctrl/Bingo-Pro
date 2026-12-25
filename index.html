@@ -1704,7 +1704,7 @@ body.game-live #gamePage #history{
 <input id="agentReportFrom" type="date" aria-label="ከቀን">
 <input id="agentReportTo" type="date" aria-label="እስከ ቀን">
 <button id="agentReportClear" class="secondary" type="button">✕ አጽዳ</button>
-<button id="agentReportRefresh" class="secondary" type="button">↻ አድስ</button>
+<button id="agentReportRefresh" class="secondary" type="button">↻ አድስ</button><button id="agentReportExportCsv" class="secondary" type="button">⬇ CSV አውርድ</button><button id="agentReportExportExcel" class="secondary" type="button">📊 Excel አውርድ</button>
 </div>
 <div id="agentReportTotals" class="admin-stats" style="margin:10px 0">
 <div class="notice">ጠቅላላ ውሳኔ፦ <b id="agentReportTotal">0</b></div>
@@ -2372,6 +2372,41 @@ function getAgentReportRows(){
   return (!q||(String(name)+" "+String(id)).toLowerCase().includes(q))&&at>=from&&at<=to;
  });
 }
+function getAgentReportExportRows(){
+ return getAgentReportRows().map(x=>[
+  new Date(Number(x.at)||0).toISOString(),
+  x.reviewerName||x.adminName||"",x.reviewerId||x.adminId||"",
+  x.reviewerRole||"agent",x.action||"",x.targetPlayerId||"",
+  x.requestId||"",x.method||"",Number(x.amount)||0,x.reason||"",x.note||""
+ ]);
+}
+function exportAgentReportCsv(){
+ if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){say("ይህን ሪፖርት ማውረድ የሚችለው Admin ብቻ ነው።");return;}
+ const headers=["Date","Agent Name","Agent ID","Role","Decision","Player ID","Request ID","Payment Method","Amount ETB","Reason","Note"];
+ const rows=getAgentReportExportRows();
+ const cell=v=>{let s=String(v??"");if(/^[=+@\\-\\t\\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+ const csv="\\uFEFF"+[headers,...rows].map(row=>row.map(cell).join(",")).join("\\r\\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="alpha-bingo-agent-report.csv";
+ document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ say("✓ "+rows.length+" የAgent መዝገቦች CSV ተዘጋጅተዋል።");
+}
+function exportAgentReportExcel(){
+ if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){say("ይህን ሪፖርት ማውረድ የሚችለው Admin ብቻ ነው።");return;}
+ const headers=["Date","Agent Name","Agent ID","Role","Decision","Player ID","Request ID","Payment Method","Amount ETB","Reason","Note"];
+ const rows=getAgentReportExportRows();
+ const xmlEsc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+ const cell=v=>'<Cell><Data ss:Type="'+(typeof v==="number"?"Number":"String")+'">'+xmlEsc(v)+'</Data></Cell>';
+ const row=values=>'<Row>'+values.map(cell).join("")+'</Row>';
+ const sheetRows=[row(headers),...rows.map(row)].join("");
+ const workbook='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Agent Report"><Table>'+sheetRows+'</Table></Worksheet></Workbook>';
+ const blob=new Blob(["\\uFEFF",workbook],{type:"application/vnd.ms-excel;charset=utf-8;"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="alpha-bingo-agent-report.xls";
+ document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ say("✓ "+rows.length+" የAgent መዝገቦች Excel ተዘጋጅተዋል።");
+}
 function renderAgentDailyReport(){
  const rows=getAgentReportRows(), groups={};
  let approved=0,rejected=0,amount=0;
@@ -2406,6 +2441,8 @@ $("agentReportClear")?.addEventListener("click",()=>{
  renderAgentDailyReport();
 });
 $("agentReportRefresh")?.addEventListener("click",async()=>{await loadAdminActivity();renderAgentDailyReport();});
+$("agentReportExportCsv")?.addEventListener("click",exportAgentReportCsv);
+$("agentReportExportExcel")?.addEventListener("click",exportAgentReportExcel);
 async function loadBannedPlayers(){
   try{const data=await api("/admin-bans");const entries=Object.entries(data.bans||{});$("bannedPlayers").innerHTML=entries.length?entries.map(([id,b])=>"<div class=notice><b>"+escapeHtml(id)+"</b><br>"+escapeHtml(b.reason||"ምክንያት አልተገለጸም")+"</div>").join(""):"የታገደ ተጫዋች የለም።";}
   catch(e){$("bannedPlayers").textContent="ዝርዝሩን መጫን አልተቻለም፦ "+e.message;}
