@@ -1754,7 +1754,7 @@ body.game-live #gamePage #history{
 <p class="muted">የWithdrawal ጥያቄዎችን ከWallet እና Platform Ledger መዝገቦች ጋር ያመሳክራል። ይህ ምርመራ መዝገቦችን አይቀይርም።</p>
 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="runWithdrawalReconciliation" class="secondary" type="button">🔍 አሁን አመሳክር</button><span id="withdrawalReconciliationStatus" class="muted" role="status" aria-live="polite">ገና አልተፈተሸም።</span></div>
 <div id="withdrawalReconciliationSummary" class="admin-stats" style="margin-top:10px"></div>
-<div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Audit</th><th>Request ID</th><th>Player ID</th><th>Status</th><th>የተገኘ ችግር</th></tr></thead><tbody id="withdrawalReconciliationRows"><tr><td colspan="5">ምርመራውን ለማስጀመር ቁልፉን ይጫኑ።</td></tr></tbody></table></div>
+<input id="withdrawalAuditSearch" type="search" placeholder="በWithdrawal Request ID ፈልግ" aria-label="በWithdrawal Request ID ፈልግ" style="margin-top:10px;width:100%"><div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Audit</th><th>Request ID</th><th>Player ID</th><th>Status</th><th>የተገኘ ችግር</th></tr></thead><tbody id="withdrawalReconciliationRows"><tr><td colspan="5">ምርመራውን ለማስጀመር ቁልፉን ይጫኑ።</td></tr></tbody></table></div>
 <div class="notice" style="margin-top:14px">
  <h4>የAudit ግኝት የAdmin ግምገማ ማስታወሻ</h4>
  <p class="muted">ይህ ማስታወሻ ግኝቱን ተመልክተው እንደገመገሙ ብቻ ይመዘግባል፤ Wallet ወይም Ledger መዝገብን አይቀይርም።</p>
@@ -2905,7 +2905,7 @@ async function loadAdminWithdrawalReconciliation(){
    if(!unique.has(key))unique.set(key,item);
   }
   const items=[...unique.values()];
-  if(rows)rows.innerHTML=items.length?items.map(x=>'<tr><td>'+esc(x.auditType)+'</td><td>'+esc(x.requestId||"—")+'</td><td>'+esc(x.playerId||"—")+'</td><td>'+esc(x.status||"—")+'</td><td>'+esc(labels[x.issue]||x.issue||"—")+(x.action?' · '+esc(x.action):"")+(x.eventType?' · '+esc(x.eventType):"")+(x.count>1?' ('+Number(x.count)+'×)':"")+' <button type="button" class="secondary" data-withdrawal-audit-review="1" data-request-id="'+esc(x.requestId||"")+'" data-issue="'+esc(x.issue||"")+'">ግምገማ መዝግብ</button></td></tr>').join(""):'<tr><td colspan="5">✓ በተፈተሹት Wallet፣ Ledger እና Admin Activity መዝገቦች ልዩነት አልተገኘም።</td></tr>';
+  if(rows)rows.innerHTML=items.length?items.map(x=>'<tr data-audit-request="'+esc(x.requestId||"")+'"><td>'+esc(x.auditType)+'</td><td>'+esc(x.requestId||"—")+'</td><td>'+esc(x.playerId||"—")+'</td><td>'+esc(x.status||"—")+'</td><td>'+esc(labels[x.issue]||x.issue||"—")+(x.action?' · '+esc(x.action):"")+(x.eventType?' · '+esc(x.eventType):"")+(x.count>1?' ('+Number(x.count)+'×)':"")+' <button type="button" class="secondary" data-withdrawal-audit-review="1" data-request-id="'+esc(x.requestId||"")+'" data-issue="'+esc(x.issue||"")+'">ግምገማ መዝግብ</button></td></tr>').join(""):'<tr><td colspan="5">✓ በተፈተሹት Wallet፣ Ledger እና Admin Activity መዝገቦች ልዩነት አልተገኘም።</td></tr>';
   const reviewHistory=Array.isArray(data.auditReviews)?data.auditReviews:[];
   const historyEl=$("withdrawalAuditReviewHistory");
   if(historyEl)historyEl.innerHTML=reviewHistory.length?reviewHistory.slice(0,100).map(x=>'<div style="padding:8px 0;border-bottom:1px solid var(--line,#444)"><b>'+esc(x.requestId)+'</b> · '+esc(x.issue)+' · '+esc(x.reviewedByName||x.reviewedBy||"Admin")+' · '+(x.reviewedAt?new Date(x.reviewedAt).toLocaleString():"—")+'<br>'+esc(x.note||"")+'</div>').join(""):"ገና የግምገማ መዝገብ የለም።";
@@ -2921,6 +2921,12 @@ async function loadAdminWithdrawalReconciliation(){
  }
 }
 $("runWithdrawalReconciliation")?.addEventListener("click",loadAdminWithdrawalReconciliation);
+$("withdrawalAuditSearch")?.addEventListener("input",()=>{
+ const q=String($("withdrawalAuditSearch").value||"").trim().toLowerCase();
+ $("withdrawalReconciliationRows")?.querySelectorAll("tr[data-audit-request]").forEach(row=>{
+  row.hidden=!!q&&!String(row.dataset.auditRequest||"").toLowerCase().includes(q);
+ });
+});
 $("saveWithdrawalAuditReview")?.addEventListener("click",async()=>{
  const button=$("saveWithdrawalAuditReview"),status=$("withdrawalAuditReviewStatus");
  const requestId=String($("withdrawalAuditReviewRequestId")?.value||"").trim();
