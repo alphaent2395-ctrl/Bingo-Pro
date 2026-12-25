@@ -1636,14 +1636,28 @@ body.game-live #gamePage #history{
 <div class="notice">ስክሪንሾት ብቻ ክፍያን አያረጋግጥም። Admin በTelebirr በቀጥታ ካረጋገጠ በኋላ ብቻ ይወስናል።</div>
 </section>
 <section class="panel tab-page hidden" id="cbeBirrPage">
-<div class="row"><button type="button" class="secondary" data-back-deposit>← ወደ Deposit ተመለስ</button><h2>CBEBirr ክፍያ</h2></div>
-<div class="notice"><p>የተቀባይ ስም፦ <strong>Alfa Tewele Tesfay</strong></p><p>የCBEBirr ስልክ ቁጥር፦ <strong>0936402055</strong></p><button type="button" data-copy-payment="0936402055">📋 ስልክ ቁጥሩን ኮፒ አድርግ</button></div>
-<div class="notice">ይህ የሙከራ ስርዓት ነው። እውነተኛ ብር አይንቀሳቀስም።</div>
+<div class="row"><button type="button" class="secondary" data-back-deposit>← ወደ Deposit ተመለስ</button><h2>🟢 CBEBirr ክፍያ</h2></div>
+<div class="notice">
+<p>የተቀባይ ስም፦ <strong>Alfa Tewele Tesfay</strong></p>
+<div style="display:flex;gap:8px;align-items:center"><span>ስልክ፦ <strong>0936402055</strong></span><button type="button" data-copy-payment="0936402055">📋 ኮፒ</button></div>
+<label for="cbeBirrAmount">የገንዘብ መጠን (ቢያንስ 40 ETB)</label><input id="cbeBirrAmount" type="number" min="40" step="1" style="width:100%;margin:8px 0;padding:12px">
+<label for="cbeBirrReference">Transaction ID</label><input id="cbeBirrReference" type="text" maxlength="100" style="width:100%;margin:8px 0;padding:12px">
+<label for="cbeBirrScreenshot">የክፍያ ስክሪንሾት</label><input id="cbeBirrScreenshot" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;margin:8px 0;padding:12px"><small>JPG, PNG, WEBP እስከ 4MB።</small>
+<button id="submitCbeBirrProof" type="button">ብር ጥያቄ ላክ</button><div id="cbeBirrProofMessage" class="muted" role="status"></div>
+</div>
+<div class="notice">ስክሪንሾት ብቻ ክፍያን አያረጋግጥም። Admin በCBEBirr መተግበሪያ በቀጥታ ካረጋገጠ በኋላ ብቻ ይወስናል።</div>
 </section>
 <section class="panel tab-page hidden" id="cbeBankPage">
-<div class="row"><button type="button" class="secondary" data-back-deposit>← ወደ Deposit ተመለስ</button><h2>CBE Bank ክፍያ</h2></div>
-<div class="notice"><p>የተቀባይ ስም፦ <strong>Alfa Tewele Tesfay</strong></p><p>የCBE ሂሳብ ቁጥር፦ <strong>1000600593718</strong></p><button type="button" data-copy-payment="1000600593718">📋 የሂሳብ ቁጥሩን ኮፒ አድርግ</button></div>
-<div class="notice">ይህ የሙከራ ስርዓት ነው። እውነተኛ ብር አይንቀሳቀስም።</div>
+<div class="row"><button type="button" class="secondary" data-back-deposit>← ወደ Deposit ተመለስ</button><h2>🏦 CBE ክፍያ</h2></div>
+<div class="notice">
+<p>የተቀባይ ስም፦ <strong>Alfa Tewele Tesfay</strong></p>
+<div style="display:flex;gap:8px;align-items:center"><span>የሂሳብ ቁጥር፦ <strong>1000600593718</strong></span><button type="button" data-copy-payment="1000600593718">📋 ኮፒ</button></div>
+<label for="cbeBankAmount">የገንዘብ መጠን (ቢያንስ 40 ETB)</label><input id="cbeBankAmount" type="number" min="40" step="1" style="width:100%;margin:8px 0;padding:12px">
+<label for="cbeBankReference">Transaction ID / የደረሰኝ ቁጥር</label><input id="cbeBankReference" type="text" maxlength="100" style="width:100%;margin:8px 0;padding:12px">
+<label for="cbeBankScreenshot">የክፍያ ስክሪንሾት</label><input id="cbeBankScreenshot" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;margin:8px 0;padding:12px"><small>JPG, PNG, WEBP እስከ 4MB።</small>
+<button id="submitCbeBankProof" type="button">ብር ጥያቄ ላክ</button><div id="cbeBankProofMessage" class="muted" role="status"></div>
+</div>
+<div class="notice">ስክሪንሾት ብቻ ክፍያን አያረጋግጥም። Admin በCBE መተግበሪያ ወይም ባንክ መዝገብ በቀጥታ ካረጋገጠ በኋላ ብቻ ይወስናል።</div>
 </section>
 <section class="panel tab-page hidden" id="withdrawPage">
 <div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromWithdraw">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💸 WITHDRAW</h2></div>
@@ -3051,6 +3065,23 @@ $("submitTelebirrProof")?.addEventListener("click",async()=>{
   m.textContent="Proof sent to admin. Wait for independent payment verification.";$("telebirrReference").value="";$("telebirrScreenshot").value="";
  }catch(e){m.textContent="Error: "+e.message;}finally{b.disabled=false;}
 });
+async function sendBankDepositProof(prefix,method,recipient){
+ const b=$( "submit"+prefix+"Proof"),m=$(prefix+"ProofMessage"),f=$(prefix+"Screenshot");
+ const amount=Number($(prefix+"Amount").value),reference=$(prefix+"Reference").value.trim();
+ if(!Number.isFinite(amount)||amount<40||reference.length<4||!f.files[0]){m.textContent="እባክዎ የገንዘብ መጠን፣ Transaction ID እና ስክሪንሾት ያስገቡ።";return;}
+ const file=f.files[0];
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>4194304){m.textContent="JPG, PNG ወይም WEBP እስከ 4MB ያለ ፎቶ ይምረጡ።";return;}
+ if(!initData){m.textContent="ከTelegram Mini App ውስጥ ይክፈቱ።";return;}
+ b.disabled=true;m.textContent="ጥያቄው በመላክ ላይ...";
+ try{
+  const imageBase64=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result||"").split(",")[1]||"");rd.onerror=()=>reject(new Error("ፎቶውን ማንበብ አልተቻለም።"));rd.readAsDataURL(file);});
+  const response=await fetch(API_BASE+"/deposit-proof",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({fullName:"Alfa Tewele Tesfay",phone:recipient,amount,reference,mime:file.type,imageBase64,paymentMethod:method})});
+  const data=await response.json().catch(()=>({error:"Server response error"}));if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+  m.textContent="የብር ጥያቄዎ ለAdmin ተልኳል። ማረጋገጫ ይጠብቁ።";$(prefix+"Reference").value="";f.value="";
+ }catch(e){m.textContent="ስህተት፦ "+e.message;}finally{b.disabled=false;}
+}
+$("submitCbeBirrProof")?.addEventListener("click",()=>sendBankDepositProof("cbeBirr","CBEBirr","0936402055"));
+$("submitCbeBankProof")?.addEventListener("click",()=>sendBankDepositProof("cbeBank","CBE","1000600593718"));
 // Wallet balances are populated only from the authenticated server response.
 function paintWallet(){
   if($("demoBalance"))$("demoBalance").textContent="...";
