@@ -222,6 +222,15 @@ function reconcileWithdrawalLedgerRecords(requests = [], ledgerEntries = []) {
       mismatches.push({ requestId: request.id, playerId: request.playerId, status: request.status, issue: "ledger_amount_mismatch" });
     }
   }
+  for (const duplicate of findDuplicateActiveWithdrawals(rows)) {
+    mismatches.push({
+      requestId: duplicate.requestIds.join(","),
+      playerId: duplicate.playerId,
+      status: duplicate.statuses.join(","),
+      issue: "duplicate_active_withdrawal_requests",
+      count: duplicate.count
+    });
+  }
   const requestIds = new Set(rows.filter(request => request?.id).map(request => String(request.id)));
   const duplicateGroups = new Map();
   for (const entry of ledger) {
