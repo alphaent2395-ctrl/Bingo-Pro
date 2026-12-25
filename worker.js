@@ -287,6 +287,39 @@ function isValidWithdrawalAmount(amount) {
 }
 __name(isValidWithdrawalAmount, "isValidWithdrawalAmount");
 
+function walletAuditHashPayload(entry = {}) {
+  return {
+    id: String(entry.id || ""), operationId: String(entry.operationId || ""),
+    playerId: String(entry.playerId || ""), action: String(entry.action || ""),
+    amount: Number(entry.amount) || 0, adminId: String(entry.adminId || ""),
+    adminName: String(entry.adminName || ""), reason: String(entry.reason || ""),
+    balanceBefore: Number(entry.balanceBefore) || 0, balanceAfter: Number(entry.balanceAfter) || 0,
+    createdAt: Number(entry.createdAt) || 0, mode: String(entry.mode || ""),
+    previousHash: String(entry.previousHash || "")
+  };
+}
+async function createWalletAuditHash(entry = {}) {
+  const bytes = new TextEncoder().encode(JSON.stringify(walletAuditHashPayload(entry)));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+async function verifyWalletAdjustmentAudit(entries = []) {
+  const rows = Array.isArray(entries) ? entries : [];
+  const tampered = [];
+  let checked = 0, legacy = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const entry = rows[i];
+    if (!entry || !entry.hash) { legacy++; continue; }
+    checked++;
+    const olderHashed = rows.slice(i + 1).find(item => item && item.hash);
+    const expectedPrevious = olderHashed ? String(olderHashed.hash) : "LEGACY_UNVERIFIED";
+    const actual = await createWalletAuditHash(entry);
+    if (actual !== String(entry.hash) || String(entry.previousHash || "") !== expectedPrevious) {
+      tampered.push(String(entry.operationId || entry.id || "unknown"));
+    }
+  }
+  return { ok: tampered.length === 0, checked, legacy, tampered, note: legacy ? "የHash ሰንሰለት ከመጀመሩ በፊት የነበሩ የቆዩ መዝገቦች ያለ Hash ናቸው፤ የተረጋገጡት አዲስ መዝገቦች ብቻ ናቸው።" : "ሁሉም የHash መዝገቦች ተረጋግጠዋል።" };
+}
 function buildWalletAdjustmentAuditEntry(input = {}) {
   return {
     id: String(input.operationId || ""), operationId: String(input.operationId || ""),
@@ -2012,6 +2045,12 @@ var BingoRoom = class {
         truncated, archiveRangeLoaded: entries !== ledger
       });
     }
+    if (url.pathname === "/admin-wallet-audit-integrity") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      const rows = await this.state.storage.get("adminWalletAdjustmentAudit") || [];
+      const integrity = await verifyWalletAdjustmentAudit(rows);
+      return json({ ok: true, integrity, totalEntries: rows.length, checkedAt: Date.now() });
+    }
     if (url.pathname === "/admin-wallet-audit") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const adminId = String(body.adminId || "").trim().toLowerCase();
@@ -2100,6 +2139,8 @@ var BingoRoom = class {
         await appendPlatformLedger(txn, ledgerEntry);
         const auditEntry = buildWalletAdjustmentAuditEntry({ operationId, playerId: targetId, action, amount, adminId: userId, adminName: userName, reason, balanceBefore, balanceAfter: next, createdAt: now });
         const adjustmentAudit = await txn.get("adminWalletAdjustmentAudit") || [];
+        auditEntry.previousHash = adjustmentAudit[0]?.hash || "LEGACY_UNVERIFIED";
+        auditEntry.hash = await createWalletAuditHash(auditEntry);
         adjustmentAudit.unshift(auditEntry);
         await txn.put("adminWalletAdjustmentAudit", adjustmentAudit.slice(0, 5000));
         const response = { ok: true, playerId: targetId, balance: wallet.balance, balanceBefore, balanceAfter: next, transactions: wallet.transactions, adjustment: auditEntry };
@@ -2796,7 +2837,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
