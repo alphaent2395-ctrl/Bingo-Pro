@@ -2223,7 +2223,7 @@ $("adminRefresh")?.addEventListener("click",async()=>{
   const btn=$("adminRefresh");btn.disabled=true;
   try{
     await refresh();
-    await Promise.all([loadAdminHistory(),loadAdminDeposits(),loadAdminWithdrawals(),loadAdminPlatformLedger(),loadBannedPlayers(),loadAdminAgents(),loadAgentApprovalHistory(),loadAdminActivity(),loadAdminPlayers(),loadAdminAnalytics()]);
+    await Promise.all([loadAdminHistory(),loadAdminDeposits(),loadAdminWithdrawals(),loadAdminPlatformLedger(),loadAdminAgents(),loadAgentApprovalHistory(),loadAdminActivity(),loadAdminPlayers(),loadAdminAnalytics()]);
     say("✓ Admin Dashboard ታድሷል።");
   }finally{btn.disabled=false;}
 });
@@ -2254,7 +2254,7 @@ function renderAdminPlayers(){
  $("playerDirectoryCount").textContent="ተጫዋቾች፦ "+rows.length+" / "+adminPlayerEntries.length;
  $("playerDirectoryList").innerHTML=rows.length?rows.map(p=>'<div class="notice"><b>'+escapeHtml(p.name||"Player")+'</b><br>Telegram ID: '+escapeHtml(p.playerId)+'<br>Wallet: '+Number(p.balance||0).toFixed(2)+' ብር · የዚህ ዙር ካርዶች: '+Number(p.cardsInCurrentRound||0)+(p.cards?.length?' · #'+p.cards.map(escapeHtml).join(', #'):'')+(p.currentRound?' · '+escapeHtml(p.currentRound):'')+'<br>Agent: '+escapeHtml(p.agentId||'—')+' · የተመዘገበበት: '+(p.registeredAt?new Date(p.registeredAt).toLocaleString():'—')+'<br>ሁኔታ: '+(p.banned?'⛔ ታግዷል':'✓ ንቁ')+(p.banned&&p.banReason?'<br>ምክንያት: '+escapeHtml(p.banReason):'')+'<div class="row" style="margin-top:8px"><button type="button" class="secondary" data-player-lookup="'+escapeHtml(p.playerId)+'">Wallet እይ</button><button type="button" '+(p.banned?'':'class="danger"')+' data-player-ban="'+escapeHtml(p.playerId)+'" data-player-status="'+(p.banned?'unban':'ban')+'">'+(p.banned?'እገዳ አንሳ':'ተጫዋች አግድ')+'</button></div></div>').join(""):"ተጫዋች አልተገኘም።";
  $("playerDirectoryList").querySelectorAll("[data-player-lookup]").forEach(b=>b.addEventListener("click",()=>{$("walletUserId").value=b.dataset.playerLookup;adminWalletAction("get");}));
- $("playerDirectoryList").querySelectorAll("[data-player-ban]").forEach(b=>b.addEventListener("click",()=>{$("moderatePlayerId").value=b.dataset.playerBan;moderatePlayer(b.dataset.playerStatus,b.dataset.playerBan);}));
+ $("playerDirectoryList").querySelectorAll("[data-player-ban]").forEach(b=>b.addEventListener("click",()=>{moderatePlayer(b.dataset.playerStatus,b.dataset.playerBan);}));
 }
 async function loadAdminPlayers(){
  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
@@ -2437,7 +2437,7 @@ async function moderatePlayer(action,targetPlayerId){
   const reason=$("moderateReason").value.trim();
   if(action==="ban"&&!confirm("ይህን ተጫዋች ከBINGO PRO ማገድ ይፈልጋሉ?"))return;
   if(action==="unban"&&!confirm("የዚህን ተጫዋች እገዳ ማንሳት ይፈልጋሉ?"))return;
-  try{await api("/admin-ban",{playerId,action,reason});await loadBannedPlayers();await refresh();say(action==="ban"?"⛔ ተጫዋቹ ታግዷል።":"✓ እገዳው ተነስቷል።");}
+  try{await api("/admin-ban",{playerId,action,reason});await loadAdminPlayers();await refresh();say(action==="ban"?"⛔ ተጫዋቹ ታግዷል።":"✓ እገዳው ተነስቷል።");}
   catch(e){say("❌ "+e.message);}
 }
 async function adminWalletAction(action){
@@ -3187,7 +3187,7 @@ function showTab(tab){
         console.warn("Telegram fullscreen request failed",error);
       }
     }
-    loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadAdminPlatformLedger();loadBannedPlayers();loadAdminAgents();loadAgentApprovalHistory();
+    loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadAdminPlatformLedger();loadAdminAgents();loadAgentApprovalHistory();
   }
   if(tab==="agent")loadAgentInbox();
   if(tab==="wallet"){refreshWalletView();}
