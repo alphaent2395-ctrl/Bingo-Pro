@@ -2591,19 +2591,27 @@ var BingoRoom = class {
         }
         const ledger = [...ledgerByIdentity.values()];
         const ledgerAudit = reconcileWithdrawalLedgerRecords(requests, ledger);
-                return {
+        const allMismatches = [
+          ...ledgerAudit.mismatches.map(item => ({ ...item, auditType: "Ledger" })),
+          ...walletAudit.mismatches.map(item => ({ ...item, auditType: "Wallet" })),
+          ...activityAudit.mismatches.map(item => ({ ...item, auditType: "Admin Activity" }))
+        ];
+        const mismatchCount = ledgerAudit.mismatchCount + walletAudit.mismatchCount + activityAudit.mismatchCount;
+        return {
           ok: true,
-          checkedRequests: checked,
-          ledgerEntriesChecked: ledger.length,
+          checkedRequests: ledgerAudit.checkedRequests,
+          ledgerEntriesChecked: ledgerAudit.ledgerEntriesChecked,
+          ledgerMismatchCount: ledgerAudit.mismatchCount,
+          ledgerMismatches: ledgerAudit.mismatches.slice(0, 200),
           walletTransactionsChecked: walletAudit.checkedRequests,
           walletMismatchCount: walletAudit.mismatchCount,
           walletMismatches: walletAudit.mismatches.slice(0, 200),
           activityRequestsChecked: activityAudit.checkedRequests,
           activityMismatchCount: activityAudit.mismatchCount,
           activityMismatches: activityAudit.mismatches.slice(0, 200),
-          mismatchCount: mismatches.length + walletAudit.mismatchCount + activityAudit.mismatchCount,
-          mismatches: [...mismatches, ...walletAudit.mismatches, ...activityAudit.mismatches].slice(0, 200),
-          truncated: mismatches.length + walletAudit.mismatchCount + activityAudit.mismatchCount > 200,
+          mismatchCount,
+          mismatches: allMismatches.slice(0, 200),
+          truncated: mismatchCount > 200,
           checkedAt: Date.now(),
           mode: "simulated"
         };
