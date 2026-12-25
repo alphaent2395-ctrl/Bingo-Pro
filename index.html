@@ -3741,7 +3741,7 @@ $("submitTelebirrProof")?.addEventListener("click",async()=>{
   const imageBase64=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result||"").split(",")[1]||"");rd.onerror=()=>reject(new Error("Could not read image."));rd.readAsDataURL(f);});
   const response=await fetch(API_BASE+"/deposit-proof",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({fullName,phone,amount,reference,mime:f.type,imageBase64})});
   const data=await response.json().catch(()=>({error:"Invalid server response"}));if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
-  m.textContent="Deposit request saved and proof sent to Admin. Wait for verification.";$("telebirrReference").value="";$("telebirrScreenshot").value="";
+  m.textContent=data.notificationSent===false?"Deposit request saved. Admin can review it; Telegram photo notification failed, but the request is still in the Admin queue.":"Deposit request saved and proof sent to Admin. Wait for verification.";$("telebirrReference").value="";$("telebirrScreenshot").value="";
  }catch(e){m.textContent="Error: "+e.message;}finally{b.disabled=false;}
 });
 async function sendBankDepositProof(prefix,method,recipient){
@@ -3756,7 +3756,7 @@ async function sendBankDepositProof(prefix,method,recipient){
   const imageBase64=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result||"").split(",")[1]||"");rd.onerror=()=>reject(new Error("ፎቶውን ማንበብ አልተቻለም።"));rd.readAsDataURL(file);});
   const response=await fetch(API_BASE+"/deposit-proof",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({fullName:"Alfa Tewele Tesfay",phone:recipient,amount,reference,mime:file.type,imageBase64,paymentMethod:method})});
   const data=await response.json().catch(()=>({error:"Server response error"}));if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
-  m.textContent="የብር ጥያቄዎ ተመዝግቦ ማስረጃው ለAdmin ተልኳል። ማረጋገጫ ይጠብቁ።";$(prefix+"Reference").value="";f.value="";
+  m.textContent=data.notificationSent===false?"ጥያቄዎ ተመዝግቧል። Telegram ማሳወቂያው ባይሄድም Admin ዝርዝር ውስጥ ይታያል።":"የብር ጥያቄዎ ተመዝግቦ ማስረጃው ለAdmin ተልኳል። ማረጋገጫ ይጠብቁ።";$(prefix+"Reference").value="";f.value="";
  }catch(e){m.textContent="ስህተት፦ "+e.message;}finally{b.disabled=false;}
 }
 $("submitCbeBirrProof")?.addEventListener("click",()=>sendBankDepositProof("cbeBirr","CBEBirr","0936402055"));
