@@ -666,3 +666,17 @@ test("withdrawal ledger reconciliation retains duplicate active request checks",
   ], []);
   assert.equal(result.mismatches.some(item => item.issue === "duplicate_active_withdrawal_requests"), true);
 });
+
+
+test("withdrawal ledger reconciliation flags events that do not match the final request status", async () => {
+  const { reconcileWithdrawalLedgerRecords } = await import("../worker.js");
+  const result = reconcileWithdrawalLedgerRecords(
+    [{ id: "unexpected-ledger", playerId: "1011", status: "pending", amount: 15 }],
+    [
+      { requestId: "unexpected-ledger", type: "withdrawal_pending", amount: 15 },
+      { requestId: "unexpected-ledger", type: "withdrawal_refunded", amount: 15 }
+    ]
+  );
+  assert.equal(result.mismatchCount, 1);
+  assert.equal(result.mismatches[0].issue, "unexpected_withdrawal_ledger_event");
+});
