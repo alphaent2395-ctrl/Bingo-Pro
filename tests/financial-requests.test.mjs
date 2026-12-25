@@ -2,6 +2,22 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots } from "../worker.js";
 
+test("wallet audit genesis entry verifies without an unknown prior-chain boundary", async () => {
+  const entry = buildWalletAdjustmentAuditEntry({
+    operationId: "genesis-operation", playerId: "2001", action: "credit", amount: 40,
+    adminId: "7838251296", adminName: "Admin", reason: "Initial test adjustment",
+    balanceBefore: 0, balanceAfter: 40, createdAt: 1000
+  });
+  entry.previousHash = "GENESIS";
+  entry.hash = await createWalletAuditHash(entry);
+  const result = await verifyWalletAdjustmentAudit([entry]);
+  assert.equal(result.ok, true);
+  assert.equal(result.checked, 1);
+  assert.equal(result.legacy, 0);
+  assert.equal(result.boundaryUnverified, 0);
+  assert.deepEqual(result.tampered, []);
+});
+
 test("financial request retention never drops pending or approved unpaid withdrawals", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
     id: String(i),
