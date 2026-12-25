@@ -1043,7 +1043,24 @@ var worker_default = {
           })
         }));
         const queued = await queuedResponse.json().catch(() => ({ error: "Deposit request storage returned an invalid response." }));
-        if (!queuedResponse.ok || !queued.ok) return json({ error: queued.error || "Deposit request could not be saved for Admin review." }, queuedResponse.status || 502);
+        if (!queuedResponse.ok || !queued.ok) {
+          // If this player already has a pending request from an earlier submission,
+          // attach the new screenshot to that same request instead of leaving it invisible.
+          const attachResponse = await env.BINGO_ROOM.get(roomId).fetch(new Request("https://bingo-pro-internal/deposit-proof-attach", {
+            method: "POST",
+            headers: internalHeaders,
+            body: JSON.stringify({
+              method: ({ Telebirr: "DEMO-TELEBIRR", CBEBirr: "DEMO-CBEBIRR", CBE: "DEMO-CBE" })[paymentMethod],
+              reference, proofPaymentMethod: methodLabel, proofPayerName: fullName,
+              proofPayerPhone: phone, proofMime: mime, proofImageBase64: encoded
+            })
+          }));
+          const attached = await attachResponse.json().catch(() => ({}));
+          if (attachResponse.ok && attached.ok) {
+            return json({ ok: true, queued: true, requestId: attached.requestId, attachedToExisting: true, notificationSent: false, proofStoredInAdmin: true });
+          }
+          return json({ error: queued.error || "Deposit request could not be saved for Admin review." }, queuedResponse.status || 502);
+        }
 
         return json({ ok: true, queued: true, requestId: queued.request.id, notificationSent: false, proofStoredInAdmin: true });
       }
@@ -2233,6 +2250,40 @@ var BingoRoom = class {
         return { ok: true, request };
       });
       return json(result, result.error ? 409 : 200);
+    }
+    if (method === "POST" && url.pathname === "/deposit-proof-attach") {
+      const methodName = String(body.method || "");
+      const normalizedReference = String(body.reference || "").trim().toLowerCase().replace(/\\s+/g, "");
+      const image = String(body.proofImageBase64 || "");
+      const mime = String(body.proofMime || "");
+      if (!methodName || !normalizedReference || !image || image.length > 8 * 1024 * 1024 ||
+          !["image/jpeg", "image/png", "image/webp"].includes(mime)) {
+        return json({ error: "Invalid deposit proof attachment." }, 400);
+      }
+      const updated = await this.state.storage.transaction(async txn => {
+        const requests = await txn.get("depositRequests") || [];
+        const index = requests.findIndex(r =>
+          String(r.playerId) === userId && r.status === "pending" &&
+          r.method === methodName &&
+          String(r.normalizedReference || String(r.reference || "").toLowerCase().replace(/\\s+/g, "")) === normalizedReference
+        );
+        if (index < 0) return null;
+        const current = requests[index];
+        requests[index] = {
+          ...current,
+          proof: {
+            channel: "admin_wallet",
+            paymentMethod: String(body.proofPaymentMethod || "").slice(0, 40),
+            payerName: String(body.proofPayerName || userName).slice(0, 80),
+            payerPhone: String(body.proofPayerPhone || "").slice(0, 24),
+            mime,
+            imageDataUrl: "data:" + mime + ";base64," + image
+          }
+        };
+        await txn.put("depositRequests", requests);
+        return current.id;
+      });
+      return json(updated ? { ok: true, requestId: updated } : { error: "Matching pending deposit request not found." }, updated ? 200 : 404);
     }
     if (method === "POST" && url.pathname === "/deposit-proof-message") {
       const requestId = String(body.requestId || "");
