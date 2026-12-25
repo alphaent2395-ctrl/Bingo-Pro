@@ -284,3 +284,30 @@ test("deposit and withdrawal ledger summary separates accepted, pending, paid, a
   assert.equal(totals.withdrawalPaid, 80);
   assert.equal(totals.withdrawalRefunds, 20);
 });
+
+test("withdrawable balance excludes deposits and other wallet credits", async () => {
+  const { getWithdrawableBalance } = await import("../worker.js");
+  const wallet = {
+    balance: 240,
+    totalBingoWinnings: 90,
+    transactions: [
+      { type: "deposit", amount: 100 },
+      { type: "signup_bonus", amount: 10 },
+      { type: "bingo_prize", amount: 90 }
+    ]
+  };
+  assert.equal(getWithdrawableBalance(wallet, [], "1001"), 90);
+  assert.equal(getWithdrawableBalance(wallet, [
+    { playerId: "1001", amount: 30, status: "pending" },
+    { playerId: "1001", amount: 20, status: "rejected" },
+    { playerId: "1002", amount: 15, status: "paid" }
+  ], "1001"), 60);
+});
+
+test("stored withdrawable balance is authoritative and never includes deposit credits", async () => {
+  const { getWithdrawableBalance } = await import("../worker.js");
+  assert.equal(getWithdrawableBalance({ balance: 500, totalBingoWinnings: 100, withdrawableBalance: 35 }, [
+    { playerId: "1001", amount: 40, status: "pending" }
+  ], "1001"), 35);
+  assert.equal(getWithdrawableBalance({ balance: 500, totalBingoWinnings: 100, withdrawableBalance: 0 }, []), 0);
+});
