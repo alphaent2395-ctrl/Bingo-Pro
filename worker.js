@@ -2391,8 +2391,15 @@ var BingoRoom = class {
           if (req.status === "rejected" && countType("withdrawal_refunded") !== 1) {
             mismatches.push({ requestId: req.id, playerId: req.playerId, status: req.status, issue: countType("withdrawal_refunded") === 0 ? "missing_refund_ledger" : "duplicate_refund_ledger" });
           }
-          if (["accepted", "approved_pending_payout", "paid"].includes(req.status) && countType("withdrawal_accepted") + countType("withdrawal_approved_pending_payout") !== 1) {
+          if (req.status === "accepted" && countType("withdrawal_accepted") !== 1) {
             mismatches.push({ requestId: req.id, playerId: req.playerId, status: req.status, issue: "accepted_ledger_missing_or_duplicate" });
+          }
+          if (req.status === "approved_pending_payout" && countType("withdrawal_approved_pending_payout") !== 1) {
+            mismatches.push({ requestId: req.id, playerId: req.playerId, status: req.status, issue: "approved_ledger_missing_or_duplicate" });
+          }
+          if (req.status === "paid" &&
+              (countType("withdrawal_approved_pending_payout") !== 1 || countType("withdrawal_accepted") !== 1)) {
+            mismatches.push({ requestId: req.id, playerId: req.playerId, status: req.status, issue: "paid_ledger_missing_or_duplicate" });
           }
           if (["pending", "rejected", "accepted", "approved_pending_payout", "paid"].includes(req.status) &&
               entries.some(entry => Number(entry.amount) !== Number(req.amount))) {
