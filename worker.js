@@ -500,6 +500,7 @@ var worker_default = {
       "/delete-account",
       "/wallet",
       "/deposit-request",
+      "/deposit-proof",
       "/admin-deposits",
       "/admin-bans",
       "/admin-ban",
@@ -542,6 +543,51 @@ var worker_default = {
       const user = await authenticate(request, env);
       if (!isAdminOnlyRouteAuthorized(url.pathname, user.id)) {
         return json({ error: "Admin only." }, 403);
+      }
+      if (request.method === "POST" && url.pathname === "/deposit-proof") {
+        let proof = {};
+        try { proof = await request.json(); } catch { return json({ error: "የመረጃ ቅርጽ ትክክል አይደለም።" }, 400); }
+        const fullName = String(proof.fullName || user.name || "").trim().slice(0, 80);
+        const phone = String(proof.phone || "").trim().slice(0, 24);
+        const amount = Math.round(Number(proof.amount) * 100) / 100;
+        const reference = String(proof.reference || "").trim().slice(0, 100);
+        const mime = String(proof.mime || "").toLowerCase();
+        const encoded = String(proof.imageBase64 || "");
+        if (!fullName || !/^\+?[0-9][0-9\s-]{7,19}$/.test(phone) ||
+            !Number.isFinite(amount) || amount < 40 || amount > 1000000 ||
+            reference.length < 4 || !["image/jpeg", "image/png", "image/webp"].includes(mime) ||
+            !encoded || encoded.length > 8 * 1024 * 1024) {
+          return json({ error: "ስም፣ ስልክ፣ ቢያንስ 40 ብር፣ Transaction ID እና ትክክለኛ ፎቶ ያስገቡ።" }, 400);
+        }
+        const token = env.TELEGRAM_BOT_TOKEN;
+        if (!token) return json({ error: "Telegram Bot አልተዋቀረም።" }, 503);
+        let binary;
+        try {
+          const raw = atob(encoded);
+          if (raw.length > 6 * 1024 * 1024) return json({ error: "ፎቶው ከ6MB በላይ ነው።" }, 413);
+          binary = new Uint8Array(raw.length);
+          for (let i = 0; i < raw.length; i++) binary[i] = raw.charCodeAt(i);
+        } catch { return json({ error: "የፎቶ ፋይሉ ትክክል አይደለም።" }, 400); }
+        const form = new FormData();
+        form.set("chat_id", ADMIN_ID);
+        form.set("caption", [
+          "የTelebirr ክፍያ ማስረጃ ጥያቄ",
+          "ስም: " + fullName,
+          "ስልክ: " + phone,
+          "መጠን: " + amount.toFixed(2) + " ETB",
+          "Transaction ID: " + reference,
+          "Telegram ID: " + user.id,
+          "ማስታወሻ: በTelebirr መተግበሪያ በቀጥታ ያረጋግጡ፤ ስክሪንሾት ብቻ የክፍያ ማረጋገጫ አይደለም።"
+        ].join("\n"));
+        form.set("photo", new Blob([binary], { type: mime }), "payment-proof." + (mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg"));
+        try {
+          const response = await fetch("https://api.telegram.org/bot" + token + "/sendPhoto", { method: "POST", body: form });
+          const telegramResult = await response.json();
+          if (!response.ok || !telegramResult.ok) throw new Error(telegramResult.description || "Telegram sendPhoto failed");
+          return json({ ok: true, messageId: telegramResult.result?.message_id || null });
+        } catch (error) {
+          return json({ error: "ማስረጃውን ወደ Admin መላክ አልተቻለም። " + String(error.message || "").slice(0, 180) }, 502);
+        }
       }
       const headers = new Headers(request.headers);
       headers.delete("X-Verified-Referral-Start-Param");
