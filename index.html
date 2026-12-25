@@ -2958,12 +2958,13 @@ async function loadAdminWithdrawalReconciliation(){
    const summary=$("withdrawalAuditReviewFilterSummary");
    if(summary)summary.textContent="የሚታዩ የግምገማ መዝገቦች፦ "+visible+" / "+reviewHistory.length;
   };
-  ["withdrawalAuditDateFrom","withdrawalAuditDateTo","withdrawalAuditPlayerFilter","withdrawalAuditAdminFilter","withdrawalAuditResolutionFilter"].forEach(id=>$(id)?.addEventListener("input",applyAuditReviewFilters));
-  $("clearWithdrawalAuditFilters")?.addEventListener("click",()=>{
+  ["withdrawalAuditDateFrom","withdrawalAuditDateTo","withdrawalAuditPlayerFilter","withdrawalAuditAdminFilter"].forEach(id=>{if($(id))$(id).oninput=applyAuditReviewFilters;});
+  if($("withdrawalAuditResolutionFilter"))$("withdrawalAuditResolutionFilter").onchange=applyAuditReviewFilters;
+  if($("clearWithdrawalAuditFilters"))$("clearWithdrawalAuditFilters").onclick=()=>{
    ["withdrawalAuditDateFrom","withdrawalAuditDateTo","withdrawalAuditPlayerFilter","withdrawalAuditAdminFilter"].forEach(id=>{if($(id))$(id).value="";});
    if($("withdrawalAuditResolutionFilter"))$("withdrawalAuditResolutionFilter").value="";
    applyAuditReviewFilters();
-  });
+  };
   applyAuditReviewFilters();
   rows?.querySelectorAll("[data-withdrawal-audit-review]").forEach(button=>button.addEventListener("click",()=>{
    $("withdrawalAuditReviewRequestId").value=button.dataset.requestId||"";
