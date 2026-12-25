@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit } from "../worker.js";
 
 test("financial request retention never drops pending or approved unpaid withdrawals", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -39,6 +39,19 @@ test("deposit amount boundaries are enforced in ETB", () => {
   for (const amount of [39.99, 1000000.01, 0, -1, NaN, Infinity]) {
     assert.equal(isValidDepositAmount(amount), false);
   }
+});
+
+test("withdrawal lifecycle permits only one review and one approved-to-paid transition", async () => {
+  const { canTransitionWithdrawal } = await import("../worker.js");
+  const statuses = ["pending", "accepted", "approved_pending_payout", "paid", "rejected", "unknown"];
+  for (const status of statuses) {
+    assert.equal(canTransitionWithdrawal(status, "review"), status === "pending", "review: " + status);
+    assert.equal(canTransitionWithdrawal(status, "confirm_paid"), status === "approved_pending_payout", "confirm paid: " + status);
+  }
+  assert.equal(canTransitionWithdrawal("approved_pending_payout", "review"), false);
+  assert.equal(canTransitionWithdrawal("paid", "confirm_paid"), false);
+  assert.equal(canTransitionWithdrawal("pending", "confirm_paid"), false);
+  assert.equal(canTransitionWithdrawal("approved_pending_payout", "unknown_action"), false);
 });
 
 test("approved but unpaid withdrawals still count as unresolved", () => {
