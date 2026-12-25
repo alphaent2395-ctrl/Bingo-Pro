@@ -2670,7 +2670,17 @@ var BingoRoom = class {
         }
         const ledger = [...ledgerByIdentity.values()];
         const ledgerAudit = reconcileWithdrawalLedgerRecords(requests, ledger);
-        const auditReviews = await txn.get("withdrawalAuditReviews") || [];
+        const recentAuditReviews = await txn.get("withdrawalAuditReviews") || [];
+        const auditReviewArchiveMap = typeof txn.list === "function"
+          ? await txn.list({ prefix: "withdrawalAuditReviewArchive:" })
+          : new Map();
+        const archivedAuditReviews = [...auditReviewArchiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+        const auditReviewById = new Map();
+        for (const review of [...archivedAuditReviews, ...recentAuditReviews]) {
+          const identity = String(review?.id || [review?.requestId, review?.reviewedAt, review?.reviewedBy].join(":"));
+          if (!auditReviewById.has(identity)) auditReviewById.set(identity, review);
+        }
+        const auditReviews = [...auditReviewById.values()];
         const walletOperations = await txn.get("adminWalletOperations") || {};
         const walletAdjustmentAudit = await txn.get("adminWalletAdjustmentAudit") || [];
         const reviewAudit = await reconcileWithdrawalAuditReviews(requests, auditReviews, walletOperations, walletAdjustmentAudit);
@@ -2703,7 +2713,16 @@ var BingoRoom = class {
           mode: "simulated"
         };
       });
-      return json({ ...result, auditReviews: (await this.state.storage.get("withdrawalAuditReviews") || []).slice(0, 200) });
+      const recentAuditReviews = await this.state.storage.get("withdrawalAuditReviews") || [];
+      const archiveMap = await this.state.storage.list({ prefix: "withdrawalAuditReviewArchive:" });
+      const archivedAuditReviews = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+      const reviewMap = new Map();
+      for (const review of [...archivedAuditReviews, ...recentAuditReviews]) {
+        const identity = String(review?.id || [review?.requestId, review?.reviewedAt, review?.reviewedBy].join(":"));
+        if (!reviewMap.has(identity)) reviewMap.set(identity, review);
+      }
+      const allAuditReviews = [...reviewMap.values()].sort((a, b) => Number(b.reviewedAt || 0) - Number(a.reviewedAt || 0));
+      return json({ ...result, auditReviews: allAuditReviews.slice(0, 200), auditReviewsTotal: allAuditReviews.length });
     }
     if (url.pathname === "/admin-withdrawal-audit-review") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
@@ -2761,6 +2780,17 @@ var BingoRoom = class {
           mode: "simulated", status: "reviewed"
         };
         records.unshift(record);
+        const overflow = records.slice(1000);
+        if (overflow.length) {
+          const month = new Date(record.reviewedAt).toISOString().slice(0, 7);
+          const archiveKey = "withdrawalAuditReviewArchive:" + month;
+          const archived = await txn.get(archiveKey) || [];
+          const archivedIds = new Set(archived.map(item => String(item?.id || "")));
+          for (const item of overflow) {
+            if (!archivedIds.has(String(item?.id || ""))) archived.push(item);
+          }
+          await txn.put(archiveKey, archived);
+        }
         await txn.put("withdrawalAuditReviews", records.slice(0, 1000));
         await appendAdminActivityInTransaction(txn, {
           adminId: userId, adminName: userName,
