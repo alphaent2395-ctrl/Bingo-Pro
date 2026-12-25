@@ -515,16 +515,18 @@ async function verifyWalletAdjustmentAudit(entries = []) {
     const linkMatches = olderHashed
       ? String(entry.previousHash || "") === String(olderHashed.hash)
       : true;
-    if (!olderHashed) boundaryUnverified++;
+    if (!olderHashed && String(entry.previousHash || "") !== "GENESIS") boundaryUnverified++;
     if (!hashMatches || !linkMatches) {
       tampered.push(String(entry.operationId || entry.id || "unknown"));
     }
   }
-  const note = boundaryUnverified
-    ? "የታዩት Hash መዝገቦች ተፈትሸዋል፤ ከዝርዝሩ ውጭ ያለው የመጨረሻ የቀድሞ ሰንሰለት ግን ሊረጋገጥ አልቻለም።"
-    : legacy
-      ? "የቆዩ መዝገቦች Hash የላቸውም፤ አዲሶቹ የHash መዝገቦች ብቻ ተፈትሸዋል።"
-      : "ሁሉም የHash መዝገቦች ተፈትሸዋል።";
+  const note = rows.length === 0
+    ? "ገና የAdmin Wallet Adjustment Audit መዝገብ የለም፤ የመጀመሪያው እውነተኛ ማስተካከያ GENESIS በሆነ Hash ሰንሰለት ይጀምራል።"
+    : boundaryUnverified
+      ? "የታዩት Hash መዝገቦች ተፈትሸዋል፤ ከዝርዝሩ ውጭ ያለው የመጨረሻ የቀድሞ ሰንሰለት ግን ሊረጋገጥ አልቻለም።"
+      : legacy
+        ? "የቆዩ መዝገቦች Hash የላቸውም፤ አዲሶቹ የHash መዝገቦች ብቻ ተፈትሸዋል።"
+        : "ሁሉም የHash መዝገቦች ተፈትሸዋል።";
   return { ok: tampered.length === 0, checked, legacy, boundaryUnverified, tampered, note };
 }
 async function verifyWithdrawalAuditAdjustmentLink(operationId, playerId, operations = {}, adjustmentAudit = []) {
@@ -2513,7 +2515,7 @@ var BingoRoom = class {
         await appendPlatformLedger(txn, ledgerEntry);
         const auditEntry = buildWalletAdjustmentAuditEntry({ operationId, playerId: targetId, action, amount, adminId: userId, adminName: userName, reason, balanceBefore, balanceAfter: next, createdAt: now });
         const adjustmentAudit = await txn.get("adminWalletAdjustmentAudit") || [];
-        auditEntry.previousHash = adjustmentAudit[0]?.hash || "LEGACY_UNVERIFIED";
+        auditEntry.previousHash = adjustmentAudit[0]?.hash || "GENESIS";
         auditEntry.hash = await createWalletAuditHash(auditEntry);
         adjustmentAudit.unshift(auditEntry);
         await txn.put("adminWalletAdjustmentAudit", adjustmentAudit.slice(0, 5000));
