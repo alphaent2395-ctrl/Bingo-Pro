@@ -41,6 +41,15 @@ function reroutePendingAgentRequests(requests, fromAgentId, toAgentId, assignmen
   return reroutedCount;
 }
 __name(reroutePendingAgentRequests, "reroutePendingAgentRequests");
+function filterAgentAcceptedWithdrawals(withdrawals = [], agentId, assignments = {}, inRange = () => true) {
+  return (Array.isArray(withdrawals) ? withdrawals : []).filter(r =>
+    ["accepted", "approved_pending_payout", "paid"].includes(r.status) &&
+    (r.reviewAgentId ? String(r.reviewAgentId) === String(agentId) :
+      (r.agentId ? String(r.agentId) === String(agentId) : String(assignments[String(r.playerId)]?.agentId || "") === String(agentId))) &&
+    inRange(r.reviewedAt || r.acceptedAt || r.paidAt || r.createdAt)
+  );
+}
+__name(filterAgentAcceptedWithdrawals, "filterAgentAcceptedWithdrawals");
 function financeReviewAuthorizationError(userId, request, assignments = {}, agents = {}, adminId = ADMIN_ID) {
   if (userId === adminId) return null;
   if (!agents[userId]?.active) return "Not authorized to review finance requests.";
@@ -1225,9 +1234,7 @@ var BingoRoom = class {
           inRange(r.reviewedAt || r.acceptedAt || r.createdAt));
         // Accepted withdrawals belong in the report of the agent who reviewed them.
         // Preserve original agentId for audit history; reviewAgentId captures reassigned reviewer.
-        const acceptedWithdrawals = withdrawalRows.filter(r => ["accepted", "approved_pending_payout", "paid"].includes(r.status) &&
-          (r.reviewAgentId ? String(r.reviewAgentId) === String(agentId) :
-            (r.agentId ? String(r.agentId) === String(agentId) : ownsCustomer.has(String(r.playerId)))));
+        const acceptedWithdrawals = filterAgentAcceptedWithdrawals(withdrawalRows, agentId, assigned, inRange);
         const depositTotal = Math.round(acceptedDeposits.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
         const withdrawalTotal = Math.round(acceptedWithdrawals.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100;
         const legacyUnratedDeposits = acceptedDeposits.filter(r => r.commissionAmount === undefined || r.commissionAmount === null || !Number.isFinite(Number(r.commissionAmount)));
@@ -2681,7 +2688,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
