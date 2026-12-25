@@ -2378,13 +2378,24 @@ var BingoRoom = class {
         const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
         const exists = (wallet.transactions || []).some(t => t.id === req.id);
         wallet.transactions = exists
-          ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdraw", paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal በእውነት ተከፍሏል።" } : t).slice(0, 100)
-          : [{ id: req.id, type: "withdraw", amount: req.amount, paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal በእውነት ተከፍሏል።", createdAt: paidAt }, ...(wallet.transactions || [])].slice(0, 100);
+          ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdraw", paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal ሂደት ተጠናቋል።" } : t).slice(0, 100)
+          : [{ id: req.id, type: "withdraw", amount: req.amount, paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal ሂደት ተጠናቋል።", createdAt: paidAt }, ...(wallet.transactions || [])].slice(0, 100);
         wallets[req.playerId] = wallet;
         await txn.put(walletStoreKey, wallets);
         await txn.put("withdrawalRequests", requests);
         await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_accepted", mode: demoMode ? "simulated" : "live", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, pendingAlreadyReleased: true, method: req.method, reviewedBy: req.reviewedBy || null, paidBy: userId, paidByName: userName, createdAt: paidAt });
         return { ok: true, request: requests[idx] };
+      });
+      if (result.ok) await appendAdminActivity(this.state.storage, {
+        adminId: userId, adminName: userName,
+        action: "withdrawal_marked_paid",
+        targetPlayerId: result.request.playerId,
+        amount: result.request.amount,
+        requestId: result.request.id,
+        method: result.request.method,
+        reviewerRole: "admin",
+        mode: demoMode ? "simulated" : "live",
+        reason: demoMode ? "Simulated withdrawal completion" : "Admin confirmed payout"
       });
       return json(result, result.error ? 409 : 200);
     }
