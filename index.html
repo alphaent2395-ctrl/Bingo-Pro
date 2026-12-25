@@ -1698,7 +1698,7 @@ body.game-live #gamePage #history{
 <section class="admin-section"><h3>🧾 Admin Activity Log</h3><p class="muted">የAdmin ለውጦችና የቁጥጥር ተግባሮች መዝገብ።</p><div class="row" style="gap:8px;flex-wrap:wrap"><input id="activitySearch" type="search" placeholder="በAdmin / Player ID / ተግባር ፈልግ" style="flex:1;min-width:160px"><input id="activityRequestId" type="search" placeholder="Request ID" style="flex:1;min-width:150px"><input id="activityReviewer" type="search" placeholder="የወሳኙ Agent/Admin ስም ወይም ID" style="flex:1;min-width:180px"><input id="activityFrom" type="date" aria-label="ከቀን"><input id="activityTo" type="date" aria-label="እስከ ቀን"><button id="activityClear" class="secondary" type="button">✕ አጽዳ</button><button id="activityRefresh" class="secondary" type="button">↻ አድስ</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button id="activityExportCsv" class="secondary" type="button">⬇ CSV አውርድ</button><button id="activityExportExcel" class="secondary" type="button">📊 Excel አውርድ</button></div><div id="activityLogCount" class="muted" style="margin:8px 0">መዝገቦች በመጫን ላይ...</div><div id="activityAgentSummary" class="notice" style="margin:8px 0">የAgent/Admin ውሳኔ ሪፖርት በመጫን ላይ...</div><div id="adminActivityList" aria-live="polite">መዝገቦች በመጫን ላይ...</div></section>
 <section class="admin-section" id="agentDailyReportPage">
 <h3>🧑‍💼 የAgent ዕለታዊ ሪፖርት</h3>
-<p class="muted">የእያንዳንዱ Agent የውሳኔ ብዛት፣ የተፈቀዱና የተከለከሉ ጥያቄዎች፣ እና የተመረመረ የጥያቄ መጠን።</p>
+<p class="muted">የእያንዳንዱ Agent የውሳኔ ብዛት፣ የተፈቀዱና የተከለከሉ ጥያቄዎች፣ እና የተመረመረ የጥያቄ መጠን። ሪፖርቱ ከAdmin Activity Log የመጨረሻዎቹ 500 መዝገቦች ይሰላል።</p>
 <div class="row" style="gap:8px;flex-wrap:wrap">
 <input id="agentReportSearch" type="search" placeholder="Agent ስም / Telegram ID" style="flex:1;min-width:170px">
 <input id="agentReportFrom" type="date" aria-label="ከቀን">
@@ -2279,7 +2279,7 @@ function getFilteredAdminActivity(){
 }
 function renderAdminActivity(){
  const rows=getFilteredAdminActivity();
- $("activityLogCount").textContent="የተገኙ መዝገቦች፦ "+rows.length+" / "+adminActivityEntries.length;
+ $("activityLogCount").textContent="የተገኙ መዝገቦች፦ "+rows.length+" / "+adminActivityEntries.length+" (የመጨረሻዎቹ 500 መዝገቦች)";
  const reviewers={};
  rows.forEach(x=>{
   const name=x.reviewerName||x.adminName||x.reviewerId||x.adminId||"ያልታወቀ";
@@ -2293,7 +2293,7 @@ function renderAdminActivity(){
  const summary=Object.values(reviewers).sort((a,b)=>b.count-a.count);
  $("activityAgentSummary").innerHTML="<b>የAgent/Admin ውሳኔ ሪፖርት</b><br>"+(summary.length?summary.map(x=>escapeHtml(x.name)+" ("+escapeHtml(x.role)+"): "+x.count+" ተግባር · ያጸደቀው "+x.approved+" · የከለከለው "+x.rejected).join("<br>"):"በዚህ ማጣሪያ ውስጥ የውሳኔ መዝገብ የለም።");
  $("adminActivityList").innerHTML=rows.length?rows.map(x=>{
-  const labels={player_ban:"ተጫዋች ታግዷል",player_unban:"እገዳ ተነስቷል",demo_wallet_credit:"Wallet ጭማሪ",demo_wallet_debit:"Wallet ቅናሽ",game_pause:"ጨዋታ ቆሟል",game_resume:"ጨዋታ ቀጥሏል",game_reset:"ዙር ዳግም ተጀምሯል",deposit_request_approve:"Deposit ተፈቅዷል",deposit_request_reject:"Deposit ተከልክሏል",withdrawal_request_approve:"Withdrawal ተፈቅዷል",withdrawal_request_reject:"Withdrawal ተከልክሏል"};
+  const labels={player_ban:"ተጫዋች ታግዷል",player_unban:"እገዳ ተነስቷል",demo_wallet_credit:"Wallet ጭማሪ",demo_wallet_debit:"Wallet ቅናሽ",game_pause:"ጨዋታ ቆሟል",game_resume:"ጨዋታ ቀጥሏል",game_reset:"ዙር ዳግም ተጀምሯል",deposit_request_approve:"Deposit ተፈቅዷል",deposit_request_reject:"Deposit ተከልክሏል",withdrawal_request_approve:"Withdrawal ተፈቅዷል",withdrawal_request_reject:"Withdrawal ተከልክሏል",agent_commission_evidence_recorded:"የAgent ኮሚሽን ማስረጃ ተመዝግቧል"};
   const reviewer=x.reviewerName||x.adminName||x.reviewerId||x.adminId||"—";
   return '<div class="notice"><b>'+escapeHtml(labels[x.action]||x.action||"Admin ተግባር")+'</b><br>ውሳኔ የሰጠው: '+escapeHtml(reviewer)+(x.reviewerRole?' · '+escapeHtml(x.reviewerRole):"")+' · '+new Date(Number(x.at)||0).toLocaleString()+(x.targetPlayerId?'<br>ተጫዋች ID: '+escapeHtml(x.targetPlayerId):"")+(x.requestId?'<br>የጥያቄ መለያ: <code>'+escapeHtml(x.requestId)+'</code>':"")+(x.method?'<br>የክፍያ ዘዴ: '+escapeHtml(x.method):"")+(x.amount!=null?'<br>መጠን: '+Number(x.amount).toFixed(2)+' ብር':"")+(x.assignedAgentName||x.assignedAgentId?'<br>የተመደበ Agent: '+escapeHtml(x.assignedAgentName||x.assignedAgentId):"")+(x.roundId?'<br>ዙር: '+escapeHtml(x.roundId):"")+(x.reason?'<br>ምክንያት: '+escapeHtml(x.reason):"")+(x.note?'<br>'+escapeHtml(x.note):"")+'</div>';
  }).join(""):"ለዚህ ፍለጋ የሚስማማ መዝገብ የለም።";
