@@ -2613,6 +2613,7 @@ async function loadAdminPlatformLedger(){
     }
     const t=data.totals||{};
     const audit=data.walletAudit;
+    if($("adminWalletBalanceHeadline"))$("adminWalletBalanceHeadline").textContent=Number(audit.totalBalance||0).toFixed(2);
     const reconciliation=Array.isArray(audit.playerReconciliation)?audit.playerReconciliation:[];
     const reconciliationStatus=$("playerReconciliationStatus");
     const reconciliationRows=$("playerReconciliationRows");
