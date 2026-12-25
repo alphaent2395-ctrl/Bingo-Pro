@@ -541,7 +541,7 @@ var worker_default = {
     }
     try {
       const user = await authenticate(request, env);
-      if (!isAdminOnlyRouteAuthorized(url.pathname, user.id)) {
+      if (url.pathname !== "/deposit-proof" && !isAdminOnlyRouteAuthorized(url.pathname, user.id)) {
         return json({ error: "Admin only." }, 403);
       }
       if (request.method === "POST" && url.pathname === "/deposit-proof") {
