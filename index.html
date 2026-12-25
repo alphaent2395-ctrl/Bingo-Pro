@@ -1612,8 +1612,8 @@ body.game-live #gamePage #history{
 <section class="panel tab-page hidden" id="telebirrProofPage">
 <div class="row"><button type="button" class="secondary" id="backFromTelebirrProof">← ወደ Deposit ተመለስ</button><h2>🟢 Telebirr ክፍያ</h2></div>
 <div class="notice">
-<label for="telebirrFullName">ሙሉ ስም</label><input id="telebirrFullName" type="text" maxlength="80" style="width:100%;margin:8px 0;padding:12px">
-<label for="telebirrPhone">ስልክ ቁጥር</label><input id="telebirrPhone" type="tel" maxlength="24" style="width:100%;margin:8px 0;padding:12px">
+<label for="telebirrFullName">የተቀባይ ሙሉ ስም</label><input id="telebirrFullName" type="text" value="Alfa Tewele Tesfay" readonly style="width:100%;margin:8px 0;padding:12px">
+<label for="telebirrPhone">የተቀባይ ስልክ ቁጥር</label><div style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="telebirrPhone" type="tel" value="0936402055" readonly style="flex:1;min-width:0;padding:12px"><button type="button" data-copy-payment="0936402055" style="white-space:nowrap">📋 ቁጥሩን ኮፒ አድርግ</button></div>
 <label for="telebirrAmount">መጠን (ቢያንስ 40 ETB)</label><input id="telebirrAmount" type="number" min="40" style="width:100%;margin:8px 0;padding:12px">
 <label for="telebirrReference">Transaction ID</label><input id="telebirrReference" type="text" maxlength="100" style="width:100%;margin:8px 0;padding:12px">
 <label for="telebirrScreenshot">የክፍያ ስክሪንሾት</label><input id="telebirrScreenshot" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;margin:8px 0;padding:12px">
@@ -2975,9 +2975,8 @@ document.querySelectorAll("[data-payment-picker]").forEach(picker=>{
     select.dispatchEvent(new Event("change",{bubbles:true}));
     sync();
     if(select.id==="depositMethod" && card.dataset.paymentChoice==="DEMO-TELEBIRR"){
-      const u=tg && tg.initDataUnsafe ? tg.initDataUnsafe.user||{} : {};
-      const n=[u.first_name,u.last_name].filter(Boolean).join(" ");
-      if(n && !$("telebirrFullName").value) $("telebirrFullName").value=n;
+      $("telebirrFullName").value="Alfa Tewele Tesfay";
+      $("telebirrPhone").value="0936402055";
       const a=Number($("depositAmount").value||0); if(a>=40) $("telebirrAmount").value=String(a);
       showWalletSubpage("telebirrProof");
     }
