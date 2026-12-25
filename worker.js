@@ -447,6 +447,35 @@ function reconcilePlayerWalletLedger(playerIds, activeWallets = {}, legacyWallet
 }
 __name(reconcilePlayerWalletLedger, "reconcilePlayerWalletLedger");
 
+function auditPlatformLedgerIntegrity(...collections) {
+  const entries = collections.flatMap(list => Array.isArray(list) ? list : []).filter(item => item && typeof item === "object");
+  const walletTypes = new Set(["demo_credit","signup_bonus","deposit_accepted","withdrawal_refunded","bingo_prize_paid","admin_wallet_credit","referral_bonus","withdrawal_pending","admin_wallet_debit","demo_credit_reversal","card_sale","card_refund"]);
+  const byId = new Map();
+  let missingIdCount = 0, missingPlayerIdCount = 0, invalidAmountCount = 0;
+  const conflictingIds = [], invalidExamples = [];
+  for (const item of entries) {
+    const affectsWallet = walletTypes.has(item.type);
+    if (!item.id) { if (affectsWallet) missingIdCount++; }
+    else {
+      const id = String(item.id);
+      const fingerprint = JSON.stringify({ type: item.type || null, playerId: String(item.playerId || ""), amount: item.amount ?? null, grossAmount: item.grossAmount ?? null, createdAt: Number(item.createdAt) || 0 });
+      if (!byId.has(id)) byId.set(id, fingerprint);
+      else if (byId.get(id) !== fingerprint && !conflictingIds.includes(id)) conflictingIds.push(id);
+    }
+    if (affectsWallet) {
+      if (!item.playerId) missingPlayerIdCount++;
+      const rawAmount = item.type === "card_sale" || item.type === "card_refund" ? item.grossAmount : item.amount;
+      const amount = Number(rawAmount);
+      if (!Number.isFinite(amount) || amount < 0) {
+        invalidAmountCount++;
+        if (invalidExamples.length < 10) invalidExamples.push({ id: item.id || null, type: item.type, playerId: item.playerId || null });
+      }
+    }
+  }
+  return { entryCount: entries.length, missingIdCount, missingPlayerIdCount, invalidAmountCount, conflictingIdCount: conflictingIds.length, conflictingIds: conflictingIds.slice(0,10), invalidExamples, note: "Repeated IDs with identical content may be archive/recent overlap; only differing content under one ID is flagged as a conflict. Legacy entries may lack IDs." };
+}
+__name(auditPlatformLedgerIntegrity, "auditPlatformLedgerIntegrity");
+
 function summarizePlatformLedger(ledger) {
   const totals = (Array.isArray(ledger) ? ledger : []).reduce((sum, item) => {
     const amount = Number(item.amount) || 0;
@@ -1853,6 +1882,7 @@ var BingoRoom = class {
       const archivedEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
       const lifetimeEntries = mergePlatformLedgerEntries(archivedEntries, ledger);
       const totals = summarizePlatformLedger(lifetimeEntries);
+      const ledgerIntegrity = auditPlatformLedgerIntegrity(archivedEntries, ledger);
       const latestLedgerEntryAt = lifetimeEntries.length
         ? Math.max(...lifetimeEntries.map(item => Number(item.createdAt) || 0))
         : null;
@@ -1944,7 +1974,7 @@ var BingoRoom = class {
         note: "Read-only comparison. Opening balances and historical ledger entries before tracking may create a residual; this is not proof of a discrepancy."
       };
       return json({
-        ok: true, totals, walletAudit, entries: entries.slice(0, 20000),
+        ok: true, totals, walletAudit: { ...walletAudit, ledgerIntegrity }, entries: entries.slice(0, 20000),
         totalEntries, lifetimeEntryCount: lifetimeEntries.length, latestLedgerEntryAt,
         ledgerStatus: lifetimeEntries.length ? "recorded" : "empty",
         truncated, archiveRangeLoaded: entries !== ledger
@@ -2699,7 +2729,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
