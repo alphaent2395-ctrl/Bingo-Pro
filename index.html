@@ -1752,8 +1752,9 @@ body.game-live #gamePage #history{
 <section class="admin-section" id="adminWithdrawalReconciliation">
 <h3>🔎 Withdrawal Reconciliation</h3>
 <p class="muted">የWithdrawal ጥያቄዎችን ከWallet እና Platform Ledger መዝገቦች ጋር ያመሳክራል። ይህ ምርመራ መዝገቦችን አይቀይርም።</p>
-<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="runWithdrawalReconciliation" class="secondary" type="button">🔍 አሁን አመሳክር</button><span id="withdrawalReconciliationStatus" class="muted" role="status" aria-live="polite">ገና አልተፈተሸም።</span></div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="runWithdrawalReconciliation" class="secondary" type="button">🔍 አሁን አመሳክር</button><button id="saveWithdrawalAuditSnapshot" class="secondary" type="button">📌 የAudit ማስረጃ አስቀምጥ</button><span id="withdrawalReconciliationStatus" class="muted" role="status" aria-live="polite">ገና አልተፈተሸም።</span></div>
 <div id="withdrawalReconciliationSummary" class="admin-stats" style="margin-top:10px"></div>
+<div class="notice" style="margin-top:10px"><b>የተቀመጡ Audit Snapshots</b><div id="withdrawalAuditSnapshotHistory" class="muted" style="margin-top:8px">ገና ማስረጃ አልተቀመጠም።</div></div>
 <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px"><input id="withdrawalAuditSearch" type="search" placeholder="በWithdrawal Request ID ፈልግ" aria-label="በWithdrawal Request ID ፈልግ"><input id="withdrawalAuditPlayerSearch" type="search" placeholder="በPlayer ID ፈልግ" aria-label="በPlayer ID ፈልግ"><input id="withdrawalAuditAdminSearch" type="search" placeholder="በAdmin ID ፈልግ" aria-label="በAdmin ID ፈልግ"><button id="exportWithdrawalAuditFindings" class="secondary" type="button">⬇ የAudit ግኝቶች CSV</button></div><div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Audit</th><th>Request ID</th><th>Player ID</th><th>Status</th><th>የተገኘ ችግር</th></tr></thead><tbody id="withdrawalReconciliationRows"><tr><td colspan="5">ምርመራውን ለማስጀመር ቁልፉን ይጫኑ።</td></tr></tbody></table></div>
 <div class="notice" style="margin-top:14px">
  <h4>የAudit ግኝት የAdmin ግምገማ ማስታወሻ</h4>
@@ -2942,6 +2943,9 @@ async function loadAdminWithdrawalReconciliation(){
   const items=[...unique.values()];
   if(rows)rows.dataset.auditCheckedAt=String(data.checkedAt||Date.now());
   if(rows)rows.innerHTML=items.length?items.map(x=>'<tr data-audit-request="'+esc(x.requestId||"")+'" data-audit-player="'+esc(x.playerId||"")+'" data-audit-admin="'+esc(x.adminId||x.reviewedBy||x.actorId||"")+'"><td>'+esc(x.auditType)+'</td><td>'+esc(x.requestId||"—")+'</td><td>'+esc(x.playerId||"—")+'</td><td>'+esc(x.status||"—")+'</td><td>'+esc(labels[x.issue]||x.issue||"—")+(x.action?' · '+esc(x.action):"")+(x.eventType?' · '+esc(x.eventType):"")+(x.count>1?' ('+Number(x.count)+'×)':"")+' <button type="button" class="secondary" data-withdrawal-audit-review="1" data-request-id="'+esc(x.requestId||"")+'" data-issue="'+esc(x.issue||"")+'">ግምገማ መዝግብ</button></td></tr>').join(""):'<tr><td colspan="5">✓ በተፈተሹት Wallet፣ Ledger እና Admin Activity መዝገቦች ልዩነት አልተገኘም።</td></tr>';
+  const snapshots=Array.isArray(data.auditSnapshots)?data.auditSnapshots:[];
+  const snapshotHistory=$("withdrawalAuditSnapshotHistory");
+  if(snapshotHistory)snapshotHistory.innerHTML=snapshots.length?snapshots.map(x=>'<div style="padding:7px 0;border-bottom:1px solid var(--line,#444)"><b>'+esc(new Date(Number(x.checkedAt)||0).toLocaleString())+'</b> · '+esc(x.checkedByName||x.checkedBy||"Admin")+' · የተፈተሹ '+Number(x.checkedRequests||0)+' · ልዩነት '+Number(x.mismatchCount||0)+' · ID: '+esc(x.id||"")+'</div>').join(""):"ገና ማስረጃ አልተቀመጠም።";
   const reviewHistory=Array.isArray(data.auditReviews)?data.auditReviews:[];
   const historyEl=$("withdrawalAuditReviewHistory");
   const localDateKey=value=>{const d=new Date(Number(value)||0);return Number.isNaN(d.getTime())?"":d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
@@ -3031,6 +3035,18 @@ $("saveWithdrawalAuditReview")?.addEventListener("click",async()=>{
   $("withdrawalAuditReviewNote").value="";
   $("withdrawalAuditReviewOperationId").value="";
   if(status)status.textContent="✓ የግምገማ ማስታወሻ ተመዝግቧል።";
+  await loadAdminWithdrawalReconciliation();
+ }catch(e){if(status)status.textContent="⚠ "+e.message;}
+ finally{button.disabled=false;}
+});
+$("saveWithdrawalAuditSnapshot")?.addEventListener("click",async()=>{
+ const button=$("saveWithdrawalAuditSnapshot"),status=$("withdrawalReconciliationStatus");
+ if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+ button.disabled=true;
+ try{
+  const result=await api("/admin-withdrawal-audit-snapshot",{});
+  if(!result?.ok||!result.snapshot)throw new Error(result?.error||"Audit Snapshot መቀመጥ አልተቻለም።");
+  if(status)status.textContent="✓ Audit Snapshot በቋሚ መዝገብ ተቀምጧል። · "+new Date(Number(result.snapshot.checkedAt)||Date.now()).toLocaleString();
   await loadAdminWithdrawalReconciliation();
  }catch(e){if(status)status.textContent="⚠ "+e.message;}
  finally{button.disabled=false;}
