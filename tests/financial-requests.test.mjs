@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals } from "../worker.js";
 
 test("financial request retention never drops pending or approved unpaid withdrawals", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -310,4 +310,20 @@ test("stored withdrawable balance is authoritative and never includes deposit cr
     { playerId: "1001", amount: 40, status: "pending" }
   ], "1001"), 35);
   assert.equal(getWithdrawableBalance({ balance: 500, totalBingoWinnings: 100, withdrawableBalance: 0 }, []), 0);
+});
+
+
+test("agent commission report filters accepted withdrawals by decision timestamp and agent attribution", () => {
+  const withdrawals = [
+    { id: "in", playerId: "2001", status: "paid", agentId: "3001", reviewedAt: 200 },
+    { id: "old", playerId: "2001", status: "accepted", agentId: "3001", acceptedAt: 99 },
+    { id: "reassigned", playerId: "2001", status: "paid", agentId: "3001", reviewAgentId: "3002", paidAt: 250 },
+    { id: "current-assignment", playerId: "2002", status: "approved_pending_payout", createdAt: 220 },
+    { id: "pending", playerId: "2001", status: "pending", agentId: "3001", createdAt: 210 }
+  ];
+  const assignments = { "2002": { agentId: "3001" } };
+  const inRange = timestamp => Number(timestamp || 0) >= 150 && Number(timestamp || 0) <= 230;
+  const result = filterAgentAcceptedWithdrawals(withdrawals, "3001", assignments, inRange);
+  assert.deepEqual(result.map(row => row.id), ["in", "current-assignment"]);
+  assert.deepEqual(filterAgentAcceptedWithdrawals(withdrawals, "3002", assignments, inRange).map(row => row.id), ["reassigned"]);
 });
