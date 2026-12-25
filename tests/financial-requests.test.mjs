@@ -727,11 +727,12 @@ test("withdrawal audit review reconciliation detects broken request and adjustme
     { id: "wd-101", playerId: "1234", status: "rejected" },
     { id: "wd-102", playerId: "1234", status: "rejected" }
   ];
+  const reviewMeta = { issue: "missing_wallet_transaction", reviewedBy: "7838251296", reviewedAt: 300, note: "Reviewed against wallet and ledger records" };
   const reviews = [
-    { id: "rv-1", requestId: "wd-101", playerId: "1234", resolution: "wallet_adjustment_recorded", operationId },
-    { id: "rv-2", requestId: "wd-102", playerId: "1234", resolution: "wallet_adjustment_recorded", operationId },
-    { id: "rv-3", requestId: "wd-missing", playerId: "1234", resolution: "resolved_no_change" },
-    { id: "rv-4", requestId: "wd-101", playerId: "9999", resolution: "resolved_no_change" }
+    { ...reviewMeta, id: "rv-1", requestId: "wd-101", playerId: "1234", resolution: "wallet_adjustment_recorded", operationId },
+    { ...reviewMeta, id: "rv-2", requestId: "wd-102", playerId: "1234", resolution: "wallet_adjustment_recorded", operationId },
+    { ...reviewMeta, id: "rv-3", requestId: "wd-missing", playerId: "1234", resolution: "resolved_no_change" },
+    { ...reviewMeta, id: "rv-4", requestId: "wd-101", playerId: "9999", resolution: "resolved_no_change" }
   ];
   const result = await reconcileWithdrawalAuditReviews(requests, reviews, operations, [entry]);
   assert.equal(result.checkedReviews, 4);
@@ -747,4 +748,20 @@ test("withdrawal audit review reconciliation detects broken request and adjustme
   );
   assert.equal(invalid.mismatchCount, 1);
   assert.equal(invalid.mismatches[0].issue, "withdrawal_audit_adjustment_link_invalid");
+
+  const corrupted = await reconcileWithdrawalAuditReviews(
+    requests,
+    [{ ...reviewMeta, id: "rv-duplicate", requestId: "wd-101", playerId: "1234", resolution: "resolved_no_change", operationId, reviewedBy: "9999", reviewedAt: null, issue: "unknown_issue" },
+     { ...reviewMeta, id: "rv-duplicate", requestId: "wd-101", playerId: "1234", resolution: "unknown_resolution" }],
+    operations,
+    [entry]
+  );
+  assert.deepEqual(corrupted.mismatches.map(item => item.issue), [
+    "withdrawal_audit_issue_invalid",
+    "withdrawal_audit_resolution_invalid",
+    "withdrawal_audit_reviewer_metadata_invalid",
+    "withdrawal_audit_unexpected_operation",
+    "withdrawal_audit_review_id_invalid",
+    "withdrawal_audit_resolution_invalid"
+  ]);
 });
