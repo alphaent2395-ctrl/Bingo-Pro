@@ -2634,11 +2634,11 @@ async function loadAdminPlatformLedger(){
     const reconciliation=Array.isArray(audit.playerReconciliation)?audit.playerReconciliation:[];
     const reconciliationStatus=$("playerReconciliationStatus");
     const reconciliationRows=$("playerReconciliationRows");
-    if(reconciliationStatus)reconciliationStatus.textContent="በድምሩ "+Number(audit.playerReconciliationTotal||0)+" ተጫዋቾች፤ ማረጋገጫ የሚፈልጉ "+Number(audit.playerMismatchCount||0)+"፤ Wallet የሌላቸው "+Number(audit.playerMissingWalletCount||0)+". ይህ በቀድሞ መዝገብ ልዩነት ሊኖረው ይችላል።";
+    if(reconciliationStatus)reconciliationStatus.textContent="በድምሩ "+Number(audit.playerReconciliationTotal||0)+" ተጫዋቾች፤ የመነሻ/ታሪክ ምርመራ የሚፈልጉ "+Number(audit.playerReviewCount??audit.playerMismatchCount??0)+"፤ Wallet የሌላቸው "+Number(audit.playerMissingWalletCount||0)+". ይህ በቀድሞ የመነሻ ሂሳብ ምክንያት ሊሆን ይችላል፤ ብቻውን ጉድለት አያረጋግጥም።";
     if(reconciliationRows)reconciliationRows.innerHTML=reconciliation.slice(0,500).map(item=>{
       const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
       const money=value=>value===null||value===undefined?"—":Number(value).toFixed(2)+" ብር";
-      const status=item.status==="matched"?"✓ ተመሳሳይ":item.status==="missing_wallet"?"Wallet የለም":"⚠ ይመርምሩ";
+      const status=item.status==="matched"?"✓ ተመሳሳይ":item.status==="missing_wallet"?"⚠ Wallet የለም":item.status==="no_ledger_history"?"የLedger ታሪክ የለም":"የመነሻ ሂሳብ ይመርምሩ";
       return "<tr><td>"+esc(item.playerId)+"</td><td>"+money(item.walletBalance)+"</td><td>"+money(item.ledgerNet)+"</td><td>"+money(item.difference)+"</td><td>"+Number(item.ledgerEntryCount||0)+"</td><td>"+status+"</td></tr>";
     }).join("")||'<tr><td colspan="6">የማመሳከሪያ መረጃ የለም።</td></tr>';
     $("auditWalletCount").textContent=Number(audit.walletCount||0);
