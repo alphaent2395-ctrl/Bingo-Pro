@@ -2430,8 +2430,8 @@ function walletAuditIntegrityExportRows(){
 }
 function exportWalletAuditIntegrityCsv(){
  const headers=["Date","Operation ID","Player ID","Admin Name","Admin ID","Action","Amount ETB","Reason","Integrity Status"];
- const cell=v=>{let z=String(v??"");if(/^[=+@\\-\\t\\r]/.test(z))z="'"+z;return '"'+z.replace(/"/g,'""')+'"';};
- const csv="\\uFEFF"+[headers,...walletAuditIntegrityExportRows()].map(r=>r.map(cell).join(",")).join("\\r\\n");
+ const cell=v=>{let z=String(v??"");if(/^[=+@\-\t\r]/.test(z))z="'"+z;return '"'+z.replace(/"/g,'""')+'"';};
+ const csv="\uFEFF"+[headers,...walletAuditIntegrityExportRows()].map(r=>r.map(cell).join(",")).join("\r\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),link=document.createElement("a");
  link.href=url;link.download="alpha-bingo-wallet-audit-alerts.csv";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  say("✓ "+getFilteredWalletAuditIntegrityAlerts().length+" የAudit ማስጠንቀቂያዎች CSV ተዘጋጅተዋል።");
@@ -2441,7 +2441,7 @@ function exportWalletAuditIntegrityExcel(){
  const rows=walletAuditIntegrityExportRows(),xmlEsc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
  const cell=v=>'<Cell><Data ss:Type="'+(typeof v==="number"?"Number":"String")+'">'+xmlEsc(v)+'</Data></Cell>',row=values=>'<Row>'+values.map(cell).join("")+'</Row>';
  const workbook='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Integrity Alerts"><Table>'+[row(headers),...rows.map(row)].join("")+'</Table></Worksheet></Workbook>';
- const blob=new Blob(["\\uFEFF",workbook],{type:"application/vnd.ms-excel;charset=utf-8;"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+ const blob=new Blob(["\uFEFF",workbook],{type:"application/vnd.ms-excel;charset=utf-8;"}),url=URL.createObjectURL(blob),link=document.createElement("a");
  link.href=url;link.download="alpha-bingo-wallet-audit-alerts.xls";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  say("✓ "+rows.length+" የAudit ማስጠንቀቂያዎች Excel ተዘጋጅተዋል።");
 }
