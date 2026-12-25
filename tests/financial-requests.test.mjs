@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews } from "../worker.js";
 
 test("financial request retention never drops pending or approved unpaid withdrawals", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -706,4 +706,45 @@ test("withdrawal audit resolution links only a matching, hashed wallet adjustmen
     [operationId]: { fingerprint: { ...operations[operationId].fingerprint, reason: "different reason" } }
   };
   assert.equal((await verifyWithdrawalAuditAdjustmentLink(operationId, "1234", mismatchedReason, [entry])).ok, false);
+});
+
+
+test("withdrawal audit review reconciliation detects broken request and adjustment references", async () => {
+  const operationId = "22222222-2222-4222-8222-222222222222";
+  const entry = buildWalletAdjustmentAuditEntry({
+    operationId, playerId: "1234", action: "add", amount: 40,
+    adminId: "7838251296", adminName: "Admin", reason: "verified refund correction",
+    balanceBefore: 0, balanceAfter: 40, createdAt: 200
+  });
+  entry.previousHash = "LEGACY_UNVERIFIED";
+  entry.hash = await createWalletAuditHash(entry);
+  const operations = {
+    [operationId]: {
+      fingerprint: { playerId: "1234", action: "add", amount: 40, reason: "verified refund correction" }
+    }
+  };
+  const requests = [
+    { id: "wd-101", playerId: "1234", status: "rejected" },
+    { id: "wd-102", playerId: "1234", status: "rejected" }
+  ];
+  const reviews = [
+    { id: "rv-1", requestId: "wd-101", playerId: "1234", resolution: "wallet_adjustment_recorded", operationId },
+    { id: "rv-2", requestId: "wd-102", playerId: "1234", resolution: "wallet_adjustment_recorded", operationId },
+    { id: "rv-3", requestId: "wd-missing", playerId: "1234", resolution: "resolved_no_change" },
+    { id: "rv-4", requestId: "wd-101", playerId: "9999", resolution: "resolved_no_change" }
+  ];
+  const result = await reconcileWithdrawalAuditReviews(requests, reviews, operations, [entry]);
+  assert.equal(result.checkedReviews, 4);
+  assert.equal(result.mismatchCount, 3);
+  assert.deepEqual(result.mismatches.map(item => item.issue), [
+    "withdrawal_audit_adjustment_reused",
+    "withdrawal_audit_request_missing",
+    "withdrawal_audit_player_mismatch"
+  ]);
+  const tampered = { ...entry, amount: 41 };
+  const invalid = await reconcileWithdrawalAuditReviews(
+    requests, [reviews[0]], operations, [tampered]
+  );
+  assert.equal(invalid.mismatchCount, 1);
+  assert.equal(invalid.mismatches[0].issue, "withdrawal_audit_adjustment_link_invalid");
 });
