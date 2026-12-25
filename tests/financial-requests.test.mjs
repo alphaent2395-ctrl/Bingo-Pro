@@ -189,7 +189,7 @@ test("incremental lifetime ledger totals remain accurate when detailed history i
 });
 
 test("admin-only platform and finance routes reject every non-admin identity", () => {
-  for (const route of ["/admin-platform-ledger", "/admin-withdrawal-reconciliation", "/admin-wallet", "/admin-withdrawals", "/admin-deposits", "/admin-history"]) {
+  for (const route of ["/admin-platform-ledger", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-wallet", "/admin-withdrawals", "/admin-deposits", "/admin-history"]) {
     assert.equal(isAdminOnlyRouteAuthorized(route, "111111"), false, route);
     assert.equal(isAdminOnlyRouteAuthorized(route, "7838251296"), true, route);
   }
