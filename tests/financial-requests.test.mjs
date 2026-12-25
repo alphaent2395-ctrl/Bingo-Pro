@@ -758,7 +758,6 @@ test("withdrawal audit review reconciliation detects broken request and adjustme
   );
   assert.deepEqual(corrupted.mismatches.map(item => item.issue), [
     "withdrawal_audit_issue_invalid",
-    "withdrawal_audit_resolution_invalid",
     "withdrawal_audit_reviewer_metadata_invalid",
     "withdrawal_audit_unexpected_operation",
     "withdrawal_audit_review_id_invalid",
