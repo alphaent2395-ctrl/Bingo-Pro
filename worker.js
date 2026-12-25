@@ -2012,6 +2012,23 @@ var BingoRoom = class {
         truncated, archiveRangeLoaded: entries !== ledger
       });
     }
+    if (url.pathname === "/admin-wallet-audit") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      const adminId = String(body.adminId || "").trim().toLowerCase();
+      const playerId = String(body.playerId || "").trim().toLowerCase();
+      const action = String(body.action || "").trim().toLowerCase();
+      const from = body.from ? new Date(String(body.from) + "T00:00:00").getTime() : 0;
+      const to = body.to ? new Date(String(body.to) + "T23:59:59.999").getTime() : Infinity;
+      if ((body.from && !Number.isFinite(from)) || (body.to && !Number.isFinite(to)) || from > to) return json({ error: "የቀን ማጣሪያው ትክክል አይደለም።" }, 400);
+      const rows = await this.state.storage.get("adminWalletAdjustmentAudit") || [];
+      const filtered = rows.filter(entry =>
+        (!adminId || String(entry.adminId || "").toLowerCase().includes(adminId)) &&
+        (!playerId || String(entry.playerId || "").toLowerCase().includes(playerId)) &&
+        (!action || String(entry.action || "").toLowerCase() === action) &&
+        Number(entry.createdAt || 0) >= from && Number(entry.createdAt || 0) <= to
+      ).sort((a,b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      return json({ ok: true, total: filtered.length, entries: filtered.slice(0, 5000), truncated: filtered.length > 5000 });
+    }
     if (url.pathname === "/admin-wallet") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
       const targetId = String(body.playerId || "").trim();
