@@ -1513,6 +1513,15 @@ body.game-live #gamePage #history{
  #adminPage .admin-section table{min-width:620px}
  #adminPage .admin-section>div[style*="overflow-x:auto"]{max-width:100%;overflow-x:auto}
 }
+
+/* Reliable minimize/restore states */
+.desktop-window-controls button.hidden{display:none!important;visibility:hidden!important}
+.desktop-window-controls button:not(.hidden){display:inline-flex!important;visibility:visible!important;opacity:1!important}
+body.desktop-minimized header#appHeader{display:flex!important;position:relative!important;min-height:48px!important;height:48px!important;padding:6px 14px!important;justify-content:flex-end!important;align-items:center!important}
+body.desktop-minimized header#appHeader .brand{display:none!important}
+body.desktop-minimized header#appHeader .desktop-window-controls{position:static!important;transform:none!important;margin-left:auto!important;display:flex!important}
+body.desktop-minimized main,body.desktop-minimized #bottomNav{display:none!important}
+
 </style>
 </head>
 <body>
