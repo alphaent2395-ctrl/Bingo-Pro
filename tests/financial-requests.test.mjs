@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit } from "../worker.js";
 
 test("financial request retention never drops pending or approved unpaid withdrawals", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -78,6 +78,22 @@ test("withdrawal refund does not add spendable winnings when no winnings were re
     []
   );
   assert.deepEqual(restored, { balance: 50 });
+});
+
+test("withdrawal reconciliation identifies duplicate active requests for one player", () => {
+  assert.deepEqual(findDuplicateActiveWithdrawals([
+    { id: "w1", playerId: "1001", status: "pending" },
+    { id: "w2", playerId: "1001", status: "approved_pending_payout" },
+    { id: "w3", playerId: "1002", status: "pending" },
+    { id: "w4", playerId: "1003", status: "accepted" },
+    { id: "w5", playerId: "1003", status: "rejected" }
+  ]), [{
+    playerId: "1001",
+    requestIds: ["w1", "w2"],
+    statuses: ["pending", "approved_pending_payout"],
+    count: 2
+  }]);
+  assert.deepEqual(findDuplicateActiveWithdrawals(null), []);
 });
 
 test("only pending withdrawals block a new withdrawal request for the same player", () => {
