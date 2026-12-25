@@ -306,19 +306,28 @@ async function createWalletAuditHash(entry = {}) {
 async function verifyWalletAdjustmentAudit(entries = []) {
   const rows = Array.isArray(entries) ? entries : [];
   const tampered = [];
-  let checked = 0, legacy = 0;
+  let checked = 0, legacy = 0, boundaryUnverified = 0;
   for (let i = 0; i < rows.length; i++) {
     const entry = rows[i];
     if (!entry || !entry.hash) { legacy++; continue; }
     checked++;
     const olderHashed = rows.slice(i + 1).find(item => item && item.hash);
-    const expectedPrevious = olderHashed ? String(olderHashed.hash) : "LEGACY_UNVERIFIED";
     const actual = await createWalletAuditHash(entry);
-    if (actual !== String(entry.hash) || String(entry.previousHash || "") !== expectedPrevious) {
+    const hashMatches = actual === String(entry.hash);
+    const linkMatches = olderHashed
+      ? String(entry.previousHash || "") === String(olderHashed.hash)
+      : true;
+    if (!olderHashed) boundaryUnverified++;
+    if (!hashMatches || !linkMatches) {
       tampered.push(String(entry.operationId || entry.id || "unknown"));
     }
   }
-  return { ok: tampered.length === 0, checked, legacy, tampered, note: legacy ? "የHash ሰንሰለት ከመጀመሩ በፊት የነበሩ የቆዩ መዝገቦች ያለ Hash ናቸው፤ የተረጋገጡት አዲስ መዝገቦች ብቻ ናቸው።" : "ሁሉም የHash መዝገቦች ተረጋግጠዋል።" };
+  const note = boundaryUnverified
+    ? "የታዩት Hash መዝገቦች ተፈትሸዋል፤ ከዝርዝሩ ውጭ ያለው የመጨረሻ የቀድሞ ሰንሰለት ግን ሊረጋገጥ አልቻለም።"
+    : legacy
+      ? "የቆዩ መዝገቦች Hash የላቸውም፤ አዲሶቹ የHash መዝገቦች ብቻ ተፈትሸዋል።"
+      : "ሁሉም የHash መዝገቦች ተፈትሸዋል።";
+  return { ok: tampered.length === 0, checked, legacy, boundaryUnverified, tampered, note };
 }
 function buildWalletAdjustmentAuditEntry(input = {}) {
   return {
