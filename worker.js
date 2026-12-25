@@ -3,7 +3,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 
 // worker.js
 var ADMIN_ID = "7838251296";
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot"]);
 function isAdminOnlyRouteAuthorized(pathname, userId) {
   return !ADMIN_ONLY_ROUTES.has(pathname) || String(userId) === ADMIN_ID;
 }
@@ -1065,6 +1065,91 @@ var worker_default = {
     }
   }
 };
+async function buildWithdrawalReconciliationInTransaction(txn, demoMode) {
+  const requests = await txn.get("withdrawalRequests") || [];
+  const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+  const wallets = await txn.get(walletStoreKey) || {};
+  const walletAudit = reconcileWithdrawalWalletRecords(requests, wallets);
+  const recentActivity = await txn.get("adminActivityLog") || [];
+  const activityArchiveMap = typeof txn.list === "function"
+    ? await txn.list({ prefix: "adminActivityArchive:" })
+    : new Map();
+  const archivedActivity = [...activityArchiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+  const activityById = new Map();
+  for (const entry of [...archivedActivity, ...recentActivity]) {
+    const identity = entry.id || [entry.requestId, entry.action, entry.at].join(":");
+    if (!activityById.has(identity)) activityById.set(identity, entry);
+  }
+  const activityAudit = reconcileWithdrawalActivityRecords(requests, [...activityById.values()]);
+  const recentLedger = await txn.get("platformLedger") || [];
+  const archiveMap = typeof txn.list === "function"
+    ? await txn.list({ prefix: "platformLedgerArchive:" })
+    : new Map();
+  const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+  const ledgerByIdentity = new Map();
+  for (const entry of [...archivedLedger, ...recentLedger]) {
+    const identity = entry.id || [entry.requestId, entry.type, entry.createdAt].join(":");
+    if (!ledgerByIdentity.has(identity)) ledgerByIdentity.set(identity, entry);
+  }
+  const ledger = [...ledgerByIdentity.values()];
+  const ledgerAudit = reconcileWithdrawalLedgerRecords(requests, ledger);
+  const recentAuditReviews = await txn.get("withdrawalAuditReviews") || [];
+  const auditReviewArchiveMap = typeof txn.list === "function"
+    ? await txn.list({ prefix: "withdrawalAuditReviewArchive:" })
+    : new Map();
+  const archivedAuditReviews = [...auditReviewArchiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+  const auditReviewById = new Map();
+  for (const review of [...archivedAuditReviews, ...recentAuditReviews]) {
+    const identity = String(review?.id || [review?.requestId, review?.reviewedAt, review?.reviewedBy].join(":"));
+    if (!auditReviewById.has(identity)) auditReviewById.set(identity, review);
+  }
+  const auditReviews = [...auditReviewById.values()];
+  const walletOperations = await txn.get("adminWalletOperations") || {};
+  const walletAdjustmentAudit = await txn.get("adminWalletAdjustmentAudit") || [];
+  const reviewAudit = await reconcileWithdrawalAuditReviews(requests, auditReviews, walletOperations, walletAdjustmentAudit);
+  const allMismatches = [
+    ...ledgerAudit.mismatches.map(item => ({ ...item, auditType: "Ledger" })),
+    ...walletAudit.mismatches.map(item => ({ ...item, auditType: "Wallet" })),
+    ...activityAudit.mismatches.map(item => ({ ...item, auditType: "Admin Activity" })),
+    ...reviewAudit.mismatches.map(item => ({ ...item, auditType: "Audit Review" }))
+  ];
+  const mismatchCount = ledgerAudit.mismatchCount + walletAudit.mismatchCount + activityAudit.mismatchCount + reviewAudit.mismatchCount;
+  return {
+    ok: true,
+    checkedRequests: ledgerAudit.checkedRequests,
+    ledgerEntriesChecked: ledgerAudit.ledgerEntriesChecked,
+    ledgerMismatchCount: ledgerAudit.mismatchCount,
+    ledgerMismatches: ledgerAudit.mismatches.slice(0, 200),
+    walletTransactionsChecked: walletAudit.checkedRequests,
+    walletMismatchCount: walletAudit.mismatchCount,
+    walletMismatches: walletAudit.mismatches.slice(0, 200),
+    activityRequestsChecked: activityAudit.checkedRequests,
+    activityMismatchCount: activityAudit.mismatchCount,
+    activityMismatches: activityAudit.mismatches.slice(0, 200),
+    auditReviewsChecked: reviewAudit.checkedReviews,
+    auditReviewMismatchCount: reviewAudit.mismatchCount,
+    auditReviewMismatches: reviewAudit.mismatches.slice(0, 200),
+    mismatchCount,
+    mismatches: allMismatches.slice(0, 200),
+    truncated: mismatchCount > 200,
+    checkedAt: Date.now(),
+    mode: "simulated"
+  };
+
+}
+
+async function getWithdrawalAuditSnapshots(storage) {
+  const current = await storage.get("withdrawalAuditSnapshots") || [];
+  const archiveMap = await storage.list({ prefix: "withdrawalAuditSnapshotArchive:" });
+  const archived = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+  const byId = new Map();
+  for (const item of [...archived, ...current]) {
+    const id = String(item?.id || "");
+    if (id && !byId.has(id)) byId.set(id, item);
+  }
+  return [...byId.values()].sort((a, b) => Number(b.checkedAt || 0) - Number(a.checkedAt || 0));
+}
+
 var BingoRoom = class {
   static {
     __name(this, "BingoRoom");
@@ -2642,77 +2727,7 @@ var BingoRoom = class {
     }
     if (url.pathname === "/admin-withdrawal-reconciliation") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
-      const result = await this.state.storage.transaction(async txn => {
-        const requests = await txn.get("withdrawalRequests") || [];
-        const walletStoreKey = demoMode ? "demoWallets" : "wallets";
-        const wallets = await txn.get(walletStoreKey) || {};
-        const walletAudit = reconcileWithdrawalWalletRecords(requests, wallets);
-        const recentActivity = await txn.get("adminActivityLog") || [];
-        const activityArchiveMap = typeof txn.list === "function"
-          ? await txn.list({ prefix: "adminActivityArchive:" })
-          : new Map();
-        const archivedActivity = [...activityArchiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
-        const activityById = new Map();
-        for (const entry of [...archivedActivity, ...recentActivity]) {
-          const identity = entry.id || [entry.requestId, entry.action, entry.at].join(":");
-          if (!activityById.has(identity)) activityById.set(identity, entry);
-        }
-        const activityAudit = reconcileWithdrawalActivityRecords(requests, [...activityById.values()]);
-        const recentLedger = await txn.get("platformLedger") || [];
-        const archiveMap = typeof txn.list === "function"
-          ? await txn.list({ prefix: "platformLedgerArchive:" })
-          : new Map();
-        const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
-        const ledgerByIdentity = new Map();
-        for (const entry of [...archivedLedger, ...recentLedger]) {
-          const identity = entry.id || [entry.requestId, entry.type, entry.createdAt].join(":");
-          if (!ledgerByIdentity.has(identity)) ledgerByIdentity.set(identity, entry);
-        }
-        const ledger = [...ledgerByIdentity.values()];
-        const ledgerAudit = reconcileWithdrawalLedgerRecords(requests, ledger);
-        const recentAuditReviews = await txn.get("withdrawalAuditReviews") || [];
-        const auditReviewArchiveMap = typeof txn.list === "function"
-          ? await txn.list({ prefix: "withdrawalAuditReviewArchive:" })
-          : new Map();
-        const archivedAuditReviews = [...auditReviewArchiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
-        const auditReviewById = new Map();
-        for (const review of [...archivedAuditReviews, ...recentAuditReviews]) {
-          const identity = String(review?.id || [review?.requestId, review?.reviewedAt, review?.reviewedBy].join(":"));
-          if (!auditReviewById.has(identity)) auditReviewById.set(identity, review);
-        }
-        const auditReviews = [...auditReviewById.values()];
-        const walletOperations = await txn.get("adminWalletOperations") || {};
-        const walletAdjustmentAudit = await txn.get("adminWalletAdjustmentAudit") || [];
-        const reviewAudit = await reconcileWithdrawalAuditReviews(requests, auditReviews, walletOperations, walletAdjustmentAudit);
-        const allMismatches = [
-          ...ledgerAudit.mismatches.map(item => ({ ...item, auditType: "Ledger" })),
-          ...walletAudit.mismatches.map(item => ({ ...item, auditType: "Wallet" })),
-          ...activityAudit.mismatches.map(item => ({ ...item, auditType: "Admin Activity" })),
-          ...reviewAudit.mismatches.map(item => ({ ...item, auditType: "Audit Review" }))
-        ];
-        const mismatchCount = ledgerAudit.mismatchCount + walletAudit.mismatchCount + activityAudit.mismatchCount + reviewAudit.mismatchCount;
-        return {
-          ok: true,
-          checkedRequests: ledgerAudit.checkedRequests,
-          ledgerEntriesChecked: ledgerAudit.ledgerEntriesChecked,
-          ledgerMismatchCount: ledgerAudit.mismatchCount,
-          ledgerMismatches: ledgerAudit.mismatches.slice(0, 200),
-          walletTransactionsChecked: walletAudit.checkedRequests,
-          walletMismatchCount: walletAudit.mismatchCount,
-          walletMismatches: walletAudit.mismatches.slice(0, 200),
-          activityRequestsChecked: activityAudit.checkedRequests,
-          activityMismatchCount: activityAudit.mismatchCount,
-          activityMismatches: activityAudit.mismatches.slice(0, 200),
-          auditReviewsChecked: reviewAudit.checkedReviews,
-          auditReviewMismatchCount: reviewAudit.mismatchCount,
-          auditReviewMismatches: reviewAudit.mismatches.slice(0, 200),
-          mismatchCount,
-          mismatches: allMismatches.slice(0, 200),
-          truncated: mismatchCount > 200,
-          checkedAt: Date.now(),
-          mode: "simulated"
-        };
-      });
+      const result = await this.state.storage.transaction(txn => buildWithdrawalReconciliationInTransaction(txn, demoMode));
       const recentAuditReviews = await this.state.storage.get("withdrawalAuditReviews") || [];
       const archiveMap = await this.state.storage.list({ prefix: "withdrawalAuditReviewArchive:" });
       const archivedAuditReviews = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
@@ -2722,7 +2737,41 @@ var BingoRoom = class {
         if (!reviewMap.has(identity)) reviewMap.set(identity, review);
       }
       const allAuditReviews = [...reviewMap.values()].sort((a, b) => Number(b.reviewedAt || 0) - Number(a.reviewedAt || 0));
-      return json({ ...result, auditReviews: allAuditReviews.slice(0, 200), auditReviewsTotal: allAuditReviews.length });
+      const auditSnapshots = await getWithdrawalAuditSnapshots(this.state.storage);
+      return json({ ...result, auditReviews: allAuditReviews.slice(0, 200), auditReviewsTotal: allAuditReviews.length, auditSnapshots: auditSnapshots.slice(0, 30), auditSnapshotsTotal: auditSnapshots.length });
+    }
+    if (url.pathname === "/admin-withdrawal-audit-snapshot") {
+      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      const result = await this.state.storage.transaction(async txn => {
+        const audit = await buildWithdrawalReconciliationInTransaction(txn, demoMode);
+        const snapshot = {
+          id: crypto.randomUUID(), checkedAt: audit.checkedAt, checkedBy: userId,
+          checkedByName: userName, mode: "simulated", checkedRequests: audit.checkedRequests,
+          ledgerEntriesChecked: audit.ledgerEntriesChecked, mismatchCount: audit.mismatchCount,
+          ledgerMismatchCount: audit.ledgerMismatchCount, walletMismatchCount: audit.walletMismatchCount,
+          activityMismatchCount: audit.activityMismatchCount, auditReviewMismatchCount: audit.auditReviewMismatchCount,
+          truncated: audit.truncated, mismatches: audit.mismatches
+        };
+        const current = await txn.get("withdrawalAuditSnapshots") || [];
+        current.unshift(snapshot);
+        const overflow = current.slice(100);
+        if (overflow.length) {
+          const month = new Date(snapshot.checkedAt).toISOString().slice(0, 7);
+          const archiveKey = "withdrawalAuditSnapshotArchive:" + month;
+          const archived = await txn.get(archiveKey) || [];
+          const ids = new Set(archived.map(item => String(item?.id || "")));
+          for (const item of overflow) if (!ids.has(String(item?.id || ""))) archived.push(item);
+          await txn.put(archiveKey, archived);
+        }
+        await txn.put("withdrawalAuditSnapshots", current.slice(0, 100));
+        await appendAdminActivityInTransaction(txn, {
+          adminId: userId, adminName: userName, action: "withdrawal_audit_snapshot_saved",
+          reason: "Withdrawal reconciliation snapshot saved", snapshotId: snapshot.id,
+          mismatchCount: snapshot.mismatchCount, mode: "simulated"
+        });
+        return { ok: true, snapshot };
+      });
+      return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/admin-withdrawal-audit-review") {
       if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
@@ -3300,7 +3349,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
