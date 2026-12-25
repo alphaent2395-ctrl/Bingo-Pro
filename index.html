@@ -2852,7 +2852,7 @@ async function loadAdminWithdrawalReconciliation(){
    ["የLedger መዝገቦች",Number(data.ledgerEntriesChecked||0)],
    ["የተገኙ ልዩነቶች",Number(data.mismatchCount||0)]
   ].map(([label,value])=>'<div class="notice">'+label+'፦ <b>'+value.toLocaleString()+'</b></div>').join("");
-  const labels={missing_pending_ledger:"Pending Ledger ጎድሏል",duplicate_pending_ledger:"Pending Ledger ተደግሟል",missing_refund_ledger:"Refund Ledger ጎድሏል",duplicate_refund_ledger:"Refund Ledger ተደግሟል",accepted_ledger_missing_or_duplicate:"Accepted Ledger ጎድሏል/ተደግሟል",ledger_amount_mismatch:"የብር መጠን አልተመሳሰለም",duplicate_ledger_event:"የLedger ክስተት ተደግሟል"};
+  const labels={missing_pending_ledger:"Pending Ledger ጎድሏል",duplicate_pending_ledger:"Pending Ledger ተደግሟል",missing_refund_ledger:"Refund Ledger ጎድሏል",duplicate_refund_ledger:"Refund Ledger ተደግሟል",accepted_ledger_missing_or_duplicate:"Accepted Ledger ጎድሏል/ተደግሟል",approved_ledger_missing_or_duplicate:"የApproval Ledger ጎድሏል/ተደግሟል",paid_ledger_missing_or_duplicate:"የPaid Ledger መዝገብ ጎድሏል/ተደግሟል",ledger_amount_mismatch:"የብር መጠን አልተመሳሰለም",duplicate_ledger_event:"የLedger ክስተት ተደግሟል"};
   const items=Array.isArray(data.mismatches)?data.mismatches:[];
   if(rows)rows.innerHTML=items.length?items.map(x=>'<tr><td>'+esc(x.requestId)+'</td><td>'+esc(x.playerId)+'</td><td>'+esc(x.status)+'</td><td>'+esc(labels[x.issue]||x.issue)+'</td></tr>').join(""):'<tr><td colspan="4">✓ በተፈተሹት መዝገቦች ልዩነት አልተገኘም።</td></tr>';
   if(status)status.textContent=(Number(data.mismatchCount||0)===0?"✓ ምርመራው ተጠናቋል።":"⚠ ልዩነት ተገኝቷል።")+" · "+new Date(Number(data.checkedAt)||Date.now()).toLocaleString()+(data.truncated?" · የሚታዩት የመጀመሪያዎቹ 200 ብቻ ናቸው።":"");
