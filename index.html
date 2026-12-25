@@ -1741,7 +1741,7 @@ body.game-live #gamePage #history{
 <h4>📥 የሙከራ Deposit ጥያቄዎች</h4><div id="adminDepositRequests" class="winner-list"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 <h4>💸 የሙከራ Withdrawal ጥያቄዎች — Admin ቁጥጥር</h4><div id="adminWithdrawalRequests" class="winner-list"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 </section>
-<section class="admin-section admin-collapsible"><details><summary>👛 Wallet ቁጥጥር <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="notice"><label for="walletUserId">የተጫዋቹ Telegram ID</label><input id="walletUserId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminAmount">መጠን (ብር)</label><input id="walletAdminAmount" type="number" min="0.01" step="0.01" placeholder="100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminReason">የማስተካከያ ምክንያት (ግዴታ)</label><textarea id="walletAdminReason" maxlength="240" rows="2" placeholder="ለምን እንደጨመርክ/እንደቀነስክ ጻፍ..." style="width:100%;margin:8px 0;padding:12px;border-radius:10px"></textarea><div class="row"><button id="walletAdminAdd">＋ ጨምር</button><button id="walletAdminSubtract" class="danger">－ ቀንስ</button><button id="walletAdminRefresh" class="secondary">አድስ</button></div><div id="adminWalletList" style="margin-top:12px">Wallet ዝርዝር</div></div></div></details></section>
+<section class="admin-section admin-collapsible"><details><summary>👛 Wallet ቁጥጥር <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="notice"><label for="walletUserId">የተጫዋቹ Telegram ID</label><input id="walletUserId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminAmount">መጠን (ብር)</label><input id="walletAdminAmount" type="number" min="0.01" step="0.01" placeholder="100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminReason">የማስተካከያ ምክንያት (ግዴታ)</label><textarea id="walletAdminReason" maxlength="240" rows="2" placeholder="ለምን እንደጨመርክ/እንደቀነስክ ጻፍ..." style="width:100%;margin:8px 0;padding:12px;border-radius:10px"></textarea><div class="row"><button id="walletAdminAdd">＋ ጨምር</button><button id="walletAdminSubtract" class="danger">－ ቀንስ</button><button id="walletAdminRefresh" class="secondary">አድስ</button></div><div id="adminWalletList" style="margin-top:12px">Wallet ዝርዝር</div><div id="adminWalletAuditPanel" class="notice" style="margin-top:14px"><h4>🧾 የWallet ማስተካከያ Audit ሪፖርት</h4><div class="admin-two-col"><div><label for="walletAuditFrom">ከቀን</label><input id="walletAuditFrom" type="date"></div><div><label for="walletAuditTo">እስከ ቀን</label><input id="walletAuditTo" type="date"></div><div><label for="walletAuditAdmin">Admin ID</label><input id="walletAuditAdmin" inputmode="numeric" placeholder="Admin Telegram ID"></div><div><label for="walletAuditPlayer">Player ID</label><input id="walletAuditPlayer" inputmode="numeric" placeholder="Player Telegram ID"></div></div><label for="walletAuditAction">የማስተካከያ አይነት</label><select id="walletAuditAction" style="width:100%;padding:10px;border-radius:10px"><option value="">ሁሉም</option><option value="credit">Wallet ጭማሪ</option><option value="debit">Wallet ቅናሽ</option></select><div class="row" style="flex-wrap:wrap;margin:10px 0"><button id="walletAuditRefresh" class="secondary" type="button">🔎 ፈልግ</button><button id="walletAuditClear" class="secondary" type="button">አጽዳ</button><button id="walletAuditCsv" class="secondary" type="button">⬇ CSV</button><button id="walletAuditExcel" class="secondary" type="button">📊 Excel</button></div><div id="walletAuditSummary" class="foot">ሪፖርት ለማየት ፈልግ ይጫኑ።</div><div id="walletAuditRows">—</div></div></div></div></details></section>
 <section class="admin-section admin-collapsible"><details id="adminAgentManagement"><summary>🧑‍💼 Agent Management <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content">
 <div class="admin-two-col"><div class="notice"><b>Agent መጨመር</b><label>Agent Telegram ID</label><input id="newAgentId" inputmode="numeric" placeholder="Telegram ID"><label>Agent name</label><input id="newAgentName" placeholder="Name"><button id="addAgentBtn" class="success">＋ Agent ጨምር</button></div>
 <div class="notice"><b>ደንበኛን ለAgent መመደብ</b><label>Customer Telegram ID</label><input id="assignCustomerId" inputmode="numeric" placeholder="Customer ID"><label>Agent Telegram ID</label><input id="assignAgentId" inputmode="numeric" placeholder="Agent ID"><button id="assignCustomerBtn" class="success">ደንበኛን መድብ</button></div></div>
@@ -2457,6 +2457,46 @@ async function moderatePlayer(action,targetPlayerId){
   try{await api("/admin-ban",{playerId,action,reason});await loadAdminPlayers();await refresh();say(action==="ban"?"⛔ ተጫዋቹ ታግዷል።":"✓ እገዳው ተነስቷል።");}
   catch(e){say("❌ "+e.message);}
 }
+let walletAuditEntries=[];
+function walletAuditFilters(){
+ return {from:$("walletAuditFrom")?.value||"",to:$("walletAuditTo")?.value||"",adminId:$("walletAuditAdmin")?.value.trim()||"",playerId:$("walletAuditPlayer")?.value.trim()||"",action:$("walletAuditAction")?.value||""};
+}
+async function loadWalletAdjustmentAudit(){
+ if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+ $("walletAuditRows").textContent="Audit መዝገቦች በመፈለግ ላይ...";
+ try{
+  const d=await api("/admin-wallet-audit",walletAuditFilters());
+  walletAuditEntries=Array.isArray(d.entries)?d.entries:[];
+  const credits=walletAuditEntries.filter(x=>x.action==="credit").reduce((n,x)=>n+Number(x.amount||0),0);
+  const debits=walletAuditEntries.filter(x=>x.action==="debit").reduce((n,x)=>n+Number(x.amount||0),0);
+  $("walletAuditSummary").textContent="የተገኙ መዝገቦች፦ "+d.total+" · ጭማሪ፦ "+credits.toFixed(2)+" ብር · ቅናሽ፦ "+debits.toFixed(2)+" ብር · የተጣራ፦ "+(credits-debits).toFixed(2)+" ብር"+(d.truncated?" · የመጀመሪያ 5,000 መዝገቦች ብቻ":"");
+  $("walletAuditRows").innerHTML=walletAuditEntries.length?walletAuditEntries.map(a=>'<div class="notice" style="margin:8px 0"><b>'+(a.action==="credit"?"＋ Wallet ጭማሪ":"－ Wallet ቅናሽ")+' · '+Number(a.amount||0).toFixed(2)+' ብር</b><br>Player: '+escapeHtml(a.playerId)+' · Admin: '+escapeHtml(a.adminName||"—")+' ('+escapeHtml(a.adminId||"—")+')<br>ቀድሞ፦ '+Number(a.balanceBefore||0).toFixed(2)+' ብር → አሁን፦ '+Number(a.balanceAfter||0).toFixed(2)+' ብር<br>ምክንያት፦ '+escapeHtml(a.reason||"—")+'<br>Operation ID: '+escapeHtml(a.operationId||"—")+'<br><small>'+new Date(Number(a.createdAt)||0).toLocaleString()+'</small></div>').join(""):'<div class="notice">በዚህ ማጣሪያ የWallet ማስተካከያ መዝገብ አልተገኘም።</div>';
+ }catch(e){$("walletAuditRows").textContent="ሪፖርቱን መጫን አልተቻለም፦ "+e.message;}
+}
+function walletAuditExportRows(){
+ return walletAuditEntries.map(a=>[new Date(Number(a.createdAt)||0).toISOString(),a.action,a.amount,a.playerId,a.adminName,a.adminId,a.reason,a.balanceBefore,a.balanceAfter,a.operationId,a.mode]);
+}
+function exportWalletAuditCsv(){
+ const headers=["Date","Action","Amount ETB","Player ID","Admin Name","Admin ID","Reason","Balance Before","Balance After","Operation ID","Mode"];
+ const cell=v=>{let s=String(v??"");if(/^[=+@\\-\\t\\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+ const csv="\uFEFF"+[headers,...walletAuditExportRows()].map(row=>row.map(cell).join(",")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="alpha-bingo-wallet-audit.csv";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ say("✓ "+walletAuditEntries.length+" የWallet Audit መዝገቦች CSV ተዘጋጅተዋል።");
+}
+function exportWalletAuditExcel(){
+ const headers=["Date","Action","Amount ETB","Player ID","Admin Name","Admin ID","Reason","Balance Before","Balance After","Operation ID","Mode"];
+ const rows=walletAuditExportRows(),xmlEsc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+ const cell=v=>'<Cell><Data ss:Type="'+(typeof v==="number"?"Number":"String")+'">'+xmlEsc(v)+'</Data></Cell>',row=values=>'<Row>'+values.map(cell).join("")+'</Row>';
+ const workbook='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Wallet Audit"><Table>'+[row(headers),...rows.map(row)].join("")+'</Table></Worksheet></Workbook>';
+ const blob=new Blob(["\uFEFF",workbook],{type:"application/vnd.ms-excel;charset=utf-8;"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="alpha-bingo-wallet-audit.xls";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ say("✓ "+rows.length+" የWallet Audit መዝገቦች Excel ተዘጋጅተዋል።");
+}
+$("walletAuditRefresh")?.addEventListener("click",loadWalletAdjustmentAudit);
+$("walletAuditClear")?.addEventListener("click",()=>{["walletAuditFrom","walletAuditTo","walletAuditAdmin","walletAuditPlayer"].forEach(id=>$(id).value="");$("walletAuditAction").value="";loadWalletAdjustmentAudit();});
+$("walletAuditCsv")?.addEventListener("click",exportWalletAuditCsv);
+$("walletAuditExcel")?.addEventListener("click",exportWalletAuditExcel);
 async function adminWalletAction(action){
   const playerId=$("walletUserId").value.trim();
   const amount=Number($("walletAdminAmount").value);
