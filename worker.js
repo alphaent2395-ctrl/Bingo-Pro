@@ -549,11 +549,13 @@ var worker_default = {
         try { proof = await request.json(); } catch { return json({ error: "የመረጃ ቅርጽ ትክክል አይደለም።" }, 400); }
         const fullName = String(proof.fullName || user.name || "").trim().slice(0, 80);
         const phone = String(proof.phone || "").trim().slice(0, 24);
+        const paymentMethod = String(proof.paymentMethod || "Telebirr").trim();
+        const methodLabel = ({"Telebirr":"Telebirr","CBEBirr":"CBEBirr","CBE":"CBE Bank"})[paymentMethod];
         const amount = Math.round(Number(proof.amount) * 100) / 100;
         const reference = String(proof.reference || "").trim().slice(0, 100);
         const mime = String(proof.mime || "").toLowerCase();
         const encoded = String(proof.imageBase64 || "");
-        if (!fullName || !/^\+?[0-9][0-9\s-]{7,19}$/.test(phone) ||
+        if (!fullName || !methodLabel || !/^\+?[0-9][0-9\s-]{7,19}$/.test(phone) ||
             !Number.isFinite(amount) || amount < 40 || amount > 1000000 ||
             reference.length < 4 || !["image/jpeg", "image/png", "image/webp"].includes(mime) ||
             !encoded || encoded.length > 8 * 1024 * 1024) {
@@ -571,13 +573,13 @@ var worker_default = {
         const form = new FormData();
         form.set("chat_id", ADMIN_ID);
         form.set("caption", [
-          "የTelebirr ክፍያ ማስረጃ ጥያቄ",
-          "ስም: " + fullName,
-          "ስልክ: " + phone,
+          "የ" + methodLabel + " ብር ጥያቄ",
+          "የተቀባይ ስም: " + fullName,
+          (methodLabel === "CBE Bank" ? "የሂሳብ ቁጥር: " : "የተቀባይ ስልክ: ") + phone,
           "መጠን: " + amount.toFixed(2) + " ETB",
           "Transaction ID: " + reference,
           "Telegram ID: " + user.id,
-          "ማስታወሻ: በTelebirr መተግበሪያ በቀጥታ ያረጋግጡ፤ ስክሪንሾት ብቻ የክፍያ ማረጋገጫ አይደለም።"
+          "ማስታወሻ: በ" + methodLabel + " መተግበሪያ/የባንክ መዝገብ በቀጥታ ያረጋግጡ፤ ስክሪንሾት ብቻ የክፍያ ማረጋገጫ አይደለም።"
         ].join("\n"));
         form.set("photo", new Blob([binary], { type: mime }), "payment-proof." + (mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg"));
         try {
