@@ -289,6 +289,19 @@ function getWithdrawableBalance(wallet, withdrawalRequests = [], playerId = null
 }
 __name(getWithdrawableBalance, "getWithdrawableBalance");
 
+function calculateWithdrawalRefundBalances(wallet, request, withdrawalRequests = []) {
+  const source = wallet && typeof wallet === "object" ? wallet : {};
+  const amount = Math.round((Number(request?.amount) || 0) * 100) / 100;
+  const balance = Math.round(((Number(source.balance) || 0) + amount) * 100) / 100;
+  const result = { balance };
+  if (request?.withdrawableDeducted) {
+    const priorWithdrawable = getWithdrawableBalance(source, withdrawalRequests, request.playerId);
+    result.withdrawableBalance = Math.round((priorWithdrawable + amount) * 100) / 100;
+  }
+  return result;
+}
+__name(calculateWithdrawalRefundBalances, "calculateWithdrawalRefundBalances");
+
 function isValidWithdrawalAmount(amount) {
   return Number.isFinite(amount) && amount > 0 && amount <= 5000;
 }
@@ -2308,10 +2321,10 @@ var BingoRoom = class {
         const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
         const reviewedAt = Date.now();
         if (decision === "reject") {
-          wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
-          if (req.withdrawableDeducted) {
-            const priorWithdrawable = getWithdrawableBalance(wallet, requests, req.playerId);
-            wallet.withdrawableBalance = Math.round((priorWithdrawable + Number(req.amount || 0)) * 100) / 100;
+          const refundBalances = calculateWithdrawalRefundBalances(wallet, req, requests);
+          wallet.balance = refundBalances.balance;
+          if (refundBalances.withdrawableBalance !== undefined) {
+            wallet.withdrawableBalance = refundBalances.withdrawableBalance;
           }
           const refundTransaction = {
             id: req.id,
@@ -2939,7 +2952,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
