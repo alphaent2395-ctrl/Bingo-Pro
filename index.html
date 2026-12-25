@@ -1649,14 +1649,45 @@ body.game-live #gamePage #history{
 <div class="notice">ስክሪንሾት ብቻ ክፍያን አያረጋግጥም። Admin በCBE መተግበሪያ ወይም ባንክ መዝገብ በቀጥታ ካረጋገጠ በኋላ ብቻ ይወስናል።</div>
 </section>
 <section class="panel tab-page hidden" id="withdrawPage">
-<div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromWithdraw">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💸 WITHDRAW</h2></div>
-<div id="walletWithdrawPanel" class="wallet-extra"><h2 style="margin-top:16px">− ብር ማውጣት</h2>
-<div class="notice"><div class="muted" style="margin-bottom:10px">ያሉዎት ብር፦ <b id="withdrawAvailableBalance">0 ብር</b></div>
-<p>ይህ የብር ሂሳብ ነው፤ በጨዋታው ውስጥ ለሙከራ ብቻ ይጠቀማል፣ እውነተኛ ብር አይደለም።</p>
-<label for="withdrawAmount">የሚወጣ ብር መጠን (ከፍተኛው 5,000)</label><input id="withdrawAmount" type="number" min="0.01" max="5000" step="1" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-<label for="withdrawMethod">የመውጫ ዘዴ</label><select id="withdrawMethod" class="payment-method-native" aria-label="Withdrawal payment method"><option value="DEMO-TELEBIRR">Telebirr</option><option value="DEMO-CBEBIRR">CBE Birr</option><option value="DEMO-CBE">CBE Bank</option></select><div class="payment-method-grid" data-payment-picker="withdrawMethod"><button type="button" class="payment-method-card selected" data-payment-choice="DEMO-TELEBIRR"><img src="https://ethiopianlogos.com/logos/tele_birr/tele_birr.svg" alt="Telebirr logo"><span>Telebirr</span></button><button type="button" class="payment-method-card" data-payment-choice="DEMO-CBEBIRR"><img src="https://ethiopianlogos.com/logos/cbe_birr_normal/cbe_birr_normal.svg" alt="CBE Birr logo"><span>CBE Birr</span></button><button type="button" class="payment-method-card" data-payment-choice="DEMO-CBE"><img src="https://ethiopianlogos.com/logos/commercial_bank_of_ethiopia/commercial_bank_of_ethiopia.svg" alt="CBE logo"><span>CBE Bank</span></button></div><div class="muted">የመውጫ ጥያቄው ለሙከራ ብቻ ነው፤ ወደ ስልክ ወይም የባንክ ሂሳብ እውነተኛ ክፍያ አይፈጸምም።</div>
-<button id="submitWithdrawal" type="button">ብር ማውጣት ጥያቄ ላክ</button><div id="withdrawMessage" class="muted" style="margin-top:8px">ጥያቄው Admin እስኪያጸድቅ ድረስ ብር ከቀሪዎ ይያዛሉ።</div></div>
-<h3>የብር Withdrawal ጥያቄዎቼ</h3><div id="myWithdrawalRequests" class="notice">ጥያቄዎች የሉም።</div>
+<div class="deposit-heading"><div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromWithdraw">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💸 WITHDRAW</h2></div><button type="button" id="closeWithdraw" class="deposit-close" aria-label="Close withdrawal" title="Close">×</button></div>
+<div id="walletWithdrawPanel" class="wallet-extra">
+  <h2 style="margin-top:16px">− ብር ማውጣት</h2>
+  <div class="wallet-balance-card" style="margin:10px 0"><b>AVAILABLE BALANCE</b><strong id="withdrawAvailableBalance">0.00 ብር</strong></div>
+  <div class="notice"><p>የሚያወጡትን ብር ይምረጡ፣ ከዚያ የሚቀበሉበትን ዘዴ ይምረጡ።</p><p>ከ1 እስከ 5,000 ብር ድረስ ጥያቄ ማቅረብ ይችላሉ።</p></div>
+  <div class="payment-method-grid" id="withdrawPaymentChoices">
+    <button type="button" class="payment-method-card" data-open-withdraw="telebirrWithdraw"><img src="https://ethiopianlogos.com/logos/tele_birr/tele_birr.svg" alt="Telebirr logo"><span>Telebirr</span></button>
+    <button type="button" class="payment-method-card" data-open-withdraw="cbeBirrWithdraw"><img src="https://ethiopianlogos.com/logos/cbe_birr_normal/cbe_birr_normal.svg" alt="CBE Birr logo"><span>CBE Birr</span></button>
+    <button type="button" class="payment-method-card" data-open-withdraw="cbeBankWithdraw"><img src="https://ethiopianlogos.com/logos/commercial_bank_of_ethiopia/commercial_bank_of_ethiopia.svg" alt="CBE logo"><span>CBE Bank</span></button>
+  </div>
+  <div class="notice" id="withdrawMessage" role="status">የመውጫ ዘዴ ከመረጡ በኋላ ጥያቄዎን ያስገቡ።</div>
+</div>
+<h3 class="wallet-history-heading">የWithdrawal ጥያቄዎቼ</h3><div id="myWithdrawalRequests" class="wallet-history-panel">ጥያቄዎች በመጫን ላይ...</div>
+</section>
+<section class="panel tab-page hidden" id="telebirrWithdrawPage">
+<div class="deposit-heading"><div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" data-back-withdraw>← ወደ Withdrawal ተመለስ</button><h2 style="margin:0">🟢 Telebirr</h2></div><button type="button" class="deposit-close" data-close-withdraw aria-label="Close withdrawal" title="Close">×</button></div>
+<div class="notice wallet-extra">
+<label for="telebirrWithdrawAmount">የሚወጣ ብር (1–5,000)</label><input id="telebirrWithdrawAmount" type="number" min="1" max="5000" step="0.01" inputmode="decimal" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px">
+<label for="telebirrWithdrawName">የተቀባይ ሙሉ ስም</label><input id="telebirrWithdrawName" type="text" maxlength="80" autocomplete="name" placeholder="ሙሉ ስም" style="width:100%;margin:8px 0;padding:12px">
+<label for="telebirrWithdrawAccount">የTelebirr ስልክ ቁጥር</label><input id="telebirrWithdrawAccount" type="tel" maxlength="20" inputmode="tel" placeholder="09XXXXXXXX" style="width:100%;margin:8px 0;padding:12px">
+<button id="submitTelebirrWithdrawal" type="button" style="width:100%">ጥያቄ ላክ</button><div id="telebirrWithdrawMessage" class="muted" role="status"></div>
+</div>
+</section>
+<section class="panel tab-page hidden" id="cbeBirrWithdrawPage">
+<div class="deposit-heading"><div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" data-back-withdraw>← ወደ Withdrawal ተመለስ</button><h2 style="margin:0">🟢 CBE Birr</h2></div><button type="button" class="deposit-close" data-close-withdraw aria-label="Close withdrawal" title="Close">×</button></div>
+<div class="notice wallet-extra">
+<label for="cbeBirrWithdrawAmount">የሚወጣ ብር (1–5,000)</label><input id="cbeBirrWithdrawAmount" type="number" min="1" max="5000" step="0.01" inputmode="decimal" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px">
+<label for="cbeBirrWithdrawName">የሂሳብ ባለቤት ሙሉ ስም</label><input id="cbeBirrWithdrawName" type="text" maxlength="80" autocomplete="name" placeholder="ሙሉ ስም" style="width:100%;margin:8px 0;padding:12px">
+<label for="cbeBirrWithdrawAccount">የCBE Birr ስልክ ቁጥር</label><input id="cbeBirrWithdrawAccount" type="tel" maxlength="20" inputmode="tel" placeholder="09XXXXXXXX" style="width:100%;margin:8px 0;padding:12px">
+<button id="submitCbeBirrWithdrawal" type="button" style="width:100%">ጥያቄ ላክ</button><div id="cbeBirrWithdrawMessage" class="muted" role="status"></div>
+</div>
+</section>
+<section class="panel tab-page hidden" id="cbeBankWithdrawPage">
+<div class="deposit-heading"><div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" data-back-withdraw>← ወደ Withdrawal ተመለስ</button><h2 style="margin:0">🏦 CBE Bank</h2></div><button type="button" class="deposit-close" data-close-withdraw aria-label="Close withdrawal" title="Close">×</button></div>
+<div class="notice wallet-extra">
+<label for="cbeBankWithdrawAmount">የሚወጣ ብር (1–5,000)</label><input id="cbeBankWithdrawAmount" type="number" min="1" max="5000" step="0.01" inputmode="decimal" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px">
+<label for="cbeBankWithdrawName">የባንክ ሂሳብ ባለቤት ሙሉ ስም</label><input id="cbeBankWithdrawName" type="text" maxlength="80" autocomplete="name" placeholder="ሙሉ ስም" style="width:100%;margin:8px 0;padding:12px">
+<label for="cbeBankWithdrawAccount">የCBE ሂሳብ ቁጥር</label><input id="cbeBankWithdrawAccount" type="text" maxlength="24" inputmode="numeric" placeholder="የባንክ ሂሳብ ቁጥር" style="width:100%;margin:8px 0;padding:12px">
+<button id="submitCbeBankWithdrawal" type="button" style="width:100%">ጥያቄ ላክ</button><div id="cbeBankWithdrawMessage" class="muted" role="status"></div>
 </div>
 </section>
 <section class="panel tab-page hidden" id="adminPage">
@@ -2336,39 +2367,46 @@ async function loadMyWithdrawalRequests(){
   try{
     const data=await api("/wallet");
     const requests=Array.isArray(data.withdrawals)?data.withdrawals:[];
-    const statusLabel=s=>({pending:"በAdmin ግምገማ ላይ (Demo)",accepted:"በDemo ተፈቅዷል",approved:"በDemo ተፈቅዷል",rejected:"በDemo ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b><span class="badge">DEMO</span> '+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'የDemo ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";
+    const statusLabel=s=>({pending:"በAdmin ግምገማ ላይ",accepted:"ተፈቅዷል",approved:"ተፈቅዷል",rejected:"ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b>'+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";
   }catch(e){$("myWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም።";}
 }
-$("submitWithdrawal")?.addEventListener("click",async()=>{
-  const btn=$("submitWithdrawal");
-  const amount=Number($("withdrawAmount").value);
-  if(!Number.isFinite(amount)||amount<=0||amount>5000){$("withdrawMessage").textContent="❌ የሚወጣው ብር ከ0 በላይ እና ከ5,000 መብለጥ የለበትም።";return;}
-  btn.disabled=true;
+async function sendWithdrawalRequest(prefix,method){
+  const amount=Number($(prefix+"Amount").value);
+  const accountName=$(prefix+"Name").value.trim();
+  const account=$(prefix+"Account").value.trim();
+  const message=$(prefix+"Message"),button=$("submit"+prefix+"Withdrawal");
+  if(!Number.isFinite(amount)||amount<=0||amount>5000){message.textContent="❌ ከ0 በላይ እና እስከ 5,000 ብር ያስገቡ።";return;}
+  if(accountName.length<2||account.length<6){message.textContent="❌ ሙሉ ስምና ትክክለኛ የሂሳብ/ስልክ ቁጥር ያስገቡ።";return;}
+  button.disabled=true;message.textContent="ጥያቄው በመላክ ላይ...";
   try{
-    const method=$("withdrawMethod").value;
-    await api("/withdraw-request",{method,amount});
-    $("withdrawMessage").textContent="✓ የDemo ጥያቄው ተልኳል። Admin እስኪመልስ ይጠብቁ።";
-    $("withdrawAmount").value="";
+    await api("/withdraw-request",{method,amount,account,accountName});
+    message.textContent="✓ የWithdrawal ጥያቄዎ ተልኳል። የግምገማ ውጤቱን ይጠብቁ።";
+    $(prefix+"Amount").value="";$(prefix+"Name").value="";$(prefix+"Account").value="";
     await Promise.all([loadWallet(),loadMyWithdrawalRequests()]);
-  }catch(e){$("withdrawMessage").textContent="❌ "+e.message;}
-  finally{btn.disabled=false;}
-});
+    showWalletSubpage("withdraw");
+    $("withdrawMessage").textContent="✓ ጥያቄዎ ተልኳል። ሁኔታውን ከታች ይመልከቱ።";
+  }catch(e){message.textContent="❌ "+e.message;}
+  finally{button.disabled=false;}
+}
+$("submitTelebirrWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("telebirrWithdraw","DEMO-TELEBIRR"));
+$("submitCbeBirrWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("cbeBirrWithdraw","DEMO-CBEBIRR"));
+$("submitCbeBankWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("cbeBankWithdraw","DEMO-CBE"));
 async function loadAdminWithdrawals(){
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
   try{
     const data=await api("/admin-withdrawals");
     const list=Array.isArray(data.requests)?data.requests:[];
-    const labels={pending:"በመጠባበቅ ላይ (Demo)",accepted:"በDemo ተፈቅዷል",rejected:"በDemo ተከልክሏል",approved:"በDemo ተፈቅዷል"};
+    const labels={pending:"በመጠባበቅ ላይ",accepted:"ተፈቅዷል",rejected:"ተከልክሏል",approved:"ተፈቅዷል"};
     const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";
     $("adminWithdrawalRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{
       const status=String(r.status||"");
       const action=status==="pending"
         ? '<div class="row" style="margin-top:8px"><button data-withdraw-review="accept" data-id="'+escapeHtml(r.id)+'" class="success">ብር አጽድቅ</button><button data-withdraw-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>'
         : "";
-       const reviewer=r.reviewedBy?'<br>የDemo ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+' · '+escapeHtml(r.reviewerRole||""):"";
+       const reviewer=r.reviewedBy?'<br>ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+' · '+escapeHtml(r.reviewerRole||""):"";
        const reason=r.reviewReason?'<br>ምክንያት: '+escapeHtml(r.reviewReason):"";
        const date=new Date(r.createdAt||0);
-       return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br><span class="badge">DEMO</span> '+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(labels[status]||status||"ያልታወቀ")+'</b><br><b>ቀሪ ብር: '+Number(r.currentBalance||0).toFixed(2)+'</b><br><span class="muted">'+(Number.isNaN(date.getTime())?"—":date.toLocaleString())+reviewer+reason+'</span>'+action+'</div>';
+       return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br>'+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(labels[status]||status||"ያልታወቀ")+'</b><br><b>ቀሪ ብር: '+Number(r.currentBalance||0).toFixed(2)+'</b><br><span class="muted">'+(Number.isNaN(date.getTime())?"—":date.toLocaleString())+reviewer+reason+'</span>'+action+'</div>';
     }).join(""):"የWithdrawal ታሪክ የለም።";
   }catch(e){$("adminWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
 }
@@ -2376,7 +2414,7 @@ $("adminWithdrawalRequests")?.addEventListener("click",async e=>{
   const btn=e.target.closest("[data-withdraw-review]");if(!btn)return;
   const decision=btn.dataset.withdrawReview;
   const reason=decision==="reject"?(prompt("የመከልከያ ምክንያት (አማራጭ):")||""):"";
-  if(decision==="accept"&&!confirm("ይህን Demo የብር ጥያቄ ማጽደቅ ይፈልጋሉ? እውነተኛ ክፍያ አይፈጸምም።"))return;
+  if(decision==="accept"&&!confirm("ይህን የብር ጥያቄ ማጽደቅ ይፈልጋሉ?"))return;
   btn.disabled=true;
   try{await api("/review-withdrawal",{id:btn.dataset.id,decision,reason});await Promise.all([loadAdminWithdrawals(),loadAdminHistory(),loadAdminPlatformLedger()]);say("✓ የDemo Withdrawal ጥያቄው ተመልሷል።");}
   catch(e){alert("ማስተናገድ አልተቻለም፦ "+e.message);btn.disabled=false;}
@@ -3054,6 +3092,9 @@ function showWalletSubpage(page){
   $("cbeBirrPage")?.classList.toggle("hidden",page!=="cbeBirr");
   $("cbeBankPage")?.classList.toggle("hidden",page!=="cbeBank");
   $("withdrawPage")?.classList.toggle("hidden",page!=="withdraw");
+  $("telebirrWithdrawPage")?.classList.toggle("hidden",page!=="telebirrWithdraw");
+  $("cbeBirrWithdrawPage")?.classList.toggle("hidden",page!=="cbeBirrWithdraw");
+  $("cbeBankWithdrawPage")?.classList.toggle("hidden",page!=="cbeBankWithdraw");
   document.body.classList.toggle("wallet-view",true);
   document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab==="wallet"));
   // Refresh the authenticated balance whenever a money-action page opens,
@@ -3070,6 +3111,13 @@ $("backFromDeposit")?.addEventListener("click",()=>showWalletSubpage("wallet"));
 $("backFromTelebirrProof")?.addEventListener("click",()=>showWalletSubpage("deposit"));
 $("closeDeposit")?.addEventListener("click",()=>showTab("home"));
 $("backFromWithdraw")?.addEventListener("click",()=>showWalletSubpage("wallet"));
+$("closeWithdraw")?.addEventListener("click",()=>showWalletSubpage("wallet"));
+document.querySelectorAll("[data-back-withdraw]").forEach(b=>b.addEventListener("click",()=>showWalletSubpage("withdraw")));
+document.querySelectorAll("[data-close-withdraw]").forEach(b=>b.addEventListener("click",()=>showWalletSubpage("wallet")));
+$("withdrawPaymentChoices")?.addEventListener("click",e=>{
+  const button=e.target.closest("[data-open-withdraw]");if(!button)return;
+  showWalletSubpage(button.dataset.openWithdraw);
+});
 $("walletHelp")?.addEventListener("click",()=>{window.open("https://t.me/alphaent2395","_blank","noopener,noreferrer");});
 
 tg?.ready();tg?.expand();
