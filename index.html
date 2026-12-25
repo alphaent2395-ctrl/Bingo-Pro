@@ -1741,7 +1741,7 @@ body.game-live #gamePage #history{
 <h4>📥 የሙከራ Deposit ጥያቄዎች</h4><div id="adminDepositRequests" class="winner-list"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 <h4>💸 የሙከራ Withdrawal ጥያቄዎች — Admin ቁጥጥር</h4><div id="adminWithdrawalRequests" class="winner-list"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 </section>
-<section class="admin-section admin-collapsible"><details><summary>👛 Wallet ቁጥጥር <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="notice"><label for="walletUserId">የተጫዋቹ Telegram ID</label><input id="walletUserId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminAmount">መጠን (ብር)</label><input id="walletAdminAmount" type="number" min="0.01" step="0.01" placeholder="100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><div class="row"><button id="walletAdminAdd">＋ ጨምር</button><button id="walletAdminSubtract" class="danger">－ ቀንስ</button><button id="walletAdminRefresh" class="secondary">አድስ</button></div><div id="adminWalletList" style="margin-top:12px">Wallet ዝርዝር</div></div></div></details></section>
+<section class="admin-section admin-collapsible"><details><summary>👛 Wallet ቁጥጥር <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="notice"><label for="walletUserId">የተጫዋቹ Telegram ID</label><input id="walletUserId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminAmount">መጠን (ብር)</label><input id="walletAdminAmount" type="number" min="0.01" step="0.01" placeholder="100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminReason">የማስተካከያ ምክንያት (ግዴታ)</label><textarea id="walletAdminReason" maxlength="240" rows="2" placeholder="ለምን እንደጨመርክ/እንደቀነስክ ጻፍ..." style="width:100%;margin:8px 0;padding:12px;border-radius:10px"></textarea><div class="row"><button id="walletAdminAdd">＋ ጨምር</button><button id="walletAdminSubtract" class="danger">－ ቀንስ</button><button id="walletAdminRefresh" class="secondary">አድስ</button></div><div id="adminWalletList" style="margin-top:12px">Wallet ዝርዝር</div></div></div></details></section>
 <section class="admin-section admin-collapsible"><details id="adminAgentManagement"><summary>🧑‍💼 Agent Management <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content">
 <div class="admin-two-col"><div class="notice"><b>Agent መጨመር</b><label>Agent Telegram ID</label><input id="newAgentId" inputmode="numeric" placeholder="Telegram ID"><label>Agent name</label><input id="newAgentName" placeholder="Name"><button id="addAgentBtn" class="success">＋ Agent ጨምር</button></div>
 <div class="notice"><b>ደንበኛን ለAgent መመደብ</b><label>Customer Telegram ID</label><input id="assignCustomerId" inputmode="numeric" placeholder="Customer ID"><label>Agent Telegram ID</label><input id="assignAgentId" inputmode="numeric" placeholder="Agent ID"><button id="assignCustomerBtn" class="success">ደንበኛን መድብ</button></div></div>
@@ -2460,16 +2460,21 @@ async function moderatePlayer(action,targetPlayerId){
 async function adminWalletAction(action){
   const playerId=$("walletUserId").value.trim();
   const amount=Number($("walletAdminAmount").value);
+  const reason=String($("walletAdminReason")?.value||"").trim();
   if(!/^\d{4,20}$/.test(playerId)){say("❌ ትክክለኛ Telegram ID ያስገቡ።");return;}
   if(action!=="get"&&(!Number.isFinite(amount)||amount<=0)){say("❌ ትክክለኛ የብር መጠን ያስገቡ።");return;}
-  if(action!=="get"&&!confirm("ይህ ለሙከራ ብቻ የሚደረግ ሙከራ Wallet "+(action==="add"?"ጭማሪ":"ቅናሽ")+" ነው። "+amount.toFixed(2)+" ብር በTelegram ID "+playerId+" ላይ ይተገበር? እውነተኛ ብር አይንቀሳቀስም።"))return;
+  if(action!=="get"&&reason.length<5){say("❌ የማስተካከያ ምክንያት ቢያንስ 5 ፊደል ያስፈልጋል።");return;}
+  if(action!=="get"&&!confirm("ይህ በሙከራ Wallet ላይ ብቻ የሚደረግ ማስተካከያ ነው። "+amount.toFixed(2)+" ብር በTelegram ID "+playerId+" ላይ "+(action==="add"?"ይጨመር":"ይቀነስ")+"? ምክንያት፦ "+reason+" እውነተኛ ብር አይንቀሳቀስም።"))return;
   const buttons=[$("walletAdminAdd"),$("walletAdminSubtract"),$("walletAdminRefresh")];buttons.forEach(b=>b.disabled=true);
   try{
     const operationId=action==="get"?"":crypto.randomUUID();
-    const data=await api("/admin-wallet",{playerId,action,amount,operationId});
+    const data=await api("/admin-wallet",{playerId,action,amount,operationId,reason});
     if(!data.ok)throw new Error(data.error||"Wallet ማሻሻል አልተቻለም።");
-    $("adminWalletList").innerHTML="<div class=notice><b>Telegram ID:</b> "+escapeHtml(data.playerId)+"<br><b>ቀሪ ሂሳብ:</b> "+Number(data.balance||0).toFixed(2)+" ብር<br><span class=muted>የግብይት ሙሉ ታሪክ በPlatform Ledger ውስጥ ይገኛል።</span><br><button type=button class=secondary id=adminWalletOpenLedger data-player-id="+escapeHtml(data.playerId)+">የዚህን ተጫዋች ሙሉ ታሪክ አሳይ</button></div>";
-    if(action!=="get"){$("walletAdminAmount").value="";say("✓ Wallet ተሻሽሏል። እውነተኛ ብር አልተንቀሳቀሰም።");}
+    const adjustments=Array.isArray(data.adjustments)?data.adjustments:[];
+    const adjustmentRows=adjustments.map(a=>'<div class="notice" style="margin-top:8px"><b>'+(a.action==="credit"?"＋ Wallet ጭማሪ":"－ Wallet ቅናሽ")+'</b> · '+Number(a.amount||0).toFixed(2)+' ብር<br>ከዚያ በፊት፦ '+Number(a.balanceBefore||0).toFixed(2)+' ብር · ከዚያ በኋላ፦ '+Number(a.balanceAfter||0).toFixed(2)+' ብር<br>Admin፦ '+escapeHtml(a.adminName||a.adminId||"—")+' · '+escapeHtml(a.adminId||"—")+'<br>ምክንያት፦ '+escapeHtml(a.reason||"—")+'<br>Operation ID፦ '+escapeHtml(a.operationId||a.id||"—")+'<br><small>'+new Date(Number(a.createdAt||0)).toLocaleString()+' · '+escapeHtml(a.mode||"simulated")+'</small></div>').join("");
+    const latest=data.adjustment?'<div class="notice" style="margin-top:8px"><b>የቅርብ ማስተካከያ</b><br>ቀድሞ፦ '+Number(data.adjustment.balanceBefore||0).toFixed(2)+' ብር → አሁን፦ '+Number(data.adjustment.balanceAfter||0).toFixed(2)+' ብር<br>ምክንያት፦ '+escapeHtml(data.adjustment.reason||"—")+'</div>':"";
+    $("adminWalletList").innerHTML="<div class=notice><b>Telegram ID:</b> "+escapeHtml(data.playerId)+"<br><b>ቀሪ ሂሳብ:</b> "+Number(data.balance||0).toFixed(2)+" ብር<br><span class=muted>የግብይት ሙሉ ታሪክ በPlatform Ledger ውስጥ ይገኛል።</span><br><button type=button class=secondary id=adminWalletOpenLedger data-player-id="+escapeHtml(data.playerId)+">የዚህን ተጫዋች ሙሉ ታሪክ አሳይ</button></div>"+latest+'<h4>የWallet ማስተካከያ Audit ታሪክ</h4>'+(adjustmentRows||'<div class="notice">የማስተካከያ ታሪክ የለም።</div>');
+    if(action!=="get"){$("walletAdminAmount").value="";$("walletAdminReason").value="";say("✓ Wallet ተሻሽሏል። ማን፣ ምክንያት፣ ቀድሞና አሁን ያለው ሂሳብ ተመዝግቧል፤ እውነተኛ ብር አልተንቀሳቀሰም።");}
   }catch(e){say("❌ "+e.message);}
   finally{buttons.forEach(b=>b.disabled=false);}
 }
