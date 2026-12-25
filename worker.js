@@ -527,6 +527,26 @@ async function verifyWalletAdjustmentAudit(entries = []) {
       : "ሁሉም የHash መዝገቦች ተፈትሸዋል።";
   return { ok: tampered.length === 0, checked, legacy, boundaryUnverified, tampered, note };
 }
+async function verifyWithdrawalAuditAdjustmentLink(operationId, playerId, operations = {}, adjustmentAudit = []) {
+  const id = String(operationId || "");
+  const targetPlayerId = String(playerId || "");
+  const operation = operations?.[id];
+  const adjustment = (Array.isArray(adjustmentAudit) ? adjustmentAudit : [])
+    .find(entry => String(entry?.operationId || "") === id);
+  if (!id || !operation || !adjustment || !targetPlayerId) return { ok: false, reason: "missing_adjustment" };
+  const fingerprint = operation.fingerprint || {};
+  const expectedAction = fingerprint.action === "add" ? "credit" : fingerprint.action === "subtract" ? "debit" : "";
+  const amountMatches = Math.round((Number(fingerprint.amount) || 0) * 100) ===
+    Math.round((Number(adjustment.amount) || 0) * 100);
+  const hashMatches = !!adjustment.hash && await createWalletAuditHash(adjustment) === String(adjustment.hash);
+  const matches = String(fingerprint.playerId || "") === targetPlayerId &&
+    String(adjustment.playerId || "") === targetPlayerId &&
+    adjustment.action === expectedAction && amountMatches &&
+    String(fingerprint.reason || "") === String(adjustment.reason || "") && hashMatches;
+  return { ok: matches, reason: matches ? null : "adjustment_mismatch", adjustment: matches ? adjustment : null };
+}
+__name(verifyWithdrawalAuditAdjustmentLink, "verifyWithdrawalAuditAdjustmentLink");
+
 function buildWalletAdjustmentAuditEntry(input = {}) {
   return {
     id: String(input.operationId || ""), operationId: String(input.operationId || ""),
@@ -2659,13 +2679,11 @@ var BingoRoom = class {
         let linkedAdjustment = null;
         if (resolution === "wallet_adjustment_recorded") {
           const operations = await txn.get("adminWalletOperations") || {};
-          const operation = operations[operationId];
           const adjustmentAudit = await txn.get("adminWalletAdjustmentAudit") || [];
-          linkedAdjustment = adjustmentAudit.find(entry => String(entry.operationId) === operationId) || null;
-          if (!operation || !linkedAdjustment ||
-              String(operation.fingerprint?.playerId || "") !== playerIds[0] ||
-              String(linkedAdjustment.playerId || "") !== playerIds[0]) {
-            return { error: "የተጠቀሰው Wallet Adjustment አልተገኘም ወይም ከWithdrawal ተጫዋች ጋር አይዛመድም።" };
+          const linkCheck = await verifyWithdrawalAuditAdjustmentLink(operationId, playerIds[0], operations, adjustmentAudit);
+          linkedAdjustment = linkCheck.adjustment;
+          if (!linkCheck.ok) {
+            return { error: "የተጠቀሰው Wallet Adjustment አልተገኘም፣ Hash አልተረጋገጠም ወይም ከWithdrawal ተጫዋች ጋር አይዛመድም።" };
           }
         }
         const records = await txn.get("withdrawalAuditReviews") || [];
@@ -3186,7 +3204,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
