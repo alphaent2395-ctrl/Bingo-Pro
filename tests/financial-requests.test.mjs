@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit } from "../worker.js";
 
 test("financial request retention never drops pending or approved unpaid withdrawals", () => {
   const requests = Array.from({ length: 305 }, (_, i) => ({
@@ -58,6 +58,42 @@ test("withdrawal lifecycle permits only one review and one approved-to-paid tran
 test("approved but unpaid withdrawals still count as unresolved", () => {
   assert.equal(hasUnresolvedFinancialRequest([], [{ playerId: "2001", status: "approved_pending_payout" }], "2001"), true);
   assert.equal(hasUnresolvedFinancialRequest([], [{ playerId: "2001", status: "paid" }], "2001"), false);
+});
+
+test("rejected withdrawal refund restores wallet and withdrawable balances to the exact cent", () => {
+  const wallet = { balance: 160.25, withdrawableBalance: 35.5 };
+  const request = { id: "w-refund-1", playerId: "1001", amount: 40.25, withdrawableDeducted: true };
+  const restored = calculateWithdrawalRefundBalances(wallet, request, [
+    { id: request.id, playerId: "1001", amount: 40.25, status: "pending" }
+  ]);
+  assert.deepEqual(restored, { balance: 200.5, withdrawableBalance: 75.75 });
+  assert.equal(wallet.balance, 160.25, "calculation must not mutate the stored wallet");
+  assert.equal(wallet.withdrawableBalance, 35.5);
+});
+
+test("withdrawal refund does not add spendable winnings when no winnings were reserved", () => {
+  const restored = calculateWithdrawalRefundBalances(
+    { balance: 10, withdrawableBalance: 0 },
+    { playerId: "1001", amount: 40, withdrawableDeducted: false },
+    []
+  );
+  assert.deepEqual(restored, { balance: 50 });
+});
+
+test("only pending withdrawals block a new withdrawal request for the same player", () => {
+  const rows = [
+    { playerId: "1001", status: "pending" },
+    { playerId: "1002", status: "pending" },
+    { playerId: "1001", status: "rejected" }
+  ];
+  assert.equal(hasUnresolvedFinancialRequest([], rows, "1001"), true);
+  assert.equal(hasUnresolvedFinancialRequest([], rows, "1002"), true);
+  assert.equal(hasUnresolvedFinancialRequest([], rows, "1003"), false);
+  assert.equal(hasUnresolvedFinancialRequest([], [
+    { playerId: "1001", status: "accepted" },
+    { playerId: "1001", status: "paid" },
+    { playerId: "1001", status: "rejected" }
+  ], "1001"), false);
 });
 
 test("withdrawal amount boundaries are enforced in ETB", () => {
