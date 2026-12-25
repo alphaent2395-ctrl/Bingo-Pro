@@ -61,6 +61,12 @@ function financeReviewAuthorizationError(userId, request, assignments = {}, agen
   }
   return null;
 }
+function canTransitionWithdrawal(status, action) {
+  if (action === "review") return status === "pending";
+  if (action === "confirm_paid") return status === "approved_pending_payout";
+  return false;
+}
+__name(canTransitionWithdrawal, "canTransitionWithdrawal");
 function hasUnresolvedFinancialRequest(deposits = [], withdrawals = [], playerId) {
   const id = String(playerId);
   return (Array.isArray(deposits) && deposits.some(r => String(r.playerId) === id && r.status === "pending")) ||
@@ -2182,7 +2188,7 @@ var BingoRoom = class {
         const req = requests[idx];
         const authorizationError = financeReviewAuthorizationError(userId, req, assignments, agents);
         if (authorizationError) return { error: authorizationError };
-        if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
+        if (!canTransitionWithdrawal(req.status, "review")) return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
         const referenceKey = String(req.method || "").toLowerCase() + ":" + String(req.normalizedReference || String(req.reference || "").toLowerCase().replace(/\s+/g, ""));
         const referenceIndex = await txn.get("depositReferenceIndex") || {};
         const indexedReference = referenceIndex[referenceKey];
@@ -2442,7 +2448,7 @@ var BingoRoom = class {
         const idx = requests.findIndex(r => r.id === requestId);
         if (idx < 0) return { error: "Withdrawal request not found." };
         const req = requests[idx];
-        if (req.status !== "approved_pending_payout") return { error: "Only an approved, unpaid withdrawal can be marked as paid." };
+        if (!canTransitionWithdrawal(req.status, "confirm_paid")) return { error: "Only an approved, unpaid withdrawal can be marked as paid." };
         const paidAt = Date.now();
         requests[idx] = { ...req, status: "paid", paidAt, paidBy: userId, paidByName: userName };
         const walletStoreKey = demoMode ? "demoWallets" : "wallets";
@@ -2931,7 +2937,7 @@ var BingoRoom = class {
   }
 };
 
-export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
