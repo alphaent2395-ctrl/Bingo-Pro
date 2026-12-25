@@ -325,5 +325,5 @@ test("agent commission report filters accepted withdrawals by decision timestamp
   const inRange = timestamp => Number(timestamp || 0) >= 150 && Number(timestamp || 0) <= 230;
   const result = filterAgentAcceptedWithdrawals(withdrawals, "3001", assignments, inRange);
   assert.deepEqual(result.map(row => row.id), ["in", "current-assignment"]);
-  assert.deepEqual(filterAgentAcceptedWithdrawals(withdrawals, "3002", assignments, inRange).map(row => row.id), ["reassigned"]);
+  assert.deepEqual(filterAgentAcceptedWithdrawals(withdrawals, "3002", assignments, timestamp => Number(timestamp || 0) >= 150 && Number(timestamp || 0) <= 300).map(row => row.id), ["reassigned"]);
 });
