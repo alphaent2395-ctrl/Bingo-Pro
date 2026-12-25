@@ -1113,31 +1113,7 @@ body.game-live #gamePage #myCards .mycard .cell.just-called{
  setInterval(applyFiveColumns,1000);
 })();
  
-/* Desktop-only mini-app minimize, restore and close controls. */
-(function(){
- const desktop=()=>window.matchMedia("(min-width: 769px)").matches;
- const minimize=document.getElementById("appMinimizeBtn");
- const restore=document.getElementById("appRestoreBtn");
- const close=document.getElementById("appCloseBtn");
- function setMinimized(value){
-  if(!desktop())return;
-  document.body.classList.toggle("desktop-minimized",value);
-  minimize?.classList.toggle("hidden",value);
-  restore?.classList.toggle("hidden",!value);
-  if(value){restore?.focus();}else{minimize?.focus();}
- }
- minimize?.addEventListener("click",()=>setMinimized(true));
- restore?.addEventListener("click",()=>setMinimized(false));
- close?.addEventListener("click",()=>{
-  if(!desktop())return;
-  if(window.Telegram?.WebApp?.close){window.Telegram.WebApp.close();return;}
-  window.close();
-  setTimeout(()=>{
-   if(!document.hidden)alert("ይህን ገጽ ለመዝጋት የBrowser ወይም Telegram Desktop የClose ቁልፍን ይጠቀሙ።");
-  },150);
- });
- window.addEventListener("resize",()=>{if(!desktop())setMinimized(false);});
-})();
+
  
 /* Dark / Light appearance switch */
 #appearanceSettings{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:14px;border:1px solid #33435e;border-radius:15px;background:#10192a;color:#e8edf6}
@@ -3927,4 +3903,33 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh()
 })();
 
 </script>
+
+<script>
+/* Desktop-only mini-app minimize, restore and close controls. */
+(function(){
+ const desktop=()=>window.matchMedia("(min-width: 769px)").matches;
+ const minimize=document.getElementById("appMinimizeBtn");
+ const restore=document.getElementById("appRestoreBtn");
+ const close=document.getElementById("appCloseBtn");
+ function setMinimized(value){
+  if(!desktop())return;
+  document.body.classList.toggle("desktop-minimized",value);
+  minimize?.classList.toggle("hidden",value);
+  restore?.classList.toggle("hidden",!value);
+  if(value){restore?.focus();}else{minimize?.focus();}
+ }
+ minimize?.addEventListener("click",()=>setMinimized(true));
+ restore?.addEventListener("click",()=>setMinimized(false));
+ close?.addEventListener("click",()=>{
+  if(!desktop())return;
+  if(window.Telegram?.WebApp?.close){window.Telegram.WebApp.close();return;}
+  window.close();
+  setTimeout(()=>{
+   if(!document.hidden)alert("ይህን ገጽ ለመዝጋት የBrowser ወይም Telegram Desktop የClose ቁልፍን ይጠቀሙ።");
+  },150);
+ });
+ window.addEventListener("resize",()=>{if(!desktop())setMinimized(false);});
+})();
+</script>
+
 </body></html>
