@@ -1635,6 +1635,16 @@ body.game-live #gamePage #history{
 </div>
 <div class="notice">ስክሪንሾት ብቻ ክፍያን አያረጋግጥም። Admin በTelebirr በቀጥታ ካረጋገጠ በኋላ ብቻ ይወስናል።</div>
 </section>
+<section class="panel tab-page hidden" id="cbeBirrPage">
+<div class="row"><button type="button" class="secondary" data-back-deposit>← ወደ Deposit ተመለስ</button><h2>CBEBirr ክፍያ</h2></div>
+<div class="notice"><p>የተቀባይ ስም፦ <strong>Alfa Tewele Tesfay</strong></p><p>የCBEBirr ስልክ ቁጥር፦ <strong>0936402055</strong></p><button type="button" data-copy-payment="0936402055">📋 ስልክ ቁጥሩን ኮፒ አድርግ</button></div>
+<div class="notice">ይህ የሙከራ ስርዓት ነው። እውነተኛ ብር አይንቀሳቀስም።</div>
+</section>
+<section class="panel tab-page hidden" id="cbeBankPage">
+<div class="row"><button type="button" class="secondary" data-back-deposit>← ወደ Deposit ተመለስ</button><h2>CBE Bank ክፍያ</h2></div>
+<div class="notice"><p>የተቀባይ ስም፦ <strong>Alfa Tewele Tesfay</strong></p><p>የCBE ሂሳብ ቁጥር፦ <strong>1000600593718</strong></p><button type="button" data-copy-payment="1000600593718">📋 የሂሳብ ቁጥሩን ኮፒ አድርግ</button></div>
+<div class="notice">ይህ የሙከራ ስርዓት ነው። እውነተኛ ብር አይንቀሳቀስም።</div>
+</section>
 <section class="panel tab-page hidden" id="withdrawPage">
 <div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromWithdraw">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💸 WITHDRAW</h2></div>
 <div id="walletWithdrawPanel" class="wallet-extra"><h2 style="margin-top:16px">− ብር ማውጣት</h2>
@@ -2997,15 +3007,20 @@ document.querySelectorAll("[data-payment-picker]").forEach(picker=>{
     select.value=card.dataset.paymentChoice;
     select.dispatchEvent(new Event("change",{bubbles:true}));
     sync();
-    if(select.id==="depositMethod" && card.dataset.paymentChoice==="DEMO-TELEBIRR"){
-      $("telebirrFullName").value="Alfa Tewele Tesfay";
-      $("telebirrPhone").value="0936402055";
-      const a=Number($("depositAmount").value||0); if(a>=40) $("telebirrAmount").value=String(a);
-      showWalletSubpage("telebirrProof");
+    if(select.id==="depositMethod"){
+      if(card.dataset.paymentChoice==="DEMO-TELEBIRR"){
+        $("telebirrFullName").value="Alfa Tewele Tesfay";
+        $("telebirrPhone").value="0936402055";
+        const a=Number($("depositAmount").value||0); if(a>=40) $("telebirrAmount").value=String(a);
+        showWalletSubpage("telebirrProof");
+      }else if(card.dataset.paymentChoice==="DEMO-CBEBIRR") showWalletSubpage("cbeBirr");
+      else if(card.dataset.paymentChoice==="DEMO-CBE") showWalletSubpage("cbeBank");
     }
   });
   sync();
 });
+
+document.querySelectorAll("[data-back-deposit]").forEach(button=>button.addEventListener("click",()=>showWalletSubpage("deposit")));
 
 document.querySelectorAll("[data-copy-payment]").forEach(button=>{
   button.addEventListener("click",async()=>{
