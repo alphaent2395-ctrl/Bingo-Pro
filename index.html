@@ -2516,19 +2516,19 @@ async function loadWalletAdjustmentAudit(){
   walletAuditEntries=Array.isArray(d.entries)?d.entries:[];
   walletAuditIntegritySnapshot=integrityData.integrity||null;
   const tamperedIds=new Set((walletAuditIntegritySnapshot?.tampered||[]).map(x=>String(x)));
-  const auditStatus=a=>!a.hash?"LEGACY_UNVERIFIED":tamperedIds.has(String(a.operationId||a.id||"unknown"))?"SUSPICIOUS":"HASH_VERIFIED";
-  const statusLabel=a=>auditStatus(a)==="LEGACY_UNVERIFIED"?"⚠ የቆየ፦ Hash የለውም":auditStatus(a)==="SUSPICIOUS"?"⛔ የተጠረጠረ፦ Hash ልዩነት":"✓ Hash ተረጋግጧል";
+  const auditStatus=a=>!a.hash?"LEGACY_UNVERIFIED":tamperedIds.has(String(a.operationId||a.id||"unknown"))?"SUSPICIOUS":(!walletAuditIntegritySnapshot||walletAuditIntegritySnapshot.ok!==true)?"VERIFICATION_UNAVAILABLE":"HASH_VERIFIED";
+  const statusLabel=a=>auditStatus(a)==="LEGACY_UNVERIFIED"?"⚠ የቆየ፦ Hash የለውም":auditStatus(a)==="SUSPICIOUS"?"⛔ የተጠረጠረ፦ Hash ልዩነት":auditStatus(a)==="VERIFICATION_UNAVAILABLE"?"? ማረጋገጫ አልተገኘም":"✓ Hash ተረጋግጧል";
   const verifiedCount=walletAuditEntries.filter(a=>auditStatus(a)==="HASH_VERIFIED").length;
   const legacyCount=walletAuditEntries.filter(a=>auditStatus(a)==="LEGACY_UNVERIFIED").length;
   const suspiciousCount=walletAuditEntries.filter(a=>auditStatus(a)==="SUSPICIOUS").length;
   const credits=walletAuditEntries.filter(x=>x.action==="credit").reduce((n,x)=>n+Number(x.amount||0),0);
   const debits=walletAuditEntries.filter(x=>x.action==="debit").reduce((n,x)=>n+Number(x.amount||0),0);
   $("walletAuditSummary").textContent="የተገኙ መዝገቦች፦ "+d.total+" · Hash የተረጋገጡ፦ "+verifiedCount+" · የቆዩ፦ "+legacyCount+" · የተጠረጠሩ፦ "+suspiciousCount+" · ጭማሪ፦ "+credits.toFixed(2)+" ብር · ቅናሽ፦ "+debits.toFixed(2)+" ብር · የተጣራ፦ "+(credits-debits).toFixed(2)+" ብር"+(d.truncated?" · የመጀመሪያ 5,000 መዝገቦች ብቻ":"");
-  $("walletAuditRows").innerHTML=walletAuditEntries.length?walletAuditEntries.map(a=>'<div class="notice" style="margin:8px 0;border-left:4px solid '+(auditStatus(a)==="SUSPICIOUS"?"#dc2626":auditStatus(a)==="LEGACY_UNVERIFIED"?"#d97706":"#16a34a")+'"><b>'+statusLabel(a)+' · '+(a.action==="credit"?"＋ Wallet ጭማሪ":"－ Wallet ቅናሽ")+' · '+Number(a.amount||0).toFixed(2)+' ብር</b><br>Player: '+escapeHtml(a.playerId)+' · Admin: '+escapeHtml(a.adminName||"—")+' ('+escapeHtml(a.adminId||"—")+')<br>ቀድሞ፦ '+Number(a.balanceBefore||0).toFixed(2)+' ብር → አሁን፦ '+Number(a.balanceAfter||0).toFixed(2)+' ብር<br>ምክንያት፦ '+escapeHtml(a.reason||"—")+'<br>Operation ID: '+escapeHtml(a.operationId||"—")+'<br><small>'+new Date(Number(a.createdAt)||0).toLocaleString()+'</small></div>').join(""):'<div class="notice">በዚህ ማጣሪያ የWallet ማስተካከያ መዝገብ አልተገኘም።</div>';
+  $("walletAuditRows").innerHTML=walletAuditEntries.length?walletAuditEntries.map(a=>'<div class="notice" style="margin:8px 0;border-left:4px solid '+(auditStatus(a)==="SUSPICIOUS"?"#dc2626":auditStatus(a)==="LEGACY_UNVERIFIED"||auditStatus(a)==="VERIFICATION_UNAVAILABLE"?"#d97706":"#16a34a")+'"><b>'+statusLabel(a)+' · '+(a.action==="credit"?"＋ Wallet ጭማሪ":"－ Wallet ቅናሽ")+' · '+Number(a.amount||0).toFixed(2)+' ብር</b><br>Player: '+escapeHtml(a.playerId)+' · Admin: '+escapeHtml(a.adminName||"—")+' ('+escapeHtml(a.adminId||"—")+')<br>ቀድሞ፦ '+Number(a.balanceBefore||0).toFixed(2)+' ብር → አሁን፦ '+Number(a.balanceAfter||0).toFixed(2)+' ብር<br>ምክንያት፦ '+escapeHtml(a.reason||"—")+'<br>Operation ID: '+escapeHtml(a.operationId||"—")+'<br><small>'+new Date(Number(a.createdAt)||0).toLocaleString()+'</small></div>').join(""):'<div class="notice">በዚህ ማጣሪያ የWallet ማስተካከያ መዝገብ አልተገኘም።</div>';
  }catch(e){$("walletAuditRows").textContent="ሪፖርቱን መጫን አልተቻለም፦ "+e.message;}
 }
 function walletAuditExportRows(){
- return walletAuditEntries.map(a=>[new Date(Number(a.createdAt)||0).toISOString(),!a.hash?"LEGACY_UNVERIFIED":(walletAuditIntegritySnapshot?.tampered||[]).map(String).includes(String(a.operationId||a.id||"unknown"))?"SUSPICIOUS":"HASH_VERIFIED",a.action,a.amount,a.playerId,a.adminName,a.adminId,a.reason,a.balanceBefore,a.balanceAfter,a.operationId,a.mode]);
+ return walletAuditEntries.map(a=>[new Date(Number(a.createdAt)||0).toISOString(),!a.hash?"LEGACY_UNVERIFIED":(walletAuditIntegritySnapshot?.tampered||[]).map(String).includes(String(a.operationId||a.id||"unknown"))?"SUSPICIOUS":walletAuditIntegritySnapshot?.ok===true?"HASH_VERIFIED":"VERIFICATION_UNAVAILABLE",a.action,a.amount,a.playerId,a.adminName,a.adminId,a.reason,a.balanceBefore,a.balanceAfter,a.operationId,a.mode]);
 }
 function exportWalletAuditCsv(){
  const headers=["Date","Integrity Status","Action","Amount ETB","Player ID","Admin Name","Admin ID","Reason","Balance Before","Balance After","Operation ID","Mode"];
