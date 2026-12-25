@@ -10,6 +10,19 @@
 :root{--bg:#061126;--panel:#102548;--gold:#e8bd58;--text:#f4f6fb;--muted:#aab8d0;--line:#29466d}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#15345d,#061126 58%,#030916);color:var(--text);font-family:Arial,sans-serif}
 header{text-align:center;padding:15px;background:#07152f;border-bottom:1px solid var(--line)}.brand{font-size:24px;font-weight:900;color:#ffdf8a;letter-spacing:2px}
+/* Desktop Telegram mini-app window controls */
+.desktop-window-controls{display:none}
+@media(min-width:769px){
+ header#appHeader{position:sticky;top:0;z-index:1000;display:flex;align-items:center;justify-content:center;min-height:62px;padding:10px 76px}
+ .desktop-window-controls{display:flex;position:absolute;right:14px;top:10px;gap:7px;align-items:center}
+ .desktop-window-controls button{width:38px;height:36px;min-height:36px;padding:0;border:1px solid #456080;border-radius:8px;background:#142c4b;color:#fff;font-size:23px;line-height:1}
+ .desktop-window-controls #appCloseBtn{background:#6e2938;border-color:#a54a5c}
+ .desktop-window-controls button:hover{filter:brightness(1.25)}
+ body.desktop-minimized main,body.desktop-minimized #bottomNav{display:none!important}
+ body.desktop-minimized header#appHeader{justify-content:space-between;min-height:48px;padding:6px 14px}
+ body.desktop-minimized header#appHeader .brand{font-size:16px;letter-spacing:1px}
+}
+
 main{max-width:760px;margin:auto;padding:12px 12px 40px}.panel{background:linear-gradient(145deg,#102548,#0a1a34);border:1px solid var(--line);border-radius:15px;padding:14px;margin:12px 0}
 h2{font-size:17px;color:#ffdf8a;margin:0 0 12px}.muted{font-size:12px;color:var(--muted)}button{border:0;border-radius:9px;padding:10px 12px;background:linear-gradient(135deg,#f2d17b,#c99431);color:#17233a;font-weight:bold;cursor:pointer}button:disabled{opacity:.4}.secondary{background:#19365f;color:white;border:1px solid #34547f}.success{background:#148a63;color:white}.danger{background:#6e2938;color:white}.notice{padding:10px;border-radius:9px;background:#102e50;border:1px solid #31557b;font-size:13px;margin:8px 0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.hidden{display:none!important}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-height:340px;overflow:auto;padding:6px;background:#07152d;border-radius:10px}.tile{aspect-ratio:1;padding:2px;background:#19365f;color:white;border:1px solid #3a5a82}.tile.selected{background:#d8ad4f;color:#17233a}.tile.taken{background:#555d6a;color:#ddd}
@@ -1100,6 +1113,32 @@ body.game-live #gamePage #myCards .mycard .cell.just-called{
  setInterval(applyFiveColumns,1000);
 })();
  
+/* Desktop-only mini-app minimize, restore and close controls. */
+(function(){
+ const desktop=()=>window.matchMedia("(min-width: 769px)").matches;
+ const minimize=document.getElementById("appMinimizeBtn");
+ const restore=document.getElementById("appRestoreBtn");
+ const close=document.getElementById("appCloseBtn");
+ function setMinimized(value){
+  if(!desktop())return;
+  document.body.classList.toggle("desktop-minimized",value);
+  minimize?.classList.toggle("hidden",value);
+  restore?.classList.toggle("hidden",!value);
+  if(value){restore?.focus();}else{minimize?.focus();}
+ }
+ minimize?.addEventListener("click",()=>setMinimized(true));
+ restore?.addEventListener("click",()=>setMinimized(false));
+ close?.addEventListener("click",()=>{
+  if(!desktop())return;
+  if(window.Telegram?.WebApp?.close){window.Telegram.WebApp.close();return;}
+  window.close();
+  setTimeout(()=>{
+   if(!document.hidden)alert("ይህን ገጽ ለመዝጋት የBrowser ወይም Telegram Desktop የClose ቁልፍን ይጠቀሙ።");
+  },150);
+ });
+ window.addEventListener("resize",()=>{if(!desktop())setMinimized(false);});
+})();
+ 
 /* Dark / Light appearance switch */
 #appearanceSettings{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:14px;border:1px solid #33435e;border-radius:15px;background:#10192a;color:#e8edf6}
 #themeToggle{min-width:118px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #38d6a5;border-radius:999px;padding:10px 14px;background:#123c37;color:#b9ffe9;font-weight:900}
@@ -1500,7 +1539,7 @@ body.game-live #gamePage #history{
 </style>
 </head>
 <body>
-<header><div class="brand">✦ ALPHA BINGO PRO ✦</div></header>
+<header id="appHeader"><div class="brand">✦ ALPHA BINGO PRO ✦</div><div class="desktop-window-controls" aria-label="የመስኮት ቁጥጥር"><button id="appMinimizeBtn" type="button" title="Minimize" aria-label="Minimize">−</button><button id="appRestoreBtn" type="button" title="Restore" aria-label="Restore" class="hidden">▢</button><button id="appCloseBtn" type="button" title="Close" aria-label="Close">×</button></div></header>
 <section class="panel tab-page hidden" id="profilePage">
 <h2>👤 የተጫዋች መገለጫ</h2>
 <div id="profileLogoutArea" class="row" style="justify-content:flex-end;margin:0 0 14px">
