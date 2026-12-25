@@ -1438,10 +1438,17 @@ var BingoRoom = class {
       const requests = (await this.state.storage.get("withdrawalRequests") || []).slice(0, 300);
       const walletStoreKey = demoMode ? "demoWallets" : "wallets";
       const wallets = await this.state.storage.get(walletStoreKey) || {};
-      return json({ ok: true, requests: requests.map(r => ({
-        ...r,
-        currentBalance: Math.round((Number(wallets[r.playerId]?.balance) || 0) * 100) / 100
-      })) });
+      const agents = await this.state.storage.get("agents") || {};
+      const assignments = await this.state.storage.get("agentCustomers") || {};
+      return json({ ok: true, requests: requests.map(r => {
+        const assignedAgentId = String(r.reviewAgentId || r.agentId || assignments[String(r.playerId)]?.agentId || "");
+        return {
+          ...r,
+          assignedAgentId: assignedAgentId || null,
+          assignedAgentName: agents[assignedAgentId]?.name || (assignedAgentId ? "Agent " + assignedAgentId : ""),
+          currentBalance: Math.round((Number(wallets[r.playerId]?.balance) || 0) * 100) / 100
+        };
+      }) });
     }
     if (method === "GET" && url.pathname === "/state") {
       // Self-heal scheduled game transitions during normal client polling.
