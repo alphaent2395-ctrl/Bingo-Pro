@@ -105,6 +105,7 @@ function reconcileWithdrawalWalletRecords(requests = [], wallets = {}) {
     byPlayer.get(playerId).push(request);
   }
   const mismatches = [];
+  let checkedRequests = 0;
   for (const [playerId, playerRequests] of byPlayer) {
     const wallet = wallets?.[playerId];
     if (!wallet) {
@@ -117,6 +118,7 @@ function reconcileWithdrawalWalletRecords(requests = [], wallets = {}) {
     const recentRequests = playerRequests.slice(0, 100);
     for (const request of recentRequests) {
       if (!request?.id || !["pending", "rejected", "accepted", "approved_pending_payout", "paid"].includes(request.status)) continue;
+      checkedRequests++;
       const matches = transactions.filter(item => String(item?.id || "") === String(request.id));
       if (matches.length === 0) {
         mismatches.push({ playerId, requestId: request.id, status: request.status, issue: "missing_wallet_transaction" });
@@ -142,7 +144,7 @@ function reconcileWithdrawalWalletRecords(requests = [], wallets = {}) {
       }
     }
   }
-  return { checkedRequests: [...byPlayer.values()].reduce((sum, list) => sum + Math.min(list.length, 100), 0), mismatchCount: mismatches.length, mismatches };
+  return { checkedRequests, mismatchCount: mismatches.length, mismatches };
 }
 __name(reconcileWithdrawalWalletRecords, "reconcileWithdrawalWalletRecords");
 
