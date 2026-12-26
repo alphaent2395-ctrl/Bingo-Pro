@@ -41,7 +41,7 @@ function makeRoom(seed) {
       });
     }
   };
-  return { room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000", DEMO_MODE: "false", ADMIN_TELEGRAM_ID: "7838251296" }), data };
+  return { room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000", DEMO_MODE: "false", LICENSE_APPROVED: "true", LIVE_MONEY_ENABLED: "true", ADMIN_TELEGRAM_ID: "7838251296" }), data };
 }
 
 test("deposit approval records the exact agent reviewer in request and audit history", async () => {
