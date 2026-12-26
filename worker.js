@@ -1369,7 +1369,10 @@ var BingoRoom = class {
     const userName = request.headers.get("X-Verified-Telegram-Name") || "Player";
     const method = request.method;
     // Keep all real-money routes closed until the project is licensed and explicitly switched live.
-    const demoMode = String(this.env.DEMO_MODE ?? "true").toLowerCase() !== "false";
+    const liveMoneyAuthorized = String(this.env.DEMO_MODE ?? "true").toLowerCase() === "false" &&
+      String(this.env.LICENSE_APPROVED ?? "").toLowerCase() === "true" &&
+      String(this.env.LIVE_MONEY_ENABLED ?? "").toLowerCase() === "true";
+    const demoMode = !liveMoneyAuthorized;
     if (isDemoMoneyRouteBlocked(demoMode, url.pathname)) {
       return json({ error: "ይህ የገንዘብ አገልግሎት ገና አልተፈቀደም።", demoMode: true }, 403);
     }
@@ -3304,7 +3307,10 @@ var BingoRoom = class {
 
   async alarm() {
     // alarm() runs independently from fetch(), so define the wallet mode in this scope too.
-    const demoMode = String(this.env.DEMO_MODE ?? "true").toLowerCase() !== "false";
+    const liveMoneyAuthorized = String(this.env.DEMO_MODE ?? "true").toLowerCase() === "false" &&
+      String(this.env.LICENSE_APPROVED ?? "").toLowerCase() === "true" &&
+      String(this.env.LIVE_MONEY_ENABLED ?? "").toLowerCase() === "true";
+    const demoMode = !liveMoneyAuthorized;
     const g = await this.game();
 
     // ዙሩ ከተጠናቀቀ ከ5 ሰከንድ በኋላ አዲስ ዙር
