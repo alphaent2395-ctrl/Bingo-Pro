@@ -2677,7 +2677,7 @@ var BingoRoom = class {
           adminName: userName,
           operationId,
           createdAt: now
-        }, ...(wallet.transactions || [])].slice(0, 100);
+        }, ...(wallet.transactions || [])].slice(0, 1000);
         wallets[targetId] = wallet;
         await txn.put(walletStoreKey, wallets);
         const ledgerEntry = {
@@ -2738,7 +2738,7 @@ var BingoRoom = class {
         const reviewedAt = Date.now();
         if (decision === "accept") {
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
-          wallet.transactions = [{ id: req.id, type: "deposit", amount: req.amount, note: req.method + " deposit accepted", reviewedBy: userId, reviewedAt, createdAt: reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
+          wallet.transactions = [{ id: req.id, type: "deposit", amount: req.amount, note: req.method + " deposit accepted", reviewedBy: userId, reviewedAt, createdAt: reviewedAt }, ...(wallet.transactions || [])].slice(0, 1000);
           wallets[req.playerId] = wallet;
           await txn.put(walletStoreKey, wallets);
           await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "deposit_accepted", mode: demoMode ? "simulated" : "live", playerId: req.playerId, requestId: req.id, amount: req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
@@ -2814,7 +2814,7 @@ var BingoRoom = class {
         wallet.withdrawableBalance = Math.round((withdrawableBalance - amount) * 100) / 100;
         wallet.balance = Math.round((balance - amount) * 100) / 100;
         const id = crypto.randomUUID();
-        wallet.transactions = [{ id, type: "withdrawal_pending", amount, note: "Withdrawal ጥያቄ በAdmin ግምገማ ላይ", createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+        wallet.transactions = [{ id, type: "withdrawal_pending", amount, note: "Withdrawal ጥያቄ በAdmin ግምገማ ላይ", createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 1000);
         wallets[userId] = wallet;
         const assignments = await txn.get("agentCustomers") || {};
         const request = { id, playerId: userId, playerName: userName, method: methodName, amount, account, accountName, withdrawableDeducted: true, balanceAfterRequest: wallet.balance, agentId: assignments[userId]?.agentId || null, status: "pending", createdAt: Date.now() };
@@ -2864,13 +2864,13 @@ var BingoRoom = class {
           // with the same request ID in the player's wallet history.
           const existingIndex = (wallet.transactions || []).findIndex(t => t.id === req.id);
           wallet.transactions = existingIndex >= 0
-            ? wallet.transactions.map((t, i) => i === existingIndex ? refundTransaction : t).slice(0, 100)
+            ? wallet.transactions.map((t, i) => i === existingIndex ? refundTransaction : t).slice(0, 1000)
             : [refundTransaction, ...(wallet.transactions || [])].slice(0, 100);
         } else {
           const existing = (wallet.transactions || []).some(t => t.id === req.id);
           wallet.transactions = existing
             ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: demoMode ? "withdraw" : "withdrawal_approved", reviewedBy: userId, reviewedAt, note: demoMode ? "Withdrawal በDemo ተፈቅዷል፤ እውነተኛ ብር አይከፈልም።" : "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።" } : t)
-            : [{ id: req.id, type: demoMode ? "withdraw" : "withdrawal_approved", amount: req.amount, note: demoMode ? "Withdrawal በDemo ተፈቅዷል፤ እውነተኛ ብር አይከፈልም።" : "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።", reviewedBy: userId, reviewedAt, createdAt: req.createdAt || reviewedAt }, ...(wallet.transactions || [])].slice(0, 100);
+            : [{ id: req.id, type: demoMode ? "withdraw" : "withdrawal_approved", amount: req.amount, note: demoMode ? "Withdrawal በDemo ተፈቅዷል፤ እውነተኛ ብር አይከፈልም።" : "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።", reviewedBy: userId, reviewedAt, createdAt: req.createdAt || reviewedAt }, ...(wallet.transactions || [])].slice(0, 1000);
         }
         wallets[req.playerId] = wallet;
         await txn.put(walletStoreKey, wallets);
@@ -3051,7 +3051,7 @@ var BingoRoom = class {
         const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
         const exists = (wallet.transactions || []).some(t => t.id === req.id);
         wallet.transactions = exists
-          ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdraw", paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal ሂደት ተጠናቋል።" } : t).slice(0, 100)
+          ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdraw", paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal ሂደት ተጠናቋል።" } : t).slice(0, 1000)
           : [{ id: req.id, type: "withdraw", amount: req.amount, paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal ሂደት ተጠናቋል።", createdAt: paidAt }, ...(wallet.transactions || [])].slice(0, 100);
         wallets[req.playerId] = wallet;
         await txn.put(walletStoreKey, wallets);
@@ -3127,7 +3127,7 @@ var BingoRoom = class {
         for (const card of newCards) g.cards[String(card)] = userId;
         if (charge > 0) {
           wallet.balance = Math.round((balance - charge) * 100) / 100;
-          wallet.transactions = [{ id: crypto.randomUUID(), type: demoMode ? "demo_card_purchase" : "card_purchase", amount: charge, note: demoMode ? "DEMO card fee; test credits only" : `Bingo card fee: ${newCards.length} × 10 ETB (2 ETB service fee + 8 ETB prize pool per card)`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+          wallet.transactions = [{ id: crypto.randomUUID(), type: demoMode ? "demo_card_purchase" : "card_purchase", amount: charge, note: demoMode ? "DEMO card fee; test credits only" : `Bingo card fee: ${newCards.length} × 10 ETB (2 ETB service fee + 8 ETB prize pool per card)`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 1000);
           wallets[userId] = wallet;
           g.prizePool = Math.round(((Number(g.prizePool) || 0) + newCards.length * 8) * 100) / 100;
           await appendPlatformLedger(txn, {
@@ -3195,7 +3195,7 @@ var BingoRoom = class {
           const wallet = wallets[userId] || { balance: 0, transactions: [] };
           const refund = removed.length * 10;
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + refund) * 100) / 100;
-          wallet.transactions = [{ id: crypto.randomUUID(), type: demoMode ? "demo_card_refund" : "card_refund", amount: refund, note: demoMode ? "DEMO card refund; test credits only" : `Bingo card removal refund: ${removed.length} × 10 ETB`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 100);
+          wallet.transactions = [{ id: crypto.randomUUID(), type: demoMode ? "demo_card_refund" : "card_refund", amount: refund, note: demoMode ? "DEMO card refund; test credits only" : `Bingo card removal refund: ${removed.length} × 10 ETB`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 1000);
           wallets[userId] = wallet;
           g.prizePool = Math.max(0, Math.round(((Number(g.prizePool) || 0) - removed.length * 8) * 100) / 100);
           await appendPlatformLedger(txn, {
@@ -3472,7 +3472,7 @@ var BingoRoom = class {
             type: "bingo_prize", amount,
             note: (demoMode ? "DEMO prize only · " : "BINGO prize payout · ") + payout.paidWinners.filter(w => w.playerId === playerId).length + " winning card(s)",
             createdAt: Date.now()
-          }, ...(wallet.transactions || [])].slice(0, 100);
+          }, ...(wallet.transactions || [])].slice(0, 1000);
           wallets[playerId] = wallet;
         }
         await appendPlatformLedger(txn, {
