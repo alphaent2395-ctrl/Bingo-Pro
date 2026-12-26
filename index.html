@@ -1525,6 +1525,71 @@ body.desktop-minimized main,body.desktop-minimized #bottomNav{display:none!impor
 /* Make every available picker tile receive pointer input in embedded desktop webviews. */
 #homePage #cardGrid{position:relative!important;z-index:5!important;pointer-events:auto!important;}
 #homePage #cardGrid .tile{position:relative!important;z-index:1!important;pointer-events:auto!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent;}
+
+
+/* Desktop-only Home and Game workspace polish; mobile layout remains unchanged. */
+@media (min-width: 900px) {
+  body:has(#homePage:not(.hidden)) main,
+  body:has(#gamePage:not(.hidden)) main {
+    width: min(96vw, 1240px) !important;
+    max-width: 1240px !important;
+    margin-inline: auto !important;
+    padding: 22px 24px 112px !important;
+  }
+  body:has(#homePage:not(.hidden)) #homePage,
+  body:has(#gamePage:not(.hidden)) #gamePage {
+    padding: 22px 24px 28px !important;
+    border-radius: 24px !important;
+  }
+  #homePage .home-brand-hero {
+    padding: 26px 28px 22px !important;
+    margin-bottom: 20px !important;
+  }
+  #homePage .home-brand-hero h2 { font-size: 28px !important; }
+  #homePage .home-brand-hero > p { font-size: 15px !important; }
+  #homePage #cardGrid.card-picker-scroll {
+    grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    max-height: min(54vh, 520px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding: 14px !important;
+  }
+  #homePage #cardGrid.card-picker-scroll .tile {
+    min-height: 58px !important;
+    aspect-ratio: 1.35 / 1 !important;
+    font-size: 17px !important;
+  }
+  #homePage .home-card-stats { gap: 14px !important; }
+  #homePage .home-card-stats span { padding: 12px 16px !important; font-size: 14px !important; }
+  #homePage #countdownStage.active { max-width: 520px !important; margin-inline: auto !important; }
+  body.game-live #gamePage .flash-board {
+    max-width: 1160px !important;
+    margin: 16px auto 20px !important;
+    padding: 16px !important;
+  }
+  body.game-live #gamePage .flash-row {
+    grid-template-columns: 34px repeat(15, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+    margin: 8px 0 !important;
+    padding: 8px !important;
+  }
+  body.game-live #gamePage .flash-letter { font-size: 22px !important; }
+  body.game-live #gamePage .flash-cell {
+    min-height: 48px !important;
+    font-size: 17px !important;
+    border-radius: 9px !important;
+  }
+  #gamePage #myCards {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+    max-width: 1160px !important;
+    margin: 18px auto !important;
+  }
+  #gamePage #myCards .mycard { padding: 14px !important; }
+  #gamePage .flash-status { max-width: 760px !important; margin: 14px auto !important; }
+  #gamePage #history { max-width: 1160px !important; margin-inline: auto !important; }
+}
 </style>
 </head>
 <body>
@@ -1558,7 +1623,7 @@ body.desktop-minimized main,body.desktop-minimized #bottomNav{display:none!impor
 </section>
 <section class="panel tab-page" id="homePage">
 <div class="home-brand-hero">
-  <div class="home-brand-top"><span>✦ NBINGO PRO ✦</span><span class="home-live-dot">● LIVE</span></div>
+  <div class="home-brand-top"><span>✦ ALPHA BINGO PRO ✦</span><span class="home-live-dot">● LIVE</span></div>
   <h2>የእርስዎ የBINGO ዓለም</h2>
   <p>ይምረጡ · ይጫወቱ · ያሸንፉ</p>
   <div class="home-round-strip"><span>የአሁኑ ዙር</span><b id="homeRoundId">NB-000000</b><span id="homeRoundPhase">ተጫዋቾችን በመጠበቅ ላይ</span></div>
@@ -1606,7 +1671,7 @@ body.desktop-minimized main,body.desktop-minimized #bottomNav{display:none!impor
 <div id="gameStatusNotice" hidden>የተያዙ ካርዶች፦ <b>0</b></div>
 </section>
 <section class="panel tab-page" id="homeResultsPage">
-<div class="round-results-hero"><div class="round-results-kicker">NBINGO PRO · OFFICIAL RESULTS</div><h2>🏆 የዙሩ ውጤት</h2><div class="round-results-id" id="resultRoundId">NB-000000</div><p>የዚህ ዙር አሸናፊዎች</p></div><div id="winner" class="notice">እስካሁን አሸናፊ የለም።</div><h3 class="round-history-title">📚 የተጠናቀቁ ዙሮች</h3><div id="publicGamesHistory" class="notice">ታሪክ በመጫን ላይ...</div>
+<div class="round-results-hero"><div class="round-results-kicker">ALPHA BINGO PRO · OFFICIAL RESULTS</div><h2>🏆 የዙሩ ውጤት</h2><div class="round-results-id" id="resultRoundId">NB-000000</div><p>የዚህ ዙር አሸናፊዎች</p></div><div id="winner" class="notice">እስካሁን አሸናፊ የለም።</div><h3 class="round-history-title">📚 የተጠናቀቁ ዙሮች</h3><div id="publicGamesHistory" class="notice">ታሪክ በመጫን ላይ...</div>
 
 </section>
 
@@ -2198,12 +2263,12 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
     countdownStage.classList.toggle("active",game.phase==="countdown");
     if(game.phase==="countdown"){
       $("countdownNumber").textContent=secondsLeft;
-      $("countdownCaption").textContent="✦ NBINGO PRO · ጨዋታው በቅርቡ ይጀምራል ✦";
+      $("countdownCaption").textContent="✦ ALPHA BINGO PRO · ጨዋታው በቅርቡ ይጀምራል ✦";
       $("countdownSubtitle").textContent=secondsLeft<=5?"ዝግጁ ሁኑ!":"Number Board እየተዘጋጀ ነው";
       countdownRing.classList.toggle("urgent",secondsLeft<=5);
     }else if(game.phase==="playing"||game.phase==="finished"){
       $("countdownNumber").textContent="✓";
-      $("countdownCaption").textContent="✦ NBINGO PRO ✦";
+      $("countdownCaption").textContent="✦ ALPHA BINGO PRO ✦";
       $("countdownSubtitle").textContent=game.phase==="finished"?"ዙሩ ተጠናቋል":"ጨዋታው በሂደት ላይ ነው";
       countdownRing.classList.remove("urgent");
     }else{
