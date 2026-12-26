@@ -2748,7 +2748,7 @@ var BingoRoom = class {
         const idx = requests.findIndex(r => r.id === requestId);
         if (idx < 0) return { error: "ጥያቄው አልተገኘም።" };
         const req = requests[idx];
-        const authorizationError = financeReviewAuthorizationError(userId, req, assignments, agents);
+        const authorizationError = financeReviewAuthorizationError(userId, req, assignments, agents, this.adminId());
         if (authorizationError) return { error: authorizationError };
         if (req.status !== "pending") return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
         const walletStoreKey = demoMode ? "demoWallets" : "wallets";
