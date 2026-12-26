@@ -100,6 +100,7 @@ function reconcileDepositFinancialRecords(requests = [], wallets = {}, ledgerEnt
   const ledger = Array.isArray(ledgerEntries) ? ledgerEntries : [];
   const mismatches = [];
   let checkedRequests = 0;
+  let walletHistoryNotRetained = 0;
   for (const request of rows.slice(0, 1000)) {
     if (!request?.id || !["pending", "rejected", "accepted"].includes(request.status)) continue;
     checkedRequests++;
@@ -113,7 +114,13 @@ function reconcileDepositFinancialRecords(requests = [], wallets = {}, ledgerEnt
       if (!wallet) {
         mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_wallet_missing" });
       } else if (walletMatches.length === 0) {
-        mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "missing_deposit_wallet_transaction" });
+        const retainedTransactions = Array.isArray(wallet?.transactions) ? wallet.transactions : [];
+        const oldestRetainedAt = retainedTransactions.reduce((oldest, item) => Math.min(oldest, Number(item?.createdAt) || Infinity), Infinity);
+        if (retainedTransactions.length && Number(request.createdAt) > 0 && Number.isFinite(oldestRetainedAt) && Number(request.createdAt) < oldestRetainedAt) {
+          walletHistoryNotRetained++;
+        } else {
+          mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "missing_deposit_wallet_transaction" });
+        }
       } else if (walletMatches.length > 1) {
         mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "duplicate_deposit_wallet_transaction", count: walletMatches.length });
       } else {
@@ -133,7 +140,7 @@ function reconcileDepositFinancialRecords(requests = [], wallets = {}, ledgerEnt
       if (ledgerMatches.length) mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "unexpected_deposit_ledger_event", count: ledgerMatches.length });
     }
   }
-  return { checkedRequests, mismatchCount: mismatches.length, mismatches };
+  return { checkedRequests, walletHistoryNotRetained, mismatchCount: mismatches.length, mismatches };
 }
 __name(reconcileDepositFinancialRecords, "reconcileDepositFinancialRecords");
 
