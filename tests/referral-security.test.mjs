@@ -90,11 +90,12 @@ test("ledger summary reconstructs wallet credits and debits including referral b
 });
 
 test("demo mode blocks live payout routes while simulated wallet routes remain enabled", () => {
-  assert.match(worker, /const liveMoneyAuthorized = String\\(this\\.env\\.DEMO_MODE \\?\\? "true"\\)\\.toLowerCase\\(\\) === "false" &&[\\s\\S]*LICENSE_APPROVED[\\s\\S]*LIVE_MONEY_ENABLED/);\n  assert.match(worker, /const demoMode = !liveMoneyAuthorized/);
+  assert.match(worker, /const liveMoneyAuthorized = String\(this\.env\.DEMO_MODE \?\? "true"\)\.toLowerCase\(\) === "false" &&[\s\S]*LICENSE_APPROVED[\s\S]*LIVE_MONEY_ENABLED/);
+  assert.match(worker, /const demoMode = !liveMoneyAuthorized/);
   assert.match(worker, /const LIVE_MONEY_ROUTES = new Set\(\[[\s\S]*"\/confirm-withdrawal-paid"[\s\S]*"\/admin-agent-commission-payout"/);
   assert.match(worker, /isDemoMoneyRouteBlocked\(demoMode, url\.pathname\)/);
   assert.match(worker, /demoMode: true\s*\}, 403\)/);
-});;
+});
 test("admin Excel report includes signup bonus, agent commission, and reconciled wallet movement metrics", () => {
   const excelStart = html.indexOf('$("exportPlatformLedgerExcel")');
   const excelEnd = html.indexOf("async function loadSinglePlayerLedger", excelStart);
