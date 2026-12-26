@@ -1624,39 +1624,57 @@ body.desktop-minimized main,body.desktop-minimized #bottomNav{display:none!impor
   #homePage>#homeBalancePanel{min-height:32px!important;margin-bottom:7px!important;padding:3px 6px!important}
 }
 
-/* Latest five called numbers: circular luxury bingo balls. */
+/* Latest five called numbers: compact 8-ball / pool-ball style, right-to-left. */
 body.game-live #gamePage #history{
- display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
- justify-content:center!important;gap:clamp(5px,2vw,12px)!important;
- width:100%!important;max-height:none!important;min-height:0!important;
- overflow:hidden!important;overscroll-behavior:none!important;
- margin:8px 0 12px!important;padding:10px 4px!important;
- border:0!important;border-radius:18px!important;
+ display:flex!important;flex-direction:row!important;direction:rtl!important;
+ flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;
+ gap:clamp(5px,1.8vw,9px)!important;width:100%!important;
+ max-height:none!important;min-height:0!important;overflow:hidden!important;
+ overscroll-behavior:none!important;margin:8px 0 12px!important;
+ padding:8px 5px!important;border:0!important;border-radius:16px!important;
  background:linear-gradient(145deg,#0b1a31,#102747)!important;
 }
 body.game-live #gamePage #history::before{display:none!important;content:none!important}
-body.game-live #gamePage #history span{
- flex:0 1 clamp(48px,16vw,66px)!important;
- width:clamp(48px,16vw,66px)!important;
- min-width:0!important;height:clamp(48px,16vw,66px)!important;
- aspect-ratio:1/1!important;padding:3px!important;
- display:inline-flex!important;align-items:center!important;justify-content:center!important;
- border-radius:50%!important;border:2px solid #d7b75d!important;
- background:radial-gradient(circle at 32% 25%,#29466f,#0a1930 72%)!important;
- color:#f8edc9!important;font-size:clamp(10px,3.1vw,14px)!important;
- font-weight:1000!important;white-space:nowrap!important;
- box-shadow:inset 0 2px 5px #ffffff22,0 4px 10px #0007!important;
+body.game-live #gamePage #history span.pool-ball{
+ position:relative!important;flex:0 0 clamp(36px,10.5vw,44px)!important;
+ width:clamp(36px,10.5vw,44px)!important;height:clamp(36px,10.5vw,44px)!important;
+ min-width:0!important;aspect-ratio:1/1!important;padding:0!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:0!important;overflow:hidden!important;
+ border-radius:50%!important;border:1.5px solid #8290a6!important;
+ background:radial-gradient(circle at 30% 22%,#596273 0,#202b3d 34%,#080d17 76%,#02050b 100%)!important;
+ color:#fff!important;font-size:11px!important;font-weight:900!important;
+ line-height:1!important;white-space:nowrap!important;
+ box-shadow:inset -3px -4px 7px #000b,inset 2px 2px 5px #ffffff55,0 3px 7px #0009!important;
  text-decoration:none!important;
 }
-body.game-live #gamePage #history span:first-of-type{
- background:radial-gradient(circle at 30% 25%,#fff2b7,#e2b83f 62%,#9b7020)!important;
- border:3px solid #fff0a8!important;color:#17243a!important;
- box-shadow:0 0 0 3px #d7b75d33,0 0 18px #e4c45b77,inset 0 2px 6px #fff9!important;
+body.game-live #gamePage #history span.pool-ball::after{
+ content:""!important;position:absolute!important;top:3px!important;left:7px!important;
+ width:10px!important;height:5px!important;border-radius:50%!important;
+ background:#ffffff99!important;filter:blur(1px)!important;transform:rotate(-28deg)!important;
+}
+body.game-live #gamePage #history span.pool-ball small{
+ display:block!important;position:relative!important;z-index:1!important;
+ color:#f4d77c!important;font-size:8px!important;font-weight:1000!important;
+ line-height:1!important;margin-bottom:2px!important;
+}
+body.game-live #gamePage #history span.pool-ball b{
+ position:relative!important;z-index:1!important;display:flex!important;
+ align-items:center!important;justify-content:center!important;
+ width:21px!important;height:21px!important;border-radius:50%!important;
+ background:radial-gradient(circle at 35% 28%,#fff 0,#f1f2f4 72%,#b9c0ca 100%)!important;
+ color:#101827!important;font-size:11px!important;font-weight:1000!important;
+ line-height:1!important;box-shadow:0 1px 3px #0009!important;
+}
+body.game-live #gamePage #history span.pool-ball:first-of-type{
+ border-color:#f3d77c!important;
+ box-shadow:inset -3px -4px 7px #000b,inset 2px 2px 5px #ffffff77,0 0 0 2px #e4c45b55,0 0 12px #e4c45b88!important;
  transform:scale(1.06)!important;
 }
 @media(max-width:360px){
- body.game-live #gamePage #history{gap:4px!important;padding:8px 1px!important}
- body.game-live #gamePage #history span{flex-basis:clamp(45px,15vw,54px)!important;width:clamp(45px,15vw,54px)!important;height:clamp(45px,15vw,54px)!important;font-size:10px!important}
+ body.game-live #gamePage #history{gap:4px!important;padding:7px 3px!important}
+ body.game-live #gamePage #history span.pool-ball{flex-basis:35px!important;width:35px!important;height:35px!important}
+ body.game-live #gamePage #history span.pool-ball b{width:19px!important;height:19px!important;font-size:10px!important}
 }
 
 </style>
@@ -2247,7 +2265,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   }else{
     lastAnnouncedNumber=n??null;
   }
-  $("history").innerHTML=calledNumbers.slice(-5).reverse().map(x=>`<span>${letters[Math.floor((x-1)/15)]}-${x}</span>`).join("");
+  $("history").innerHTML=calledNumbers.slice(-5).reverse().map(x=>`<span class="pool-ball"><small>${letters[Math.floor((x-1)/15)]}</small><b>${x}</b></span>`).join("");
   const winners=getWinners();
   if(game.phase==="finished"&&winners.length)announceWinners(winners);
   let spotlight=document.getElementById("winnerSpotlight");
