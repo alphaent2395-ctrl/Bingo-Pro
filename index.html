@@ -1823,6 +1823,7 @@ body.desktop-minimized main,body.desktop-minimized #bottomNav{display:none!impor
 
 <section class="admin-section" id="adminWalletRequestsSection"><h3>💳 የWallet ጥያቄዎች</h3>
 <h4>📥 Deposit ጥያቄዎች</h4><button id="refreshAdminDeposits" class="secondary" type="button">↻ Deposit ጥያቄዎችን አድስ</button><div id="adminDepositRequests" class="winner-list"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
+<h4>🧾 Deposit የግምገማ ታሪክ</h4><button id="refreshDepositReviewHistory" class="secondary" type="button">↻ ታሪክ አድስ</button><div id="adminDepositReviewHistory" class="winner-list"><div class="notice">የግምገማ ታሪክ በመጫን ላይ...</div></div>
 <h4>💸 Withdrawal ጥያቄዎች — Admin ቁጥጥር</h4><div id="adminWithdrawalRequests" class="winner-list"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 </section>
 <section class="admin-section admin-collapsible"><details><summary>👛 Wallet ቁጥጥር <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="notice"><label for="walletUserId">የተጫዋቹ Telegram ID</label><input id="walletUserId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminAmount">መጠን (ብር)</label><input id="walletAdminAmount" type="number" min="0.01" step="0.01" placeholder="100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminReason">የማስተካከያ ምክንያት (ግዴታ)</label><textarea id="walletAdminReason" maxlength="240" rows="2" placeholder="ለምን እንደጨመርክ/እንደቀነስክ ጻፍ..." style="width:100%;margin:8px 0;padding:12px;border-radius:10px"></textarea><div class="row"><button id="walletAdminAdd">＋ ጨምር</button><button id="walletAdminSubtract" class="danger">－ ቀንስ</button><button id="walletAdminRefresh" class="secondary">አድስ</button></div><div id="adminWalletList" style="margin-top:12px">Wallet ዝርዝር</div><div id="adminWalletAuditPanel" class="notice" style="margin-top:14px"><h4>🧾 የWallet ማስተካከያ Audit ሪፖርት</h4><div class="admin-two-col"><div><label for="walletAuditFrom">ከቀን</label><input id="walletAuditFrom" type="date"></div><div><label for="walletAuditTo">እስከ ቀን</label><input id="walletAuditTo" type="date"></div><div><label for="walletAuditAdmin">Admin ID</label><input id="walletAuditAdmin" inputmode="numeric" placeholder="Admin Telegram ID"></div><div><label for="walletAuditPlayer">Player ID</label><input id="walletAuditPlayer" inputmode="numeric" placeholder="Player Telegram ID"></div></div><label for="walletAuditAction">የማስተካከያ አይነት</label><select id="walletAuditAction" style="width:100%;padding:10px;border-radius:10px"><option value="">ሁሉም</option><option value="credit">Wallet ጭማሪ</option><option value="debit">Wallet ቅናሽ</option></select><div class="row" style="flex-wrap:wrap;margin:10px 0"><button id="walletAuditRefresh" class="secondary" type="button">🔎 ፈልግ</button><button id="walletAuditVerify" class="secondary" type="button">🔐 Audit አረጋግጥ</button><button id="walletAuditClear" class="secondary" type="button">አጽዳ</button><button id="walletAuditCsv" class="secondary" type="button">⬇ CSV</button><button id="walletAuditExcel" class="secondary" type="button">📊 Excel</button></div><div id="walletAuditSummary" class="foot">ሪፖርት ለማየት ፈልግ ይጫኑ።</div><div id="walletAuditRows">—</div></div></div></div></details></section>
@@ -2538,17 +2539,34 @@ $("integrityAlertClear")?.addEventListener("click",()=>{
 });
 $("integrityAlertCsv")?.addEventListener("click",exportWalletAuditIntegrityCsv);
 $("integrityAlertExcel")?.addEventListener("click",exportWalletAuditIntegrityExcel);
+function renderDepositReviewHistory(){
+ const el=$("adminDepositReviewHistory");if(!el)return;
+ const rows=(Array.isArray(adminActivityEntries)?adminActivityEntries:[])
+  .filter(x=>["deposit_request_accept","deposit_request_reject"].includes(String(x.action||"")))
+  .sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0)).slice(0,100);
+ const esc=v=>escapeHtml(String(v??""));
+ el.innerHTML=rows.length?rows.map(x=>{
+  const accepted=x.action==="deposit_request_accept";
+  const date=new Date(Number(x.at)||0);
+  return '<div class="notice" style="margin-bottom:7px"><b>'+(accepted?'✓ Deposit ተፈቅዷል':'✕ Deposit ተከልክሏል')+'</b> · '+Number(x.amount||0).toFixed(2)+' ብር<br>'+
+   'ገምጋሚ: '+esc(x.adminName||x.reviewerName||x.adminId||"ያልታወቀ")+' · '+esc(x.reviewerRole||"")+'<br>'+
+   'Player ID: '+esc(x.targetPlayerId||"—")+' · Request: '+esc(x.requestId||"—")+'<br>'+
+   'ዘዴ: '+esc(x.method||"—")+'<br>'+(x.reason?'ምክንያት: '+esc(x.reason)+'<br>':'')+
+   '<span class="muted">'+(Number.isNaN(date.getTime())?'ቀን አልታወቀም':date.toLocaleString())+'</span></div>';
+ }).join(""):"የDeposit የግምገማ ታሪክ ገና የለም።";
+}
 async function loadAdminActivity(){
  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
  $("adminActivityList").textContent="መዝገቦች በመጫን ላይ...";
  try{
   const d=await api("/admin-activity?limit=500");
   adminActivityEntries=Array.isArray(d.activity)?d.activity:[];
-  renderAdminActivity();renderAgentDailyReport();
+  renderAdminActivity();renderAgentDailyReport();renderDepositReviewHistory();
   await loadWalletAuditIntegrityAlerts();
  }catch(e){$("adminActivityList").textContent="መዝገቦችን መጫን አልተቻለም፦ "+e.message;}
 }
 $("activityRefresh")?.addEventListener("click",loadAdminActivity);
+$("refreshDepositReviewHistory")?.addEventListener("click",loadAdminActivity);
 $("activityExportCsv")?.addEventListener("click",exportAdminActivityCsv);
 $("activityExportExcel")?.addEventListener("click",exportAdminActivityExcel);
 ["activitySearch","activityRequestId","activityReviewer","activityFrom","activityTo"].forEach(id=>$(id)?.addEventListener("input",renderAdminActivity));
