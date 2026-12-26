@@ -211,6 +211,15 @@ test("admin-only platform and finance routes reject every non-admin identity", (
   }
 });
 
+test("finance review fails closed when the admin secret or verified user ID is missing", () => {
+  const request = { playerId: "2001", agentId: "3001" };
+  const assignments = { "2001": { agentId: "3001" } };
+  const agents = { "3001": { active: true } };
+  assert.match(financeReviewAuthorizationError("", request, assignments, agents), /Not authorized/i);
+  assert.match(financeReviewAuthorizationError("3001", request, assignments, agents, ""), /assigned/i);
+  assert.equal(financeReviewAuthorizationError("7838251296", request, assignments, agents, " 7838251296 "), null);
+});
+
 test("finance review authorization is limited to the assigned active agent or admin", () => {
   const request = { playerId: "2001", agentId: "3001" };
   const assignments = { "2001": { agentId: "3001" } };
