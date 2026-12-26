@@ -3211,6 +3211,8 @@ var BingoRoom = class {
   }
 
   async alarm() {
+    // alarm() runs independently from fetch(), so define the wallet mode in this scope too.
+    const demoMode = String(this.env.DEMO_MODE ?? "true").toLowerCase() !== "false";
     const g = await this.game();
 
     // ዙሩ ከተጠናቀቀ ከ5 ሰከንድ በኋላ አዲስ ዙር
