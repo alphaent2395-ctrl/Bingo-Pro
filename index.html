@@ -194,6 +194,10 @@ body.game-live #bottomNav button.active{color:#ffe99a;background:#172e4d;border-
 .home-countdown strong{display:grid;place-items:center;width:48px;height:48px;border:3px solid #d8ad4f;border-radius:50%;font-size:25px;line-height:1;color:#fff;background:#102548}
 .home-countdown span,.home-countdown small{font-size:11px;font-weight:700}.home-countdown small{color:#dce8f7}
 .home-countdown.active{border-color:#ffe39a;box-shadow:0 0 16px #d8ad4f77}
+/* During card selection countdown, show only the top numeric timer. */
+#homePage #homeCountdownCaption,#homePage #homeCountdownSubtitle{display:none!important}
+#homePage #homeCountdownStage{min-height:66px;gap:0;padding:7px 12px}
+#homePage #homeCountdownNumber{width:52px;height:52px;font-size:28px}
 /* Compact countdown sits exactly between selected-card count and jackpot. */
 #homePage .home-card-stats{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap}
 #homePage .home-card-stats>span{min-width:0;flex:1;text-align:center;font-size:clamp(11px,3vw,14px)}
@@ -2346,7 +2350,7 @@ async function choose(id){
     // /state poll may already be busy, in which case refresh() can return early.
     if(joined?.game){
       game=joined.game;
-      window.__bingoShowPickerDuringCountdown=false;
+      window.__bingoShowPickerDuringCountdown=true;
       paintGame();
     }
     // /join already returned the authoritative game. Do not race it with an
