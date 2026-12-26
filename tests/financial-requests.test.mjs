@@ -773,6 +773,11 @@ test("withdrawal audit resolution links only a matching, hashed wallet adjustmen
     }
   };
   assert.equal((await verifyWithdrawalAuditAdjustmentLink(operationId, "1234", operations, [entry])).ok, true);
+  const duplicateEntry = { ...entry };
+  assert.deepEqual(
+    await verifyWithdrawalAuditAdjustmentLink(operationId, "1234", operations, [entry, duplicateEntry]),
+    { ok: false, reason: "duplicate_adjustment" }
+  );
   assert.equal((await verifyWithdrawalAuditAdjustmentLink(operationId, "9999", operations, [entry])).ok, false);
   assert.equal((await verifyWithdrawalAuditAdjustmentLink(operationId, "1234", {}, [entry])).ok, false);
   const tampered = { ...entry, amount: 41 };
