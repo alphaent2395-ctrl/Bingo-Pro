@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, reconcileDepositFinancialRecords, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots } from "../worker.js";
 
 test("wallet audit genesis entry verifies without an unknown prior-chain boundary", async () => {
   const entry = buildWalletAdjustmentAuditEntry({
@@ -611,6 +611,37 @@ test("wallet audit hash verification accepts a retained chain whose older predec
   assert.deepEqual(result.tampered,[]);
 });
 
+
+test("deposit reconciliation verifies accepted wallet and ledger records and rejects financial entries for pending requests", () => {
+  const requests = [
+    { id: "d1", playerId: "1001", status: "pending", amount: 40 },
+    { id: "d2", playerId: "1001", status: "accepted", amount: 50 },
+    { id: "d3", playerId: "1002", status: "rejected", amount: 60 }
+  ];
+  const wallets = {
+    "1001": { transactions: [{ id: "d2", type: "deposit", amount: 50 }] },
+    "1002": { transactions: [] }
+  };
+  const ledger = [{ id: "l2", requestId: "d2", type: "deposit_accepted", amount: 50 }];
+  const clean = reconcileDepositFinancialRecords(requests, wallets, ledger);
+  assert.equal(clean.checkedRequests, 3);
+  assert.equal(clean.mismatchCount, 0);
+
+  const corrupted = reconcileDepositFinancialRecords(requests, {
+    "1001": { transactions: [{ id: "d2", type: "withdraw", amount: 49 }, { id: "d2", type: "deposit", amount: 50 }] },
+    "1002": { transactions: [{ id: "d3", type: "deposit", amount: 60 }] }
+  }, [
+    { id: "l2a", requestId: "d2", type: "deposit_accepted", amount: 50 },
+    { id: "l2b", requestId: "d2", type: "deposit_accepted", amount: 50 },
+    { id: "l3", requestId: "d3", type: "deposit_accepted", amount: 60 }
+  ]);
+  assert.deepEqual(corrupted.mismatches.map(item => item.issue), [
+    "duplicate_deposit_wallet_transaction",
+    "duplicate_deposit_ledger_event",
+    "unexpected_deposit_wallet_transaction",
+    "unexpected_deposit_ledger_event"
+  ]);
+});
 
 test("withdrawal wallet reconciliation checks request status, transaction identity, type and amount", async () => {
   const { reconcileWithdrawalWalletRecords } = await import("../worker.js");
