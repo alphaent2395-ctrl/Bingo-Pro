@@ -637,6 +637,22 @@ test("withdrawal wallet reconciliation checks request status, transaction identi
   ]);
 });
 
+test("withdrawal wallet reconciliation counts only supported request statuses", async () => {
+  const { reconcileWithdrawalWalletRecords } = await import("../worker.js");
+  const result = reconcileWithdrawalWalletRecords(
+    [
+      { id: "known-pending", playerId: "1015", status: "pending", amount: 10 },
+      { id: "unknown-status", playerId: "1015", status: "archived", amount: 20 },
+      { id: "missing-id", playerId: "1015", status: "paid", amount: 30 }
+    ],
+    { "1015": { transactions: [
+      { id: "known-pending", type: "withdrawal_pending", amount: 10 }
+    ] } }
+  );
+  assert.equal(result.checkedRequests, 1);
+  assert.equal(result.mismatchCount, 0);
+});
+
 test("withdrawal wallet reconciliation accepts demo-approved withdrawals and flags missing wallet history", async () => {
   const { reconcileWithdrawalWalletRecords } = await import("../worker.js");
   const accepted = reconcileWithdrawalWalletRecords(
