@@ -2926,7 +2926,7 @@ var BingoRoom = class {
     if (url.pathname === "/admin-withdrawal-audit-snapshot") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const result = await this.state.storage.transaction(async txn => {
-        const audit = await buildWithdrawalReconciliationInTransaction(txn, demoMode);
+        const audit = await buildWithdrawalReconciliationInTransaction(txn, demoMode, userId);
         const snapshot = {
           id: crypto.randomUUID(), checkedAt: audit.checkedAt, checkedBy: userId,
           checkedByName: userName, mode: "simulated", checkedRequests: audit.checkedRequests,
