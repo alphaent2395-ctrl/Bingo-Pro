@@ -643,6 +643,18 @@ test("deposit reconciliation verifies accepted wallet and ledger records and rej
   ]);
 });
 
+test("deposit reconciliation reports evicted wallet history separately", () => {
+  const result = reconcileDepositFinancialRecords(
+    [{ id: "old-deposit", playerId: "1001", status: "accepted", amount: 40, createdAt: 100 }],
+    { "1001": { transactions: [{ id: "newer", type: "card_sale", amount: 10, createdAt: 200 }] } },
+    [{ requestId: "old-deposit", type: "deposit_accepted", amount: 40 }]
+  );
+  assert.equal(result.checkedRequests, 1);
+  assert.equal(result.walletHistoryNotRetained, 1);
+  assert.equal(result.mismatchCount, 0);
+  assert.deepEqual(result.mismatches, []);
+});
+
 test("withdrawal wallet reconciliation checks request status, transaction identity, type and amount", async () => {
   const { reconcileWithdrawalWalletRecords } = await import("../worker.js");
   const requests = [
