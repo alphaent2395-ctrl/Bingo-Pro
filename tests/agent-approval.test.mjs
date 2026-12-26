@@ -1305,8 +1305,8 @@ test("withdrawal approval remains unpaid until admin confirms the manual transfe
 });
 
 test("withdrawal paid confirmation is admin-only and cannot skip approval", async () => {
-  assert.equal(isAdminOnlyRouteAuthorized("/confirm-withdrawal-paid", "7838251296"), true);
-  assert.equal(isAdminOnlyRouteAuthorized("/confirm-withdrawal-paid", "12345678"), false);
+  assert.equal(isAdminOnlyRouteAuthorized("/confirm-withdrawal-paid", "7838251296", "7838251296"), true);
+  assert.equal(isAdminOnlyRouteAuthorized("/confirm-withdrawal-paid", "12345678", "7838251296"), false);
   const mock = makeRoom({ withdrawalRequests: [{ id: "wd-pending", playerId: "87654321", amount: 10, status: "pending" }] });
   const response = await mock.room.fetch(new Request("https://bingo.test/confirm-withdrawal-paid", {
     method: "POST",
