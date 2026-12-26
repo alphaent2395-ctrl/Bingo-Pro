@@ -770,7 +770,7 @@ test("withdrawal audit review reconciliation detects broken request and adjustme
     [{ ...reviewMeta, id: "rv-duplicate", requestId: "wd-101", playerId: "1234", resolution: "resolved_no_change", operationId, reviewedBy: "9999", reviewedAt: null, issue: "unknown_issue" },
      { ...reviewMeta, id: "rv-duplicate", requestId: "wd-101", playerId: "1234", resolution: "unknown_resolution" }],
     operations,
-    [entry]
+    [entry], "7838251296"
   );
   assert.deepEqual(corrupted.mismatches.map(item => item.issue), [
     "withdrawal_audit_issue_invalid",
