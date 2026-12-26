@@ -1078,9 +1078,13 @@ var worker_default = {
         return await env.BINGO_ROOM.get(id).fetch(forwarded);
       } catch (roomError) {
         console.error("BINGO_ROOM_FETCH_FAILED", url.pathname, roomError);
+        const diagnostic = String(roomError?.message || roomError || "Unknown Durable Object error")
+          .replace(/[\\r\\n\\t]/g, " ")
+          .slice(0, 180);
         return json({
           error: "የጨዋታ አገልጋይ ለጊዜው ምላሽ አልሰጠም። እንደገና ይሞክሩ።",
-          code: "GAME_SERVICE_UNAVAILABLE"
+          code: "GAME_SERVICE_UNAVAILABLE",
+          diagnostic
         }, 503);
       }
     } catch (e) {
