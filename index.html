@@ -1568,15 +1568,16 @@ body.desktop-minimized main,body.desktop-minimized #bottomNav{display:none!impor
     margin: 16px auto 20px !important;
     padding: 16px !important;
   }
-  body.game-live #gamePage .flash-row {
-    grid-template-columns: 34px repeat(15, minmax(0, 1fr)) !important;
-    gap: 7px !important;
-    margin: 8px 0 !important;
-    padding: 8px !important;
+  body.game-live #gamePage #flashBoard {
+    grid-template-columns: repeat(15, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    max-width: 1160px !important;
+    margin: 12px auto 18px !important;
+    padding: 12px !important;
   }
-  body.game-live #gamePage .flash-letter { font-size: 22px !important; }
-  body.game-live #gamePage .flash-cell {
+  body.game-live #gamePage #flashBoard .flash-cell {
     min-height: 48px !important;
+    aspect-ratio: 1.15 / 1 !important;
     font-size: 17px !important;
     border-radius: 9px !important;
   }
