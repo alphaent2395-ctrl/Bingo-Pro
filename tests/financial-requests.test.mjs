@@ -818,6 +818,17 @@ test("withdrawal audit review reconciliation detects broken request and adjustme
     "withdrawal_audit_request_missing",
     "withdrawal_audit_player_mismatch"
   ]);
+  const repeatedSameRequest = await reconcileWithdrawalAuditReviews(
+    requests,
+    [
+      { ...reviewMeta, id: "rv-same-1", requestId: "wd-101", playerId: "1234", resolution: "wallet_adjustment_recorded", operationId },
+      { ...reviewMeta, id: "rv-same-2", requestId: "wd-101", playerId: "1234", resolution: "wallet_adjustment_recorded", operationId }
+    ],
+    operations, [entry], "7838251296"
+  );
+  assert.equal(repeatedSameRequest.mismatchCount, 1);
+  assert.equal(repeatedSameRequest.mismatches[0].issue, "withdrawal_audit_adjustment_reused");
+
   const tampered = { ...entry, amount: 41 };
   const invalid = await reconcileWithdrawalAuditReviews(
     requests, [reviews[0]], operations, [tampered], "7838251296"
