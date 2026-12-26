@@ -528,8 +528,9 @@ async function verifyWalletAdjustmentAudit(entries = []) {
     if (!entry || !entry.hash) { legacy++; continue; }
     checked++;
     const operationId = String(entry.operationId || "");
-    if (operationId && seenOperationIds.has(operationId)) tampered.push(operationId);
-    else if (operationId) seenOperationIds.add(operationId);
+    if (operationId && seenOperationIds.has(operationId)) {
+      if (!tampered.includes(operationId)) tampered.push(operationId);
+    } else if (operationId) seenOperationIds.add(operationId);
     const olderHashed = rows.slice(i + 1).find(item => item && item.hash);
     const actual = await createWalletAuditHash(entry);
     const hashMatches = actual === String(entry.hash);
