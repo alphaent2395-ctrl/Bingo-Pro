@@ -2135,6 +2135,23 @@ var BingoRoom = class {
         requests: requests.filter(r => r.playerId === userId),
         withdrawals: withdrawals.filter(r => r.playerId === userId) });
     }
+    if (method === "GET" && url.pathname === "/wallet-history") {
+      // Player-scoped, read-only history from the durable monthly ledger archives.
+      // Never return another player's records or admin-only ledger metadata.
+      const recentLedger = await this.state.storage.get("platformLedger") || [];
+      const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
+      const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+      const entries = mergePlatformLedgerEntries(archivedLedger, recentLedger)
+        .filter(item => String(item.playerId || "") === String(userId) && PLAYER_WALLET_LEDGER_TYPES.has(item.type))
+        .map(item => ({
+          id: item.id || item.requestId || "",
+          type: item.type,
+          amount: Number(item.amount ?? item.grossAmount) || 0,
+          note: String(item.reason || item.note || item.method || ""),
+          createdAt: Number(item.createdAt) || 0
+        }));
+      return json({ ok: true, transactions: entries, total: entries.length, source: "player_ledger" });
+    }
     if (method === "GET" && url.pathname === "/admin-deposits") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       return json({ ok: true, requests: (await this.state.storage.get("depositRequests") || []).filter(r => r.status === "pending") });
