@@ -60,7 +60,7 @@ body.wallet-view .panel{background:linear-gradient(145deg,#102548,#0a1a34);borde
 .wallet-history-heading span{font-size:22px;transition:transform .2s ease}
 .wallet-history-heading[aria-expanded="true"] span{transform:rotate(180deg)}
 .wallet-history-panel{background:#09182f;border:1px solid #29466d;border-radius:28px;padding:18px;min-height:96px;max-height:270px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-#myWithdrawalRequests{max-height:390px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#myWithdrawalRequests{max-height:none;overflow-y:visible;overscroll-behavior:contain;scrollbar-width:thin}\n#myWithdrawalRequests.has-many{max-height:390px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:10px}
 .wallet-history-panel[hidden]{display:none}
 #walletPage .wallet-details{margin-top:18px}
 #walletPage .wallet-details .notice{background:#102e50;border-color:#31557b;border-radius:16px}
@@ -3101,7 +3101,7 @@ async function loadMyWithdrawalRequests(){
   try{
     const data=await api("/wallet");
     const requests=Array.isArray(data.withdrawals)?data.withdrawals:[];
-    const statusLabel=s=>({pending:"በAdmin ግምገማ ላይ",accepted:"ተፈቅዷል",approved:"ተፈቅዷል",rejected:"ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b>'+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";
+    const statusLabel=s=>({pending:"በAdmin ግምገማ ላይ",accepted:"ተፈቅዷል",approved:"ተፈቅዷል",rejected:"ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b>'+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";\n    $("myWithdrawalRequests").classList.toggle("has-many",requests.length>3);
   }catch(e){$("myWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም።";}
 }
 async function sendWithdrawalRequest(prefix,method,buttonId){
