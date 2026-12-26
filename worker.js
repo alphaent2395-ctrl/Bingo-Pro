@@ -52,7 +52,8 @@ function filterAgentAcceptedWithdrawals(withdrawals = [], agentId, assignments =
 }
 __name(filterAgentAcceptedWithdrawals, "filterAgentAcceptedWithdrawals");
 function financeReviewAuthorizationError(userId, request, assignments = {}, agents = {}, adminId = "") {
-  if (userId === adminId) return null;
+  const configuredAdminId = String(adminId || "").trim();
+  if (configuredAdminId && String(userId) === configuredAdminId) return null;
   if (!agents[userId]?.active) return "Not authorized to review finance requests.";
   const requestAgentId = request?.reviewAgentId
     ? String(request.reviewAgentId)
