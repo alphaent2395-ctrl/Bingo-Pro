@@ -571,6 +571,11 @@ test("new simulated wallet adjustment records receive a verifiable hash immediat
     { ok: chainCheck.ok, checked: chainCheck.checked, legacy: chainCheck.legacy, tampered: chainCheck.tampered },
     { ok: true, checked: 2, legacy: 0, tampered: [] }
   );
+
+  const duplicate = { ...first };
+  const duplicateCheck = await verifyWalletAdjustmentAudit([second, first, duplicate]);
+  assert.equal(duplicateCheck.ok, false);
+  assert.deepEqual(duplicateCheck.tampered, [first.operationId]);
 });
 
 test("wallet adjustment audit hash chain detects edits and marks legacy boundary unverified", async () => {
