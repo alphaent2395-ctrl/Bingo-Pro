@@ -1598,6 +1598,22 @@ body.desktop-minimized main,body.desktop-minimized #bottomNav{display:none!impor
 }
 /* Remove desktop close/minimize window controls from the app UI. */ .desktop-window-controls{display:none!important;visibility:hidden!important;pointer-events:none!important}
 /* Keep the complete personal-card area clear of the fixed Home/Wallet navigation. */ body.game-live #gamePage #myCards{padding-bottom:28px!important;margin-bottom:28px!important} body.game-live #gamePage{padding-bottom:24px!important}
+
+
+/* Keep the Home balance fully visible above the countdown without absolute-position overlap. */
+#homePage>#homeBalancePanel{
+  position:relative!important;
+  top:auto!important;right:auto!important;left:auto!important;
+  width:max-content!important;max-width:100%!important;
+  min-height:34px!important;
+  margin:0 0 8px auto!important;
+  padding:3px 7px!important;
+  z-index:2!important;
+}
+#homePage{padding-top:12px!important}
+@media(max-width:390px){
+  #homePage>#homeBalancePanel{min-height:32px!important;margin-bottom:7px!important;padding:3px 6px!important}
+}
 </style>
 </head>
 <body>
@@ -4127,19 +4143,3 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh()
 </script>
 
 </body></html>
-
-
-/* Keep the Home balance fully visible above the countdown without absolute-position overlap. */
-#homePage>#homeBalancePanel{
-  position:relative!important;
-  top:auto!important;right:auto!important;left:auto!important;
-  width:max-content!important;max-width:100%!important;
-  min-height:34px!important;
-  margin:0 0 8px auto!important;
-  padding:3px 7px!important;
-  z-index:2!important;
-}
-#homePage{padding-top:12px!important}
-@media(max-width:390px){
-  #homePage>#homeBalancePanel{min-height:32px!important;margin-bottom:7px!important;padding:3px 6px!important}
-}
