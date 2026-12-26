@@ -3,7 +3,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // worker.js
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation"]);
 function isAdminOnlyRouteAuthorized(pathname, userId, adminId) {
   const configuredAdminId = String(adminId || "").trim();
   return !ADMIN_ONLY_ROUTES.has(pathname) || (!!configuredAdminId && String(userId) === configuredAdminId);
@@ -1035,6 +1035,7 @@ var worker_default = {
       "/admin-wallet-audit-integrity",
       "/admin-withdrawal-reconciliation",
       "/admin-withdrawal-audit-review",
+      "/admin-deposit-reconciliation",
       "/admin-platform-ledger",
       "/admin-ledger-close",
       "/admin-ledger-closes",
@@ -2578,6 +2579,18 @@ var BingoRoom = class {
         ledgerStatus: lifetimeEntries.length ? "recorded" : "empty",
         truncated, archiveRangeLoaded: entries !== ledger
       });
+    }
+    if (url.pathname === "/admin-deposit-reconciliation") {
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
+      const requests = await this.state.storage.get("depositRequests") || [];
+      const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+      const wallets = await this.state.storage.get(walletStoreKey) || {};
+      const recentLedger = await this.state.storage.get("platformLedger") || [];
+      const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
+      const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+      const ledger = mergePlatformLedgerEntries(archivedLedger, recentLedger);
+      const audit = reconcileDepositFinancialRecords(requests, wallets, ledger);
+      return json({ ok: true, ...audit, ledgerEntriesChecked: ledger.length, requestCount: requests.length, checkedAt: Date.now(), readOnly: true, demoMode: Boolean(demoMode), note: "Read-only comparison of internal simulated records. Wallet history may be capped; older missing wallet transactions are reported separately. This does not verify bank payment." });
     }
     if (url.pathname === "/admin-wallet-audit-integrity") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
