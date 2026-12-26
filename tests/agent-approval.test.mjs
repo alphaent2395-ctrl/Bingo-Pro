@@ -3,6 +3,13 @@ import assert from "node:assert/strict";
 import { BingoRoom, isAdminOnlyRouteAuthorized } from "../worker.js";
 
 
+test("admin-only route authorization fails closed without the Cloudflare secret", () => {
+  assert.equal(isAdminOnlyRouteAuthorized("/admin-agents", "7838251296"), false);
+  assert.equal(isAdminOnlyRouteAuthorized("/admin-agents", "7838251296", ""), false);
+  assert.equal(isAdminOnlyRouteAuthorized("/admin-agents", "9999000011", "7838251296"), false);
+  assert.equal(isAdminOnlyRouteAuthorized("/agent-inbox", "9999000011"), true);
+});
+
 test("all sensitive agent-management routes are restricted to the configured admin", () => {
   const adminId = "7838251296";
   const protectedRoutes = [
@@ -12,11 +19,11 @@ test("all sensitive agent-management routes are restricted to the configured adm
     "/admin-agent-commission-payout"
   ];
   for (const route of protectedRoutes) {
-    assert.equal(isAdminOnlyRouteAuthorized(route, adminId), true, `${route} should allow the admin`);
-    assert.equal(isAdminOnlyRouteAuthorized(route, "9999000011"), false, `${route} should reject a non-admin`);
-    assert.equal(isAdminOnlyRouteAuthorized(route, ""), false, `${route} should reject an unauthenticated identity`);
+    assert.equal(isAdminOnlyRouteAuthorized(route, adminId, adminId), true, `${route} should allow the admin`);
+    assert.equal(isAdminOnlyRouteAuthorized(route, "9999000011", adminId), false, `${route} should reject a non-admin`);
+    assert.equal(isAdminOnlyRouteAuthorized(route, "", adminId), false, `${route} should reject an unauthenticated identity`);
   }
-  assert.equal(isAdminOnlyRouteAuthorized("/agent-inbox", "9999000011"), true);
+  assert.equal(isAdminOnlyRouteAuthorized("/agent-inbox", "9999000011", adminId), true);
 });
 
 function makeRoom(seed) {
@@ -34,7 +41,7 @@ function makeRoom(seed) {
       });
     }
   };
-  return { room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000", DEMO_MODE: "false" }), data };
+  return { room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000", DEMO_MODE: "false", ADMIN_TELEGRAM_ID: "7838251296" }), data };
 }
 
 test("deposit approval records the exact agent reviewer in request and audit history", async () => {
