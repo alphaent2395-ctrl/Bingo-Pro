@@ -95,6 +95,48 @@ function findDuplicateActiveWithdrawals(requests = []) {
 __name(findDuplicateActiveWithdrawals, "findDuplicateActiveWithdrawals");
 
 
+function reconcileDepositFinancialRecords(requests = [], wallets = {}, ledgerEntries = []) {
+  const rows = Array.isArray(requests) ? requests : [];
+  const ledger = Array.isArray(ledgerEntries) ? ledgerEntries : [];
+  const mismatches = [];
+  let checkedRequests = 0;
+  for (const request of rows.slice(0, 1000)) {
+    if (!request?.id || !["pending", "rejected", "accepted"].includes(request.status)) continue;
+    checkedRequests++;
+    const playerId = String(request.playerId || "");
+    const wallet = wallets?.[playerId];
+    const walletMatches = (Array.isArray(wallet?.transactions) ? wallet.transactions : [])
+      .filter(item => String(item?.id || "") === String(request.id));
+    const ledgerMatches = ledger.filter(item => String(item?.requestId || "") === String(request.id) &&
+      item.type === "deposit_accepted");
+    if (request.status === "accepted") {
+      if (!wallet) {
+        mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_wallet_missing" });
+      } else if (walletMatches.length === 0) {
+        mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "missing_deposit_wallet_transaction" });
+      } else if (walletMatches.length > 1) {
+        mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "duplicate_deposit_wallet_transaction", count: walletMatches.length });
+      } else {
+        const transaction = walletMatches[0];
+        if (transaction.type !== "deposit") mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_wallet_transaction_type_mismatch", actualType: transaction.type || null });
+        if (Math.round((Number(transaction.amount) || 0) * 100) !== Math.round((Number(request.amount) || 0) * 100)) mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_wallet_transaction_amount_mismatch" });
+      }
+      if (ledgerMatches.length === 0) {
+        mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "missing_deposit_ledger_event" });
+      } else if (ledgerMatches.length > 1) {
+        mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "duplicate_deposit_ledger_event", count: ledgerMatches.length });
+      } else if (Math.round((Number(ledgerMatches[0].amount) || 0) * 100) !== Math.round((Number(request.amount) || 0) * 100)) {
+        mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_ledger_amount_mismatch" });
+      }
+    } else {
+      if (walletMatches.length) mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "unexpected_deposit_wallet_transaction", count: walletMatches.length });
+      if (ledgerMatches.length) mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "unexpected_deposit_ledger_event", count: ledgerMatches.length });
+    }
+  }
+  return { checkedRequests, mismatchCount: mismatches.length, mismatches };
+}
+__name(reconcileDepositFinancialRecords, "reconcileDepositFinancialRecords");
+
 function reconcileWithdrawalWalletRecords(requests = [], wallets = {}) {
   const rows = Array.isArray(requests) ? requests : [];
   const byPlayer = new Map();
@@ -3469,7 +3511,7 @@ var BingoRoom = class {
   }
 };
 
-export { buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
