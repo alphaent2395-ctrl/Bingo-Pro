@@ -550,8 +550,10 @@ async function verifyWithdrawalAuditAdjustmentLink(operationId, playerId, operat
   const id = String(operationId || "");
   const targetPlayerId = String(playerId || "");
   const operation = operations?.[id];
-  const adjustment = (Array.isArray(adjustmentAudit) ? adjustmentAudit : [])
-    .find(entry => String(entry?.operationId || "") === id);
+  const matchingAdjustments = (Array.isArray(adjustmentAudit) ? adjustmentAudit : [])
+    .filter(entry => String(entry?.operationId || "") === id);
+  if (matchingAdjustments.length > 1) return { ok: false, reason: "duplicate_adjustment" };
+  const adjustment = matchingAdjustments[0];
   if (!id || !operation || !adjustment || !targetPlayerId) return { ok: false, reason: "missing_adjustment" };
   const fingerprint = operation.fingerprint || {};
   const expectedAction = fingerprint.action === "add" ? "credit" : fingerprint.action === "subtract" ? "debit" : "";
