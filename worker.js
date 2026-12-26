@@ -201,7 +201,9 @@ function reconcileWithdrawalLedgerRecords(requests = [], ledgerEntries = []) {
     rejected: ["withdrawal_pending", "withdrawal_refunded"],
     accepted: ["withdrawal_pending", "withdrawal_accepted"],
     approved_pending_payout: ["withdrawal_pending", "withdrawal_approved_pending_payout"],
-    paid: ["withdrawal_pending", "withdrawal_approved_pending_payout", "withdrawal_accepted"]
+    // Older paid requests may predate the separate approval event. The
+    // final withdrawal_accepted event is required in both legacy and current flows.
+    paid: ["withdrawal_pending", "withdrawal_accepted"]
   };
   const knownTypes = new Set(["withdrawal_pending", "withdrawal_refunded", "withdrawal_accepted", "withdrawal_approved_pending_payout"]);
   for (const request of rows) {
@@ -216,6 +218,16 @@ function reconcileWithdrawalLedgerRecords(requests = [], ledgerEntries = []) {
         requestId: request.id, playerId: request.playerId, status: request.status,
         issue: count === 0 ? "missing_withdrawal_ledger_event" : "duplicate_withdrawal_ledger_event",
         eventType: type, count
+      });
+    }
+    // Current approved-pending-payout flows have this intermediate event;
+    // legacy paid records legitimately move from pending straight to paid.
+    if (request.status === "paid") {
+      const approvalCount = related.filter(entry => entry.type === "withdrawal_approved_pending_payout").length;
+      if (approvalCount > 1) mismatches.push({
+        requestId: request.id, playerId: request.playerId, status: request.status,
+        issue: "duplicate_withdrawal_ledger_event",
+        eventType: "withdrawal_approved_pending_payout", count: approvalCount
       });
     }
     const amountCents = Math.round((Number(request.amount) || 0) * 100);
@@ -239,7 +251,8 @@ function reconcileWithdrawalLedgerRecords(requests = [], ledgerEntries = []) {
     if (!expectedTypes) continue;
     const related = ledger.filter(entry => String(entry?.requestId || "") === String(request.id));
     for (const entry of related) {
-      if (knownTypes.has(entry.type) && !expectedTypes.includes(entry.type)) {
+      const optionalPaidApproval = request.status === "paid" && entry.type === "withdrawal_approved_pending_payout";
+      if (knownTypes.has(entry.type) && !expectedTypes.includes(entry.type) && !optionalPaidApproval) {
         mismatches.push({
           requestId: request.id, playerId: request.playerId, status: request.status,
           issue: "unexpected_withdrawal_ledger_event", eventType: entry.type
