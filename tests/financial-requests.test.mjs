@@ -206,8 +206,8 @@ test("incremental lifetime ledger totals remain accurate when detailed history i
 
 test("admin-only platform and finance routes reject every non-admin identity", () => {
   for (const route of ["/admin-platform-ledger", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-wallet", "/admin-withdrawals", "/admin-deposits", "/admin-history"]) {
-    assert.equal(isAdminOnlyRouteAuthorized(route, "111111"), false, route);
-    assert.equal(isAdminOnlyRouteAuthorized(route, "7838251296"), true, route);
+    assert.equal(isAdminOnlyRouteAuthorized(route, "111111", "7838251296"), false, route);
+    assert.equal(isAdminOnlyRouteAuthorized(route, "7838251296", "7838251296"), true, route);
   }
 });
 
@@ -215,8 +215,8 @@ test("finance review authorization is limited to the assigned active agent or ad
   const request = { playerId: "2001", agentId: "3001" };
   const assignments = { "2001": { agentId: "3001" } };
   const activeAgents = { "3001": { active: true }, "3002": { active: true }, "3003": { active: false } };
-  assert.equal(financeReviewAuthorizationError("7838251296", request, assignments, activeAgents), null);
-  assert.equal(financeReviewAuthorizationError("3001", request, assignments, activeAgents), null);
+  assert.equal(financeReviewAuthorizationError("7838251296", request, assignments, activeAgents, "7838251296"), null);
+  assert.equal(financeReviewAuthorizationError("3001", request, assignments, activeAgents, "7838251296"), null);
   assert.match(financeReviewAuthorizationError("3002", request, assignments, activeAgents), /assigned/i);
   assert.match(financeReviewAuthorizationError("3003", request, assignments, activeAgents), /Not authorized/i);
   assert.match(financeReviewAuthorizationError("2001", request, assignments, activeAgents), /Not authorized/i);
@@ -226,26 +226,26 @@ test("finance review follows explicit reassignment and blocks inactive prior age
   const request = { playerId: "2001", agentId: "3001", reviewAgentId: "3002" };
   const assignments = { "2001": { agentId: "3001" } };
   const agents = { "3001": { active: true }, "3002": { active: true } };
-  assert.equal(financeReviewAuthorizationError("3002", request, assignments, agents), null);
-  assert.match(financeReviewAuthorizationError("3001", request, assignments, agents), /assigned/i);
+  assert.equal(financeReviewAuthorizationError("3002", request, assignments, agents, "7838251296"), null);
+  assert.match(financeReviewAuthorizationError("3001", request, assignments, agents, "7838251296"), /assigned/i);
   agents["3002"].active = false;
   assert.match(financeReviewAuthorizationError("3002", request, assignments, agents), /Not authorized/i);
 });
 
 test("payout confirmation is admin-only", () => {
-  assert.equal(isAdminOnlyRouteAuthorized("/confirm-withdrawal-paid", "7838251296"), true);
-  assert.equal(isAdminOnlyRouteAuthorized("/confirm-withdrawal-paid", "111111"), false);
+  assert.equal(isAdminOnlyRouteAuthorized("/confirm-withdrawal-paid", "7838251296", "7838251296"), true);
+  assert.equal(isAdminOnlyRouteAuthorized("/confirm-withdrawal-paid", "111111", "7838251296"), false);
 });
 
 test("player finance request routes are not blocked by the admin-only gateway", () => {
   for (const route of ["/deposit-request", "/withdraw-request", "/review-deposit", "/review-withdrawal", "/agent-inbox", "/agent-approval-history"]) {
-    assert.equal(isAdminOnlyRouteAuthorized(route, "111111"), true, route);
+    assert.equal(isAdminOnlyRouteAuthorized(route, "111111", "7838251296"), true, route);
   }
 });
 
 test("ordinary player routes remain accessible to authenticated non-admin users", () => {
   for (const route of ["/state", "/join", "/leave", "/public-history"]) {
-    assert.equal(isAdminOnlyRouteAuthorized(route, "111111"), true, route);
+    assert.equal(isAdminOnlyRouteAuthorized(route, "111111", "7838251296"), true, route);
   }
 });
 
@@ -750,7 +750,7 @@ test("withdrawal audit review reconciliation detects broken request and adjustme
     { ...reviewMeta, id: "rv-3", requestId: "wd-missing", playerId: "1234", resolution: "resolved_no_change" },
     { ...reviewMeta, id: "rv-4", requestId: "wd-101", playerId: "9999", resolution: "resolved_no_change" }
   ];
-  const result = await reconcileWithdrawalAuditReviews(requests, reviews, operations, [entry]);
+  const result = await reconcileWithdrawalAuditReviews(requests, reviews, operations, [entry], "7838251296");
   assert.equal(result.checkedReviews, 4);
   assert.equal(result.mismatchCount, 3);
   assert.deepEqual(result.mismatches.map(item => item.issue), [
@@ -760,7 +760,7 @@ test("withdrawal audit review reconciliation detects broken request and adjustme
   ]);
   const tampered = { ...entry, amount: 41 };
   const invalid = await reconcileWithdrawalAuditReviews(
-    requests, [reviews[0]], operations, [tampered]
+    requests, [reviews[0]], operations, [tampered], "7838251296"
   );
   assert.equal(invalid.mismatchCount, 1);
   assert.equal(invalid.mismatches[0].issue, "withdrawal_audit_adjustment_link_invalid");
