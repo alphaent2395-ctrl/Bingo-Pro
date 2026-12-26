@@ -1572,13 +1572,22 @@ body.desktop-minimized main,body.desktop-minimized #bottomNav{display:none!impor
     margin: 16px auto 20px !important;
     padding: 16px !important;
   }
+  /* #flashBoard contains five complete B-I-N-G-O rows; keep those rows stacked. */
   body.game-live #gamePage #flashBoard {
-    display: grid !important;
-    grid-template-columns: repeat(15, minmax(0, 1fr)) !important;
-    gap: 8px !important;
+    display: block !important;
+    grid-template-columns: none !important;
+    gap: 0 !important;
+    width: 100% !important;
     max-width: 1160px !important;
+    box-sizing: border-box !important;
     margin: 12px auto 18px !important;
-    padding: 16px !important;
+    padding: 10px !important;
+  }
+  body.game-live #gamePage #flashBoard .flash-row {
+    display: grid !important;
+    grid-template-columns: clamp(32px, 3vw, 44px) repeat(15, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    margin: 7px 0 !important;
   }
   body.game-live #gamePage #flashBoard .flash-cell {
     min-height: 48px !important;
