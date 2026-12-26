@@ -56,8 +56,11 @@ body.wallet-view .panel{background:linear-gradient(145deg,#102548,#0a1a34);borde
 .wallet-actions button{min-height:76px;border-radius:24px;font-size:16px;box-shadow:0 6px 0 #0003,0 10px 18px #0003}
 .wallet-actions .deposit-action{background:linear-gradient(135deg,#315b91,#19365f);color:#fff;border:1px solid #5476a4}
 .wallet-actions .withdraw-action{background:linear-gradient(135deg,#f2d17b,#c99431);color:#17233a}
-.wallet-history-heading{font-weight:900;letter-spacing:.5px;color:#f4f6fb;margin:26px 12px 12px}
-.wallet-history-panel{background:#09182f;border:1px solid #29466d;border-radius:28px;padding:18px;min-height:96px}
+.wallet-history-heading{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 24px);font:inherit;font-weight:900;letter-spacing:.5px;text-align:left;color:#f4f6fb;background:transparent;border:0;padding:0;margin:26px 12px 12px;cursor:pointer}
+.wallet-history-heading span{font-size:22px;transition:transform .2s ease}
+.wallet-history-heading[aria-expanded="true"] span{transform:rotate(180deg)}
+.wallet-history-panel{background:#09182f;border:1px solid #29466d;border-radius:28px;padding:18px;min-height:96px;max-height:270px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.wallet-history-panel[hidden]{display:none}
 #walletPage .wallet-details{margin-top:18px}
 #walletPage .wallet-details .notice{background:#102e50;border-color:#31557b;border-radius:16px}
 #walletPage input,#walletPage select{background:#f4f6fb;color:#17233a;border:1px solid #7890b4}
@@ -1788,8 +1791,8 @@ body.game-live #gamePage #history span.pool-ball:first-of-type{
   <div class="notice">⬇ ጠቅላላ Deposit<br><b id="Income" style="font-size:18px">0.00 ብር</b></div>
   <div class="notice">⬆ ጠቅላላ Withdraw<br><b id="Expense" style="font-size:18px">0.00 ብር</b></div>
 </div>
-<div class="wallet-history-heading">RECENT HISTORY (የቅርብ ግብይቶች)</div>
-<div id="demoTransactions" class="wallet-history-panel">ገና ግብይት የለም።</div>
+<button type="button" class="wallet-history-heading" id="toggleWalletHistory" aria-expanded="false" aria-controls="demoTransactions">RECENT HISTORY (የቅርብ ግብይቶች) <span id="walletHistoryChevron" aria-hidden="true">⌄</span></button>
+<div id="demoTransactions" class="wallet-history-panel" hidden>ገና ግብይት የለም።</div>
 </section>
 <section class="panel tab-page hidden" id="depositPage">
 <div class="deposit-heading"><div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromDeposit">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💳 DEPOSIT</h2></div><button type="button" id="closeDeposit" class="deposit-close" aria-label="Close deposit" title="Close">×</button></div>
@@ -4057,6 +4060,12 @@ async function sendBankDepositProof(prefix,method,recipient){
 }
 $("submitCbeBirrProof")?.addEventListener("click",()=>sendBankDepositProof("cbeBirr","CBEBirr","0936402055"));
 $("submitCbeBankProof")?.addEventListener("click",()=>sendBankDepositProof("cbeBank","CBE","1000600593718"));
+// Expand/collapse wallet history; long histories scroll inside the panel.
+$("toggleWalletHistory")?.addEventListener("click",()=>{
+  const button=$("toggleWalletHistory"),panel=$("demoTransactions");if(!button||!panel)return;
+  const expanded=button.getAttribute("aria-expanded")==="true";
+  button.setAttribute("aria-expanded",String(!expanded));panel.hidden=expanded;
+});
 // Wallet balances are populated only from the authenticated server response.
 function paintWallet(){
   if($("demoBalance"))$("demoBalance").textContent="...";
