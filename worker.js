@@ -2141,15 +2141,31 @@ var BingoRoom = class {
       const recentLedger = await this.state.storage.get("platformLedger") || [];
       const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
       const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
-      const entries = mergePlatformLedgerEntries(archivedLedger, recentLedger)
-        .filter(item => String(item.playerId || "") === String(userId) && PLAYER_WALLET_LEDGER_TYPES.has(item.type))
-        .map(item => ({
+      const entries = mergePlatformLedgerEntries(archivedLedger, recentLedger).flatMap(item => {
+        if (!item || !PLAYER_WALLET_LEDGER_TYPES.has(item.type)) return [];
+        if (item.type === "bingo_prize_paid") {
+          const wins = (Array.isArray(item.winners) ? item.winners : [])
+            .filter(win => String(win.playerId || "") === String(userId))
+            .map((win, index) => ({
+              id: String(item.id || item.requestId || "bingo-prize") + ":" + String(win.cardId || index),
+              type: item.type,
+              amount: Number(win.prize) || 0,
+              note: "Bingo ሽልማት · " + String(win.cardId || item.roundId || ""),
+              createdAt: Number(item.createdAt) || 0
+            }));
+          if (wins.length) return wins;
+        }
+        if (String(item.playerId || "") !== String(userId)) return [];
+        return [{
           id: item.id || item.requestId || "",
           type: item.type,
-          amount: Number(item.amount ?? item.grossAmount) || 0,
+          amount: item.type === "card_sale" || item.type === "card_refund"
+            ? Math.abs(Number(item.grossAmount) || 0)
+            : Number(item.amount) || 0,
           note: String(item.reason || item.note || item.method || ""),
           createdAt: Number(item.createdAt) || 0
-        }));
+        }];
+      }).sort((a, b) => b.createdAt - a.createdAt);
       return json({ ok: true, transactions: entries, total: entries.length, source: "player_ledger" });
     }
     if (method === "GET" && url.pathname === "/admin-deposits") {
