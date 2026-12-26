@@ -2671,6 +2671,50 @@ async function moderatePlayer(action,targetPlayerId){
 }
 let walletAuditEntries=[];
 let walletAuditIntegritySnapshot=null;
+let combinedFinancialAuditData=null;
+async function loadCombinedFinancialAudit(){
+ if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+ const summary=$("combinedFinancialAuditSummary"),rows=$("combinedFinancialAuditRows");
+ if(!summary||!rows)return;
+ summary.textContent="የDeposit፣ Withdrawal እና Activity መዝገቦች በማነጻጸር ላይ...";rows.textContent="";
+ try{
+  const results=await Promise.allSettled([
+   api("/admin-deposit-reconciliation",{}),
+   api("/admin-withdrawal-reconciliation",{}),
+   api("/admin-activity?limit=500")
+  ]);
+  const [depRes,withRes,activityRes]=results;
+  const failures=results.filter(x=>x.status==="rejected");
+  const deposits=depRes.status==="fulfilled"?depRes.value:null;
+  const withdrawals=withRes.status==="fulfilled"?withRes.value:null;
+  const activity=activityRes.status==="fulfilled"?(Array.isArray(activityRes.value.activity)?activityRes.value.activity:[]):[];
+  const depIssues=Array.isArray(deposits?.mismatches)?deposits.mismatches:[];
+  const withIssues=Array.isArray(withdrawals?.mismatches)?withdrawals.mismatches:[];
+  const depOk=!!deposits&&deposits.ok!==false;
+  const withOk=!!withdrawals&&withdrawals.ok!==false;
+  const moneyEvents=activity.filter(x=>/^(deposit_request_(accept|reject)|withdrawal_request_(accept|reject)|withdrawal_marked_paid)$/.test(String(x.action||"")));
+  const countAction=action=>moneyEvents.filter(x=>x.action===action).length;
+  combinedFinancialAuditData={deposits,withdrawals,activity:moneyEvents,checkedAt:Date.now()};
+  const totalIssues=depIssues.length+withIssues.length;
+  summary.textContent=(failures.length?"⚠ አንዳንድ ምርመራዎች አልተሳኩም":"✓ ምርመራው ተጠናቋል")+" · Deposit: "+(depOk?Number(deposits.mismatchCount??depIssues.length):"—")+" ልዩነት · Withdrawal: "+(withOk?Number(withdrawals.mismatchCount??withIssues.length):"—")+" ልዩነት · ጠቅላላ የተገኙ ልዩነቶች: "+(depOk&&withOk?totalIssues:"—")+" · Activity የገንዘብ ውሳኔዎች: "+moneyEvents.length+" · "+new Date().toLocaleString();
+  const stats=[
+   ["Deposit የተፈተሹ ጥያቄዎች",depOk?Number(deposits.checkedRequests||0):"ሊገኝ አልቻለም"],
+   ["Withdrawal የተፈተሹ ጥያቄዎች",withOk?Number(withdrawals.checkedRequests||0):"ሊገኝ አልቻለም"],
+   ["Deposit የActivity ውሳኔዎች","ተቀባይነት "+countAction("deposit_request_accept")+" · ውድቅ "+countAction("deposit_request_reject")],
+   ["Withdrawal የActivity ውሳኔዎች","ተቀባይነት "+countAction("withdrawal_request_accept")+" · ውድቅ "+countAction("withdrawal_request_reject")+" · ተከፍሏል ተብሎ የተመዘገበ "+countAction("withdrawal_marked_paid")]
+  ];
+  const esc=v=>escapeHtml(String(v??"—"));
+  let html=stats.map(x=>'<div class="notice" style="margin:5px 0"><b>'+esc(x[0])+'፦</b> '+esc(x[1])+'</div>').join("");
+  const issues=[...depIssues.map(x=>({...x,auditType:"Deposit"})),...withIssues.map(x=>({...x,auditType:x.auditType||"Withdrawal"}))].slice(0,40);
+  html+='<h4>የተገኙ የAudit ልዩነቶች</h4>';
+  html+=issues.length?issues.map(x=>'<div class="notice" style="margin:5px 0;border-left:4px solid #d97706"><b>'+esc(x.auditType)+' · '+esc(x.issue)+'</b><br>Request: '+esc(x.requestId)+' · Player: '+esc(x.playerId)+' · Status: '+esc(x.status)+'</div>').join(""):'<div class="muted">በተገኙት መዝገቦች ውስጥ ልዩነት አልተገኘም።</div>';
+  html+='<h4 style="margin-top:12px">የቅርብ የገንዘብ Admin/Agent ተግባሮች</h4>';
+  html+=moneyEvents.length?moneyEvents.slice().sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0)).slice(0,10).map(x=>'<div class="notice" style="margin:5px 0"><b>'+esc(x.action)+'</b> · '+Number(x.amount||0).toFixed(2)+' ብር<br>ወሳኝ: '+esc(x.reviewerName||x.adminName||x.reviewerId||x.adminId)+' · Player: '+esc(x.targetPlayerId)+' · Request: '+esc(x.requestId)+'<br><span class="muted">'+(Number(x.at)?new Date(Number(x.at)).toLocaleString():"ቀን የለም")+'</span></div>').join(""):'<div class="muted">በመጨረሻዎቹ 500 Activity መዝገቦች ውስጥ የገንዘብ ውሳኔ አልተገኘም።</div>';
+  if(failures.length)html+='<div class="notice">⚠ ያልተሳኩ ምርመራዎች: '+failures.length+'። እባክዎ ተያያዥ Deposit/Withdrawal Audit በተናጠል ያድሱ።</div>';
+  rows.innerHTML=html;
+ }catch(e){summary.textContent="⚠ የጋራ Audit ማስኬድ አልተቻለም፦ "+String(e.message||e);}
+}
+$("combinedFinancialAuditRefresh")?.addEventListener("click",loadCombinedFinancialAudit);
 async function loadDepositReconciliation(){
  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
  const summary=$("depositReconciliationSummary"),rows=$("depositReconciliationRows");
