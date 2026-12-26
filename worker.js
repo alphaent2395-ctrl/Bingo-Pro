@@ -615,8 +615,11 @@ async function reconcileWithdrawalAuditReviews(requests = [], reviews = [], oper
       if (!linkCheck.ok) mismatches.push({ issue: "withdrawal_audit_adjustment_link_invalid", requestId: review.requestId || "", playerId: review.playerId || "", reviewId: review.id || "", operationId, status: review.resolution });
       if (operationId) {
         const prior = adjustmentOwners.get(operationId);
-        if (prior && prior !== String(review.requestId || "")) mismatches.push({ issue: "withdrawal_audit_adjustment_reused", requestId: review.requestId || "", playerId: review.playerId || "", reviewId: review.id || "", operationId, status: review.resolution });
-        else adjustmentOwners.set(operationId, String(review.requestId || ""));
+        if (prior && prior.reviewId !== reviewId) {
+          mismatches.push({ issue: "withdrawal_audit_adjustment_reused", requestId: review.requestId || "", playerId: review.playerId || "", reviewId: review.id || "", operationId, status: review.resolution });
+        } else {
+          adjustmentOwners.set(operationId, { reviewId, requestId: String(review.requestId || "") });
+        }
       }
     }
   }
