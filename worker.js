@@ -2,10 +2,10 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // worker.js
-var ADMIN_ID = "7838251296";
 var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot"]);
-function isAdminOnlyRouteAuthorized(pathname, userId) {
-  return !ADMIN_ONLY_ROUTES.has(pathname) || String(userId) === ADMIN_ID;
+function isAdminOnlyRouteAuthorized(pathname, userId, adminId) {
+  const configuredAdminId = String(adminId || "").trim();
+  return !ADMIN_ONLY_ROUTES.has(pathname) || (!!configuredAdminId && String(userId) === configuredAdminId);
 }
 __name(isAdminOnlyRouteAuthorized, "isAdminOnlyRouteAuthorized");
 const LIVE_MONEY_ROUTES = new Set([
@@ -50,7 +50,7 @@ function filterAgentAcceptedWithdrawals(withdrawals = [], agentId, assignments =
   );
 }
 __name(filterAgentAcceptedWithdrawals, "filterAgentAcceptedWithdrawals");
-function financeReviewAuthorizationError(userId, request, assignments = {}, agents = {}, adminId = ADMIN_ID) {
+function financeReviewAuthorizationError(userId, request, assignments = {}, agents = {}, adminId = "") {
   if (userId === adminId) return null;
   if (!agents[userId]?.active) return "Not authorized to review finance requests.";
   const requestAgentId = request?.reviewAgentId
@@ -549,7 +549,7 @@ async function verifyWithdrawalAuditAdjustmentLink(operationId, playerId, operat
 }
 __name(verifyWithdrawalAuditAdjustmentLink, "verifyWithdrawalAuditAdjustmentLink");
 
-async function reconcileWithdrawalAuditReviews(requests = [], reviews = [], operations = {}, adjustmentAudit = []) {
+async function reconcileWithdrawalAuditReviews(requests = [], reviews = [], operations = {}, adjustmentAudit = [], adminId = "") {
   const requestMap = new Map((Array.isArray(requests) ? requests : []).map(item => [String(item.id), item]));
   const rows = Array.isArray(reviews) ? reviews : [];
   const mismatches = [];
@@ -576,7 +576,7 @@ async function reconcileWithdrawalAuditReviews(requests = [], reviews = [], oper
     if (!allowedResolutions.has(String(review.resolution || ""))) {
       mismatches.push({ issue: "withdrawal_audit_resolution_invalid", requestId: review.requestId || "", playerId: review.playerId || "", reviewId, status: review.resolution || "" });
     }
-    if (String(review.reviewedBy || "") !== ADMIN_ID || !Number.isFinite(Number(review.reviewedAt)) || !String(review.note || "").trim()) {
+    if (String(review.reviewedBy || "") !== String(adminId || "") || !Number.isFinite(Number(review.reviewedAt)) || !String(review.note || "").trim()) {
       mismatches.push({ issue: "withdrawal_audit_reviewer_metadata_invalid", requestId: review.requestId || "", playerId: review.playerId || "", reviewId, status: review.resolution || review.status || "" });
     }
     const requestIds = [...new Set(String(review.requestId || "").split(",").map(value => value.trim()).filter(Boolean))];
@@ -1002,7 +1002,7 @@ var worker_default = {
     }
     try {
       const user = await authenticate(request, env);
-      if (url.pathname !== "/deposit-proof" && !isAdminOnlyRouteAuthorized(url.pathname, user.id)) {
+      if (url.pathname !== "/deposit-proof" && !isAdminOnlyRouteAuthorized(url.pathname, user.id, env.ADMIN_TELEGRAM_ID)) {
         return json({ error: "Admin only." }, 403);
       }
       if (request.method === "POST" && url.pathname === "/deposit-proof") {
@@ -1094,7 +1094,7 @@ var worker_default = {
     }
   }
 };
-async function buildWithdrawalReconciliationInTransaction(txn, demoMode) {
+async function buildWithdrawalReconciliationInTransaction(txn, demoMode, adminId = "") {
   const requests = await txn.get("withdrawalRequests") || [];
   const walletStoreKey = demoMode ? "demoWallets" : "wallets";
   const wallets = await txn.get(walletStoreKey) || {};
@@ -1135,7 +1135,7 @@ async function buildWithdrawalReconciliationInTransaction(txn, demoMode) {
   const auditReviews = [...auditReviewById.values()];
   const walletOperations = await txn.get("adminWalletOperations") || {};
   const walletAdjustmentAudit = await txn.get("adminWalletAdjustmentAudit") || [];
-  const reviewAudit = await reconcileWithdrawalAuditReviews(requests, auditReviews, walletOperations, walletAdjustmentAudit);
+  const reviewAudit = await reconcileWithdrawalAuditReviews(requests, auditReviews, walletOperations, walletAdjustmentAudit, adminId);
   const allMismatches = [
     ...ledgerAudit.mismatches.map(item => ({ ...item, auditType: "Ledger" })),
     ...walletAudit.mismatches.map(item => ({ ...item, auditType: "Wallet" })),
@@ -1209,6 +1209,9 @@ var BingoRoom = class {
     this.alarmSync = next.catch(() => {});
     return next;
   }
+  adminId() {
+    return String(this.env.ADMIN_TELEGRAM_ID || "").trim();
+  }
   interval() {
     const n = Number(this.env.DRAW_INTERVAL_MS);
     return Number.isFinite(n) && n >= 1e3 ? Math.min(n, 6e4) : 4e3;
@@ -1263,7 +1266,7 @@ var BingoRoom = class {
     return Array.isArray(h) ? h : [];
   }
   publicGame(g, userId) {
-    const isAdmin = userId === ADMIN_ID;
+    const isAdmin = userId === this.adminId();
     if (isAdmin) return g;
     const cards = Object.fromEntries(Object.entries(g.cards || {}).map(([cardId, owner]) => [
       cardId, String(owner) === userId ? userId : "taken"
@@ -1355,7 +1358,7 @@ var BingoRoom = class {
       return json({ ok: true, history: ownHistory.slice(0, 300) });
     }
     if (method === "GET" && url.pathname === "/admin-agents") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const agents = await this.state.storage.get("agents") || {};
       const assignments = await this.state.storage.get("agentCustomers") || {};
       const deposits = demoMode ? [] : (await this.state.storage.get("depositRequests") || []);
@@ -1379,7 +1382,7 @@ var BingoRoom = class {
       return json({ ok: true, agents: agentRows });
     }
     if (method === "POST" && url.pathname === "/admin-agent-assign") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       let assignmentBody = {};
       try { assignmentBody = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
       const playerId = String(assignmentBody.playerId || "").trim();
@@ -1452,7 +1455,7 @@ var BingoRoom = class {
       return json(result, result.error ? 400 : 200);
     }
     if (method === "POST" && url.pathname === "/admin-agent-transfer-all") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       let body = {};
       try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
       const fromAgentId = String(body.fromAgentId || "").trim();
@@ -1506,14 +1509,14 @@ var BingoRoom = class {
       return json(result, result.error ? 400 : 200);
     }
     if (method === "POST" && url.pathname === "/admin-agent") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       let agentBody = {};
       try { agentBody = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
       const targetId = String(agentBody.playerId || "").trim();
       const action = String(agentBody.action || "add");
       const name = String(agentBody.name || "").trim().slice(0, 60);
       const reason = String(agentBody.reason || "").trim().slice(0, 500);
-      if (!/^\d{4,20}$/.test(targetId) || targetId === ADMIN_ID || !["add", "activate", "deactivate", "remove"].includes(action)) {
+      if (!/^\d{4,20}$/.test(targetId) || targetId === this.adminId() || !["add", "activate", "deactivate", "remove"].includes(action)) {
         return json({ error: "የAgent Telegram ID ወይም ተግባር ትክክል አይደለም።" }, 400);
       }
       if (["activate", "deactivate", "remove"].includes(action) && !reason) {
@@ -1555,7 +1558,7 @@ var BingoRoom = class {
       return json(result, result.error ? 409 : 200);
     }
     if (method === "POST" && url.pathname === "/admin-agent-commission-rate") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       let rateBody = {};
       try { rateBody = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
       if (rateBody.rate === null || rateBody.rate === undefined || (typeof rateBody.rate === "string" && !rateBody.rate.trim())) {
@@ -1575,7 +1578,7 @@ var BingoRoom = class {
       return json({ ok: true, rate: normalizedRate });
     }
     if (method === "POST" && url.pathname === "/admin-agent-commission-payout") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       let payoutBody = {};
       try { payoutBody = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
       const agentId = String(payoutBody.agentId || "").trim();
@@ -1631,7 +1634,7 @@ var BingoRoom = class {
       return json(result, result.error ? 400 : 200);
     }
     if (method === "POST" && url.pathname === "/admin-agent-commission-evidence") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       let body = {};
       try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
       const payoutId = String(body.payoutId || "").trim();
@@ -1707,7 +1710,7 @@ var BingoRoom = class {
       return json({ ok: true, payouts: payouts.filter(p => String(p.agentId) === userId) });
     }
     if (method === "GET" && url.pathname === "/admin-agent-report") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const [agents, assignments, deposits, withdrawals, rate, payoutRows, rateHistory, managementRows, payoutTotalRows] = await Promise.all([
         this.state.storage.get("agents"), this.state.storage.get("agentCustomers"),
         this.state.storage.get("depositRequests"), this.state.storage.get("withdrawalRequests"),
@@ -1834,7 +1837,7 @@ var BingoRoom = class {
         agents: report, payouts: filteredPayouts.slice(0, 300), monthlyBreakdown, rateHistory: rateHistory || [] });
     }
     if (method === "GET" && url.pathname === "/admin-agent-history") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const [history, management, agents, deposits, withdrawals, game] = await Promise.all([
         this.state.storage.get("agentApprovalHistory"),
         this.state.storage.get("agentManagementHistory"),
@@ -1862,7 +1865,7 @@ var BingoRoom = class {
       return json({ ok: true, history: history || [], management: enrichedManagement });
     }
     if (method === "GET" && url.pathname === "/admin-analytics") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const game = await this.game();
       const registered = await this.state.storage.get("registeredUsers") || {};
       const walletKey = demoMode ? "demoWallets" : "wallets";
@@ -1894,7 +1897,7 @@ var BingoRoom = class {
       });
     }
     if (method === "GET" && url.pathname === "/admin-players") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const game = await this.game();
       const registered = await this.state.storage.get("registeredUsers") || {};
       const walletKey = demoMode ? "demoWallets" : "wallets";
@@ -1937,7 +1940,7 @@ var BingoRoom = class {
       return json({ ok: true, players: players.slice(0, limit), total: players.length, demoWallet: demoMode });
     }
     if (method === "GET" && url.pathname === "/admin-activity") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const from = Number(url.searchParams.get("from"));
       const to = Number(url.searchParams.get("to"));
       let logs = await this.state.storage.get("adminActivityLog") || [];
@@ -1965,18 +1968,18 @@ var BingoRoom = class {
       return json({ ok: true, activity: logs.slice(0, limit), total, truncated: total > limit });
     }
     if (method === "GET" && url.pathname === "/admin-bans") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       return json({ ok: true, bans: await this.state.storage.get("bannedPlayers") || {} });
     }
     if (method === "POST" && url.pathname === "/admin-ban") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       let body = {};
       try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
       const targetId = String(body.playerId || "").trim();
       const action = String(body.action || "");
       const reason = String(body.reason || "").trim().slice(0, 160);
       if (!/^\d{4,20}$/.test(targetId) || !["ban", "unban"].includes(action)) return json({ error: "የተጫዋች ID ወይም ተግባር ትክክል አይደለም።" }, 400);
-      if (targetId === ADMIN_ID) return json({ error: "Admin መለያን ማገድ አይቻልም።" }, 400);
+      if (targetId === this.adminId()) return json({ error: "Admin መለያን ማገድ አይቻልም።" }, 400);
       const bans = await this.state.storage.get("bannedPlayers") || {};
       if (action === "ban") bans[targetId] = { reason, bannedAt: Date.now() }; else delete bans[targetId];
       await this.state.storage.put("bannedPlayers", bans);
@@ -1990,9 +1993,9 @@ var BingoRoom = class {
       return json({ ok: true, playerId: targetId, banned: action === "ban", ban: bans[targetId] || null });
     }
     const bannedPlayers = await this.state.storage.get("bannedPlayers") || {};
-    if (bannedPlayers[userId] && userId !== ADMIN_ID) return json({ error: "የBINGO PRO መለያዎ በAdmin ታግዷል።" }, 403);
+    if (bannedPlayers[userId] && userId !== this.adminId()) return json({ error: "የBINGO PRO መለያዎ በAdmin ታግዷል።" }, 403);
     if (method === "GET" && url.pathname === "/admin-history") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       return json({
         ok: true,
         winnersHistory: await this.history(),
@@ -2053,11 +2056,11 @@ var BingoRoom = class {
         withdrawals: withdrawals.filter(r => r.playerId === userId) });
     }
     if (method === "GET" && url.pathname === "/admin-deposits") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       return json({ ok: true, requests: (await this.state.storage.get("depositRequests") || []).filter(r => r.status === "pending") });
     }
     if (method === "GET" && url.pathname === "/admin-withdrawals") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const requests = (await this.state.storage.get("withdrawalRequests") || []).slice(0, 300);
       const walletStoreKey = demoMode ? "demoWallets" : "wallets";
       const wallets = await this.state.storage.get(walletStoreKey) || {};
@@ -2315,7 +2318,7 @@ var BingoRoom = class {
       return json({ ok: updated }, updated ? 200 : 404);
     }
     if (url.pathname === "/admin-ledger-close" && method === "POST") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const date = String(body.date || "").trim();
       const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(date);
       if (!match) return json({ error: "ትክክለኛ ቀን ያስገቡ።" }, 400);
@@ -2372,7 +2375,7 @@ var BingoRoom = class {
       return json(result, 200);
     }
     if (url.pathname === "/admin-ledger-closes" && method === "GET") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const archives = await this.state.storage.list({ prefix: "platformLedgerDailyClose:" });
       const closes = [...archives.values()]
         .filter(item => item && typeof item === "object" && item.date)
@@ -2385,7 +2388,7 @@ var BingoRoom = class {
       return json({ ok: true, closes });
     }
     if (url.pathname === "/admin-platform-ledger") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       // The admin-only report must retain the recorded platform ledger,
       // regardless of the wallet mode currently selected for player operations.
       const ledger = await this.state.storage.get("platformLedger") || [];
@@ -2508,13 +2511,13 @@ var BingoRoom = class {
       });
     }
     if (url.pathname === "/admin-wallet-audit-integrity") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const rows = await this.state.storage.get("adminWalletAdjustmentAudit") || [];
       const integrity = await verifyWalletAdjustmentAudit(rows);
       return json({ ok: true, integrity, totalEntries: rows.length, checkedAt: Date.now() });
     }
     if (url.pathname === "/admin-wallet-audit") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const adminId = String(body.adminId || "").trim().toLowerCase();
       const playerId = String(body.playerId || "").trim().toLowerCase();
       const action = String(body.action || "").trim().toLowerCase();
@@ -2531,7 +2534,7 @@ var BingoRoom = class {
       return json({ ok: true, total: filtered.length, entries: filtered.slice(0, 5000), truncated: filtered.length > 5000 });
     }
     if (url.pathname === "/admin-wallet") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const targetId = String(body.playerId || "").trim();
       const action = String(body.action || "");
       const amount = Math.round(Number(body.amount) * 100) / 100;
@@ -2624,13 +2627,13 @@ var BingoRoom = class {
       if (!requestId || !["accept", "reject"].includes(decision)) return json({ error: "Invalid review request." }, 400);
       const result = await this.state.storage.transaction(async txn => {
         const agents = await txn.get("agents") || {};
-        const isAdmin = userId === ADMIN_ID;
+        const isAdmin = userId === this.adminId();
         const assignments = await txn.get("agentCustomers") || {};
         const requests = await txn.get("depositRequests") || [];
         const idx = requests.findIndex(r => r.id === requestId);
         if (idx < 0) return { error: "ጥያቄው አልተገኘም።" };
         const req = requests[idx];
-        const authorizationError = financeReviewAuthorizationError(userId, req, assignments, agents);
+        const authorizationError = financeReviewAuthorizationError(userId, req, assignments, agents, this.adminId());
         if (authorizationError) return { error: authorizationError };
         if (!canTransitionWithdrawal(req.status, "review")) return { error: "ጥያቄው አስቀድሞ ተመልሷል።" };
         const referenceKey = String(req.method || "").toLowerCase() + ":" + String(req.normalizedReference || String(req.reference || "").toLowerCase().replace(/\s+/g, ""));
@@ -2684,7 +2687,7 @@ var BingoRoom = class {
         amount: result.request.amount,
         requestId: result.request.id,
         method: result.request.method,
-        reviewerRole: userId === ADMIN_ID ? "admin" : "agent",
+        reviewerRole: userId === this.adminId() ? "admin" : "agent",
         reason
       });
       return json(result, result.error ? 409 : 200);
@@ -2737,7 +2740,7 @@ var BingoRoom = class {
       if (!requestId || !["accept", "reject"].includes(decision)) return json({ error: "የጥያቄው ምርጫ ትክክል አይደለም።" }, 400);
       const result = await this.state.storage.transaction(async txn => {
         const agents = await txn.get("agents") || {};
-        const isAdmin = userId === ADMIN_ID;
+        const isAdmin = userId === this.adminId();
         const assignments = await txn.get("agentCustomers") || {};
         const requests = await txn.get("withdrawalRequests") || [];
         const idx = requests.findIndex(r => r.id === requestId);
@@ -2814,8 +2817,8 @@ var BingoRoom = class {
       return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/admin-withdrawal-reconciliation") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
-      const result = await this.state.storage.transaction(txn => buildWithdrawalReconciliationInTransaction(txn, demoMode));
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
+      const result = await this.state.storage.transaction(txn => buildWithdrawalReconciliationInTransaction(txn, demoMode, this.adminId()));
       const recentAuditReviews = await this.state.storage.get("withdrawalAuditReviews") || [];
       const archiveMap = await this.state.storage.list({ prefix: "withdrawalAuditReviewArchive:" });
       const archivedAuditReviews = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
@@ -2829,7 +2832,7 @@ var BingoRoom = class {
       return json({ ...result, auditReviews: allAuditReviews.slice(0, 200), auditReviewsTotal: allAuditReviews.length, auditSnapshots: auditSnapshots.slice(0, 30), auditSnapshotsTotal: auditSnapshots.length });
     }
     if (url.pathname === "/admin-withdrawal-audit-snapshot") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const result = await this.state.storage.transaction(async txn => {
         const audit = await buildWithdrawalReconciliationInTransaction(txn, demoMode);
         const snapshot = {
@@ -2862,7 +2865,7 @@ var BingoRoom = class {
       return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/admin-withdrawal-audit-review") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const requestId = String(body.requestId || "").trim().slice(0, 240);
       const issue = String(body.issue || "").trim().slice(0, 100);
       const note = String(body.note || "").trim().slice(0, 500);
@@ -2940,7 +2943,7 @@ var BingoRoom = class {
       return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/confirm-withdrawal-paid") {
-      if (userId !== ADMIN_ID) return json({ error: "Admin access required." }, 403);
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const requestId = String(body.id || "");
       if (!requestId) return json({ error: "Withdrawal request ID is required." }, 400);
       const result = await this.state.storage.transaction(async txn => {
