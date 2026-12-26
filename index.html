@@ -212,7 +212,7 @@ body.game-live #bottomNav button.active{color:#ffe99a;background:#172e4d;border-
 .deposit-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.deposit-close{display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;height:38px;min-height:38px;padding:0;border:1px solid #8a4250;border-radius:50%;background:#3a1724;color:#fff;font-size:27px;font-weight:800;line-height:1;cursor:pointer}
 /* Animated BINGO 30-second start countdown */
 #homePage>.home-brand-hero,#homePage>#message{display:none!important}
-#homePage>#homeBalancePanel{display:flex!important;justify-content:flex-end;align-items:center;visibility:visible!important;opacity:1!important;position:absolute;top:8px;right:10px;z-index:5;margin:0;padding:2px 7px;background:#102548cc;border:1px solid #34547f;border-radius:8px;box-shadow:none;color:#ffdf8a;max-width:max-content}
+#homePage>#homeBalancePanel{display:flex!important;justify-content:flex-end;align-items:center;visibility:visible!important;opacity:1!important;position:absolute;top:1px;right:10px;z-index:5;margin:0;padding:2px 7px;background:#102548cc;border:1px solid #34547f;border-radius:8px;box-shadow:none;color:#ffdf8a;max-width:max-content}
 #homePage>#homeBalancePanel{gap:7px}
 #homePage>#homeBalancePanel .home-deposit-plus{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;min-height:25px;padding:0;border:1px solid #f5d77f;border-radius:50%;background:linear-gradient(135deg,#f6d77f,#c99535);color:#17233a;font-size:20px;font-weight:900;line-height:1;box-shadow:0 2px 5px #0005;cursor:pointer}
 #homePage>#homeBalancePanel #homeBalance{display:block;color:#ffdf8a!important;font-size:13px!important;line-height:1.2;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
@@ -1596,6 +1596,7 @@ body.desktop-minimized main,body.desktop-minimized #bottomNav{display:none!impor
   #gamePage .flash-status { max-width: 760px !important; margin: 14px auto !important; }
   #gamePage #history { max-width: 1160px !important; margin-inline: auto !important; }
 }
+/* Remove desktop close/minimize window controls from the app UI. */ .desktop-window-controls{display:none!important;visibility:hidden!important;pointer-events:none!important}
 </style>
 </head>
 <body>
