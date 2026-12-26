@@ -693,6 +693,41 @@ test("withdrawal ledger reconciliation retains duplicate active request checks",
 });
 
 
+test("withdrawal ledger reconciliation accepts legacy paid records without an intermediate approval event", async () => {
+  const { reconcileWithdrawalLedgerRecords } = await import("../worker.js");
+  const legacy = reconcileWithdrawalLedgerRecords(
+    [{ id: "legacy-paid", playerId: "1012", status: "paid", amount: 35 }],
+    [
+      { id: "legacy-pending", requestId: "legacy-paid", type: "withdrawal_pending", amount: 35 },
+      { id: "legacy-paid-event", requestId: "legacy-paid", type: "withdrawal_accepted", amount: 35, pendingAlreadyReleased: true }
+    ]
+  );
+  assert.equal(legacy.mismatchCount, 0);
+
+  const current = reconcileWithdrawalLedgerRecords(
+    [{ id: "current-paid", playerId: "1013", status: "paid", amount: 45 }],
+    [
+      { id: "current-pending", requestId: "current-paid", type: "withdrawal_pending", amount: 45 },
+      { id: "current-approved", requestId: "current-paid", type: "withdrawal_approved_pending_payout", amount: 45 },
+      { id: "current-paid-event", requestId: "current-paid", type: "withdrawal_accepted", amount: 45, pendingAlreadyReleased: true }
+    ]
+  );
+  assert.equal(current.mismatchCount, 0);
+
+  const duplicatedApproval = reconcileWithdrawalLedgerRecords(
+    [{ id: "duplicate-approval", playerId: "1014", status: "paid", amount: 55 }],
+    [
+      { requestId: "duplicate-approval", type: "withdrawal_pending", amount: 55 },
+      { requestId: "duplicate-approval", type: "withdrawal_approved_pending_payout", amount: 55 },
+      { requestId: "duplicate-approval", type: "withdrawal_approved_pending_payout", amount: 55 },
+      { requestId: "duplicate-approval", type: "withdrawal_accepted", amount: 55 }
+    ]
+  );
+  assert.equal(duplicatedApproval.mismatchCount, 1);
+  assert.equal(duplicatedApproval.mismatches[0].issue, "duplicate_withdrawal_ledger_event");
+  assert.equal(duplicatedApproval.mismatches[0].eventType, "withdrawal_approved_pending_payout");
+});
+
 test("withdrawal ledger reconciliation flags events that do not match the final request status", async () => {
   const { reconcileWithdrawalLedgerRecords } = await import("../worker.js");
   const result = reconcileWithdrawalLedgerRecords(
