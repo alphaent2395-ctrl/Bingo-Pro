@@ -360,7 +360,7 @@ test("history endpoints return private player history and safe public summaries"
       });
     }
   };
-  const room = new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000" });
+  const room = new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000", ADMIN_TELEGRAM_ID: "7838251296" });
   const myResponse = await room.fetch(new Request("https://bingo.test/my-history", {
     headers: { "X-Verified-Telegram-Id": "player-1" }
   }));
