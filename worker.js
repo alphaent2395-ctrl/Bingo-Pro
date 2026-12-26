@@ -521,11 +521,15 @@ async function createWalletAuditHash(entry = {}) {
 async function verifyWalletAdjustmentAudit(entries = []) {
   const rows = Array.isArray(entries) ? entries : [];
   const tampered = [];
+  const seenOperationIds = new Set();
   let checked = 0, legacy = 0, boundaryUnverified = 0;
   for (let i = 0; i < rows.length; i++) {
     const entry = rows[i];
     if (!entry || !entry.hash) { legacy++; continue; }
     checked++;
+    const operationId = String(entry.operationId || "");
+    if (operationId && seenOperationIds.has(operationId)) tampered.push(operationId);
+    else if (operationId) seenOperationIds.add(operationId);
     const olderHashed = rows.slice(i + 1).find(item => item && item.hash);
     const actual = await createWalletAuditHash(entry);
     const hashMatches = actual === String(entry.hash);
