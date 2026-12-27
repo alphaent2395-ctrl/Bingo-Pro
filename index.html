@@ -2401,7 +2401,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   const homeSelected=!!$("bottomNav")?.querySelector('[data-tab="home"].active');
   if(homeSelected){
     // Keep the picker available throughout countdown so players can add up to four cards.
-    const selectionPhase=game.phase==="waiting"||(game.phase==="countdown"&&window.__bingoShowPickerDuringCountdown===true);
+    const selectionPhase=game.phase==="waiting"||game.phase==="countdown";
     $("homePage").classList.toggle("hidden",!selectionPhase);
     $("gamePage").classList.toggle("hidden",selectionPhase);
     $("homeResultsPage").classList.toggle("hidden",game.phase!=="finished");
