@@ -3188,7 +3188,7 @@ $("adminWithdrawalRequests")?.addEventListener("click",async e=>{
   catch(e){alert("ማስተናገድ አልተቻለም፦ "+e.message);btn.disabled=false;}
 });
 async function loadAdminDeposits(){
-  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){const panel=$("adminDepositRequests");if(panel)panel.textContent="Admin መለያ አልተረጋገጠም። Telegram ID እና Cloudflare ADMIN_TELEGRAM_ID መዛመዳቸውን ያረጋግጡ።";return;}
   try{
     const data=await api("/admin-deposits");
     const list=Array.isArray(data.requests)?data.requests:[];
