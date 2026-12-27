@@ -2384,7 +2384,7 @@ var BingoRoom = class {
     }
     if (method === "POST" && url.pathname === "/deposit-proof-attach") {
       const methodName = String(body.method || "");
-      const normalizedReference = String(body.reference || "").trim().toLowerCase().replace(/\\s+/g, "");
+      const normalizedReference = String(body.reference || "").trim().toLowerCase().replace(/\s+/g, "");
       const image = String(body.proofImageBase64 || "");
       const mime = String(body.proofMime || "");
       if (!methodName || !normalizedReference || !image || image.length > 8 * 1024 * 1024 ||
@@ -2396,7 +2396,7 @@ var BingoRoom = class {
         const index = requests.findIndex(r =>
           String(r.playerId) === userId && r.status === "pending" &&
           r.method === methodName &&
-          String(r.normalizedReference || String(r.reference || "").toLowerCase().replace(/\\s+/g, "")) === normalizedReference
+          String(r.normalizedReference || String(r.reference || "").toLowerCase().replace(/\s+/g, "")) === normalizedReference
         );
         if (index < 0) return null;
         const current = requests[index];
