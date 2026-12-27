@@ -1146,9 +1146,10 @@ var worker_default = {
         let payload = {};
         try { payload = await request.json(); }
         catch { return json({ error: "Invalid JSON body." }, 400); }
-        const text = String(payload.text || "").trim();
-        if (!text || text.length > 3500) {
-          return json({ error: "Message must contain 1–3500 characters." }, 400);
+        const announcementBody = String(payload.text || "").trim();
+        const text = "@ZemaOfficial23\\n\\n" + announcementBody;
+        if (!announcementBody || text.length > 3500) {
+          return json({ error: "Message must contain 1–3470 characters so the channel header fits." }, 400);
         }
         const botToken = String(env.TELEGRAM_BOT_TOKEN || "").trim();
         const channelId = String(env.TELEGRAM_CHANNEL_ID || "").trim();
