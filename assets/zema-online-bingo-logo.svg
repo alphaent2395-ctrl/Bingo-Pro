@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" role="img" aria-labelledby="title desc">
+<title id="title">ZEMA ONLINE BINGO</title><desc id="desc">Gold crown above a premium bingo emblem with navy and Ethiopian flag accents.</desc>
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fff4bd"/><stop offset=".42" stop-color="#eac45f"/><stop offset="1" stop-color="#98651c"/></linearGradient>
+ <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#203d67"/><stop offset="1" stop-color="#07152d"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<rect x="8" y="8" width="884" height="284" rx="34" fill="url(#navy)" stroke="#b99749" stroke-width="5"/>
+<rect x="20" y="20" width="860" height="260" rx="27" fill="none" stroke="#f5df9b" stroke-opacity=".3" stroke-width="2"/>
+<ellipse cx="150" cy="157" rx="112" ry="108" fill="#000" opacity=".3" filter="url(#shadow)"/>
+<circle cx="150" cy="150" r="104" fill="#102443" stroke="url(#gold)" stroke-width="8"/>
+<path d="M78 112 105 135 132 76 158 135 188 76 215 135 236 110 222 190H92Z" fill="url(#gold)" stroke="#fff0b0" stroke-width="5" stroke-linejoin="round"/>
+<path d="M92 199H222" stroke="#fff0b0" stroke-width="9" stroke-linecap="round"/>
+<circle cx="78" cy="106" r="10" fill="#fff0b0"/><circle cx="132" cy="70" r="10" fill="#fff0b0"/><circle cx="188" cy="70" r="10" fill="#fff0b0"/><circle cx="236" cy="104" r="10" fill="#fff0b0"/>
+<rect x="105" y="215" width="90" height="34" rx="8" fill="#f5f0dc" stroke="#d7b75c" stroke-width="3"/>
+<path d="M135 215v34m30-34v34M105 232h90" stroke="#b99749" stroke-width="2"/>
+<circle cx="120" cy="224" r="5" fill="#16834b"/><circle cx="150" cy="224" r="5" fill="#d7a72f"/><circle cx="180" cy="224" r="5" fill="#c93c35"/>
+<text x="285" y="120" font-family="Arial,sans-serif" font-size="67" font-weight="900" letter-spacing="3" fill="url(#gold)" stroke="#604719" stroke-width="1">ZEMA ONLINE</text>
+<text x="291" y="194" font-family="Arial,sans-serif" font-size="53" font-weight="900" letter-spacing="13" fill="#fff1b4">BINGO</text>
+<path d="M292 215H815" stroke="url(#gold)" stroke-width="3"/>
+<text x="295" y="252" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="8" fill="#d8c58e">PLAY • WIN • ENJOY</text>
+<path d="M845 45v38M826 64h38" stroke="#e8c45f" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+</svg>
