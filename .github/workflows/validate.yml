@@ -20,7 +20,25 @@ jobs:
         run: node --check worker.js
       - name: Test Bingo winning rules
         run: node --test tests/*.test.mjs
-      - name: Check frontend JavaScript syntax
+      - name: Check every inline frontend script
         run: |
-          node -e "const fs=require('fs'); const html=fs.readFileSync('index.html','utf8'); const scripts=[...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]; if(!scripts.length) throw new Error('No inline script found'); fs.writeFileSync('/tmp/bingo-frontend-check.js', scripts[scripts.length-1][1]);"
-          node --check /tmp/bingo-frontend-check.js
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { spawnSync } = require('node:child_process');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+          if (!scripts.length) throw new Error('No inline script found');
+          let failed = false;
+          scripts.forEach((match, index) => {
+            const file = `/tmp/bingo-inline-${index + 1}.js`;
+            fs.writeFileSync(file, match[1]);
+            const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+            if (result.status !== 0) {
+              failed = true;
+              console.error(`Inline script ${index + 1} syntax error:\\n${result.stderr}`);
+            } else {
+              console.log(`Inline script ${index + 1}: syntax OK`);
+            }
+          });
+          if (failed) process.exit(1);
+          NODE
