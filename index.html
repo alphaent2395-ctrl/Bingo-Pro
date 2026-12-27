@@ -2089,16 +2089,6 @@ function addCards(){
     b.type="button";b.className="tile";b.textContent=String(id);b.dataset.id=String(id);
     b.setAttribute("aria-label","ካርድ "+id);
     b.setAttribute("aria-pressed","false");
-    // Bind the tap directly to the button for Telegram WebView compatibility.
-    b.addEventListener("click",event=>{
-      event.preventDefault();
-      event.stopPropagation();
-      if(b.disabled)return;
-      const cardId=Number(b.dataset.id);
-      if(!Number.isInteger(cardId)||cardId<1||cardId>600)return;
-      if(selected.includes(cardId))removeCard(cardId);
-      else choose(cardId);
-    });
     frag.appendChild(b);
   }
   grid.replaceChildren(frag);
@@ -2474,23 +2464,22 @@ async function choose(id){
     await Promise.all([refresh(),loadWallet()]);
   }
 }
-// Capture card taps at document level as a fallback for Telegram Desktop/WebView hit-testing.
-if(!window.__bingoCardTapCapture){
-  window.__bingoCardTapCapture=true;
-  document.addEventListener("click",event=>{
-    const tile=event.target?.closest?.("#cardGrid .tile");
-    if(!tile)return;
+// One delegated handler supports both the early-rendered picker and rebuilt cards.
+const cardGridElement=$("cardGrid");
+if(cardGridElement && !cardGridElement.dataset.tapHandler){
+  cardGridElement.dataset.tapHandler="1";
+  cardGridElement.addEventListener("click",event=>{
+    const tile=event.target?.closest?.(".tile");
+    if(!tile || !cardGridElement.contains(tile))return;
     event.preventDefault();
-    event.stopPropagation();
-    event.stopImmediatePropagation();
     if(tile.disabled){say("ይህ ካርድ ተወስዷል ወይም ለመምረጥ አልተፈቀደም።");return;}
     const id=Number(tile.dataset.id);
     if(!Number.isInteger(id)||id<1||id>600){say("የካርድ ቁጥሩ ትክክል አይደለም።");return;}
     if(selected.includes(id))removeCard(id);
     else choose(id);
-  },true);
+  });
 }
-// Card taps are bound directly to each button in addCards for WebView compatibility.
+
 
 $("refresh").onclick=refresh;
 $("addMoreCards")?.addEventListener("click",()=>{
