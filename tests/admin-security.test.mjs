@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+
+test("privileged admin endpoints are protected by the Worker ADMIN_TELEGRAM_ID guard", () => {
+  const routesStart = worker.indexOf("var ADMIN_ONLY_ROUTES = new Set([");
+  const routesEnd = worker.indexOf("]);", routesStart);
+  assert.ok(routesStart >= 0 && routesEnd > routesStart, "admin route allowlist must exist");
+  const routes = worker.slice(routesStart, routesEnd);
+  for (const route of [
+    "/reset", "/pause", "/resume", "/admin-history", "/admin-activity",
+    "/admin-deposits", "/admin-bans", "/admin-ban", "/admin-wallet",
+    "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes",
+    "/admin-withdrawals", "/admin-agents", "/admin-agent",
+    "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign",
+    "/admin-agent-transfer-all", "/admin-agent-commission-rate",
+    "/admin-agent-commission-payout", "/admin-agent-commission-evidence",
+    "/admin-players", "/admin-analytics", "/admin-wallet-audit",
+    "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation",
+    "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot",
+    "/admin-deposit-reconciliation", "/confirm-withdrawal-paid"
+  ]) assert.ok(routes.includes(JSON.stringify(route)), route + " must be admin-only");
+});
+
+test("the request identity is HMAC-verified before the admin guard runs", () => {
+  const authStart = worker.indexOf("async function authenticate");
+  const authEnd = worker.indexOf('__name(authenticate', authStart);
+  const auth = worker.slice(authStart, authEnd);
+  assert.match(auth, /X-Telegram-Init-Data/);
+  assert.match(auth, /calculatedHash[\\s\\S]*safeEqual\\(calculatedHash, receivedHash\\.toLowerCase\\(\\)\\)/);
+  assert.match(auth, /id: String\\(user\\.id\\)/);
+
+  const fetchStart = worker.indexOf("async fetch(request, env)");
+  const fetchEnd = worker.indexOf("class BingoRoom", fetchStart);
+  const handler = worker.slice(fetchStart, fetchEnd);
+  const authenticateAt = handler.indexOf("const user = await authenticate(request, env)");
+  const guardAt = handler.indexOf("isAdminOnlyRouteAuthorized(url.pathname, user.id, env.ADMIN_TELEGRAM_ID)");
+  assert.ok(authenticateAt >= 0 && guardAt > authenticateAt, "admin check must follow verified Telegram auth");
+  assert.match(handler.slice(guardAt, guardAt + 220), /return json\\(\\{ error: "Admin only\\." \\}, 403\\)/);
+});
+
+test("client identity headers are stripped from public history and cannot impersonate an admin", () => {
+  const start = worker.indexOf('if (request.method === "GET" && url.pathname === "/public-history")');
+  const end = worker.indexOf("try {", start);
+  const publicHistory = worker.slice(start, end);
+  assert.match(publicHistory, /headers.delete\\("X-Verified-Telegram-Id"\\)/);
+  assert.match(publicHistory, /headers.delete\\("X-Verified-Telegram-Name"\\)/);
+  assert.match(publicHistory, /headers.delete\\("X-Verified-Referral-Start-Param"\\)/);
+  assert.match(worker, /isAdminOnlyRouteAuthorized\\(url.pathname, user.id, env.ADMIN_TELEGRAM_ID\\)/);
+  assert.doesNotMatch(worker, /request.headers.get\\(["']X-Verified-Telegram-Id["']\\)\\s*===\\s*env.ADMIN_TELEGRAM_ID/);
+});
+
+test("deposit and withdrawal review retain scoped agent authorization instead of bypassing assignment checks", () => {
+  for (const route of ["/review-deposit", "/review-withdrawal"]) {
+    const start = worker.indexOf('if (url.pathname === "' + route + '")');
+    assert.ok(start >= 0, route + " handler must exist");
+    const snippet = worker.slice(start, start + 1800);
+    assert.match(snippet, /financeReviewAuthorizationError\\(userId, req, assignments, agents, this.adminId\\(\\)\\)/);
+  }
+});
