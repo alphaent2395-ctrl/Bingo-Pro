@@ -1147,7 +1147,7 @@ var worker_default = {
         try { payload = await request.json(); }
         catch { return json({ error: "Invalid JSON body." }, 400); }
         const announcementBody = String(payload.text || "").trim();
-        const text = "@ZemaOfficial23\\n\\n" + announcementBody;
+        const text = "@ZemaOfficial23\n\n" + announcementBody;
         if (!announcementBody || text.length > 3500) {
           return json({ error: "Message must contain 1–3470 characters so the channel header fits." }, 400);
         }
