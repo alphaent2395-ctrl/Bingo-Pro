@@ -3167,7 +3167,11 @@ $("submitTelebirrWithdrawal")?.addEventListener("click",()=>sendWithdrawalReques
 $("submitCbeBirrWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("cbeBirrWithdraw","DEMO-CBEBIRR","submitCbeBirrWithdrawal"));
 $("submitCbeBankWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("cbeBankWithdraw","DEMO-CBE","submitCbeBankWithdrawal"));
 async function loadAdminWithdrawals(){
-  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+  const panel=$("adminWithdrawalRequests");
+  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){
+    if(panel)panel.textContent="Admin መለያ አልተረጋገጠም። በትክክለኛው Telegram Admin መለያ ይግቡ።";
+    return;
+  }
   try{
     const data=await api("/admin-withdrawals");
     const list=Array.isArray(data.requests)?data.requests:[];
@@ -3187,7 +3191,12 @@ async function loadAdminWithdrawals(){
       return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · Player ID '+escapeHtml(r.playerId)+'<br><b>ጥያቄ መለያ:</b> '+escapeHtml(r.id)+'<br><b>'+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር</b><br><b>ሁኔታ: '+escapeHtml(labels[status]||status||"ያልታወቀ")+'</b><br><b>የተቀባይ ስም:</b> '+escapeHtml(r.accountName||"—")+'<br><b>የሂሳብ/ስልክ ቁጥር:</b> '+escapeHtml(r.account||"—")+'<br><b>ጥያቄው ሲላክ የነበረው Wallet:</b> '+Number(r.balanceAfterRequest||0).toFixed(2)+' ብር<br><b>አሁን ያለው Wallet:</b> '+Number(r.currentBalance||0).toFixed(2)+' ብር'+assigned+'<br><b>የተጠየቀበት ጊዜ:</b> '+stamp(r.createdAt)+reviewer+reason+paid+action+'</div>';
     }).join(""):"የWithdrawal ታሪክ የለም።";
     $("adminWithdrawalRequests").classList.toggle("has-many",list.length>3);
-  }catch(e){$("adminWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
+  }catch(e){
+    const detail=String(e?.message||e);
+    $("adminWithdrawalRequests").textContent=detail.includes("Admin only")
+      ?"Server Admin ፈቃድ አልተረጋገጠም። Cloudflare Worker → Settings → Variables and Secrets → Production ውስጥ ADMIN_TELEGRAM_ID = 7838251296 መሆኑን ያረጋግጡ።"
+      :"ጥያቄዎችን መጫን አልተቻለም፦ "+detail;
+  }
 }
 $("adminWithdrawalRequests")?.addEventListener("click",async e=>{
   const btn=e.target.closest("[data-withdraw-review]");if(!btn)return;
