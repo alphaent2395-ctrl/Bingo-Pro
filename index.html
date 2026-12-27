@@ -1725,12 +1725,20 @@ body.game-live #gamePage .flash-ball.pool-call-o{background:radial-gradient(circ
 .home-zema-crown{font-size:48px;line-height:1;color:#f5d77c;text-shadow:0 3px 10px #e8bd5866}
 .home-zema-brand strong{display:block;color:#ffe39a;font-size:clamp(17px,5vw,24px);font-weight:1000;letter-spacing:1.2px;text-shadow:0 2px 8px #0008}
 .home-zema-brand small{display:block;color:#cbb36d;font-size:10px;font-weight:900;letter-spacing:2px;margin-top:5px}
+
+/* Shared premium ZEMA logo asset across app header, Home and Profile */
+.zema-logo-image{display:block;width:min(230px,42vw);max-height:58px;object-fit:contain}
+.zema-brand-lockup{gap:0!important}
+.home-zema-brand{padding:10px!important;justify-content:center!important}
+.zema-home-logo{display:block;width:min(100%,560px);height:auto;max-height:190px;object-fit:contain}
+.zema-profile-brand{padding:10px!important}
+@media(max-width:480px){.zema-logo-image{width:min(190px,48vw);max-height:48px}.zema-home-logo{max-height:150px}}
 </style>
 </head>
 <body>
-<header id="appHeader"><div class="zema-brand-lockup" aria-label="Zema Online Bingo"><svg class="zema-crown-mark" viewBox="0 0 100 80" role="img" aria-label="Gold crown"><defs><linearGradient id="zemaGold" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fff1ad"/><stop offset=".48" stop-color="#e9bd50"/><stop offset="1" stop-color="#98651c"/></linearGradient></defs><path d="M10 23 29 39 43 9 57 39 72 9 83 39 94 22 86 65H16Z" fill="url(#zemaGold)" stroke="#fff0b0" stroke-width="3" stroke-linejoin="round"/><path d="M17 69H87" stroke="#fff0b0" stroke-width="6" stroke-linecap="round"/><circle cx="10" cy="20" r="6" fill="#ffe9a0"/><circle cx="43" cy="7" r="6" fill="#ffe9a0"/><circle cx="72" cy="7" r="6" fill="#ffe9a0"/><circle cx="94" cy="19" r="6" fill="#ffe9a0"/></svg><span class="zema-wordmark"><strong>ZEMA ONLINE</strong><small>PLAY • WIN • ENJOY</small></span></div><div class="desktop-window-controls" aria-label="የመስኮት ቁጥጥር"><button id="appMinimizeBtn" type="button" title="Minimize" aria-label="Minimize">−</button><button id="appRestoreBtn" type="button" title="Restore" aria-label="Restore" class="hidden">▢</button><button id="appCloseBtn" type="button" title="Close" aria-label="Close">×</button></div></header>
+<header id="appHeader"><div class="zema-brand-lockup" aria-label="Zema Online Bingo"><img class="zema-logo-image" src="./assets/zema-online-bingo-logo.svg" alt="ZEMA ONLINE BINGO"></div><div class="desktop-window-controls" aria-label="የመስኮት ቁጥጥር"><button id="appMinimizeBtn" type="button" title="Minimize" aria-label="Minimize">−</button><button id="appRestoreBtn" type="button" title="Restore" aria-label="Restore" class="hidden">▢</button><button id="appCloseBtn" type="button" title="Close" aria-label="Close">×</button></div></header>
 <section class="panel tab-page hidden" id="profilePage">
-<h2>👤 የተጫዋች መገለጫ</h2><div class="zema-profile-brand"><div class="zema-brand-lockup" aria-label="Zema Online Bingo"><svg class="zema-crown-mark" viewBox="0 0 100 80" role="img" aria-label="Gold crown"><defs><linearGradient id="zemaGold" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fff1ad"/><stop offset=".48" stop-color="#e9bd50"/><stop offset="1" stop-color="#98651c"/></linearGradient></defs><path d="M10 23 29 39 43 9 57 39 72 9 83 39 94 22 86 65H16Z" fill="url(#zemaGold)" stroke="#fff0b0" stroke-width="3" stroke-linejoin="round"/><path d="M17 69H87" stroke="#fff0b0" stroke-width="6" stroke-linecap="round"/><circle cx="10" cy="20" r="6" fill="#ffe9a0"/><circle cx="43" cy="7" r="6" fill="#ffe9a0"/><circle cx="72" cy="7" r="6" fill="#ffe9a0"/><circle cx="94" cy="19" r="6" fill="#ffe9a0"/></svg><span class="zema-wordmark"><strong>ZEMA ONLINE</strong><small>PLAY • WIN • ENJOY</small></span></div></div>
+<h2>👤 የተጫዋች መገለጫ</h2><div class="zema-profile-brand"><div class="zema-brand-lockup" aria-label="Zema Online Bingo"><img class="zema-logo-image" src="./assets/zema-online-bingo-logo.svg" alt="ZEMA ONLINE BINGO"></div></div>
 <div id="profileLogoutArea" class="row" style="justify-content:flex-end;margin:0 0 14px">
 <button id="logoutBtn" class="secondary" style="border-color:#b85b5b;color:#ffd6d6">↪ Logout</button>
 <button id="deleteAccountBtn" class="danger">🗑 Delete Account</button>
@@ -1758,7 +1766,7 @@ body.game-live #gamePage .flash-ball.pool-call-o{background:radial-gradient(circ
 
 </section>
 <section class="panel tab-page" id="homePage">
-<div class="home-zema-brand" aria-label="Zema Online Bingo"><div class="home-zema-crown">♛</div><div><strong>ZEMA ONLINE BINGO</strong><small>PLAY • WIN • ENJOY</small></div></div>
+<div class="home-zema-brand" aria-label="Zema Online Bingo"><img class="zema-home-logo" src="./assets/zema-online-bingo-logo.svg" alt="ZEMA ONLINE BINGO"></div>
 <div id="homeBalancePanel" class="home-balance-only"><b id="homeBalance">0.00 ብር</b><button id="homeDepositPlus" class="home-deposit-plus" type="button" aria-label="Deposit" title="Deposit">+</button><span id="homeBalanceStatus" hidden></span><button id="refreshHomeBalance" type="button" hidden aria-hidden="true" tabindex="-1"></button></div>
 <div class="home-top-status"><div class="home-card-stats"><span>የእኔ ካርዶች፦ <b id="mine">0</b></span><span>🏆 ደራሽ፦ <b id="homeJackpot">0.00 ብር</b></span><span hidden id="timer">--</span></div><div class="home-countdown" id="homeCountdownStage" aria-live="polite"><span id="homeCountdownCaption">የጨዋታ መጀመሪያ ቆጠራ</span><strong id="homeCountdownNumber">30</strong><small id="homeCountdownSubtitle">ካርድ ሲመርጡ ይቆጥራል</small></div></div>
 <h2>🎟 ካርድ ምረጥ (1–600)</h2><p class="muted">አንድ ካርድ 10 የጨዋታ ክሬዲት ነው።</p>
