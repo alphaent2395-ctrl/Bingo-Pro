@@ -3992,6 +3992,19 @@ function showTab(tab){
   if(tab==="wallet"){refreshWalletView();}
   if(tab==="profile"){loadMyHistory();loadReferralStats();}
 }
+// Expose navigation for the early capture-phase recovery handler.
+window.showTab=showTab;
+// Bind each navigation button directly as well as through the delegated handler.
+document.querySelectorAll("#bottomNav button[data-tab]").forEach(button=>{
+  if(button.dataset.directTabHandler==="1")return;
+  button.dataset.directTabHandler="1";
+  button.addEventListener("click",event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    const tab=button.dataset.tab;
+    try{showTab(tab);}catch(error){console.error("Navigation failed:",error);say("❌ ገጹን መክፈት አልተቻለም፦ "+(error?.message||error));}
+  });
+});
 $("refreshHomeBalance")?.addEventListener("click",loadWallet);
 (async()=>{if(!user?.id||String(user.id)===ADMIN_TELEGRAM_ID)return;try{await api("/agent-inbox");window.__bingoIsAgent=true;$("bottomNav").querySelector('[data-tab="agent"]').classList.remove("hidden");}catch{window.__bingoIsAgent=false;}})();
 $("bottomNav").addEventListener("click",e=>{
