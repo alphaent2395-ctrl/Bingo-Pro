@@ -3,7 +3,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // worker.js
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation", "/admin-channel-post"]);
 function isAdminOnlyRouteAuthorized(pathname, userId, adminId) {
   const configuredAdminId = String(adminId || "").trim();
   return !ADMIN_ONLY_ROUTES.has(pathname) || (!!configuredAdminId && String(userId) === configuredAdminId);
@@ -1043,6 +1043,7 @@ var worker_default = {
       "/admin-withdrawal-reconciliation",
       "/admin-withdrawal-audit-review",
       "/admin-deposit-reconciliation",
+      "/admin-channel-post",
       "/admin-platform-ledger",
       "/admin-ledger-close",
       "/admin-ledger-closes",
@@ -1140,6 +1141,45 @@ var worker_default = {
         }
 
         return json({ ok: true, queued: true, requestId: queued.request.id, notificationSent: false, proofStoredInAdmin: true });
+      }
+      if (request.method === "POST" && url.pathname === "/admin-channel-post") {
+        let payload = {};
+        try { payload = await request.json(); }
+        catch { return json({ error: "Invalid JSON body." }, 400); }
+        const text = String(payload.text || "").trim();
+        if (!text || text.length > 3500) {
+          return json({ error: "Message must contain 1–3500 characters." }, 400);
+        }
+        const botToken = String(env.TELEGRAM_BOT_TOKEN || "").trim();
+        const channelId = String(env.TELEGRAM_CHANNEL_ID || "").trim();
+        if (!botToken || !channelId) {
+          return json({ error: "Telegram bot token or channel ID is not configured." }, 503);
+        }
+        let telegramResponse;
+        try {
+          telegramResponse = await fetch("https://api.telegram.org/bot" + botToken + "/sendMessage", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: channelId,
+              text,
+              disable_web_page_preview: true
+            })
+          });
+        } catch (error) {
+          console.error("TELEGRAM_CHANNEL_POST_FAILED", String(error?.message || error).slice(0, 160));
+          return json({ error: "Telegram could not be reached. Try again later." }, 502);
+        }
+        const telegramResult = await telegramResponse.json().catch(() => ({}));
+        if (!telegramResponse.ok || !telegramResult.ok) {
+          console.error("TELEGRAM_CHANNEL_POST_REJECTED", telegramResult.error_code || telegramResponse.status, String(telegramResult.description || "").slice(0, 160));
+          return json({ error: "Telegram rejected the channel post. Check that the bot is an administrator with Post Messages permission." }, 502);
+        }
+        return json({
+          ok: true,
+          messageId: telegramResult.result?.message_id || null,
+          channel: channelId
+        });
       }
       const headers = new Headers(request.headers);
       headers.delete("X-Verified-Referral-Start-Param");
