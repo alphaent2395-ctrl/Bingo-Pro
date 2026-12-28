@@ -3430,7 +3430,7 @@ var BingoRoom = class {
         if (hasPendingFinancialRequest) {
           return { error: "Resolve all pending deposit or withdrawal requests before deleting your account." };
         }
-        const wallets = await loadWalletMap(txn, "wallets");
+        const wallets = await loadWalletMap(txn, demoMode ? "demoWallets" : "wallets");
         const walletBalance = Number(wallets[userId]?.balance) || 0;
         if (walletBalance > 0) {
           return { error: "Please resolve your remaining wallet balance before deleting your account." };
