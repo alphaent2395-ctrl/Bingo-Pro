@@ -218,3 +218,24 @@ test("date-range ledger merge preserves multiple event types for one request", (
   assert.ok(route.includes('item.id || (item.requestId ? [item.requestId, item.type || "unknown"].join(":")'));
   assert.ok(!route.includes('item.id || item.requestId ||'));
 });
+
+
+test("wallet migration resumes when only some per-player keys already exist", () => {
+  const start = worker.indexOf("async function loadWalletMap");
+  const end = worker.indexOf("async function saveWalletMap", start);
+  assert.ok(start >= 0 && end > start, "wallet migration helper must exist");
+  const migration = worker.slice(start, end);
+  assert.match(migration, /const legacy = await storage\.get\(legacyKey\)/);
+  assert.match(migration, /if \(!stored\.has\(prefix \+ playerId\)\)\s*\{\s*await storage\.put\(prefix \+ playerId, wallet\)/);
+  assert.match(migration, /const migrated = await storage\.list\(\{ prefix \}\)/);
+  assert.match(migration, /allLegacyWalletsPresent[\s\S]*migrated\.has\(prefix \+ playerId\)/);
+});
+
+test("wallet migration preserves legacy data when an invalid wallet record is found", () => {
+  const start = worker.indexOf("async function loadWalletMap");
+  const end = worker.indexOf("async function saveWalletMap", start);
+  const migration = worker.slice(start, end);
+  assert.match(migration, /if \(!playerId \|\| !wallet \|\| typeof wallet !== "object" \|\| Array\.isArray\(wallet\)\)\s*\{\s*migrationComplete = false/);
+  assert.match(migration, /if \(migrationComplete && Object\.keys\(legacy\)\.length\)/);
+  assert.match(migration, /if \(allLegacyWalletsPresent\) await storage\.delete\(legacyKey\)/);
+});
