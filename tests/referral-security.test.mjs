@@ -57,8 +57,9 @@ test("referral ledger entries use the shared idempotent archive writer", () => {
   const registerEnd = worker.indexOf('if (url.pathname === "/deposit-request")', registerStart);
   const route = worker.slice(registerStart, registerEnd);
   assert.match(route, /await appendPlatformLedger\(txn,[\s\S]*type: "referral_bonus"/);
-  assert.match(worker, /const duplicate = ledger\.some\(entry =>[\s\S]*item\.id && entry\.id === item\.id[\s\S]*item\.requestId && entry\.requestId === item\.requestId && entry\.type === item\.type/);
-  assert.match(worker, /await txn\.put\(archiveKey, monthArchive\)/);
+  assert.match(worker, /platformLedgerIndex:id:[\s\S]*platformLedgerIndex:request:/);
+  assert.match(worker, /await txn\.put\(platformLedgerRecordKey\(item, false\), item\)/);
+  assert.match(worker, /await txn\.put\(platformLedgerRecordKey\(item, true\), item\)/);
 });
 
 test("referral wallet credit and platform ledger share the same invitee identity and 20 ETB amount", () => {
@@ -67,7 +68,8 @@ test("referral wallet credit and platform ledger share the same invitee identity
   const route = worker.slice(registerStart, registerEnd);
   assert.match(route, /id: "referral-" \+ userId, type: "referral_bonus", amount: 20/);
   assert.match(route, /id: "referral-bonus-" \+ userId,[\s\S]*requestId: "referral-" \+ userId,[\s\S]*playerId: inviterId,[\s\S]*referredPlayerId: userId,[\s\S]*amount: 20/);
-  assert.match(route, /await txn\.put\(walletStoreKey, wallets\)/);
+  assert.match(route, /const wallets = await loadWalletMap\(txn, walletStoreKey\)/);
+  assert.match(route, /await saveWalletMap\(txn, wallets, walletStoreKey\)/);
   assert.match(route, /await txn\.put\("referrals", referrals\)/);
 });
 
