@@ -1490,7 +1490,7 @@ async function buildWithdrawalReconciliationInTransaction(txn, demoMode, adminId
   const archiveMap = typeof txn.list === "function"
     ? await txn.list({ prefix: "platformLedgerArchive:" })
     : new Map();
-  const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+  const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : value && typeof value === "object" ? [value] : []);
   const ledgerByIdentity = new Map();
   for (const entry of [...archivedLedger, ...recentLedger]) {
     const identity = entry.id || [entry.requestId, entry.type, entry.createdAt].join(":");
@@ -1502,7 +1502,7 @@ async function buildWithdrawalReconciliationInTransaction(txn, demoMode, adminId
   const auditReviewArchiveMap = typeof txn.list === "function"
     ? await txn.list({ prefix: "withdrawalAuditReviewArchive:" })
     : new Map();
-  const archivedAuditReviews = [...auditReviewArchiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+  const archivedAuditReviews = [...auditReviewArchiveMap.values()].flatMap(value => Array.isArray(value) ? value : value && typeof value === "object" ? [value] : []);
   const auditReviewById = new Map();
   for (const review of [...archivedAuditReviews, ...recentAuditReviews]) {
     const identity = String(review?.id || [review?.requestId, review?.reviewedAt, review?.reviewedBy].join(":"));
@@ -1546,7 +1546,7 @@ async function buildWithdrawalReconciliationInTransaction(txn, demoMode, adminId
 async function getWithdrawalAuditSnapshots(storage) {
   const current = await storage.get("withdrawalAuditSnapshots") || [];
   const archiveMap = await storage.list({ prefix: "withdrawalAuditSnapshotArchive:" });
-  const archived = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+  const archived = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : value && typeof value === "object" ? [value] : []);
   const byId = new Map();
   for (const item of [...archived, ...current]) {
     const id = String(item?.id || "");
@@ -2457,7 +2457,7 @@ var BingoRoom = class {
       // Never return another player's records or admin-only ledger metadata.
       const recentLedger = await listPlatformLedgerEntries(this.state.storage, "platformLedgerEntry:");
       const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
-      const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+      const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : value && typeof value === "object" ? [value] : []);
       const entries = mergePlatformLedgerEntries(archivedLedger, recentLedger).flatMap(item => {
         if (!item || !PLAYER_WALLET_LEDGER_TYPES.has(item.type)) return [];
         if (item.type === "bingo_prize_paid") {
@@ -2866,7 +2866,7 @@ var BingoRoom = class {
       // Monthly archives retain the complete history after the recent ledger is capped.
       // Merge by transaction identity so entries present in both stores count only once.
       const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
-      const archivedEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+      const archivedEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : value && typeof value === "object" ? [value] : []);
       const lifetimeEntries = mergePlatformLedgerEntries(archivedEntries, ledger);
       const totals = summarizePlatformLedger(lifetimeEntries);
       const ledgerIntegrity = auditPlatformLedgerIntegrity(archivedEntries, ledger);
@@ -2960,7 +2960,7 @@ var BingoRoom = class {
       const wallets = await loadWalletMap(this.state.storage, walletStoreKey);
       const recentLedger = await listPlatformLedgerEntries(this.state.storage, "platformLedgerEntry:");
       const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
-      const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+      const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : value && typeof value === "object" ? [value] : []);
       const ledger = mergePlatformLedgerEntries(archivedLedger, recentLedger);
       const audit = reconcileDepositFinancialRecords(requests, wallets, ledger);
       return json({ ok: true, ...audit, ledgerEntriesChecked: ledger.length, requestCount: requests.length, checkedAt: Date.now(), readOnly: true, demoMode: Boolean(demoMode), note: "Read-only comparison of internal simulated records. Wallet history may be capped; older missing wallet transactions are reported separately. This does not verify bank payment." });
@@ -3276,7 +3276,7 @@ var BingoRoom = class {
       const result = await this.state.storage.transaction(txn => buildWithdrawalReconciliationInTransaction(txn, demoMode, this.adminId()));
       const recentAuditReviews = await this.state.storage.get("withdrawalAuditReviews") || [];
       const archiveMap = await this.state.storage.list({ prefix: "withdrawalAuditReviewArchive:" });
-      const archivedAuditReviews = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+      const archivedAuditReviews = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : value && typeof value === "object" ? [value] : []);
       const reviewMap = new Map();
       for (const review of [...archivedAuditReviews, ...recentAuditReviews]) {
         const identity = String(review?.id || [review?.requestId, review?.reviewedAt, review?.reviewedBy].join(":"));
