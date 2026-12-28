@@ -1328,3 +1328,45 @@ test("withdrawal paid confirmation is admin-only and cannot skip approval", asyn
   assert.equal(response.status, 409);
   assert.equal(mock.data.get("withdrawalRequests")[0].status, "pending");
 });
+
+
+test("legacy wallet migration scales across 1,000 accounts and credits only the approved customer", async () => {
+  const legacyWallets = Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [
+    String(80000000 + i),
+    { balance: i + 0.5, transactions: [] }
+  ]));
+  const targetId = "80000500";
+  const beforeTarget = legacyWallets[targetId].balance;
+  const mock = makeRoom({
+    agents: { "12345678": { name: "Agent One", active: true } },
+    agentCustomers: { [targetId]: { agentId: "12345678" } },
+    depositRequests: [{
+      id: "dep-scale-1000", playerId: targetId, playerName: "Scale Test",
+      amount: 25, method: "Telebirr", reference: "TX-SCALE-1000",
+      normalizedReference: "tx-scale-1000", status: "pending", createdAt: 1000,
+      agentId: "12345678"
+    }],
+    depositReferenceIndex: {},
+    wallets: legacyWallets,
+    agentCommissionRate: 0
+  });
+
+  const response = await mock.room.fetch(new Request("https://bingo.test/review-deposit", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": "12345678",
+      "X-Verified-Telegram-Name": "Agent One"
+    },
+    body: JSON.stringify({ id: "dep-scale-1000", decision: "accept" })
+  }));
+
+  assert.equal(response.status, 200);
+  assert.equal(mock.data.has("wallets"), false);
+  const walletKeys = [...mock.data.keys()].filter(key => key.startsWith("wallet:"));
+  assert.equal(walletKeys.length, 1000);
+  assert.equal(mock.data.get("wallet:" + targetId).balance, beforeTarget + 25);
+  assert.equal(mock.data.get("wallet:80000000").balance, 0.5);
+  assert.equal(mock.data.get("wallet:80000999").balance, 999.5);
+  assert.equal(mock.data.get("wallet:80000501").balance, 501.5);
+});
