@@ -2478,17 +2478,26 @@ var BingoRoom = class {
     }
     if (method === "POST" && url.pathname === "/deposit-proof-message") {
       const requestId = String(body.requestId || "");
-      const messageId = String(body.messageId || "").slice(0, 40);
-      if (!requestId || !messageId) return json({ error: "Invalid proof message metadata." }, 400);
+      const messageId = String(body.messageId || "").trim();
+      if (!requestId || !/^\\d{1,40}$/.test(messageId)) return json({ error: "Invalid proof message metadata." }, 400);
       const updated = await this.state.storage.transaction(async txn => {
         const requests = await txn.get("depositRequests") || [];
         const index = requests.findIndex(r => r.id === requestId && String(r.playerId) === userId && r.status === "pending");
-        if (index < 0) return false;
-        requests[index] = { ...requests[index], proof: { ...(requests[index].proof || {}), channel: "telegram", messageId } };
+        if (index < 0) return { status: "not_found" };
+        const existingProof = requests[index].proof || {};
+        // Telegram evidence references are immutable once attached to a pending request.
+        if (existingProof.messageId) {
+          return existingProof.channel === "telegram" && String(existingProof.messageId) === messageId
+            ? { status: "unchanged" }
+            : { status: "conflict" };
+        }
+        requests[index] = { ...requests[index], proof: { ...existingProof, channel: "telegram", messageId } };
         await txn.put("depositRequests", requests);
-        return true;
+        return { status: "updated" };
       });
-      return json({ ok: updated }, updated ? 200 : 404);
+      if (updated.status === "not_found") return json({ ok: false }, 404);
+      if (updated.status === "conflict") return json({ error: "Deposit proof message is already attached and cannot be replaced." }, 409);
+      return json({ ok: true, unchanged: updated.status === "unchanged" });
     }
     if (url.pathname === "/admin-ledger-close" && method === "POST") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
