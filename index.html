@@ -4430,8 +4430,10 @@ $("sendChannelAnnouncement")?.addEventListener("click",postChannelAnnouncement);
         return true;
       }
       if(section==="results"||section==="history"){
-        window.showTab("home");
-        setTimeout(()=>document.getElementById("homeResultsPage")?.scrollIntoView({behavior:"smooth",block:"start"}),350);
+        window.showTab("profile");
+        const detail=document.getElementById(section==="results"?"myWinHistoryDetails":"myGamesHistoryDetails");
+        if(detail)detail.open=true;
+        setTimeout(()=>detail?.scrollIntoView({behavior:"smooth",block:"start"}),350);
         return true;
       }
       window.showTab("home");return true;
