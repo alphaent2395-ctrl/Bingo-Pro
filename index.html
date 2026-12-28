@@ -2872,6 +2872,8 @@ function renderAgentDailyReport(){
  $("agentReportAmount").textContent=amount.toFixed(2);
  const daily=Object.values(groups).sort((a,b)=>b.day.localeCompare(a.day)||a.name.localeCompare(b.name));
  $("agentDailyRows").innerHTML=daily.length?daily.map(g=>'<tr><td>'+escapeHtml(g.day)+'</td><td>'+escapeHtml(g.name)+(g.id?' <small>('+escapeHtml(g.id)+')</small>':'')+'</td><td>'+g.total+'</td><td>'+g.approved+'</td><td>'+g.rejected+'</td><td>'+g.amount.toFixed(2)+'</td></tr>').join(""):'<tr><td colspan="6">በዚህ የቀን ክልል የAgent ውሳኔ የለም።</td></tr>';
+ const dailyRows=$("agentDailyRows"),dailyWrap=dailyRows?.parentElement;
+ if(dailyWrap){dailyWrap.style.maxHeight=daily.length>3?"270px":"";dailyWrap.style.overflowY=daily.length>3?"auto":"";dailyWrap.style.overflowX="auto";dailyWrap.classList.toggle("history-scroll",daily.length>3);dailyWrap.classList.toggle("has-many",daily.length>3);}
  const detail=rows.slice().sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
  $("agentWorkHistory").classList.toggle("has-many",detail.length>3);
  $("agentWorkHistory").innerHTML=detail.length?detail.map(x=>{
