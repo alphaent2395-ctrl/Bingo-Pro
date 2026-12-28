@@ -973,7 +973,7 @@ function summarizePlatformLedger(ledger) {
     sum.prizeContribution += Number(item.prizeContribution) || 0;
     sum.serviceFee += Number(item.serviceFee) || 0;
     return sum;
-  }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, referralBonuses: 0, agentCommissionPaid: 0, agentCommissionAccrued: 0, cardRefundCredits: 0, cardSalesDebits: 0, withdrawalHolds: 0, walletLedgerCredits: 0, walletLedgerDebits: 0 });
+  }, { grossAmount: 0, prizeContribution: 0, serviceFee: 0, depositCredits: 0, withdrawalPaid: 0, withdrawalRefunds: 0, pendingWithdrawals: 0, prizesPaid: 0, adminWalletCredits: 0, adminWalletDebits: 0, referralBonuses: 0, signupBonuses: 0, agentCommissionPaid: 0, agentCommissionAccrued: 0, cardRefundCredits: 0, cardSalesDebits: 0, withdrawalHolds: 0, walletLedgerCredits: 0, walletLedgerDebits: 0 });
   totals.walletLedgerNet = Math.round((totals.walletLedgerCredits - totals.walletLedgerDebits) * 100) / 100;
   totals.netServiceFeeAfterReferralBonuses = Math.round((totals.serviceFee - totals.referralBonuses) * 100) / 100;
   totals.netServiceFeeAfterReferralBonusesAndAgentCommission = Math.round((totals.serviceFee - totals.referralBonuses - totals.agentCommissionAccrued) * 100) / 100;
@@ -1661,6 +1661,8 @@ var BingoRoom = class {
     if (isDemoMoneyRouteBlocked(demoMode, url.pathname)) {
       return json({ error: "ይህ የገንዘብ አገልግሎት ገና አልተፈቀደም።", demoMode: true }, 403);
     }
+    const bannedPlayers = await this.state.storage.get("bannedPlayers") || {};
+    if (bannedPlayers[userId] && userId !== this.adminId()) return json({ error: "የBINGO PRO መለያዎ በAdmin ታግዷል።" }, 403);
     if (method === "GET" && url.pathname === "/agent-customers") {
       const agents = await this.state.storage.get("agents") || {};
       if (!agents[userId]?.active) return json({ error: "Active agent access required." }, 403);
@@ -2375,8 +2377,6 @@ var BingoRoom = class {
       }
       return json({ ok: true, playerId: targetId, banned: action === "ban", ban: bans[targetId] || null });
     }
-    const bannedPlayers = await this.state.storage.get("bannedPlayers") || {};
-    if (bannedPlayers[userId] && userId !== this.adminId()) return json({ error: "የBINGO PRO መለያዎ በAdmin ታግዷል።" }, 403);
     if (method === "GET" && url.pathname === "/admin-history") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       return json({
@@ -2536,6 +2536,19 @@ var BingoRoom = class {
         ok: true,
         winnersHistory: allWinners.filter(w => String(w.playerId) === userId)
       });
+    }
+    if (url.pathname === "/admin-ledger-closes" && method === "GET") {
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
+      const archives = await this.state.storage.list({ prefix: "platformLedgerDailyClose:" });
+      const closes = [...archives.values()]
+        .filter(item => item && typeof item === "object" && item.date)
+        .map(item => ({
+          date: item.date, closedAt: item.closedAt, closedBy: item.closedBy,
+          entryCount: item.entryCount, totals: item.totals,
+          closingWallet: item.closingWallet
+        }))
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      return json({ ok: true, closes });
     }
     if (method !== "POST") {
       return json({ error: "Method not allowed" }, 405);
@@ -2802,19 +2815,6 @@ var BingoRoom = class {
         return { ok: true, alreadyClosed: false, snapshot };
       });
       return json(result, 200);
-    }
-    if (url.pathname === "/admin-ledger-closes" && method === "GET") {
-      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
-      const archives = await this.state.storage.list({ prefix: "platformLedgerDailyClose:" });
-      const closes = [...archives.values()]
-        .filter(item => item && typeof item === "object" && item.date)
-        .map(item => ({
-          date: item.date, closedAt: item.closedAt, closedBy: item.closedBy,
-          entryCount: item.entryCount, totals: item.totals,
-          closingWallet: item.closingWallet
-        }))
-        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
-      return json({ ok: true, closes });
     }
     if (url.pathname === "/admin-platform-ledger") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
@@ -3463,6 +3463,9 @@ var BingoRoom = class {
     if (url.pathname === "/join") {
       const result = await this.state.storage.transaction(async (txn) => {
         const g = await this.gameInTransaction(txn);
+        if (g.phase === "countdown" && Date.now() >= Number(g.countdownEndsAt || 0)) {
+          return { error: "Card selection is closed.", status: 409 };
+        }
         const plan = prepareCardJoin(body.cardIds, Object.keys(g.cards).filter(card => g.cards[card] === userId), g.cards, g.phase, userId);
         if (plan.error) return plan;
         const { newCards, charge } = plan;
