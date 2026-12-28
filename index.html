@@ -2642,6 +2642,8 @@ function renderAdminActivity(){
   const reviewer=x.reviewerName||x.adminName||x.reviewerId||x.adminId||"—";
   return '<div class="notice"><b>'+escapeHtml(labels[x.action]||x.action||"Admin ተግባር")+'</b><br>ውሳኔ የሰጠው: '+escapeHtml(reviewer)+(x.reviewerRole?' · '+escapeHtml(x.reviewerRole):"")+' · '+new Date(Number(x.at)||0).toLocaleString()+(x.targetPlayerId?'<br>ተጫዋች ID: '+escapeHtml(x.targetPlayerId):"")+(x.requestId?'<br>የጥያቄ መለያ: <code>'+escapeHtml(x.requestId)+'</code>':"")+(x.method?'<br>የክፍያ ዘዴ: '+escapeHtml(x.method):"")+(x.amount!=null?'<br>መጠን: '+Number(x.amount).toFixed(2)+' ብር':"")+(x.assignedAgentName||x.assignedAgentId?'<br>የተመደበ Agent: '+escapeHtml(x.assignedAgentName||x.assignedAgentId):"")+(x.roundId?'<br>ዙር: '+escapeHtml(x.roundId):"")+(x.reason?'<br>ምክንያት: '+escapeHtml(x.reason):"")+(x.note?'<br>'+escapeHtml(x.note):"")+'</div>';
  }).join(""):"ለዚህ ፍለጋ የሚስማማ መዝገብ የለም።";
+ const activityList=$("adminActivityList");
+ if(activityList){activityList.style.maxHeight=rows.length>3?"270px":"";activityList.style.overflowY=rows.length>3?"auto":"";activityList.style.overflowX="hidden";activityList.classList.toggle("history-scroll",rows.length>3);activityList.classList.toggle("has-many",rows.length>3);}
 }
 function adminActivityExportRows(){
  const rows=getFilteredAdminActivity();
