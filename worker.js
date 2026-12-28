@@ -1099,7 +1099,7 @@ var worker_default = {
             reference.length < 4 || !["image/jpeg", "image/png", "image/webp"].includes(mime) ||
             !encoded || encoded.length > 8 * 1024 * 1024 || encoded.length % 4 !== 0 ||
             !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
-          return json({ error: "ስም፣ ስልክ፣ ቢያንስ 40 ብር፣ Transaction ID እና ትክክለኛ ፎቶ ያስገቡ።" }, 400);
+          return json({ error: "ስም፣ ስልክ፣ ቢያንስ 40 ብር እና ትክክለኛ የክፍያ ስክሪንሹት ያስገቡ።" }, 400);
         }
         // Validate the actual decoded file signature; MIME and Base64 syntax alone are not trustworthy.
         let imageBytes;
