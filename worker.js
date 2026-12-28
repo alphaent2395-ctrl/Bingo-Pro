@@ -1064,8 +1064,7 @@ var worker_default = {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             chat_id: chatId, text: reply, reply_markup: {
-              inline_keyboard: [[{ text: "🎮 ZEMA ክፈት", web_app: { url: target } }]],
-              ...keyboard
+              inline_keyboard: [[{ text: "🎮 ZEMA ክፈት", web_app: { url: target } }]]
             }
           })
         });
