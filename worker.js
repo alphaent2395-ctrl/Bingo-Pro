@@ -1015,6 +1015,50 @@ var worker_default = {
       });
     }
     const url = new URL(request.url);
+    // Telegram webhook: accept updates only when Telegram's secret header matches.
+    if (url.pathname === "/telegram-webhook") {
+      if (request.method !== "POST" || !env.TELEGRAM_WEBHOOK_SECRET ||
+          request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.TELEGRAM_WEBHOOK_SECRET) {
+        return new Response("Unauthorized", { status: 401 });
+      }
+      let update;
+      try { update = await request.json(); } catch { return new Response("Bad Request", { status: 400 }); }
+      const message = update?.message;
+      const chatId = message?.chat?.id;
+      const command = String(message?.text || "").trim().split(/\\s+/, 1)[0].split("@")[0].toLowerCase();
+      if (chatId && ["/start", "/help"].includes(command)) {
+        const welcome = command === "/start"
+          ? "እንኳን ወደ ZEMA ONLINE BINGO በደህና መጡ! 🎉\\n\\nጨዋታውን ለመክፈት ከታች ያለውን ቁልፍ ይጫኑ።"
+          : "ZEMA ONLINE BINGO 🎱\\n\\nጨዋታውን ለመክፈት ከታች ያለውን ቁልፍ ይጫኑ።";
+        await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chatId, text: welcome,
+            reply_markup: { inline_keyboard: [[{ text: "🎮 ZEMA ONLINE BINGO ክፈት", web_app: { url: "https://alphaent2395-ctrl.github.io/Bingo-Pro/" } }]] }
+          })
+        });
+      }
+      return new Response("OK");
+    }
+    // One-time webhook registration, authorized by the separate webhook secret.
+    if (url.pathname === "/telegram-webhook-setup") {
+      if (request.method !== "GET" || !env.TELEGRAM_WEBHOOK_SECRET ||
+          url.searchParams.get("key") !== env.TELEGRAM_WEBHOOK_SECRET) {
+        return new Response("Unauthorized", { status: 401 });
+      }
+      const result = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/setWebhook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url: "https://alpha-bingo-server.alphaent2395.workers.dev/telegram-webhook",
+          secret_token: env.TELEGRAM_WEBHOOK_SECRET,
+          allowed_updates: ["message"]
+        })
+      });
+      const data = await result.json();
+      return json({ ok: Boolean(data.ok), description: data.description || "Webhook registration response" }, data.ok ? 200 : 502);
+    }
     if (![
       "/public-history",
       "/register",
