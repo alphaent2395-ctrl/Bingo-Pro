@@ -1025,17 +1025,48 @@ var worker_default = {
       try { update = await request.json(); } catch { return new Response("Bad Request", { status: 400 }); }
       const message = update?.message;
       const chatId = message?.chat?.id;
-      const command = String(message?.text || "").trim().split(/\\s+/, 1)[0].split("@")[0].toLowerCase();
-      if (chatId && ["/start", "/help"].includes(command)) {
+      const rawText = String(message?.text || "").trim();
+      const command = rawText.split(/\\s+/, 1)[0].split("@")[0].toLowerCase();
+      const menu = {
+        "🎮 ጨዋታ መክፈቻ": ["home", "🎮 ጨዋታውን ለመክፈት ከታች ይጫኑ።"],
+        "🏆 አሸናፊዎች": ["results", "🏆 የአሸናፊዎችንና የዙር ውጤቶችን ለማየት ZEMA ይክፈቱ።"],
+        "👤 ፕሮፋይል": ["profile", "👤 የተጫዋች ፕሮፋይልዎን ለማየት ይጫኑ።"],
+        "💰 Wallet": ["wallet", "💰 የWallet ገጽን ለመክፈት ይጫኑ።"],
+        "➕ Deposit": ["deposit", "➕ የDeposit ገጽን ለመክፈት ይጫኑ።"],
+        "➖ Withdraw": ["withdraw", "➖ የWithdraw ገጽን ለመክፈት ይጫኑ።"],
+        "👥 ጓደኛ ጋብዝ": ["referral", "👥 የጓደኛ መጋበዣ ሊንክዎን ለማግኘት ይጫኑ።"],
+        "📜 ታሪክ": ["history", "📜 የጨዋታ ታሪክን ለማየት ZEMA ይክፈቱ።"],
+        "❓ እርዳታ": ["help", "❓ እርዳታ፦ በZEMA ውስጥ Wallet፣ ፕሮፋይል እና ጨዋታ ክፍሎችን ይጠቀሙ።"]
+      };
+      const keyboard = {
+        keyboard: [
+          [{ text: "🎮 ጨዋታ መክፈቻ" }, { text: "🏆 አሸናፊዎች" }],
+          [{ text: "👤 ፕሮፋይል" }, { text: "💰 Wallet" }],
+          [{ text: "➕ Deposit" }, { text: "➖ Withdraw" }],
+          [{ text: "👥 ጓደኛ ጋብዝ" }, { text: "📜 ታሪክ" }],
+          [{ text: "❓ እርዳታ" }]
+        ],
+        resize_keyboard: true,
+        is_persistent: true
+      };
+      if (chatId && (command === "/start" || command === "/help")) {
         const welcome = command === "/start"
-          ? "እንኳን ወደ ZEMA ONLINE BINGO በደህና መጡ! 🎉\\n\\nጨዋታውን ለመክፈት ከታች ያለውን ቁልፍ ይጫኑ።"
-          : "ZEMA ONLINE BINGO 🎱\\n\\nጨዋታውን ለመክፈት ከታች ያለውን ቁልፍ ይጫኑ።";
+          ? "እንኳን ወደ ZEMA ONLINE BINGO በደህና መጡ! 🎉\\n\\nከታች ካሉት አዝራሮች የሚፈልጉትን ይምረጡ።"
+          : "ZEMA ONLINE BINGO 🎱\\n\\nከታች ያለውን Menu ይጠቀሙ።";
         await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: chatId, text: welcome, reply_markup: keyboard })
+        });
+      } else if (chatId && menu[rawText]) {
+        const [section, reply] = menu[rawText];
+        const target = "https://alphaent2395-ctrl.github.io/Bingo-Pro/?section=" + encodeURIComponent(section);
+        await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
+          method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            chat_id: chatId, text: welcome,
-            reply_markup: { inline_keyboard: [[{ text: "🎮 ZEMA ONLINE BINGO ክፈት", web_app: { url: "https://alphaent2395-ctrl.github.io/Bingo-Pro/" } }]] }
+            chat_id: chatId, text: reply, reply_markup: {
+              inline_keyboard: [[{ text: "🎮 ZEMA ክፈት", web_app: { url: target } }]],
+              ...keyboard
+            }
           })
         });
       }
