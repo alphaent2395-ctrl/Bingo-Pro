@@ -4051,6 +4051,21 @@ async function refreshWalletView(){
   }
 }
 $("walletRefresh")?.addEventListener("click",refreshWalletView);
+async function detectAgentAccess(){
+  const button=document.querySelector('#bottomNav button[data-tab="agent"]');
+  window.__bingoIsAgent=false;
+  if(button)button.classList.add("hidden");
+  if(!initData||!user?.id)return false;
+  try{
+    await api("/agent-inbox");
+    window.__bingoIsAgent=true;
+    if(button)button.classList.remove("hidden");
+    return true;
+  }catch(error){
+    // Non-agents are expected to receive 403; keep the Agent tab hidden.
+    return false;
+  }
+}
 function showTab(tab){
   if(tab==="agent"&&!window.__bingoIsAgent){showTab("home");return;}
   if(tab==="admin" && String(user?.id||"")!==ADMIN_TELEGRAM_ID){
@@ -4273,7 +4288,7 @@ if(!user){say("Telegram Bot ውስጥ ካለው Start ቁልፍ ZEMA ONLINE BING
 try{addCards();}catch(cardError){console.error("Card picker render failed:",cardError);}
 window.addEventListener("load",()=>{try{if(!document.querySelector("#cardGrid .tile"))addCards();}catch(cardError){console.error("Card picker retry failed:",cardError);}});
 setTimeout(()=>{try{if(!document.querySelector("#cardGrid .tile"))addCards();}catch(cardError){console.error("Card picker retry failed:",cardError);}},500);
-refresh();loadWallet();loadMyHistory();loadPublicHistory();registerReferral();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();
+refresh();loadWallet();loadMyHistory();loadPublicHistory();registerReferral();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();void detectAgentAccess();
 setInterval(refresh,2000);
 // Refresh completed-round and personal history while the app stays open.
 setInterval(()=>{
