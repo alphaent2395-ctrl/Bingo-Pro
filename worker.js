@@ -1097,7 +1097,8 @@ var worker_default = {
         if (!fullName || !methodLabel || !/^\+?[0-9][0-9\s-]{7,19}$/.test(phone) ||
             !Number.isFinite(amount) || amount < 40 || amount > 1000000 ||
             reference.length < 4 || !["image/jpeg", "image/png", "image/webp"].includes(mime) ||
-            !encoded || encoded.length > 8 * 1024 * 1024) {
+            !encoded || encoded.length > 8 * 1024 * 1024 || encoded.length % 4 !== 0 ||
+            !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
           return json({ error: "ስም፣ ስልክ፣ ቢያንስ 40 ብር፣ Transaction ID እና ትክክለኛ ፎቶ ያስገቡ።" }, 400);
         }
         // Persist first so a Telegram outage cannot hide a submitted request from Admin.
@@ -2429,6 +2430,7 @@ var BingoRoom = class {
       const image = String(body.proofImageBase64 || "");
       const mime = String(body.proofMime || "");
       if (!methodName || !normalizedReference || !image || image.length > 8 * 1024 * 1024 ||
+          image.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image) ||
           !["image/jpeg", "image/png", "image/webp"].includes(mime)) {
         return json({ error: "Invalid deposit proof attachment." }, 400);
       }
