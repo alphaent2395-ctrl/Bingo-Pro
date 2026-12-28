@@ -1053,8 +1053,8 @@ var worker_default = {
         const startPayload = rawText.split(/\\s+/, 2)[1] || "";
         const referralPayload = /^ref_[0-9]{1,32}$/.test(startPayload) ? startPayload : "";
         const welcome = command === "/start"
-          ? "እንኳን ወደ ZEMA ONLINE BINGO በደህና መጡ! 🎉\\n\\nከታች ካሉት አዝራሮች የሚፈልጉትን ይምረጡ።"
-          : "ZEMA ONLINE BINGO 🎱\\n\\nከታች ያለውን Menu ይጠቀሙ።";
+          ? "እንኳን ወደ ZEMA ONLINE BINGO በደህና መጡ! 🎉\n\nከታች ካሉት አዝራሮች የሚፈልጉትን ይምረጡ።"
+          : "ZEMA ONLINE BINGO 🎱\n\nከታች ያለውን Menu ይጠቀሙ።";
         const welcomeMarkup = referralPayload ? {
           inline_keyboard: [[{ text: "🎮 ZEMA ይቀላቀሉ", web_app: { url: "https://alphaent2395-ctrl.github.io/Bingo-Pro/?startapp=" + encodeURIComponent(referralPayload) } }]]
         } : keyboard;
@@ -1066,7 +1066,7 @@ var worker_default = {
         const [section, reply] = menu[rawText];
         if (section === "referral") {
           const referralLink = "https://t.me/ZemaOnlineBingoBot?start=ref_" + encodeURIComponent(String(chatId));
-          const referralText = "🎉 ጋብዝ & አግኝ!\\n\\nጓደኞችዎን ይጋብዙ እና ለእያንዳንዱ አዲስ ተመዝጋቢ ጓደኛ 20 ብር የPlay Wallet ስጦታ ያግኙ!\\n\\nየእርስዎ መጋበዣ ሊንክ፦\\n" + referralLink + "\\n\\nማስታወሻ፦ ሽልማቱ በአዲስ ተጠቃሚ ምዝገባ እና ማረጋገጫ ላይ ይመሰረታል። የPlay Wallet ሂሳብ በአሁኑ ጊዜ ሙከራዊ ነው።";
+          const referralText = "🎉 ጋብዝ & አግኝ!\n\nጓደኞችዎን ይጋብዙ እና ለእያንዳንዱ አዲስ ተመዝጋቢ ጓደኛ 20 ብር የPlay Wallet ስጦታ ያግኙ!\n\nየእርስዎ መጋበዣ ሊንክ፦\n" + referralLink + "\n\nማስታወሻ፦ ሽልማቱ በአዲስ ተጠቃሚ ምዝገባ እና ማረጋገጫ ላይ ይመሰረታል። የPlay Wallet ሂሳብ በአሁኑ ጊዜ ሙከራዊ ነው።";
           await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ chat_id: chatId, text: referralText, link_preview_options: { is_disabled: false } })
@@ -1300,7 +1300,7 @@ var worker_default = {
       } catch (roomError) {
         console.error("BINGO_ROOM_FETCH_FAILED", url.pathname, roomError);
         const diagnostic = String(roomError?.message || roomError || "Unknown Durable Object error")
-          .replace(/[\\r\\n\\t]/g, " ")
+          .replace(/[\\r\n\\t]/g, " ")
           .slice(0, 180);
         return json({
           error: "የጨዋታ አገልጋይ ለጊዜው ምላሽ አልሰጠም። እንደገና ይሞክሩ።",
