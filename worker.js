@@ -1059,15 +1059,24 @@ var worker_default = {
         });
       } else if (chatId && menu[rawText]) {
         const [section, reply] = menu[rawText];
-        const target = "https://alphaent2395-ctrl.github.io/Bingo-Pro/?section=" + encodeURIComponent(section);
-        await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: chatId, text: reply, reply_markup: {
-              inline_keyboard: [[{ text: "🎮 ZEMA ክፈት", web_app: { url: target } }]]
-            }
-          })
-        });
+        if (section === "referral") {
+          const referralLink = "https://t.me/ZemaOnlineBingoBot?start=ref_" + encodeURIComponent(String(chatId));
+          const referralText = "🎉 ጋብዝ & አግኝ!\\n\\nጓደኞችዎን ይጋብዙ እና ለእያንዳንዱ አዲስ ተመዝጋቢ ጓደኛ 20 ብር የPlay Wallet ስጦታ ያግኙ!\\n\\nየእርስዎ መጋበዣ ሊንክ፦\\n" + referralLink + "\\n\\nማስታወሻ፦ ሽልማቱ በአዲስ ተጠቃሚ ምዝገባ እና ማረጋገጫ ላይ ይመሰረታል። የPlay Wallet ሂሳብ በአሁኑ ጊዜ ሙከራዊ ነው።";
+          await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ chat_id: chatId, text: referralText, disable_web_page_preview: true })
+          });
+        } else {
+          const target = "https://alphaent2395-ctrl.github.io/Bingo-Pro/?section=" + encodeURIComponent(section);
+          await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: chatId, text: reply, reply_markup: {
+                inline_keyboard: [[{ text: "🎮 ZEMA ክፈት", web_app: { url: target } }]]
+              }
+            })
+          });
+        }
       }
       return new Response("OK");
     }
