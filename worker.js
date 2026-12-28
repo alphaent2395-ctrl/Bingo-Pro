@@ -800,6 +800,10 @@ async function appendPlatformLedger(txn, item) {
       if (entry.requestId) await txn.put("platformLedgerIndex:request:" + String(entry.requestId) + ":" + String(entry.type), true);
       await txn.put(platformLedgerRecordKey(entry, true), entry);
     }
+    // Remove legacy monthly array values only after every entry has a sharded durable key.
+    for (const [legacyKey, value] of archiveMap.entries()) {
+      if (Array.isArray(value)) await txn.delete(legacyKey);
+    }
     if (Array.isArray(legacyRecent) && legacyRecent.length) await txn.delete("platformLedger");
     await txn.put("platformLedgerArchiveBackfilled", true);
   }
