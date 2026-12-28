@@ -2443,6 +2443,8 @@ var BingoRoom = class {
         );
         if (index < 0) return null;
         const current = requests[index];
+        // Preserve the first submitted screenshot; later retries must not silently replace evidence.
+        if (current.proof?.imageDataUrl) return { error: "Deposit proof is already attached to this pending request." };
         requests[index] = {
           ...current,
           proof: {
@@ -2455,9 +2457,10 @@ var BingoRoom = class {
           }
         };
         await txn.put("depositRequests", requests);
-        return current.id;
+        return { requestId: current.id };
       });
-      return json(updated ? { ok: true, requestId: updated } : { error: "Matching pending deposit request not found." }, updated ? 200 : 404);
+      if (updated?.error) return json({ error: updated.error }, 409);
+      return json(updated?.requestId ? { ok: true, requestId: updated.requestId } : { error: "Matching pending deposit request not found." }, updated?.requestId ? 200 : 404);
     }
     if (method === "POST" && url.pathname === "/deposit-proof-message") {
       const requestId = String(body.requestId || "");
