@@ -129,7 +129,8 @@ test("agent cannot approve a deposit belonging to another agent's customer", asy
     body: JSON.stringify({ id: "dep-other", decision: "accept" })
   }));
   assert.equal(response.status, 409);
-  assert.equal(mock.data.get("wallet:87654321").balance, 0);
+  assert.equal(mock.data.has("wallet:87654321"), false);
+  assert.equal(mock.data.get("wallets")["87654321"].balance, 0);
   assert.equal(mock.data.get("depositRequests")[0].status, "pending");
 });
 
@@ -188,7 +189,8 @@ test("agent cannot review another agent's withdrawal request", async () => {
   }));
   assert.equal(response.status, 409);
   assert.equal(mock.data.get("withdrawalRequests")[0].status, "pending");
-  assert.equal(mock.data.get("wallet:87654321").balance, 75);
+  assert.equal(mock.data.has("wallet:87654321"), false);
+  assert.equal(mock.data.get("wallets")["87654321"].balance, 75);
 });
 
 test("rejecting an assigned customer's withdrawal refunds once and records the reviewer", async () => {
