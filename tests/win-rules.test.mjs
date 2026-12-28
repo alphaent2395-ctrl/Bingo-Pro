@@ -24,7 +24,7 @@ test("Configured line mode accepts a second line", () => assert.equal(evaluateWi
 import { prepareCardJoin, calculatePrizePayouts } from "../worker.js";
 
 test("join rejects missing, invalid, and out-of-range card IDs", () => {
-  for (const ids of [[], [0], [601], [1.5], ["not-a-card"]]) {
+  for (const ids of [[], [0], [1001], [1.5], ["not-a-card"]]) {
     assert.equal(prepareCardJoin(ids, [], {}, "waiting", "p1").status, 400);
   }
 });
@@ -33,9 +33,9 @@ test("join deduplicates IDs and charges only newly owned cards", () => {
   assert.deepEqual(result.newCards, [3]);
   assert.equal(result.charge, 10);
 });
-test("join enforces four-card maximum including existing cards", () => {
-  const result = prepareCardJoin([4, 5], [1, 2, 3], { "1": "p1", "2": "p1", "3": "p1" }, "countdown", "p1");
-  assert.match(result.error, /maximum of 4 cards/);
+test("join enforces eight-card maximum including existing cards", () => {
+  const result = prepareCardJoin([8, 9], [1, 2, 3, 4, 5, 6, 7], { "1": "p1", "2": "p1", "3": "p1", "4": "p1", "5": "p1", "6": "p1", "7": "p1" }, "countdown", "p1");
+  assert.match(result.error, /maximum of 8 cards/);
   assert.equal(result.status, 409);
 });
 test("join refuses a card owned by another player", () => {
@@ -127,18 +127,18 @@ test("join allows adding another card during countdown and charges only the new 
   assert.equal(result.charge, 10);
 });
 
-test("join allows a player to add cards up to exactly four during countdown", () => {
-  const result = prepareCardJoin([4], [1, 2, 3], {
-    "1": "p1", "2": "p1", "3": "p1"
+test("join allows a player to add cards up to exactly eight during countdown", () => {
+  const result = prepareCardJoin([8], [1, 2, 3, 4, 5, 6, 7], {
+    "1": "p1", "2": "p1", "3": "p1", "4": "p1", "5": "p1", "6": "p1", "7": "p1"
   }, "countdown", "p1");
   assert.equal(result.error, undefined);
-  assert.deepEqual(result.newCards, [4]);
+  assert.deepEqual(result.newCards, [8]);
   assert.equal(result.charge, 10);
 });
 
-test("join prevents adding a fifth card during countdown", () => {
-  const result = prepareCardJoin([5], [1, 2, 3, 4], {
-    "1": "p1", "2": "p1", "3": "p1", "4": "p1"
+test("join prevents adding a ninth card during countdown", () => {
+  const result = prepareCardJoin([9], [1, 2, 3, 4, 5, 6, 7, 8], {
+    "1": "p1", "2": "p1", "3": "p1", "4": "p1", "5": "p1", "6": "p1", "7": "p1", "8": "p1"
   }, "countdown", "p1");
   assert.equal(result.status, 409);
   assert.match(result.error, /maximum of 4 cards/);
@@ -277,8 +277,8 @@ function frontendWinnerCardGrid(id) {
   return grid;
 }
 
-test("winner spotlight card numbers exactly match the server card for all 600 cards", () => {
-  for (let id = 1; id <= 600; id++) {
+test("winner spotlight card numbers exactly match the server card for all 1000 cards", () => {
+  for (let id = 1; id <= 1000; id++) {
     assert.deepEqual(frontendWinnerCardGrid(id), makeCardGrid(id), `winner card #${id} must match server card`);
   }
 });
