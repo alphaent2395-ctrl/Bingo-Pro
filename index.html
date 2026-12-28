@@ -2188,7 +2188,7 @@ function getWinners(){
   if(Array.isArray(game.winners)&&game.winners.length)return game.winners;
   return game.winner?[game.winner]:[];
 }
-function getReferralLink(){return user?.id?"https://t.me/AlphaBingoProBot?startapp=ref_"+encodeURIComponent(user.id):"";}
+function getReferralLink(){return user?.id?"https://t.me/AlphaBingoProBot/ZemaOnlineBingo?startapp=ref_"+encodeURIComponent(user.id):"";}
 async function loadReferralStats(){
   try{const d=await api("/referrals");$("referralCount").textContent=String(d.count||0);$("referralReward").textContent=Number(d.reward||0).toFixed(2)+" ብር";const rows=Array.isArray(d.referrals)?d.referrals:[];$("referralHistory").classList.toggle("has-many",rows.length>3);$("referralHistory").innerHTML=rows.length?rows.map(r=>{const dt=r.registeredAt?new Date(r.registeredAt).toLocaleString():"—";return '<div class="notice" style="margin:7px 0;border:1px solid #385a82;border-radius:12px;padding:10px"><b style="color:#ffdf8a">+'+escapeHtml(Number(r.reward||20).toFixed(2))+' ብር</b><br>ተጋባዥ፦ '+escapeHtml(r.invitee||"••••")+'<br>የተመዘገበበት፦ '+escapeHtml(dt)+'</div>';}).join(""):"ገና ማንም አልተመዘገበም።";}
   catch(e){$("referralMessage").textContent="የመጋበዣ መረጃ አልተጫነም።";}
