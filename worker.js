@@ -1101,6 +1101,20 @@ var worker_default = {
             !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
           return json({ error: "ስም፣ ስልክ፣ ቢያንስ 40 ብር፣ Transaction ID እና ትክክለኛ ፎቶ ያስገቡ።" }, 400);
         }
+        // Validate the actual decoded file signature; MIME and Base64 syntax alone are not trustworthy.
+        let imageBytes;
+        try { imageBytes = atob(encoded); }
+        catch { return json({ error: "የፎቶ ፋይሉ ቅርጽ ትክክል አይደለም።" }, 400); }
+        const byte = index => imageBytes.charCodeAt(index);
+        const isJpeg = mime === "image/jpeg" && imageBytes.length >= 3 &&
+          byte(0) === 0xff && byte(1) === 0xd8 && byte(2) === 0xff;
+        const isPng = mime === "image/png" && imageBytes.length >= 8 &&
+          [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((v, i) => byte(i) === v);
+        const isWebp = mime === "image/webp" && imageBytes.length >= 12 &&
+          imageBytes.slice(0, 4) === "RIFF" && imageBytes.slice(8, 12) === "WEBP";
+        if (!isJpeg && !isPng && !isWebp) {
+          return json({ error: "የፎቶው ይዘት ከተመረጠው JPG/PNG/WEBP አይነት ጋር አይዛመድም።" }, 400);
+        }
         // Persist first so a Telegram outage cannot hide a submitted request from Admin.
         const roomId = env.BINGO_ROOM.idFromName("bingo-pro-demo-room");
         const internalHeaders = new Headers({
