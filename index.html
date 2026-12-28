@@ -1848,6 +1848,8 @@ body.game-live #gamePage .flash-ball.pool-call-o{background:radial-gradient(circ
 </div>
 <button type="button" class="wallet-history-heading" id="toggleWalletHistory" aria-expanded="false" aria-controls="demoTransactions">RECENT HISTORY (የቅርብ ግብይቶች) <span id="walletHistoryChevron" aria-hidden="true">⌄</span></button>
 <div id="demoTransactions" class="wallet-history-panel" hidden>ገና ግብይት የለም።</div>
+<div class="wallet-history-heading" style="margin-top:12px">DEPOSIT REQUEST HISTORY (የDeposit ጥያቄ ታሪክ)</div>
+<div id="myDepositRequests" class="wallet-history-panel">ጥያቄዎችን በመጫን ላይ...</div>
 </section>
 <section class="panel tab-page hidden" id="depositPage">
 <div class="deposit-heading"><div class="row" style="align-items:center;gap:10px"><button type="button" class="secondary" id="backFromDeposit">← ወደ Wallet ተመለስ</button><h2 style="margin:0">💳 DEPOSIT</h2></div><button type="button" id="closeDeposit" class="deposit-close" aria-label="Close deposit" title="Close">×</button></div>
@@ -3135,6 +3137,21 @@ async function loadWallet(){
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="✓ የመጨረሻ ማደሻ፦ "+new Date().toLocaleTimeString();
     const depositTotal=(Array.isArray(data.requests)?data.requests:[]).filter(r=>["accepted","approved","paid"].includes(String(r.status||"").toLowerCase())).reduce((n,r)=>n+Number(r.amount||0),0);
     const withdrawalTotal=(Array.isArray(data.withdrawals)?data.withdrawals:[]).filter(r=>["pending","accepted","approved","approved_pending_payout","paid"].includes(String(r.status||"").toLowerCase())).reduce((n,r)=>n+Number(r.amount||0),0);
+    const depositRequests=Array.isArray(data.requests)?data.requests:[];
+    const depositStatus={pending:"በAdmin ግምገማ ላይ",accepted:"ተፈቅዷል · Wallet ተዘምኗል",approved:"ተፈቅዷል",rejected:"ተከልክሏል",paid:"ተከፍሏል"};
+    const depositMethod={"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"};
+    const depositPanel=$("myDepositRequests");
+    if(depositPanel){
+      const stamp=v=>{const d=new Date(Number(v||0));return !v||Number.isNaN(d.getTime())?"—":d.toLocaleString();};
+      const sorted=[...depositRequests].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+      depositPanel.innerHTML=sorted.length?sorted.map(r=>{
+        const status=String(r.status||"pending").toLowerCase();
+        const reviewer=r.reviewedBy?'<div class="muted" style="font-size:12px">የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+(r.reviewedAt?' · '+escapeHtml(stamp(r.reviewedAt)):"")+'</div>':"";
+        const reason=status==="rejected"&&r.reviewReason?'<div class="notice" style="margin-top:6px"><b>የመከልከያ ምክንያት:</b> '+escapeHtml(r.reviewReason)+'</div>':"";
+        return '<div class="notice" style="margin:0 0 8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(depositMethod[r.method]||r.method||"Deposit")+'</b><b>'+escapeHtml(Number(r.amount||0).toFixed(2))+' ብር</b></div><b>ሁኔታ: '+escapeHtml(depositStatus[status]||status)+'</b><div class="muted" style="font-size:12px">Reference: '+escapeHtml(r.reference||"—")+'</div>'+reviewer+reason+'<div class="muted" style="font-size:11px">'+escapeHtml(stamp(r.createdAt))+'</div></div>';
+      }).join(""):"የDeposit ጥያቄ ታሪክ የለም።";
+      depositPanel.classList.toggle("has-many",sorted.length>3);
+    }
     if($("Income"))$("Income").textContent=depositTotal.toFixed(2)+" ብር";
     if($("Expense"))$("Expense").textContent=withdrawalTotal.toFixed(2)+" ብር";
     const transactions=$("demoTransactions");
