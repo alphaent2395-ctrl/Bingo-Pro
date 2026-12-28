@@ -1050,18 +1050,22 @@ var worker_default = {
         resize_keyboard: true,
         is_persistent: true
       };
-      if (chatId && (command === "/start" || command === "/help")) {
-        const startPayload = rawText.split(/\\s+/, 2)[1] || "";
-        const referralPayload = /^ref_[0-9]{1,32}$/.test(startPayload) ? startPayload : "";
-        const welcome = command === "/start"
-          ? "እንኳን ወደ ZEMA ONLINE BINGO በደህና መጡ! 🎉\n\nከታች ካሉት አዝራሮች የሚፈልጉትን ይምረጡ።"
-          : "ZEMA ONLINE BINGO 🎱\n\nከታች ያለውን Menu ይጠቀሙ።";
-        const welcomeMarkup = referralPayload ? {
-          inline_keyboard: [[{ text: "🎮 ZEMA ይቀላቀሉ", web_app: { url: "https://alphaent2395-ctrl.github.io/Bingo-Pro/?startapp=" + encodeURIComponent(referralPayload) } }]]
-        } : keyboard;
+      if (chatId && command === "/start") {
         await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ chat_id: chatId, text: welcome, reply_markup: welcomeMarkup })
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: "እንኳን ወደ ZEMA ONLINE BINGO በደህና መጡ! 🎉\\n\\n👤 ፕሮፋይልዎን ለማሳየትና ምዝገባውን ለመቀጠል ስልክ ቁጥርዎን በTelegram በኩል ያጋሩ።",
+            reply_markup: {
+              keyboard: [[{ text: "📱 ስልክ ቁጥሬን አጋራ", request_contact: true }]],
+              resize_keyboard: true, one_time_keyboard: true
+            }
+          })
+        });
+      } else if (chatId && command === "/help") {
+        await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: chatId, text: "ZEMA ONLINE BINGO 🎱\\n\\nከታች ያለውን Menu ይጠቀሙ።", reply_markup: keyboard })
         });
       } else if (chatId && message?.contact) {
         const contact = message.contact;
@@ -1087,7 +1091,9 @@ var worker_default = {
                 "\nTelegram Username፦ " + username +
                 "\nስልክ ቁጥር፦ " + String(contact.phone_number || "—") +
                 "\nTelegram ID፦ " + senderId,
-              reply_markup: keyboard
+              reply_markup: {
+                inline_keyboard: [[{ text: "🎮 ZEMA ክፈት", web_app: { url: "https://alphaent2395-ctrl.github.io/Bingo-Pro/" } }]]
+              }
             })
           });
         }
