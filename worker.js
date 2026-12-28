@@ -754,53 +754,60 @@ async function removeLegacyOpeningCredit(txn, wallet, playerId) {
   });
   return true;
 }
+
+async function listPlatformLedgerEntries(storage, prefix = "platformLedgerArchive:") {
+  const entries = [];
+  if (typeof storage.list === "function") {
+    const records = await storage.list({ prefix });
+    for (const value of records.values()) {
+      if (Array.isArray(value)) entries.push(...value);
+      else if (value && typeof value === "object") entries.push(value);
+    }
+  }
+  if (prefix === "platformLedgerArchive:") {
+    const recent = await storage.get("platformLedger") || [];
+    if (Array.isArray(recent)) entries.push(...recent);
+  }
+  return mergePlatformLedgerEntries(entries);
+}
+function platformLedgerRecordKey(item, archive = false) {
+  const createdAt = String(Number(item.createdAt) || Date.now()).padStart(16, "0");
+  const identity = encodeURIComponent(String(item.id || item.requestId || crypto.randomUUID()));
+  const date = new Date(Number(item.createdAt) || Date.now());
+  const month = date.getUTCFullYear() + "-" + String(date.getUTCMonth() + 1).padStart(2, "0");
+  return archive
+    ? "platformLedgerArchive:" + month + ":" + createdAt + ":" + identity
+    : "platformLedgerEntry:" + createdAt + ":" + identity;
+}
 async function appendPlatformLedger(txn, item) {
-  const ledger = await txn.get("platformLedger") || [];
   const idKey = item.id ? "platformLedgerIndex:id:" + String(item.id) : null;
   const requestKey = item.requestId ? "platformLedgerIndex:request:" + String(item.requestId) + ":" + String(item.type) : null;
-  // Durable idempotency keys survive the 5,000-row recent-ledger window.
-  const duplicate = ledger.some(entry =>
-    (item.id && entry.id === item.id) ||
-    (item.requestId && entry.requestId === item.requestId && entry.type === item.type)
-  );
-  if (duplicate || (idKey && await txn.get(idKey)) || (requestKey && await txn.get(requestKey))) return false;
-  const createdAt = Number(item.createdAt) || Date.now();
+  if ((idKey && await txn.get(idKey)) || (requestKey && await txn.get(requestKey))) return false;
   const archiveBackfilled = await txn.get("platformLedgerArchiveBackfilled");
   if (!archiveBackfilled) {
-    // Backfill monthly archives and idempotency keys from all existing archives
-    // plus the recent ledger before recording the new transaction.
-    const monthly = new Map();
+    const legacyRecent = await txn.get("platformLedger") || [];
     const archiveMap = typeof txn.list === "function" ? await txn.list({ prefix: "platformLedgerArchive:" }) : new Map();
-    const existingEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
-    for (const entry of [...existingEntries, ...ledger]) {
+    const existingEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : value && typeof value === "object" ? [value] : []);
+    const seen = new Set();
+    for (const entry of [...existingEntries, ...(Array.isArray(legacyRecent) ? legacyRecent : [])]) {
+      const identity = String(entry.id || entry.requestId || [entry.type, entry.playerId, entry.createdAt, entry.amount].join(":"));
+      if (seen.has(identity)) continue;
+      seen.add(identity);
       if (entry.id) await txn.put("platformLedgerIndex:id:" + String(entry.id), true);
       if (entry.requestId) await txn.put("platformLedgerIndex:request:" + String(entry.requestId) + ":" + String(entry.type), true);
-      const entryTime = Number(entry.createdAt) || Date.now();
-      const date = new Date(entryTime);
-      const key = "platformLedgerArchive:" + date.getUTCFullYear() + "-" + String(date.getUTCMonth() + 1).padStart(2, "0");
-      if (!monthly.has(key)) monthly.set(key, []);
-      monthly.get(key).push(entry);
+      await txn.put(platformLedgerRecordKey(entry, true), entry);
     }
-    for (const [key, entries] of monthly) {
-      const existing = await txn.get(key) || [];
-      const byIdentity = new Map();
-      for (const entry of [...existing, ...entries]) {
-        const identity = entry.id || entry.requestId || [entry.type, entry.playerId, entry.createdAt, entry.amount].join(":");
-        if (!byIdentity.has(identity)) byIdentity.set(identity, entry);
-      }
-      await txn.put(key, [...byIdentity.values()].sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)));
-    }
+    if (Array.isArray(legacyRecent) && legacyRecent.length) await txn.delete("platformLedger");
     await txn.put("platformLedgerArchiveBackfilled", true);
   }
-  ledger.unshift(item);
-  await txn.put("platformLedger", ledger.slice(0, 5000));
+  const createdAt = Number(item.createdAt) || Date.now();
+  item.createdAt = createdAt;
+  if (idKey && await txn.get(idKey)) return false;
+  if (requestKey && await txn.get(requestKey)) return false;
+  await txn.put(platformLedgerRecordKey(item, false), item);
+  await txn.put(platformLedgerRecordKey(item, true), item);
   if (idKey) await txn.put(idKey, true);
   if (requestKey) await txn.put(requestKey, true);
-  const stamp = new Date(createdAt);
-  const archiveKey = "platformLedgerArchive:" + stamp.getUTCFullYear() + "-" + String(stamp.getUTCMonth() + 1).padStart(2, "0");
-  const monthArchive = await txn.get(archiveKey) || [];
-  monthArchive.unshift(item);
-  await txn.put(archiveKey, monthArchive);
   const totals = addPlatformLedgerEntry(await txn.get("platformLedgerTotals"), item);
   await txn.put("platformLedgerTotals", totals);
   return true;
@@ -1453,7 +1460,7 @@ async function buildWithdrawalReconciliationInTransaction(txn, demoMode, adminId
     if (!activityById.has(identity)) activityById.set(identity, entry);
   }
   const activityAudit = reconcileWithdrawalActivityRecords(requests, [...activityById.values()]);
-  const recentLedger = await txn.get("platformLedger") || [];
+  const recentLedger = await listPlatformLedgerEntries(txn, "platformLedgerEntry:");
   const archiveMap = typeof txn.list === "function"
     ? await txn.list({ prefix: "platformLedgerArchive:" })
     : new Map();
@@ -2422,7 +2429,7 @@ var BingoRoom = class {
     if (method === "GET" && url.pathname === "/wallet-history") {
       // Player-scoped, read-only history from the durable monthly ledger archives.
       // Never return another player's records or admin-only ledger metadata.
-      const recentLedger = await this.state.storage.get("platformLedger") || [];
+      const recentLedger = await listPlatformLedgerEntries(this.state.storage, "platformLedgerEntry:");
       const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
       const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
       const entries = mergePlatformLedgerEntries(archivedLedger, recentLedger).flatMap(item => {
@@ -2747,14 +2754,14 @@ var BingoRoom = class {
       const result = await this.state.storage.transaction(async txn => {
         const existing = await txn.get(snapshotKey);
         if (existing) return { ok: true, alreadyClosed: true, snapshot: existing };
-        const recent = await txn.get("platformLedger") || [];
+        const recent = await listPlatformLedgerEntries(txn, "platformLedgerEntry:");
         const first = new Date(from), last = new Date(to);
         const monthKeys = new Set([
           "platformLedgerArchive:" + first.getUTCFullYear() + "-" + String(first.getUTCMonth() + 1).padStart(2, "0"),
           "platformLedgerArchive:" + last.getUTCFullYear() + "-" + String(last.getUTCMonth() + 1).padStart(2, "0")
         ]);
         const archived = [];
-        for (const key of monthKeys) archived.push(...(await txn.get(key) || []));
+        for (const key of monthKeys) archived.push(...await listPlatformLedgerEntries(txn, key + ":"));
         const entries = mergePlatformLedgerEntries(archived, recent)
           .filter(item => Number(item.createdAt) >= from && Number(item.createdAt) <= to);
         const totals = summarizePlatformLedger(entries);
@@ -2801,7 +2808,7 @@ var BingoRoom = class {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       // The admin-only report must retain the recorded platform ledger,
       // regardless of the wallet mode currently selected for player operations.
-      const ledger = await this.state.storage.get("platformLedger") || [];
+      const ledger = await listPlatformLedgerEntries(this.state.storage, "platformLedgerEntry:");
       const from = Number(url.searchParams.get("from"));
       const to = Number(url.searchParams.get("to"));
       let entries = ledger;
@@ -2817,7 +2824,7 @@ var BingoRoom = class {
           cursor.setUTCMonth(cursor.getUTCMonth() + 1);
         }
         const archived = [];
-        for (const key of monthKeys) archived.push(...(await this.state.storage.get(key) || []));
+        for (const key of monthKeys) archived.push(...await listPlatformLedgerEntries(this.state.storage, key + ":"));
         const byId = new Map();
         for (const item of [...archived, ...ledger]) {
           const itemTime = Number(item.createdAt) || 0;
@@ -2925,7 +2932,7 @@ var BingoRoom = class {
       const requests = await this.state.storage.get("depositRequests") || [];
       const walletStoreKey = demoMode ? "demoWallets" : "wallets";
       const wallets = await loadWalletMap(this.state.storage, walletStoreKey);
-      const recentLedger = await this.state.storage.get("platformLedger") || [];
+      const recentLedger = await listPlatformLedgerEntries(this.state.storage, "platformLedgerEntry:");
       const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
       const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
       const ledger = mergePlatformLedgerEntries(archivedLedger, recentLedger);
