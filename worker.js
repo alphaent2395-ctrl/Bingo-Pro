@@ -1042,7 +1042,7 @@ var worker_default = {
         keyboard: [
           [{ text: "🎮 ጨዋታ መክፈቻ" }, { text: "🏆 አሸናፊዎች" }],
           [{ text: "👤 ፕሮፋይል" }, { text: "💰 Wallet" }],
-          [{ text: "➕ Deposit" }, { text: "➖ Withdraw" }],
+          [{ text: "➕ Deposit", web_app: { url: "https://alphaent2395-ctrl.github.io/Bingo-Pro/?section=deposit" } }, { text: "➖ Withdraw", web_app: { url: "https://alphaent2395-ctrl.github.io/Bingo-Pro/?section=withdraw" } }],
           [{ text: "👥 ጓደኛ ጋብዝ" }, { text: "📜 ታሪክ" }],
           [{ text: "❓ እርዳታ" }]
         ],
