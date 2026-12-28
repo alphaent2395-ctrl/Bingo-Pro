@@ -3490,6 +3490,7 @@ async function loadAdminPlatformLedger(){
       const status=item.status==="matched"?"✓ ተመሳሳይ":item.status==="verified_mismatch"?"⚠ የተረጋገጠ ልዩነት":item.status==="missing_wallet"?"⚠ Wallet የለም":item.status==="no_ledger_history"?"የLedger ታሪክ የለም":"የመነሻ ሂሳብ ይመርምሩ";
       return "<tr><td>"+esc(item.playerId)+"</td><td>"+money(item.walletBalance)+"</td><td>"+money(item.openingBalance)+"</td><td>"+money(item.ledgerNet)+"</td><td>"+money(item.expectedBalance)+"</td><td>"+money(item.difference)+"</td><td>"+Number(item.ledgerEntryCount||0)+"</td><td>"+status+"</td></tr>";
     }).join("")||'<tr><td colspan="8">የማመሳከሪያ መረጃ የለም።</td></tr>';
+    if(reconciliationRows&&reconciliationRows.parentElement){const wrap=reconciliationRows.parentElement;wrap.style.maxHeight=reconciliation.length>3?"270px":"";wrap.style.overflowY=reconciliation.length>3?"auto":"";wrap.style.overflowX="auto";wrap.classList.toggle("history-scroll",reconciliation.length>3);wrap.classList.toggle("has-many",reconciliation.length>3);}
     $("auditWalletCount").textContent=Number(audit.walletCount||0);
     $("auditActiveWalletCount").textContent=Number(audit.activeWalletCount||0);
     $("auditOverlapWalletCount").textContent=Number(audit.overlappingWalletCount||0);
