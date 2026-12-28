@@ -764,7 +764,7 @@ async function listPlatformLedgerEntries(storage, prefix = "platformLedgerArchiv
       else if (value && typeof value === "object") entries.push(value);
     }
   }
-  if (prefix === "platformLedgerArchive:") {
+  if (prefix === "platformLedgerArchive:" || prefix === "platformLedgerEntry:") {
     const recent = await storage.get("platformLedger") || [];
     if (Array.isArray(recent)) entries.push(...recent);
   } else if (prefix.startsWith("platformLedgerArchive:") && prefix.endsWith(":")) {
