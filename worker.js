@@ -1062,9 +1062,49 @@ var worker_default = {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ chat_id: chatId, text: welcome, reply_markup: welcomeMarkup })
         });
+      } else if (chatId && message?.contact) {
+        const contact = message.contact;
+        const senderId = String(message.from?.id || "");
+        const contactOwnerId = String(contact.user_id || "");
+        if (!contactOwnerId || contactOwnerId !== senderId) {
+          await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text: "⚠️ እባክዎ የራስዎን ስልክ ቁጥር ብቻ ያጋሩ።",
+              reply_markup: keyboard
+            })
+          });
+        } else {
+          const fullName = [message.from?.first_name, message.from?.last_name].filter(Boolean).join(" ") || "Telegram Player";
+          const username = message.from?.username ? "@" + message.from.username : "የለም";
+          await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text: "👤 ZEMA ፕሮፋይልዎ\\n\\nስም፦ " + fullName +
+                "\\nTelegram Username፦ " + username +
+                "\\nስልክ ቁጥር፦ " + String(contact.phone_number || "—") +
+                "\\nTelegram ID፦ " + senderId,
+              reply_markup: keyboard
+            })
+          });
+        }
       } else if (chatId && menu[rawText]) {
         const [section, reply] = menu[rawText];
-        if (section === "referral") {
+        if (section === "profile") {
+          await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text: "👤 ፕሮፋይልዎን ለማሳየት ስልክ ቁጥርዎን በTelegram በኩል ያጋሩ።",
+              reply_markup: {
+                keyboard: [[{ text: "📱 ስልክ ቁጥሬን አጋራ", request_contact: true }], [{ text: "❌ ሰርዝ" }],
+                resize_keyboard: true, one_time_keyboard: true
+              }
+            })
+          });
+        } else if (section === "referral") {
           const referralLink = "https://t.me/ZemaOnlineBingoBot?start=ref_" + encodeURIComponent(String(chatId));
           const referralText = "🎉 ጋብዝ & አግኝ!\n\nጓደኞችዎን ይጋብዙ እና ለእያንዳንዱ አዲስ ተመዝጋቢ ጓደኛ 20 ብር የPlay Wallet ስጦታ ያግኙ!\n\nየእርስዎ መጋበዣ ሊንክ፦\n" + referralLink + "";
           await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
