@@ -4267,6 +4267,7 @@ function showWalletSubpage(page){
   if(page==="withdraw"){loadWallet();loadMyWithdrawalRequests();}
   window.scrollTo({top:0,behavior:"smooth"});
 }
+window.showWalletSubpage=showWalletSubpage;
 $("walletDepositJump")?.addEventListener("click",()=>showWalletSubpage("deposit"));
 $("homeDepositPlus")?.addEventListener("click",()=>showWalletSubpage("deposit"));
 $("walletWithdrawJump")?.addEventListener("click",()=>showWalletSubpage("withdraw"));
@@ -4421,7 +4422,11 @@ $("sendChannelAnnouncement")?.addEventListener("click",postChannelAnnouncement);
       if(section==="profile"){window.showTab("profile");return true;}
       if(section==="deposit"||section==="withdraw"){
         window.showTab("wallet");
-        setTimeout(()=>document.getElementById(section==="deposit"?"walletDepositJump":"walletWithdrawJump")?.click(),350);
+        if(typeof window.showWalletSubpage==="function"){
+          window.showWalletSubpage(section);
+        }else{
+          setTimeout(()=>window.showWalletSubpage?.(section),100);
+        }
         return true;
       }
       if(section==="referral"){
