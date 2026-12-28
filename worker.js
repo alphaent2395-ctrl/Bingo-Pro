@@ -801,10 +801,12 @@ async function appendPlatformLedger(txn, item) {
       await txn.put(platformLedgerRecordKey(entry, true), entry);
     }
     // Remove legacy monthly array values only after every entry has a sharded durable key.
-    for (const [legacyKey, value] of archiveMap.entries()) {
-      if (Array.isArray(value)) await txn.delete(legacyKey);
+    if (typeof txn.delete === "function") {
+      for (const [legacyKey, value] of archiveMap.entries()) {
+        if (Array.isArray(value)) await txn.delete(legacyKey);
+      }
+      if (Array.isArray(legacyRecent) && legacyRecent.length) await txn.delete("platformLedger");
     }
-    if (Array.isArray(legacyRecent) && legacyRecent.length) await txn.delete("platformLedger");
     await txn.put("platformLedgerArchiveBackfilled", true);
   }
   const createdAt = Number(item.createdAt) || Date.now();
