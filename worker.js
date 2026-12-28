@@ -496,10 +496,10 @@ __name(checkWin, "checkWin");
 
 function prepareCardJoin(cardIds, ownedCardIds, cardOwners, phase, userId) {
   const ids = Array.isArray(cardIds) ? [...new Set(cardIds.map(Number))] : [];
-  if (!ids.length || ids.some(n => !Number.isInteger(n) || n < 1 || n > 600)) return { error: "Choose one or more valid cards (1–600).", status: 400 };
+  if (!ids.length || ids.some(n => !Number.isInteger(n) || n < 1 || n > 1000)) return { error: "Choose one or more valid cards (1–1000).", status: 400 };
   if (!["waiting", "countdown"].includes(phase)) return { error: "The round has already started.", status: 409 };
   const alreadyOwned = ownedCardIds.map(Number);
-  if (new Set([...alreadyOwned, ...ids]).size > 4) return { error: "You can select a maximum of 4 cards per player.", status: 409 };
+  if (new Set([...alreadyOwned, ...ids]).size > 8) return { error: "You can select a maximum of 8 cards per player.", status: 409 };
   for (const card of ids) {
     const owner = cardOwners[String(card)];
     if (owner && owner !== userId) return { error: `Card ${card} is already taken.`, status: 409 };
