@@ -239,3 +239,12 @@ test("wallet migration preserves legacy data when an invalid wallet record is fo
   assert.match(migration, /if \(migrationComplete && Object\.keys\(legacy\)\.length\)/);
   assert.match(migration, /if \(allLegacyWalletsPresent\) await storage\.delete\(legacyKey\)/);
 });
+
+
+test("ledger archive readers include sharded object records as well as legacy arrays", () => {
+  const archiveObjectReader = 'flatMap(value => Array.isArray(value) ? value : value && typeof value === "object" ? [value] : [])';
+  assert.ok(
+    worker.split(archiveObjectReader).length - 1 >= 7,
+    "all archive readers should accept both legacy arrays and sharded object records"
+  );
+});
