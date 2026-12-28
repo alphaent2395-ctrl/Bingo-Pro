@@ -749,7 +749,7 @@ body.game-live .flash-cell.current{background:linear-gradient(145deg,#fff0bd,#e5
 input,select,textarea{background:#101a13!important;color:#f7f3e8!important;border:1px solid #776842!important}
 
 
-/* Unified Alpha Bingo dark-navy + amber + mint visual system */
+/* Unified ZEMA ONLINE BINGO dark-navy + amber + mint visual system */
 :root{
  --bg:#050a18;--panel:#171f32;--gold:#efa51d;--text:#f4f7ff;--muted:#929db3;--line:#253149;
  --surface:#111a2b;--surface-2:#1c263a;--mint:#38d6a5;--danger:#ef6685;
@@ -2188,7 +2188,7 @@ function getWinners(){
   if(Array.isArray(game.winners)&&game.winners.length)return game.winners;
   return game.winner?[game.winner]:[];
 }
-function getReferralLink(){return user?.id?"https://t.me/AlphaBingoProBot/ZemaOnlineBingo?startapp=ref_"+encodeURIComponent(user.id):"";}
+function getReferralLink(){return user?.id?"https://t.me/ZemaOnlineBingoBot?startapp=ref_"+encodeURIComponent(user.id):"";}
 async function loadReferralStats(){
   try{const d=await api("/referrals");$("referralCount").textContent=String(d.count||0);$("referralReward").textContent=Number(d.reward||0).toFixed(2)+" ብር";const rows=Array.isArray(d.referrals)?d.referrals:[];$("referralHistory").classList.toggle("has-many",rows.length>3);$("referralHistory").innerHTML=rows.length?rows.map(r=>{const dt=r.registeredAt?new Date(r.registeredAt).toLocaleString():"—";return '<div class="notice" style="margin:7px 0;border:1px solid #385a82;border-radius:12px;padding:10px"><b style="color:#ffdf8a">+'+escapeHtml(Number(r.reward||20).toFixed(2))+' ብር</b><br>ተጋባዥ፦ '+escapeHtml(r.invitee||"••••")+'<br>የተመዘገበበት፦ '+escapeHtml(dt)+'</div>';}).join(""):"ገና ማንም አልተመዘገበም።";}
   catch(e){$("referralMessage").textContent="የመጋበዣ መረጃ አልተጫነም።";}
