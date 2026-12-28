@@ -4408,4 +4408,39 @@ async function postChannelAnnouncement(){
 $("sendChannelAnnouncement")?.addEventListener("click",postChannelAnnouncement);
 </script>
 
+
+<script>
+/* Telegram bot menu deep-links: open the requested ZEMA section. */
+(function(){
+  function routeMenuSection(){
+    const section=new URLSearchParams(location.search).get("section");
+    if(!section)return;
+    const go=()=>{
+      if(typeof window.showTab!=="function")return false;
+      if(section==="wallet"){window.showTab("wallet");return true;}
+      if(section==="profile"){window.showTab("profile");return true;}
+      if(section==="deposit"||section==="withdraw"){
+        window.showTab("wallet");
+        setTimeout(()=>document.getElementById(section==="deposit"?"walletDepositJump":"walletWithdrawJump")?.click(),350);
+        return true;
+      }
+      if(section==="referral"){
+        window.showTab("profile");
+        setTimeout(()=>document.getElementById("referralPanel")?.scrollIntoView({behavior:"smooth",block:"start"}),350);
+        return true;
+      }
+      if(section==="results"||section==="history"){
+        window.showTab("home");
+        setTimeout(()=>document.getElementById("homeResultsPage")?.scrollIntoView({behavior:"smooth",block:"start"}),350);
+        return true;
+      }
+      window.showTab("home");return true;
+    };
+    let attempts=0;
+    const timer=setInterval(()=>{attempts++;if(go()||attempts>=20)clearInterval(timer);},250);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",routeMenuSection,{once:true});
+  else routeMenuSection();
+})();
+</script>
 </body></html>
