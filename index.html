@@ -2974,6 +2974,10 @@ async function loadDepositReconciliation(){
   const mismatches=Array.isArray(d.mismatches)?d.mismatches:[];
   summary.textContent=(mismatches.length?"⚠ ማስጠንቀቂያዎች፦ "+mismatches.length:"✓ በተፈተሹት መዝገቦች የሚታይ ልዩነት የለም")+" · የተፈተሹ ጥያቄዎች፦ "+Number(d.checkedRequests||0)+" · Ledger መዝገቦች፦ "+Number(d.ledgerEntriesChecked||0)+" · የቆየ Wallet ታሪክ ያልተያዘላቸው፦ "+Number(d.walletHistoryNotRetained||0)+" · "+new Date(Number(d.checkedAt)||Date.now()).toLocaleString();
   rows.innerHTML=mismatches.length?mismatches.map(x=>'<div class="notice" style="margin:6px 0;border-left:4px solid #d97706"><b>'+escapeHtml(x.issue||"Audit issue")+'</b><br>Request ID: '+escapeHtml(x.requestId||"—")+' · Player ID: '+escapeHtml(x.playerId||"—")+' · Status: '+escapeHtml(x.status||"—")+(x.count!=null?" · Count: "+Number(x.count):"")+'</div>').join(""):'<div class="muted">ምንም የሚታይ ልዩነት የለም።</div>';
+  rows.classList.toggle("history-scroll",mismatches.length>3);
+  rows.classList.toggle("has-many",mismatches.length>3);
+  rows.style.maxHeight=mismatches.length>3?"270px":"";
+  rows.style.overflowY=mismatches.length>3?"auto":"";
  }catch(e){summary.textContent="⚠ Deposit Audit ማረጋገጥ አልተቻለም፦ "+String(e.message||e);}
 }
 $("depositReconciliationRefresh")?.addEventListener("click",loadDepositReconciliation);
