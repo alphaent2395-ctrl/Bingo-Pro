@@ -141,7 +141,7 @@ test("join prevents adding a ninth card during countdown", () => {
     "1": "p1", "2": "p1", "3": "p1", "4": "p1", "5": "p1", "6": "p1", "7": "p1", "8": "p1"
   }, "countdown", "p1");
   assert.equal(result.status, 409);
-  assert.match(result.error, /maximum of 4 cards/);
+  assert.match(result.error, /maximum of 8 cards/);
 });
 
 test("join prevents selecting another player's card during countdown", () => {
