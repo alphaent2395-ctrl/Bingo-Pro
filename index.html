@@ -60,7 +60,8 @@ body.wallet-view .panel{background:linear-gradient(145deg,#102548,#0a1a34);borde
 .wallet-history-heading span{font-size:22px;transition:transform .2s ease}
 .wallet-history-heading[aria-expanded="true"] span{transform:rotate(180deg)}
 .wallet-history-panel{background:#09182f;border:1px solid #29466d;border-radius:28px;padding:18px;min-height:96px;max-height:none;overflow-y:visible;overscroll-behavior:contain;scrollbar-width:thin}.wallet-history-panel.has-many{max-height:270px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-color:#7890b4 #09182f;padding-right:12px}
-.audit-difference-list.has-many{max-height:270px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7890b4 #09182f;padding-right:10px}.audit-difference-list.has-many::-webkit-scrollbar{width:7px}.audit-difference-list.has-many::-webkit-scrollbar-thumb{background:#7890b4;border-radius:8px}.wallet-history-panel.has-many::-webkit-scrollbar{width:7px}.wallet-history-panel.has-many::-webkit-scrollbar-thumb{background:#7890b4;border-radius:8px}
+.audit-difference-list.has-many{max-height:270px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7890b4 #09182f;padding-right:10px}.audit-difference-list.has-many::-webkit-scrollbar{width:7px}.audit-difference-list.has-many::-webkit-scrollbar-thumb{background:#7890b4;border-radius:8px}
+.history-scroll.has-many{max-height:270px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7890b4 #09182f;padding-right:10px}.history-scroll.has-many::-webkit-scrollbar{width:7px}.history-scroll.has-many::-webkit-scrollbar-thumb{background:#7890b4;border-radius:8px}.wallet-history-panel.has-many::-webkit-scrollbar{width:7px}.wallet-history-panel.has-many::-webkit-scrollbar-thumb{background:#7890b4;border-radius:8px}
 #myWithdrawalRequests{max-height:none;overflow-y:visible;overscroll-behavior:contain;scrollbar-width:thin}\n#myWithdrawalRequests.has-many{max-height:390px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:10px}
 .wallet-history-panel[hidden]{display:none}
 #walletPage .wallet-details{margin-top:18px}
@@ -1758,11 +1759,11 @@ body.game-live #gamePage .flash-ball.pool-call-o{background:radial-gradient(circ
 <div class="row"><div class="notice">የጋበዝኳቸው፦ <b id="referralCount">0</b></div><div class="notice">ሽልማት፦ <b id="referralReward">0.00 ብር</b></div></div>
 <input id="referralLink" readonly style="width:100%;margin:8px 0;padding:11px;border-radius:10px;background:#07152c;color:#ffdf8a;border:1px solid #9b7c3d">
 <div class="row"><button id="copyReferralLink" type="button">🔗 ሊንኩን ቅዳ</button><button id="shareReferralLink" class="secondary" type="button">📤 አጋራ</button></div>
-<div id="referralMessage" class="muted" style="margin-top:7px"></div><details class="profile-history" style="margin-top:12px"><summary>📋 የጋበዝኳቸው ታሪክ <span>ዝርዝሩን ለማየት ይጫኑ　⌄</span></summary><div id="referralHistory" class="notice" style="margin:10px">ገና ማንም አልተመዘገበም።</div></details></div>
+<div id="referralMessage" class="muted" style="margin-top:7px"></div><details class="profile-history" style="margin-top:12px"><summary>📋 የጋበዝኳቸው ታሪክ <span>ዝርዝሩን ለማየት ይጫኑ　⌄</span></summary><div id="referralHistory" class="notice history-scroll" style="margin:10px">ገና ማንም አልተመዘገበም።</div></details></div>
 <div class="notice">ይህ መገለጫ ከTelegram የመጣ መረጃና በWorker የተመዘገቡ ድሎችን ብቻ ያሳያል።</div>
-<details id="myWinHistoryDetails" class="profile-history"><summary>📚 የእኔ የድል ታሪክ <span>ዝርዝሩን ለማየት ይጫኑ　⌄</span></summary><div id="myWinHistory" class="notice">ገና ድል የለም።</div></details>
-<details id="myGamesHistoryDetails" class="profile-history"><summary>🎮 የተሳተፍኩባቸው ዙሮች <span>ዝርዝሩን ለማየት ይጫኑ　⌄</span></summary><div id="myGamesHistory" class="notice">ገና የተሳተፉበት ዙር የለም።</div></details>
-<details id="myWalletHistoryDetails" class="profile-history"><summary>💳 የእኔ የገንዘብ ታሪክ <span>ጭማሪና ቅናሽ ለማየት ይጫኑ　⌄</span></summary><div id="myWalletHistory" class="notice">የገንዘብ ታሪክ በመጫን ላይ...</div></details>
+<details id="myWinHistoryDetails" class="profile-history"><summary>📚 የእኔ የድል ታሪክ <span>ዝርዝሩን ለማየት ይጫኑ　⌄</span></summary><div id="myWinHistory" class="notice history-scroll">ገና ድል የለም።</div></details>
+<details id="myGamesHistoryDetails" class="profile-history"><summary>🎮 የተሳተፍኩባቸው ዙሮች <span>ዝርዝሩን ለማየት ይጫኑ　⌄</span></summary><div id="myGamesHistory" class="notice history-scroll">ገና የተሳተፉበት ዙር የለም።</div></details>
+<details id="myWalletHistoryDetails" class="profile-history"><summary>💳 የእኔ የገንዘብ ታሪክ <span>ጭማሪና ቅናሽ ለማየት ይጫኑ　⌄</span></summary><div id="myWalletHistory" class="notice history-scroll">የገንዘብ ታሪክ በመጫን ላይ...</div></details>
 
 
 </section>
@@ -1984,7 +1985,7 @@ body.game-live #gamePage .flash-ball.pool-call-o{background:radial-gradient(circ
 <h4>በቀንና በAgent የተከፋፈለ ሪፖርት</h4>
 <div style="overflow-x:auto"><table class="admin-table"><thead><tr><th>ቀን</th><th>Agent</th><th>ጠቅላላ</th><th>ፈቃድ</th><th>ክልከላ</th><th>የተፈቀደ መጠን (ብር)</th></tr></thead><tbody id="agentDailyRows"><tr><td colspan="6">ሪፖርት በመጫን ላይ...</td></tr></tbody></table></div>
 <h4 style="margin-top:16px">የAgent የሥራ ታሪክ</h4>
-<div id="agentWorkHistory" aria-live="polite" class="notice">Agent ይምረጡ ወይም በላይ ያለውን ፍለጋ ይጠቀሙ።</div>
+<div id="agentWorkHistory" aria-live="polite" class="notice history-scroll">Agent ይምረጡ ወይም በላይ ያለውን ፍለጋ ይጠቀሙ።</div>
 </section>
 <section class="admin-section" id="adminWithdrawalReconciliation">
 <h3>🔎 Withdrawal Reconciliation</h3>
@@ -2043,13 +2044,13 @@ body.game-live #gamePage .flash-ball.pool-call-o{background:radial-gradient(circ
 </div></details></section>
 <section class="admin-section admin-collapsible"><details id="adminCommissionManagement"><summary>📊 Agent Commission & Performance <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="notice"><label for="agentCommissionRate">Deposit commission rate (%)</label><input id="agentCommissionRate" type="number" min="0" max="100" step="0.01" value="0" inputmode="decimal"><small>0% = not configured. This setting only calculates the report; it does not transfer or deduct money.</small><button id="saveAgentCommissionRate" class="success">Save commission rate</button></div>
 <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0"><label>ከቀን <input id="commissionReportFrom" type="date"></label><label>እስከ ቀን <input id="commissionReportTo" type="date"></label><button id="commissionReportRefresh" class="secondary" type="button">↻ ሪፖርት አድስ</button><button id="commissionReportCsv" class="secondary" type="button">⬇ CSV አውርድ</button><button id="commissionReportExcel" class="secondary" type="button">📊 Excel አውርድ</button></div><div id="agentCommissionTotals" class="admin-stats"><div class="notice">የተገኘ ኮሚሽን፦ <b id="commissionAccruedTotal">0.00</b> ብር</div><div class="notice">የተመዘገበ ክፍያ፦ <b id="commissionPaidTotal">0.00</b> ብር</div><div class="notice"><span id="commissionBalanceLabel">ያልተከፈለ ቀሪ (ሙሉ ታሪክ)፦</span> <b id="commissionUnpaidTotal">0.00</b> ብር</div></div><div id="agentCommissionReport" class="notice">Report will appear here.</div><h4>የወርሃዊ ኮሚሽን ማስታረቂያ</h4><div class="foot">በወር የተገኘ ኮሚሽንና በዚያው ወር የተመዘገበ ክፍያ ይታያሉ። የወሩ ልዩነት የእውነተኛ ያልተከፈለ ቀሪ አይደለም፤ ክፍያ ከተገኘበት ወር በተለየ ወር ሊመዘገብ ይችላል። የቀድሞ የክፍያ ማጠቃለያ ያለ የግል የክፍያ መዝገብ በወር ሊመደብ አይችልም።</div><div id="agentCommissionMonthly" class="notice">ወርሃዊ ሪፖርት በመጫን ላይ...</div><h4>የAgent ኮሚሽን ክፍያ ታሪክ</h4><div id="adminAgentCommissionPayoutHistory" class="notice">የክፍያ ታሪክ በመጫን ላይ...</div><h4>የኮሚሽን መቶኛ ለውጥ ታሪክ</h4><div id="agentCommissionRateHistory" class="notice">ታሪክ በመጫን ላይ...</div></div></details></section>
-<section class="admin-section admin-collapsible"><details><summary>🧾 የAgent ፈቃድና አስተዳደር ታሪክ <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><h4>የAgent ማጽደቅ ታሪክ</h4><div id="agentApprovalHistory" class="notice">History</div><h4>የAgent አስተዳደር ታሪክ</h4><div id="agentManagementHistory" class="notice">Management history</div></div></details></section>
+<section class="admin-section admin-collapsible"><details><summary>🧾 የAgent ፈቃድና አስተዳደር ታሪክ <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><h4>የAgent ማጽደቅ ታሪክ</h4><div id="agentApprovalHistory" class="notice history-scroll">History</div><h4>የAgent አስተዳደር ታሪክ</h4><div id="agentManagementHistory" class="notice history-scroll">Management history</div></div></details></section>
 
 <section class="admin-section admin-collapsible"><details id="adminRoundControls"><summary>🎮 የዙር መቆጣጠሪያ <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="row"><button id="pauseGame" class="secondary">⏸ Pause</button><button id="resumeGame" class="success">▶ Resume</button></div><button id="reset" class="danger">አዲስ ዙር ጀምር</button><div class="foot">የአሁኑን ዙር መረጃ ያሳያል።</div></div></details></section>
-<section class="admin-section admin-collapsible"><details id="adminRoundHistory"><summary>🗂 የቀድሞ ዙሮችና አሸናፊዎች <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><h4>🗂 የቀደሙ ዙሮች</h4><div id="gamesHistory" class="notice">ገና የተጠናቀቀ ዙር የለም።</div><h4>🏆 የዙሩ አሸናፊዎች</h4><div id="winnersHistory" class="notice">ገና የአሸናፊ ታሪክ የለም።</div></div></details></section>
+<section class="admin-section admin-collapsible"><details id="adminRoundHistory"><summary>🗂 የቀድሞ ዙሮችና አሸናፊዎች <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><h4>🗂 የቀደሙ ዙሮች</h4><div id="gamesHistory" class="notice history-scroll">ገና የተጠናቀቀ ዙር የለም።</div><h4>🏆 የዙሩ አሸናፊዎች</h4><div id="winnersHistory" class="notice history-scroll">ገና የአሸናፊ ታሪክ የለም።</div></div></details></section>
 </div><div id="adminDenied" class="notice">ይህ ገጽ ለአስተዳዳሪ ብቻ ነው።</div>
 </section>
-<section class="panel tab-page hidden" id="agentPage"><h2>🧑‍💼 Agent Dashboard</h2><button id="agentRefresh" class="secondary">↻ አድስ</button><div id="agentSummary" class="notice"></div><h3>የእኔ ደንበኞች</h3><div id="agentCustomers" class="notice">ደንበኞችን በመጫን ላይ...</div><h3>Deposit ጥያቄዎች</h3><div id="agentDepositRequests" class="notice"></div><h3>Withdrawal ጥያቄዎች</h3><div id="agentWithdrawalRequests" class="notice"></div><h3>የእኔ የማጽደቅ ታሪክ</h3><div id="agentPersonalApprovalHistory" class="notice">ታሪክ በመጫን ላይ...</div><h3>የሙከራ ኮሚሽን ሪፖርት</h3><div id="agentCommissionPayoutHistory" class="notice">ታሪክ በመጫን ላይ...</div></section>
+<section class="panel tab-page hidden" id="agentPage"><h2>🧑‍💼 Agent Dashboard</h2><button id="agentRefresh" class="secondary">↻ አድስ</button><div id="agentSummary" class="notice"></div><h3>የእኔ ደንበኞች</h3><div id="agentCustomers" class="notice">ደንበኞችን በመጫን ላይ...</div><h3>Deposit ጥያቄዎች</h3><div id="agentDepositRequests" class="notice"></div><h3>Withdrawal ጥያቄዎች</h3><div id="agentWithdrawalRequests" class="notice"></div><h3>የእኔ የማጽደቅ ታሪክ</h3><div id="agentPersonalApprovalHistory" class="notice history-scroll">ታሪክ በመጫን ላይ...</div><h3>የሙከራ ኮሚሽን ሪፖርት</h3><div id="agentCommissionPayoutHistory" class="notice">ታሪክ በመጫን ላይ...</div></section>
 <p class="foot">የጨዋታ መረጃ በCloudflare ላይ ይቀመጣል። ሁሉም ተጫዋቾች አንድ የጋራ ዙር ይጋራሉ።</p>
 </main>
 <nav id="bottomNav" aria-label="Main navigation">
@@ -2187,7 +2188,7 @@ function getWinners(){
 }
 function getReferralLink(){return user?.id?"https://t.me/AlphaBingoProBot?startapp=ref_"+encodeURIComponent(user.id):"";}
 async function loadReferralStats(){
-  try{const d=await api("/referrals");$("referralCount").textContent=String(d.count||0);$("referralReward").textContent=Number(d.reward||0).toFixed(2)+" ብር";const rows=Array.isArray(d.referrals)?d.referrals:[];$("referralHistory").innerHTML=rows.length?rows.map(r=>{const dt=r.registeredAt?new Date(r.registeredAt).toLocaleString():"—";return '<div class="notice" style="margin:7px 0;border:1px solid #385a82;border-radius:12px;padding:10px"><b style="color:#ffdf8a">+'+escapeHtml(Number(r.reward||20).toFixed(2))+' ብር</b><br>ተጋባዥ፦ '+escapeHtml(r.invitee||"••••")+'<br>የተመዘገበበት፦ '+escapeHtml(dt)+'</div>';}).join(""):"ገና ማንም አልተመዘገበም።";}
+  try{const d=await api("/referrals");$("referralCount").textContent=String(d.count||0);$("referralReward").textContent=Number(d.reward||0).toFixed(2)+" ብር";const rows=Array.isArray(d.referrals)?d.referrals:[];$("referralHistory").classList.toggle("has-many",rows.length>3);$("referralHistory").innerHTML=rows.length?rows.map(r=>{const dt=r.registeredAt?new Date(r.registeredAt).toLocaleString():"—";return '<div class="notice" style="margin:7px 0;border:1px solid #385a82;border-radius:12px;padding:10px"><b style="color:#ffdf8a">+'+escapeHtml(Number(r.reward||20).toFixed(2))+' ብር</b><br>ተጋባዥ፦ '+escapeHtml(r.invitee||"••••")+'<br>የተመዘገበበት፦ '+escapeHtml(dt)+'</div>';}).join(""):"ገና ማንም አልተመዘገበም።";}
   catch(e){$("referralMessage").textContent="የመጋበዣ መረጃ አልተጫነም።";}
 }
 async function registerReferral(){
@@ -2206,10 +2207,12 @@ function paintProfile(){
   $("profile").innerHTML='<div class="row" style="justify-content:flex-start;gap:12px">'+photoHtml+'<div><b>'+escapeHtml(displayName)+'</b><br><span class="muted">'+escapeHtml(username)+'</span><br><span class="muted">Telegram ID: '+escapeHtml(user?.id||"—")+'</span></div></div>';
   $("profileWins").textContent=wins.length;
   $("profileCards").textContent=selected.length;
+  $("myWinHistory").classList.toggle("has-many",wins.length>3);
   $("myWinHistory").innerHTML=wins.length
     ? '<div class="winner-list">'+wins.map(w=>'<div class="winner-item"><b>'+escapeHtml(w.pattern||"BINGO")+'</b><br>🏅 አሸናፊ ካርድ #'+escapeHtml(w.cardId??"—")+'<br>ጥሪዎች፦ '+escapeHtml(w.callsCount??"—")+'<br>💰 የዚህ ካርድ ድርሻ፦ '+escapeHtml(Number(w.prize||0).toFixed(2))+' ብር</div>').join("")+'</div>'
     : "ገና ድል የለም።";
   const participated=Array.isArray(myHistory.games)?myHistory.games:[];
+  $("myGamesHistory").classList.toggle("has-many",participated.length>3);
   $("myGamesHistory").innerHTML=participated.length
     ? '<div class="winner-list">'+participated.map(g=>{
         const me=(g.players||[]).find(p=>String(p.playerId)===String(user?.id));
@@ -2869,6 +2872,7 @@ function renderAgentDailyReport(){
  const daily=Object.values(groups).sort((a,b)=>b.day.localeCompare(a.day)||a.name.localeCompare(b.name));
  $("agentDailyRows").innerHTML=daily.length?daily.map(g=>'<tr><td>'+escapeHtml(g.day)+'</td><td>'+escapeHtml(g.name)+(g.id?' <small>('+escapeHtml(g.id)+')</small>':'')+'</td><td>'+g.total+'</td><td>'+g.approved+'</td><td>'+g.rejected+'</td><td>'+g.amount.toFixed(2)+'</td></tr>').join(""):'<tr><td colspan="6">በዚህ የቀን ክልል የAgent ውሳኔ የለም።</td></tr>';
  const detail=rows.slice().sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
+ $("agentWorkHistory").classList.toggle("has-many",detail.length>3);
  $("agentWorkHistory").innerHTML=detail.length?detail.map(x=>{
   const name=x.reviewerName||x.adminName||x.reviewerId||x.adminId||"ያልታወቀ";
   const approved=/_approve$/.test(String(x.action||""));
@@ -3163,6 +3167,7 @@ async function loadWallet(){
       const profileData=await api("/wallet-history");
       const profileTx=Array.isArray(profileData.transactions)?profileData.transactions:tx;
       const orderedProfile=[...profileTx].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+      profileHistory.classList.toggle("has-many",orderedProfile.length>3);
       profileHistory.innerHTML=orderedProfile.length?orderedProfile.map(t=>{
         const positive=["demo_credit","signup_bonus","deposit","deposit_accepted","card_refund","bingo_prize","bingo_prize_paid","admin_add","admin_adjustment","admin_wallet_credit","withdrawal_refund","withdrawal_refunded","referral_bonus"].includes(t.type);
         const completed=["withdrawal_accepted","withdrawal_approved_pending_payout"].includes(t.type);
@@ -3875,9 +3880,11 @@ async function loadAdminHistory(){
     const data=await api("/admin-history");
     const pastGames=Array.isArray(data.gamesHistory)?data.gamesHistory:[];
     const pastWinners=Array.isArray(data.winnersHistory)?data.winnersHistory:[];
+    $("gamesHistory").classList.toggle("has-many",pastGames.length>3);
     $("gamesHistory").innerHTML=pastGames.length
       ? '<div class="winner-list">'+pastGames.map(g=>'<div class="notice"><b>ዙር '+escapeHtml(g.id||"—")+'</b><br>ተጫዋቾች፦ '+escapeHtml(g.playersCount??(g.players||[]).length)+' · ካርዶች፦ '+escapeHtml((g.players||[]).reduce((n,p)=>n+Number(p.cards||0),0))+' · ጥሪዎች፦ '+escapeHtml(g.calledCount??0)+' · አሸናፊዎች፦ '+escapeHtml((g.winners||[]).length)+(g.endedByAdmin?' · Admin Reset':'')+'</div>').join("")+'</div>'
       : "ገና የተጠናቀቀ ዙር የለም።";
+    $("winnersHistory").classList.toggle("has-many",pastWinners.length>3);
     $("winnersHistory").innerHTML=pastWinners.length
       ? '<div class="winner-list">'+pastWinners.map(w=>'<div class="winner-item"><b>'+escapeHtml(w.name||"Player")+'</b><br>ዙር '+escapeHtml(w.roundId||"—")+' · ካርድ #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+' · '+escapeHtml(w.callsCount??"—")+' ጥሪ · '+Number(w.prize||0).toFixed(2)+' ብር</div>').join("")+'</div>'
       : "ገና የአሸናፊ ታሪክ የለም።";
@@ -3987,8 +3994,10 @@ $("commissionReportExcel")?.addEventListener("click",exportAgentCommissionExcel)
 async function loadAgentApprovalHistory(){
  try{
  const d=await api("/admin-agent-history");const a=d.history||[];
+ $("agentApprovalHistory").classList.toggle("has-many",a.length>3);
  $("agentApprovalHistory").innerHTML=a.length?a.map(x=>'<div class="notice"><b>'+ (x.type==="deposit"?"Deposit":"Withdrawal") +' · '+(x.decision==="accept"?"ተፈቅዷል":"ተከልክሏል")+'</b><br>ጥያቄ ID: '+escapeHtml(x.requestId||"—")+'<br>ደንበኛ: '+escapeHtml(x.playerName||x.playerId)+' · ID '+escapeHtml(x.playerId||"—")+'<br>ዘዴ: '+escapeHtml(methodLabel(x.method))+' · '+Number(x.amount||0).toFixed(2)+' ብር<br>በዚያ ጊዜ የተመደበው Agent: '+escapeHtml(x.assignedAgentName||"—")+' · ID '+escapeHtml(x.assignedAgentId||"—")+'<br>የወሰነው: '+escapeHtml(x.reviewerName||"—")+' · '+(x.reviewerRole==="admin"?"Admin":"Agent")+' · ID '+escapeHtml(x.reviewerId||"—")+(x.reason?'<br>ምክንያት: '+escapeHtml(x.reason):"")+'<br><span class="muted">'+(Number.isFinite(Number(x.at))&&Number(x.at)>0?new Date(Number(x.at)).toLocaleString():"—")+'</span></div>').join(""):"የማጽደቅ ታሪክ የለም።";
  const m=d.management||[];
+ $("agentManagementHistory").classList.toggle("has-many",m.length>3);
  $("agentManagementHistory").innerHTML=m.length?m.map(x=>'<div class="notice"><b>'+escapeHtml(x.action==="assign_customer"?"Customer reassignment":x.action)+'</b> · Agent: '+escapeHtml(x.agentName||("Agent "+x.agentId))+' · ID '+escapeHtml(x.agentId)+'<br>'+(x.playerId?'Customer: '+escapeHtml(x.customerName||"Unknown")+' · ID '+escapeHtml(x.playerId)+'<br>':'')+(x.previousAgentId?'Previous Agent: '+escapeHtml(x.previousAgentName||("Agent "+x.previousAgentId))+' · ID '+escapeHtml(x.previousAgentId)+'<br>':'')+(x.reason?'ምክንያት: '+escapeHtml(x.reason)+'<br>':'')+(['deactivate','remove'].includes(x.action)?'በዚያ ጊዜ የተመደቡ ደንበኞች: '+Number(x.affectedCustomerCount||0)+' · Pending Deposit: '+Number(x.pendingDepositCount||0)+' · Withdrawal: '+Number(x.pendingWithdrawalCount||0)+'<br>':'')+(x.lockedHistoricalDepositCount?'የተቆለፉ የቀድሞ Deposit: '+Number(x.lockedHistoricalDepositCount)+'<br>':'')+(x.action==="assign_customer"?'ወደ አዲሱ Agent የተዛወሩ Pending Deposit: '+Number(x.reroutedDepositCount||0)+' · Withdrawal: '+Number(x.reroutedWithdrawalCount||0)+'<br>':'')+'By: '+escapeHtml(x.adminName||x.adminId)+'<br>'+new Date(x.at).toLocaleString()+'</div>').join(""):"No management history";
  }catch(e){$("agentApprovalHistory").textContent=e.message;$("agentManagementHistory").textContent=e.message;}
 }
@@ -4001,6 +4010,7 @@ async function loadAgentInbox(){
   $("agentCustomers").innerHTML=(c.customers||[]).length?c.customers.map(x=>'<div class="notice"><b>'+escapeHtml(x.playerName||"ደንበኛ")+'</b><br>Telegram ID: '+escapeHtml(x.playerId)+'<br>ብር ቀሪ: '+Number(x.balance||0).toFixed(2)+'<br>Deposit: '+Number(x.depositCount||0)+' ጊዜ · '+Number(x.depositTotal||0).toFixed(2)+' ብር<br>Withdrawal: '+Number(x.withdrawalCount||0)+' ጊዜ · '+Number(x.withdrawalTotal||0).toFixed(2)+' ብር<br>Pending: Deposit '+Number(x.pendingDepositCount||0)+' · Withdrawal '+Number(x.pendingWithdrawalCount||0)+'<br>Assigned: '+(x.assignedAt?new Date(x.assignedAt).toLocaleDateString():"—")+'</div>').join(""):"ገና ደንበኛ አልተመደበልዎትም።";
   const render=(a,t)=>a.length?[...a].sort((x,y)=>Number(y.createdAt||0)-Number(x.createdAt||0)).map(x=>'<div class="notice"><b>'+escapeHtml(x.playerName||"Customer")+'</b> · '+escapeHtml(x.playerId)+'<br>'+escapeHtml(methodLabel(x.method))+' · '+Number(x.amount||0).toFixed(2)+' ብር<div class="row"><button data-agent-review="'+t+'" data-decision="accept" data-id="'+escapeHtml(x.id)+'" class="success">ብር ፍቀድ</button><button data-agent-review="'+t+'" data-decision="reject" data-id="'+escapeHtml(x.id)+'" class="danger">ከልክል</button></div></div>').join(""):"Pending ጥያቄ የለም።";
  $("agentDepositRequests").innerHTML=render(d.deposits||[],"deposit");$("agentWithdrawalRequests").innerHTML=render(d.withdrawals||[],"withdrawal");
+  $("agentPersonalApprovalHistory").classList.toggle("has-many",(a.history||[]).length>3);
   $("agentPersonalApprovalHistory").innerHTML=(a.history||[]).length?[...(a.history||[])].sort((x,y)=>Number(y.at||0)-Number(x.at||0)).map(x=>'<div class="notice"><b>'+(x.type==="deposit"?"Deposit":"Withdrawal")+' · '+(x.decision==="accept"?"ተፈቅዷል":"ተከልክሏል")+'</b><br>ጥያቄ ID: '+escapeHtml(x.requestId||"—")+'<br>ደንበኛ: '+escapeHtml(x.playerName||x.playerId)+' · '+escapeHtml(x.playerId||"—")+'<br>ዘዴ: '+escapeHtml(methodLabel(x.method))+' · '+Number(x.amount||0).toFixed(2)+' ብር'+(x.reason?'<br>ምክንያት: '+escapeHtml(x.reason):"")+'<br><span class="muted">'+new Date(x.at).toLocaleString()+'</span></div>').join(""):"ገና ያጸደቁት ወይም የከለከሉት ሙከራ ጥያቄ የለም።";
   $("agentCommissionPayoutHistory").innerHTML='<div class="notice"><b>የኮሚሽን ማጠቃለያ</b><br>የተገመተ ኮሚሽን: '+Number(commission.commission||0).toFixed(2)+' ብር<br>እውነተኛ የኮሚሽን ክፍያ: አይፈጸምም<br>በWallet የተመዘገበ ክፍያ: 0 ብር</div>'+((p.payouts||[]).length?(p.payouts||[]).map(x=>'<div class="notice">'+Number(x.amount||0).toFixed(2)+' ብር · የቀድሞ መዝገብ · Ref: '+escapeHtml(x.reference)+'<br>እውነተኛ ክፍያ አይደለም።</div>').join(""):"ገና የኮሚሽን መዝገብ የለም።");
  }catch(e){$("agentSummary").textContent=e.message;}
