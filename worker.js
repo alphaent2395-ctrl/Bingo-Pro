@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // worker.js
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation", "/admin-channel-post"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation", "/admin-channel-post", "/admin-channel-post-record"]);
 function isAdminOnlyRouteAuthorized(pathname, userId, adminId) {
   const configuredAdminId = String(adminId || "").trim();
   return !ADMIN_ONLY_ROUTES.has(pathname) || (!!configuredAdminId && String(userId) === configuredAdminId);
@@ -1326,9 +1326,26 @@ var worker_default = {
           console.error("TELEGRAM_CHANNEL_POST_REJECTED", telegramResult.error_code || telegramResponse.status, String(telegramResult.description || "").slice(0, 160));
           return json({ error: "Telegram rejected the channel post: " + String(telegramResult.description || "Unknown Telegram API error").slice(0, 240), telegramErrorCode: telegramResult.error_code || telegramResponse.status }, 502);
         }
+        const messageId = telegramResult.result?.message_id || null;
+        try {
+          const id = env.BINGO_ROOM.idFromName("bingo-pro-demo-room");
+          const recordRequest = new Request("https://internal/admin-channel-post-record", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Verified-Telegram-Id": user.id,
+              "X-Verified-Telegram-Name": user.name
+            },
+            body: JSON.stringify({ text: announcementBody, messageId })
+          });
+          const recordResponse = await env.BINGO_ROOM.get(id).fetch(recordRequest);
+          if (!recordResponse.ok) console.error("CHANNEL_ANNOUNCEMENT_AUDIT_FAILED", recordResponse.status);
+        } catch (auditError) {
+          console.error("CHANNEL_ANNOUNCEMENT_AUDIT_FAILED", String(auditError?.message || auditError).slice(0, 160));
+        }
         return json({
           ok: true,
-          messageId: telegramResult.result?.message_id || null,
+          messageId,
           channel: channelId
         });
       }
@@ -2209,6 +2226,24 @@ var BingoRoom = class {
         .sort((a, b) => (b.registeredAt || 0) - (a.registeredAt || 0));
       const limit = Math.min(1000, Math.max(1, Number(url.searchParams.get("limit")) || 500));
       return json({ ok: true, players: players.slice(0, limit), total: players.length, demoWallet: demoMode });
+    }
+    if (method === "POST" && url.pathname === "/admin-channel-post-record") {
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
+      let body = {};
+      try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+      const message = String(body.text || "").trim().slice(0, 3500);
+      const messageId = String(body.messageId || "").slice(0, 40);
+      if (!message || !messageId) return json({ error: "Announcement record is incomplete." }, 400);
+      await appendAdminActivity(this.state.storage, {
+        adminId: userId,
+        adminName: userName,
+        action: "channel_announcement_sent",
+        channel: "@ZemaOfficial23",
+        messageId,
+        message,
+        messagePreview: message.slice(0, 180)
+      });
+      return json({ ok: true });
     }
     if (method === "GET" && url.pathname === "/admin-activity") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
