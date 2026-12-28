@@ -1060,7 +1060,7 @@ var worker_default = {
       } else if (chatId && menu[rawText]) {
         const [section, reply] = menu[rawText];
         if (section === "referral") {
-          const referralLink = "https://t.me/ZemaOnlineBingoBot?start=ref_" + encodeURIComponent(String(chatId));
+          const referralLink = "https://t.me/ZemaOnlineBingoBot?startapp=ref_" + encodeURIComponent(String(chatId));
           const referralText = "🎉 ጋብዝ & አግኝ!\\n\\nጓደኞችዎን ይጋብዙ እና ለእያንዳንዱ አዲስ ተመዝጋቢ ጓደኛ 20 ብር የPlay Wallet ስጦታ ያግኙ!\\n\\nየእርስዎ መጋበዣ ሊንክ፦\\n" + referralLink + "\\n\\nማስታወሻ፦ ሽልማቱ በአዲስ ተጠቃሚ ምዝገባ እና ማረጋገጫ ላይ ይመሰረታል። የPlay Wallet ሂሳብ በአሁኑ ጊዜ ሙከራዊ ነው።";
           await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
             method: "POST", headers: { "Content-Type": "application/json" },
