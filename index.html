@@ -4421,12 +4421,9 @@ $("sendChannelAnnouncement")?.addEventListener("click",postChannelAnnouncement);
       if(section==="wallet"){window.showTab("wallet");return true;}
       if(section==="profile"){window.showTab("profile");return true;}
       if(section==="deposit"||section==="withdraw"){
+        if(typeof window.showWalletSubpage!=="function")return false;
         window.showTab("wallet");
-        if(typeof window.showWalletSubpage==="function"){
-          window.showWalletSubpage(section);
-        }else{
-          setTimeout(()=>window.showWalletSubpage?.(section),100);
-        }
+        window.showWalletSubpage(section);
         return true;
       }
       if(section==="referral"){
