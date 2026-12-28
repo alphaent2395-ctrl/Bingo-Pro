@@ -1050,21 +1050,26 @@ var worker_default = {
         is_persistent: true
       };
       if (chatId && (command === "/start" || command === "/help")) {
+        const startPayload = rawText.split(/\\s+/, 2)[1] || "";
+        const referralPayload = /^ref_[0-9]{1,32}$/.test(startPayload) ? startPayload : "";
         const welcome = command === "/start"
           ? "እንኳን ወደ ZEMA ONLINE BINGO በደህና መጡ! 🎉\\n\\nከታች ካሉት አዝራሮች የሚፈልጉትን ይምረጡ።"
           : "ZEMA ONLINE BINGO 🎱\\n\\nከታች ያለውን Menu ይጠቀሙ።";
+        const welcomeMarkup = referralPayload ? {
+          inline_keyboard: [[{ text: "🎮 ZEMA ይቀላቀሉ", web_app: { url: "https://alphaent2395-ctrl.github.io/Bingo-Pro/?startapp=" + encodeURIComponent(referralPayload) } }]]
+        } : keyboard;
         await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ chat_id: chatId, text: welcome, reply_markup: keyboard })
+          body: JSON.stringify({ chat_id: chatId, text: welcome, reply_markup: welcomeMarkup })
         });
       } else if (chatId && menu[rawText]) {
         const [section, reply] = menu[rawText];
         if (section === "referral") {
-          const referralLink = "https://t.me/ZemaOnlineBingoBot?startapp=ref_" + encodeURIComponent(String(chatId));
+          const referralLink = "https://t.me/ZemaOnlineBingoBot?start=ref_" + encodeURIComponent(String(chatId));
           const referralText = "🎉 ጋብዝ & አግኝ!\\n\\nጓደኞችዎን ይጋብዙ እና ለእያንዳንዱ አዲስ ተመዝጋቢ ጓደኛ 20 ብር የPlay Wallet ስጦታ ያግኙ!\\n\\nየእርስዎ መጋበዣ ሊንክ፦\\n" + referralLink + "\\n\\nማስታወሻ፦ ሽልማቱ በአዲስ ተጠቃሚ ምዝገባ እና ማረጋገጫ ላይ ይመሰረታል። የPlay Wallet ሂሳብ በአሁኑ ጊዜ ሙከራዊ ነው።";
           await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ chat_id: chatId, text: referralText, disable_web_page_preview: true })
+            body: JSON.stringify({ chat_id: chatId, text: referralText, link_preview_options: { is_disabled: false } })
           });
         } else {
           const target = "https://alphaent2395-ctrl.github.io/Bingo-Pro/?section=" + encodeURIComponent(section);
