@@ -2844,17 +2844,17 @@ var BingoRoom = class {
         else referenceIndex[referenceKey] = { requestId: req.id, status: "accepted" };
         await txn.put("depositReferenceIndex", referenceIndex);
         await txn.put("depositRequests", requests);
+        await appendAdminActivityInTransaction(txn, {
+          adminId: userId, adminName: userName,
+          action: "deposit_request_" + decision,
+          targetPlayerId: req.playerId,
+          amount: req.amount,
+          requestId: req.id,
+          method: req.method,
+          reviewerRole: isAdmin ? "admin" : "agent",
+          reason
+        });
         return { ok: true, request: requests[idx], balance: wallet.balance || 0 };
-      });
-      if (result.ok) await appendAdminActivity(this.state.storage, {
-        adminId: userId, adminName: userName,
-        action: "deposit_request_" + decision,
-        targetPlayerId: result.request.playerId,
-        amount: result.request.amount,
-        requestId: result.request.id,
-        method: result.request.method,
-        reviewerRole: userId === this.adminId() ? "admin" : "agent",
-        reason
       });
       return json(result, result.error ? 409 : 200);
     }
