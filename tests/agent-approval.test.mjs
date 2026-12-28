@@ -1277,7 +1277,10 @@ test("withdrawal approval remains unpaid until admin confirms the manual transfe
   }));
   assert.equal(approve.status, 200);
   assert.equal((await approve.json()).request.status, "approved_pending_payout");
-  assert.equal(mock.data.get("platformLedger").some(x => x.type === "withdrawal_accepted"), false);
+  const ledgerEntries = () => [...mock.data.entries()]
+    .filter(([key, value]) => key.startsWith("platformLedgerEntry:") && value?.type)
+    .map(([, value]) => value);
+  assert.equal(ledgerEntries().some(x => x.type === "withdrawal_accepted"), false);
   assert.equal(mock.data.get("wallets")["87654321"].balance, 75);
   const agentAttempt = await mock.room.fetch(new Request("https://bingo.test/confirm-withdrawal-paid", {
     method: "POST",
@@ -1297,11 +1300,11 @@ test("withdrawal approval remains unpaid until admin confirms the manual transfe
   assert.equal(paidRequest.paidBy, "7838251296");
   assert.equal(paidRequest.paidByName, "Admin");
   assert.ok(paidRequest.paidAt);
-  assert.equal(mock.data.get("platformLedger").filter(x => x.type === "withdrawal_accepted").length, 1);
-  assert.equal(mock.data.get("platformLedger").find(x => x.type === "withdrawal_accepted").paidBy, "7838251296");
+  assert.equal(ledgerEntries().filter(x => x.type === "withdrawal_accepted").length, 1);
+  assert.equal(ledgerEntries().find(x => x.type === "withdrawal_accepted").paidBy, "7838251296");
   const duplicate = await confirmPaid();
   assert.equal(duplicate.status, 409);
-  assert.equal(mock.data.get("platformLedger").filter(x => x.type === "withdrawal_accepted").length, 1);
+  assert.equal(ledgerEntries().filter(x => x.type === "withdrawal_accepted").length, 1);
 });
 
 test("withdrawal paid confirmation is admin-only and cannot skip approval", async () => {
