@@ -1082,10 +1082,10 @@ var worker_default = {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               chat_id: chatId,
-              text: "👤 ZEMA ፕሮፋይልዎ\\n\\nስም፦ " + fullName +
-                "\\nTelegram Username፦ " + username +
-                "\\nስልክ ቁጥር፦ " + String(contact.phone_number || "—") +
-                "\\nTelegram ID፦ " + senderId,
+              text: "👤 ZEMA ፕሮፋይልዎ\n\nስም፦ " + fullName +
+                "\nTelegram Username፦ " + username +
+                "\nስልክ ቁጥር፦ " + String(contact.phone_number || "—") +
+                "\nTelegram ID፦ " + senderId,
               reply_markup: keyboard
             })
           });
@@ -1099,7 +1099,7 @@ var worker_default = {
               chat_id: chatId,
               text: "👤 ፕሮፋይልዎን ለማሳየት ስልክ ቁጥርዎን በTelegram በኩል ያጋሩ።",
               reply_markup: {
-                keyboard: [[{ text: "📱 ስልክ ቁጥሬን አጋራ", request_contact: true }], [{ text: "❌ ሰርዝ" }],
+                keyboard: [[{ text: "📱 ስልክ ቁጥሬን አጋራ", request_contact: true }], [{ text: "❌ ሰርዝ" }]],
                 resize_keyboard: true, one_time_keyboard: true
               }
             })
