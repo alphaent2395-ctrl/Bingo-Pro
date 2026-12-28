@@ -1324,7 +1324,7 @@ var worker_default = {
         const telegramResult = await telegramResponse.json().catch(() => ({}));
         if (!telegramResponse.ok || !telegramResult.ok) {
           console.error("TELEGRAM_CHANNEL_POST_REJECTED", telegramResult.error_code || telegramResponse.status, String(telegramResult.description || "").slice(0, 160));
-          return json({ error: "Telegram rejected the channel post. Check that the bot is an administrator with Post Messages permission." }, 502);
+          return json({ error: "Telegram rejected the channel post: " + String(telegramResult.description || "Unknown Telegram API error").slice(0, 240), telegramErrorCode: telegramResult.error_code || telegramResponse.status }, 502);
         }
         return json({
           ok: true,
