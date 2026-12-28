@@ -28,16 +28,23 @@ test("all sensitive agent-management routes are restricted to the configured adm
 
 function makeRoom(seed) {
   const data = new Map(Object.entries(seed));
+  const listByPrefix = async prefix => new Map(
+    [...data.entries()].filter(([key]) => key.startsWith(prefix))
+  );
   const storage = {
     async get(key) { return data.get(key); },
     async put(key, value) { data.set(key, value); },
+    async delete(key) { return data.delete(key); },
+    async list({ prefix = "" } = {}) { return listByPrefix(prefix); },
     async getAlarm() { return null; },
     async setAlarm() {},
     async deleteAlarm() {},
     async transaction(callback) {
       return callback({
         get: async key => data.get(key),
-        put: async (key, value) => { data.set(key, value); }
+        put: async (key, value) => { data.set(key, value); },
+        delete: async key => data.delete(key),
+        list: async ({ prefix = "" } = {}) => listByPrefix(prefix)
       });
     }
   };
@@ -77,7 +84,7 @@ test("deposit approval records the exact agent reviewer in request and audit his
   assert.equal(history.length, 1);
   assert.equal(history[0].reviewerId, "12345678");
   assert.equal(history[0].reviewerRole, "agent");
-  assert.equal(mock.data.get("wallets")["87654321"].balance, 100);
+  assert.equal(mock.data.get("wallet:87654321").balance, 100);
 });
 
 test("admin agent approval history is restricted to the configured admin", async () => {
@@ -122,7 +129,7 @@ test("agent cannot approve a deposit belonging to another agent's customer", asy
     body: JSON.stringify({ id: "dep-other", decision: "accept" })
   }));
   assert.equal(response.status, 409);
-  assert.equal(mock.data.get("wallets")["87654321"].balance, 0);
+  assert.equal(mock.data.get("wallet:87654321").balance, 0);
   assert.equal(mock.data.get("depositRequests")[0].status, "pending");
 });
 
@@ -152,7 +159,7 @@ test("repeated deposit approval cannot credit the wallet twice", async () => {
   assert.equal(first.status, 200);
   const second = await request();
   assert.equal(second.status, 409);
-  assert.equal(mock.data.get("wallets")["87654321"].balance, 100);
+  assert.equal(mock.data.get("wallet:87654321").balance, 100);
   assert.equal(mock.data.get("agentApprovalHistory").length, 1);
 });
 
@@ -181,7 +188,7 @@ test("agent cannot review another agent's withdrawal request", async () => {
   }));
   assert.equal(response.status, 409);
   assert.equal(mock.data.get("withdrawalRequests")[0].status, "pending");
-  assert.equal(mock.data.get("wallets")["87654321"].balance, 75);
+  assert.equal(mock.data.get("wallet:87654321").balance, 75);
 });
 
 test("rejecting an assigned customer's withdrawal refunds once and records the reviewer", async () => {
@@ -208,11 +215,11 @@ test("rejecting an assigned customer's withdrawal refunds once and records the r
   const result = await first.json();
   assert.equal(result.request.reviewerRole, "agent");
   assert.equal(result.request.reviewedBy, "12345678");
-  assert.equal(mock.data.get("wallets")["87654321"].balance, 100);
+  assert.equal(mock.data.get("wallet:87654321").balance, 100);
   assert.equal(mock.data.get("agentApprovalHistory").length, 1);
   const second = await request();
   assert.equal(second.status, 409);
-  assert.equal(mock.data.get("wallets")["87654321"].balance, 100);
+  assert.equal(mock.data.get("wallet:87654321").balance, 100);
   assert.equal(mock.data.get("agentApprovalHistory").length, 1);
 });
 
@@ -683,7 +690,7 @@ test("only the originally captured agent can review a pending deposit after cust
     body: JSON.stringify({ id: "dep-review-reassigned", decision: "accept" })
   }));
   assert.equal(formerAgent.status, 200);
-  assert.equal(mock.data.get("wallets")["33333333"].balance, 100);
+  assert.equal(mock.data.get("wallet:33333333").balance, 100);
 });
 
 
@@ -1281,7 +1288,7 @@ test("withdrawal approval remains unpaid until admin confirms the manual transfe
     .filter(([key, value]) => key.startsWith("platformLedgerEntry:") && value?.type)
     .map(([, value]) => value);
   assert.equal(ledgerEntries().some(x => x.type === "withdrawal_accepted"), false);
-  assert.equal(mock.data.get("wallets")["87654321"].balance, 75);
+  assert.equal(mock.data.get("wallet:87654321").balance, 75);
   const agentAttempt = await mock.room.fetch(new Request("https://bingo.test/confirm-withdrawal-paid", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": "12345678" },
