@@ -4231,6 +4231,8 @@ refresh();loadWallet();loadMyHistory();loadPublicHistory();registerReferral();if
 setInterval(refresh,2000);
 // Refresh completed-round and personal history while the app stays open.
 setInterval(()=>{
+  // Keep the player wallet and transaction history synchronized after an Admin/Agent deposit decision.
+  if(document.visibilityState==="visible")void loadWallet();
   loadPublicHistory();
   loadMyHistory();
   loadReferralStats();
