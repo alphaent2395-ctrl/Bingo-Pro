@@ -793,7 +793,10 @@ async function appendPlatformLedger(txn, item) {
     const existingEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : value && typeof value === "object" ? [value] : []);
     const seen = new Set();
     for (const entry of [...existingEntries, ...(Array.isArray(legacyRecent) ? legacyRecent : [])]) {
-      const identity = String(entry.id || entry.requestId || [entry.type, entry.playerId, entry.createdAt, entry.amount].join(":"));
+      // Preserve separate lifecycle events (pending, approved, paid) for the same request.
+      const identity = String(entry.id || (entry.requestId
+        ? [entry.requestId, entry.type || "unknown"].join(":")
+        : [entry.type, entry.playerId, entry.createdAt, entry.amount, entry.grossAmount].join(":")));
       if (seen.has(identity)) continue;
       seen.add(identity);
       if (entry.id) await txn.put("platformLedgerIndex:id:" + String(entry.id), true);
