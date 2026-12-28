@@ -767,6 +767,9 @@ async function listPlatformLedgerEntries(storage, prefix = "platformLedgerArchiv
   if (prefix === "platformLedgerArchive:") {
     const recent = await storage.get("platformLedger") || [];
     if (Array.isArray(recent)) entries.push(...recent);
+  } else if (prefix.startsWith("platformLedgerArchive:") && prefix.endsWith(":")) {
+    const legacyMonth = await storage.get(prefix.slice(0, -1)) || [];
+    if (Array.isArray(legacyMonth)) entries.push(...legacyMonth);
   }
   return mergePlatformLedgerEntries(entries);
 }
@@ -1453,7 +1456,7 @@ async function buildWithdrawalReconciliationInTransaction(txn, demoMode, adminId
   const activityArchiveMap = typeof txn.list === "function"
     ? await txn.list({ prefix: "adminActivityArchive:" })
     : new Map();
-  const archivedActivity = [...activityArchiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+  const archivedActivity = [...activityArchiveMap.values()].flatMap(value => Array.isArray(value) ? value : value && typeof value === "object" ? [value] : []);
   const activityById = new Map();
   for (const entry of [...archivedActivity, ...recentActivity]) {
     const identity = entry.id || [entry.requestId, entry.action, entry.at].join(":");
