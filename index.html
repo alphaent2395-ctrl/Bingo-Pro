@@ -1771,9 +1771,9 @@ body.game-live #gamePage .flash-ball.pool-call-o{background:radial-gradient(circ
 <div class="home-zema-brand" aria-label="Zema Online Bingo"><img class="zema-home-logo" src="./assets/zema-online-bingo-logo.svg" alt="ZEMA ONLINE BINGO"></div>
 <div id="homeBalancePanel" class="home-balance-only"><b id="homeBalance">0.00 ብር</b><button id="homeDepositPlus" class="home-deposit-plus" type="button" aria-label="Deposit" title="Deposit">+</button><span id="homeBalanceStatus" hidden></span><button id="refreshHomeBalance" type="button" hidden aria-hidden="true" tabindex="-1"></button></div>
 <div class="home-top-status"><div class="home-card-stats"><span>የእኔ ካርዶች፦ <b id="mine">0</b></span><span>🏆 ደራሽ፦ <b id="homeJackpot">0.00 ብር</b></span><span hidden id="timer">--</span></div><div class="home-countdown" id="homeCountdownStage" aria-live="polite"><span id="homeCountdownCaption">የጨዋታ መጀመሪያ ቆጠራ</span><strong id="homeCountdownNumber">30</strong><small id="homeCountdownSubtitle">ካርድ ሲመርጡ ይቆጥራል</small></div></div>
-<h2>🎟 ካርድ ምረጥ (1–600)</h2><p class="muted">አንድ ካርድ 10 የጨዋታ ክሬዲት ነው።</p>
-<div class="card-scroll-hint">ከ1–600 ያሉትን ካርዶች በስክሮል ይመልከቱ፤ ለመምረጥ ካርዱን ይጫኑ።</div>
-<div id="cardSelectionStatus" class="notice card-selection-status" role="status" aria-live="polite">ካርድ ለመምረጥ ከ1–600 ውስጥ ይጫኑ።</div>
+<h2>🎟 ካርድ ምረጥ (1–1000)</h2><p class="muted">አንድ ካርድ 10 የጨዋታ ክሬዲት ነው።</p>
+<div class="card-scroll-hint">ከ1–1000 ያሉትን ካርዶች በስክሮል ይመልከቱ፤ ለመምረጥ ካርዱን ይጫኑ።</div>
+<div id="cardSelectionStatus" class="notice card-selection-status" role="status" aria-live="polite">ካርድ ለመምረጥ ከ1–1000 ውስጥ ይጫኑ።</div>
 <div id="cardGrid" class="grid card-picker-scroll"></div>
 
 <p class="muted">የመጀመሪያው ካርድ ሲመረጥ 30 ሰከንድ ቆጠራ ይጀምራል። ከፍተኛው 4 ካርዶች ነው።</p>
@@ -2087,7 +2087,7 @@ body.game-live #gamePage .flash-ball.pool-call-o{background:radial-gradient(circ
   var grid=document.getElementById("cardGrid");
   if(!grid)return;
   var frag=document.createDocumentFragment();
-  for(var id=1;id<=600;id++){
+  for(var id=1;id<=1000;id++){
     var b=document.createElement("button");
     b.type="button";b.className="tile";b.textContent=String(id);b.dataset.id=String(id);
     b.setAttribute("aria-label","ካርድ "+id);
@@ -2110,7 +2110,7 @@ let rendered = 0, selected = [], busy = false;
 // Keep a card visibly selected immediately while the server confirms the join.
 const pendingSelected = new Set();
 const pendingRemoved = new Set();
-// During the 30-second countdown, players may return to Home to add up to four cards.
+// During the 30-second countdown, players may return to Home to add up to eight cards.
 window.__bingoShowPickerDuringCountdown = false;
 let lastWinnerKey = "";
 let audioContext = null;
@@ -2118,7 +2118,7 @@ let speechEnabled = false;
 let lastAnnouncedNumber = null;
 let lastAnnouncedCallCount = null;
 let myHistory = {winners:[],games:[]};
-const MAX_CARDS = 4;
+const MAX_CARDS = 8;
 const letters = ["B","I","N","G","O"];
 function say(msg){$("message").textContent=msg;const status=$("cardSelectionStatus");if(status){status.textContent=msg;status.hidden=false;}}
 function escapeHtml(value){
@@ -2147,7 +2147,7 @@ function addCards(){
   // Rebuild the picker once; each card button owns its click handler.
   rendered=0;
   const frag=document.createDocumentFragment();
-  for(let id=1;id<=600;id++){
+  for(let id=1;id<=1000;id++){
     const b=document.createElement("button");
     b.type="button";b.className="tile";b.textContent=String(id);b.dataset.id=String(id);
     b.setAttribute("aria-label","ካርድ "+id);
@@ -2155,9 +2155,9 @@ function addCards(){
     frag.appendChild(b);
   }
   grid.replaceChildren(frag);
-  rendered=600;
+  rendered=1000;
   paintCards();
-  return grid.querySelectorAll(".tile").length===600;
+  return grid.querySelectorAll(".tile").length===1000;
 }
 function paintCards(){
   const owned=new Set([...(selected||[]).filter(id=>!pendingRemoved.has(Number(id))).map(Number),...pendingSelected].map(Number)),taken=game.cards||{};
@@ -2455,7 +2455,7 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   // 30-second countdown, then switch automatically to the live number board.
   const homeSelected=!!$("bottomNav")?.querySelector('[data-tab="home"].active');
   if(homeSelected){
-    // Keep the picker available throughout countdown so players can add up to four cards.
+    // Keep the picker available throughout countdown so players can add up to eight cards.
     const selectionPhase=game.phase==="waiting"||game.phase==="countdown";
     $("homePage").classList.toggle("hidden",!selectionPhase);
     $("gamePage").classList.toggle("hidden",selectionPhase);
@@ -2500,7 +2500,7 @@ async function removeCard(id){
 async function choose(id){
   if(!["waiting","countdown"].includes(game.phase))return say(game.phase==="paused"?"ጨዋታው በAdmin ቆሟል፤ ካርድ መምረጥ አይቻልም።":game.phase==="finished"?"ዙሩ ተጠናቋል፤ Admin አዲስ ዙር እስኪጀምር ይጠብቁ።":"ጨዋታው ተጀምሯል፤ በሚቀጥለው ዙር ካርድ ይምረጡ።");
   if(selected.includes(id)||pendingSelected.has(id))return say("ይህን ካርድ አስቀድመው መርጠዋል።");
-  if(selected.length+pendingSelected.size>=MAX_CARDS)return say("ከፍተኛው 4 ካርዶች ብቻ ነው።");
+  if(selected.length+pendingSelected.size>=MAX_CARDS)return say("ከፍተኛው 8 ካርዶች ብቻ ነው።");
   // Paint immediately on tap; do not wait for the network round trip.
   pendingSelected.add(id);
   paintCards();
@@ -2539,7 +2539,7 @@ if(cardGridElement && !cardGridElement.dataset.tapHandler){
     event.preventDefault();
     if(tile.disabled){say("ይህ ካርድ ተወስዷል ወይም ለመምረጥ አልተፈቀደም።");return;}
     const id=Number(tile.dataset.id);
-    if(!Number.isInteger(id)||id<1||id>600){say("የካርድ ቁጥሩ ትክክል አይደለም።");return;}
+    if(!Number.isInteger(id)||id<1||id>1000){say("የካርድ ቁጥሩ ትክክል አይደለም።");return;}
     if(selected.includes(id))removeCard(id);
     else choose(id);
   });
@@ -2551,7 +2551,7 @@ $("addMoreCards")?.addEventListener("click",()=>{
   if(game.phase!=="countdown")return;
   window.__bingoShowPickerDuringCountdown=true;
   showTab("home");
-  say("ተጨማሪ ካርድ ከ1–600 ይምረጡ። ቆጠራው እንደቀጠለ ይቆያል።");
+  say("ተጨማሪ ካርድ ከ1–1000 ይምረጡ። ቆጠራው እንደቀጠለ ይቆያል።");
 });
 async function adminGameAction(action){
   const button=$(action==="pause"?"pauseGame":"resumeGame");
