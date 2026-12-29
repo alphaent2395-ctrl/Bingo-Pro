@@ -4079,8 +4079,8 @@ var BingoRoom = class {
         await this.state.storage.setAlarm(Date.now() + 5000);
       } catch (scheduleError) {
         console.error("GAME_TICK_RETRY_SCHEDULE_FAILED", scheduleError?.message || scheduleError);
-        throw error;
       }
+      throw error;
     }
   }
 
