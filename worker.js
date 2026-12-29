@@ -3020,11 +3020,42 @@ var BingoRoom = class {
           largestWalletSuffix: largestWalletBytes ? "••••" + largestWalletSuffix : null
         });
       }
+      const recentLedger = await this.state.storage.get("platformLedger") || [];
+      const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
+      const archivedEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+      const ledgerEntries = [...archivedEntries, ...(Array.isArray(recentLedger) ? recentLedger : [])];
+      const ledgerIdentities = new Set();
+      let duplicateLedgerCount = 0;
+      for (const entry of ledgerEntries) {
+        const identity = entry?.id
+          ? "id:" + String(entry.id)
+          : entry?.requestId
+            ? "request:" + String(entry.requestId) + ":" + String(entry.type || "")
+            : [entry?.type, entry?.playerId, entry?.createdAt, entry?.amount].join(":");
+        if (ledgerIdentities.has(identity)) duplicateLedgerCount++;
+        else ledgerIdentities.add(identity);
+      }
+      let largestArchiveBytes = 0;
+      for (const value of archiveMap.values()) {
+        const bytes = new TextEncoder().encode(JSON.stringify(value)).byteLength;
+        if (bytes > largestArchiveBytes) largestArchiveBytes = bytes;
+      }
+      const ledgerEstimatedBytes = new TextEncoder().encode(JSON.stringify(ledgerEntries)).byteLength;
+      const ledger = {
+        recentEntryCount: Array.isArray(recentLedger) ? recentLedger.length : 0,
+        archivedEntryCount: archivedEntries.length,
+        uniqueEntryCount: ledgerIdentities.size,
+        duplicateEntryCount: duplicateLedgerCount,
+        archiveMonthCount: archiveMap.size,
+        estimatedBytes: ledgerEstimatedBytes,
+        largestArchiveBytes,
+        archiveBackfilled: (await this.state.storage.get("platformLedgerArchiveBackfilled")) === true
+      };
       return json({
         ok: true,
         readOnly: true,
         storageLayout: "legacy-map",
-        schemaVersion: 3,
+        schemaVersion: 4,
         checkedAt: Date.now(),
         stores
       });
