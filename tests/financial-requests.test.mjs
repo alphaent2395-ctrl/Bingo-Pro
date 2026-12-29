@@ -1232,15 +1232,15 @@ test("deposit reconciliation endpoint is admin-only and read-only", async () => 
   assert.equal(JSON.stringify([...values.entries()]), before, "audit endpoint must not mutate financial storage");
 });
 
-test("deposit proof images are stored in chunks and rehydrated only for the latest 30 pending-first requests", async () => {
+test("deposit proof images are stored in chunks and pending requests are prioritized", async () => {
   const values = new Map();
   const txn = {
     put: async (key, value) => values.set(key, value),
     get: async key => values.get(key)
   };
-  const requests = Array.from({ length: 31 }, (_, index) => ({
+  const requests = Array.from({ length: 32 }, (_, index) => ({
     id: "proof-" + index,
-    status: index === 30 ? "pending" : "accepted",
+    status: index === 31 ? "pending" : "accepted",
     proof: { imageDataUrl: "data:image/jpeg;base64," + String(index).padStart(2, "0").repeat(60000) }
   }));
   await saveDepositRequests(txn, requests);
@@ -1250,9 +1250,10 @@ test("deposit proof images are stored in chunks and rehydrated only for the late
   assert.equal(values.has("depositProof:proof-0:0"), true);
   assert.equal(values.has("depositProof:proof-0:1"), true);
   const loaded = await loadProofImages({ get: async key => values.get(key) }, stored);
-  assert.equal(loaded[30].proof.imageDataUrl, requests[30].proof.imageDataUrl);
+  assert.equal(loaded[31].proof.imageDataUrl, requests[31].proof.imageDataUrl);
   assert.equal(loaded[0].proof.imageDataUrl, requests[0].proof.imageDataUrl);
-  assert.equal(loaded[29].proof.imageDataUrl, null);
+  assert.equal(loaded[29].proof.imageDataUrl, requests[29].proof.imageDataUrl);
+  assert.equal(loaded[30].proof.imageDataUrl, null);
 });
 
 test("monthly ledger chunks are ordered and stale chunks are removed on rewrite", async () => {
