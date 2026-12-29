@@ -1128,7 +1128,7 @@ test("deposit reconciliation endpoint is admin-only and read-only", async () => 
   const before = JSON.stringify([...values.entries()]);
   const call = async userId => {
     const response = await room.fetch(new Request("https://zema.test/admin-deposit-reconciliation", {
-      method: "GET", headers: { "X-Verified-Telegram-Id": userId, "X-Verified-Telegram-Name": "Audit Tester" }
+      method: "POST", headers: { "Content-Type": "application/json", "X-Verified-Telegram-Id": userId, "X-Verified-Telegram-Name": "Audit Tester" }, body: "{}"
     }));
     return { status: response.status, body: await response.json() };
   };
