@@ -914,7 +914,9 @@ function mergePlatformLedgerEntries(...collections) {
   for (const item of collections.flatMap(list => Array.isArray(list) ? list : [])) {
     if (!item || typeof item !== "object") continue;
     // Keep lifecycle events for one request distinct; only the same event is a duplicate.
-    const identity = platformLedgerShadowIdentity(item);
+    const identity = item.id || (item.requestId
+      ? [item.requestId, item.type || "unknown"].join(":")
+      : platformLedgerShadowIdentity(item));
     if (!byIdentity.has(identity)) byIdentity.set(identity, item);
   }
   return [...byIdentity.values()].sort((a, b) =>
