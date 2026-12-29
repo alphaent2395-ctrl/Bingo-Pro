@@ -33,7 +33,8 @@ function makeRoom(initialGame, initialAlarm = null, initialRoundCounter = 0) {
     room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000" }),
     getAlarm: () => alarm,
     getStoredGame: () => data.get("game"),
-    setGame: game => data.set("game", game)
+    setGame: game => data.set("game", game),
+    storage
   };
 }
 
@@ -480,4 +481,20 @@ test("state polling draws a due number when the durable object alarm was delayed
   assert.ok(state.currentNumber >= 1 && state.currentNumber <= 75);
   assert.ok(state.nextDrawAt > Date.now());
   assert.equal(mock.getStoredGame().calledNumbers.length, 1);
+});
+
+
+test("storage transaction rolls back staged writes when callback throws", async () => {
+  const original = { phase: "waiting", roundId: "rollback-test" };
+  const mock = makeRoom(original);
+  await assert.rejects(
+    mock.storage.transaction(async txn => {
+      await txn.put("game", { phase: "playing", roundId: "rollback-test" });
+      await txn.put("partial", true);
+      throw new Error("simulated transaction failure");
+    }),
+    /simulated transaction failure/
+  );
+  assert.deepEqual(mock.getStoredGame(), original);
+  assert.equal(await mock.storage.get("partial"), undefined);
 });
