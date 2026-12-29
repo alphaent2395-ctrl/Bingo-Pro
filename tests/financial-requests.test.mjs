@@ -1100,3 +1100,18 @@ test("concurrent admin paid confirmation completes an approved withdrawal exactl
   assert.equal(values.get("platformLedger").filter(item => item.requestId === request.id && item.type === "withdrawal_accepted").length, 1);
   assert.equal(values.get("adminActivityLog").filter(item => item.requestId === request.id && item.action === "withdrawal_marked_paid").length, 1);
 });
+
+
+test("deposit reference is globally reserved across players after case and whitespace normalization", async () => {
+  const { room, values } = makeFinancialRoom();
+  const first = await postFinancialRequest(room, "/deposit-request", "player-ref-a", {
+    method: "DEMO-TELEBIRR", amount: 60, reference: " TxN- 88 Ab "
+  });
+  const second = await postFinancialRequest(room, "/deposit-request", "player-ref-b", {
+    method: "DEMO-TELEBIRR", amount: 60, reference: "txn-88ab"
+  });
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 409);
+  assert.equal((values.get("depositRequests") || []).length, 1);
+  assert.equal(Object.keys(values.get("depositReferenceIndex") || {}).length, 1);
+});
