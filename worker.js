@@ -827,11 +827,22 @@ async function persistWalletMap(txn, storeKey, wallets, changedPlayerIds = []) {
 }
 __name(persistWalletMap, "persistWalletMap");
 
+function platformLedgerEntryFingerprint(item) {
+  const serialized = JSON.stringify(item);
+  let hashA = 2166136261, hashB = 2246822519;
+  for (let i = 0; i < serialized.length; i++) {
+    const code = serialized.charCodeAt(i);
+    hashA = Math.imul(hashA ^ code, 16777619);
+    hashB = Math.imul(hashB ^ code, 3266489917);
+  }
+  return (hashA >>> 0).toString(16).padStart(8, "0") +
+    (hashB >>> 0).toString(16).padStart(8, "0") + ":" + serialized.length;
+}
 function platformLedgerShadowIdentity(item) {
   if (!item || typeof item !== "object") return "";
   return item.id ? "id:" + String(item.id) : item.requestId
     ? "request:" + String(item.requestId) + ":" + String(item.type || "unknown")
-    : [item.type, item.playerId, item.createdAt, item.amount, item.grossAmount].join(":");
+    : "entry:" + platformLedgerEntryFingerprint(item);
 }
 __name(platformLedgerShadowIdentity, "platformLedgerShadowIdentity");
 
@@ -903,9 +914,7 @@ function mergePlatformLedgerEntries(...collections) {
   for (const item of collections.flatMap(list => Array.isArray(list) ? list : [])) {
     if (!item || typeof item !== "object") continue;
     // Keep lifecycle events for one request distinct; only the same event is a duplicate.
-    const identity = item.id || (item.requestId
-      ? [item.requestId, item.type || "unknown"].join(":")
-      : [item.type, item.playerId, item.createdAt, item.amount, item.grossAmount].join(":"));
+    const identity = platformLedgerShadowIdentity(item);
     if (!byIdentity.has(identity)) byIdentity.set(identity, item);
   }
   return [...byIdentity.values()].sort((a, b) =>
