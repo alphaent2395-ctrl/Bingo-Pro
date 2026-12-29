@@ -875,21 +875,28 @@ async function saveDepositRequests(txn, requests) {
 }
 
 async function loadProofImages(storage, requests) {
-  const selected = requests.map((request, index) => ({ request, index }))
-    .filter(({ request }) => Number.isInteger(request?.proof?.parts) && request.proof.parts > 0 && request.proof.parts <= 100)
-    .sort((a, b) => Number(b.request.status === "pending") - Number(a.request.status === "pending") || a.index - b.index)
-    .slice(0, 30);
-  const images = new Map();
-  for (const { request, index } of selected) {
-    let image = "";
-    for (let i = 0; i < request.proof.parts; i++) {
-      image += await storage.get("depositProof:" + request.id + ":" + i) || "";
+  const out = [];
+  let loaded = 0;
+  for (const request of requests) {
+    const parts = request?.proof?.parts;
+    if (!Number.isInteger(parts) || parts <= 0 || parts > 100 ||
+        (request.status !== "pending" && loaded >= 30)) {
+      out.push(request);
+      continue;
     }
-    if (image) images.set(index, image);
+    let image = "";
+    let complete = true;
+    for (let i = 0; i < parts; i++) {
+      const chunk = await storage.get("depositProof:" + request.id + ":" + i);
+      if (typeof chunk !== "string") { complete = false; break; }
+      image += chunk;
+    }
+    loaded++;
+    out.push(complete && image
+      ? { ...request, proof: { ...request.proof, imageDataUrl: image } }
+      : request);
   }
-  return requests.map((request, index) => images.has(index)
-    ? { ...request, proof: { ...request.proof, imageDataUrl: images.get(index) } }
-    : request);
+  return out;
 }
 
 async function writeLedgerMonth(txn, monthKey, entries) {
