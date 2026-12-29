@@ -500,15 +500,15 @@ test("concurrent due alarms commit a winning round payout only once", async () =
   let transactionQueue = Promise.resolve();
   let alarm = null;
   const storage = {
-    async get(key) { return data.get(key); },
-    async put(key, value) { data.set(key, value); },
+    async get(key) { const value = data.get(key); return value === undefined ? undefined : structuredClone(value); },
+    async put(key, value) { data.set(key, structuredClone(value)); },
     async getAlarm() { return alarm; },
     async setAlarm(value) { alarm = value; },
     async deleteAlarm() { alarm = null; },
     async transaction(callback) {
       const run = transactionQueue.then(() => callback({
-        get: async key => data.get(key),
-        put: async (key, value) => { data.set(key, value); },
+        get: async key => { const value = data.get(key); return value === undefined ? undefined : structuredClone(value); },
+        put: async (key, value) => { data.set(key, structuredClone(value)); },
         list: async ({ prefix }) => new Map([...data.entries()].filter(([key]) => key.startsWith(prefix)))
       }));
       transactionQueue = run.then(() => undefined, () => undefined);
