@@ -1005,3 +1005,31 @@ test("concurrent withdrawal submissions reserve wallet funds only once", async (
   assert.equal((values.get("withdrawalRequests") || []).filter(request => request.playerId === "player-withdraw" && request.status === "pending").length, 1);
   assert.equal((values.get("platformLedger") || []).filter(entry => entry.type === "withdrawal_pending" && entry.playerId === "player-withdraw").length, 1);
 });
+
+
+test("deposit proof attachment is single-write and cannot be changed after review", async () => {
+  const pending = {
+    id: "deposit-proof-1", playerId: "player-proof", playerName: "Test Player",
+    method: "DEMO-TELEBIRR", reference: "REF-1234", normalizedReference: "ref-1234",
+    status: "pending", proof: null
+  };
+  const { room, values } = makeFinancialRoom({ depositRequests: [pending] });
+  const attach = image => postFinancialRequest(room, "/deposit-proof-attach", "player-proof", {
+    method: "DEMO-TELEBIRR", reference: "REF-1234", proofPaymentMethod: "Telebirr",
+    proofPayerName: "Test Player", proofPayerPhone: "0912345678",
+    proofMime: "image/jpeg", proofImageBase64: image
+  });
+
+  const first = await attach("Zmlyc3Q=");
+  assert.equal(first.status, 200);
+  assert.equal(first.body.requestId, "deposit-proof-1");
+  const second = await attach("c2Vjb25k");
+  assert.equal(second.status, 409);
+  assert.match(second.body.error, /already attached/i);
+  assert.equal(values.get("depositRequests")[0].proof.imageDataUrl, "data:image/jpeg;base64,Zmlyc3Q=");
+
+  values.get("depositRequests")[0].status = "accepted";
+  const afterReview = await attach("dGhpcmQ=");
+  assert.equal(afterReview.status, 404);
+  assert.equal(values.get("depositRequests")[0].proof.imageDataUrl, "data:image/jpeg;base64,Zmlyc3Q=");
+});
