@@ -127,6 +127,37 @@ test("new Durable Object instance resumes an expired countdown from durable stor
   assert.ok(recovered.nextDrawAt > Date.now());
 });
 
+test("state polling recovers a playing round after restart when its alarm is missing", async () => {
+  const mock = makeRoom({
+    phase: "playing",
+    nextDrawAt: Date.now() - 1,
+    roundId: "r-restart-missing-alarm",
+    roundNumber: 203,
+    cards: { "31": "player-3" },
+    players: { "player-3": { name: "Three", cards: [31] } },
+    winners: [],
+    calledNumbers: [6, 18],
+    currentNumber: 18,
+    prizePool: 16
+  }, null);
+
+  const restartedRoom = new BingoRoom({ storage: mock.storage }, { DRAW_INTERVAL_MS: "4000" });
+  const response = await restartedRoom.fetch(new Request("https://bingo.test/state", {
+    headers: { "X-Verified-Telegram-Id": "player-3" }
+  }));
+  const state = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(state.roundId, "r-restart-missing-alarm");
+  assert.equal(state.phase, "playing");
+  assert.equal(state.calledNumbers.length, 3);
+  assert.equal(new Set(state.calledNumbers).size, 3);
+  assert.equal(state.cards["31"], "player-3");
+  assert.ok(state.nextDrawAt > Date.now());
+  assert.equal(mock.getStoredGame().calledNumbers.length, 3);
+  assert.ok(mock.getAlarm() > Date.now());
+});
+
 test("alarm reconciliation follows latest countdown state", async () => {
   const countdownEndsAt = Date.now() + 30000;
   const mock = makeRoom({
