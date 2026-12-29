@@ -3475,6 +3475,7 @@ async function loadAdminWithdrawals(){
   const panel=$("adminWithdrawalRequests");
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){
     if(panel)panel.textContent="Admin መለያ አልተረጋገጠም። በትክክለኛው Telegram Admin መለያ ይግቡ።";
+    adminWithdrawalsLoading=false;
     return;
   }
   try{
