@@ -606,7 +606,8 @@ test("state polling starts the next clean round when a finished-round restart al
   assert.equal(state.roundId, "NB-000104");
   assert.deepEqual(state.calledNumbers, []);
   assert.deepEqual(state.winners, []);
-  assert.deepEqual(state.myCards, []);
+  assert.deepEqual(state.cards, {});
+  assert.deepEqual(state.players, {});
   assert.equal(mock.getStoredGame().phase, "waiting");
   assert.equal(mock.getStoredGame().roundNumber, 104);
 });
