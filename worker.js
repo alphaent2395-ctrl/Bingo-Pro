@@ -3024,7 +3024,7 @@ var BingoRoom = class {
         ok: true,
         readOnly: true,
         storageLayout: "legacy-map",
-        schemaVersion: 2,
+        schemaVersion: 3,
         checkedAt: Date.now(),
         stores
       });
