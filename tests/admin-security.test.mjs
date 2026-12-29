@@ -41,6 +41,17 @@ test("Telegram identity is HMAC-verified before the admin guard runs", () => {
   assert.ok(handler.slice(guardAt, guardAt + 220).includes('return json({ error: "Admin only." }, 403)'));
 });
 
+test("Telegram initData rejects duplicate parameters and malformed authentication fields", () => {
+  const authStart = worker.indexOf("async function authenticate");
+  const authEnd = worker.indexOf('__name(authenticate', authStart);
+  const auth = worker.slice(authStart, authEnd);
+  assert.ok(auth.includes("const parameterNames = new Set()"));
+  assert.ok(auth.includes('if (parameterNames.has(key))'));
+  assert.ok(auth.includes('/^[a-f0-9]{64}$/i.test(receivedHash)'));
+  assert.ok(auth.includes('/^\\\\d{1,12}$/.test(rawAuthDate)'));
+  assert.ok(auth.includes('/^[1-9]\\\\d{0,19}$/.test(String(user.id || ""))'));
+});
+
 test("client identity headers are stripped from public history", () => {
   const start = worker.indexOf('if (request.method === "GET" && url.pathname === "/public-history")');
   const end = worker.indexOf("try {", start);
