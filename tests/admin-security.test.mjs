@@ -18,10 +18,26 @@ test("privileged admin endpoints are protected by the Worker ADMIN_TELEGRAM_ID g
     "/admin-agent-transfer-all", "/admin-agent-commission-rate",
     "/admin-agent-commission-payout", "/admin-agent-commission-evidence",
     "/admin-players", "/admin-analytics", "/admin-wallet-audit",
-    "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation",
+    "/admin-wallet-audit-integrity", "/admin-wallet-storage-status", "/admin-withdrawal-reconciliation",
     "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot",
     "/admin-deposit-reconciliation", "/confirm-withdrawal-paid"
   ]) assert.ok(routes.includes(JSON.stringify(route)), route + " must be admin-only");
+});
+
+test("wallet storage diagnostics are admin-only and expose aggregate metadata only", () => {
+  const routesStart = worker.indexOf("var ADMIN_ONLY_ROUTES = new Set([");
+  const routesEnd = worker.indexOf("]);", routesStart);
+  assert.ok(worker.slice(routesStart, routesEnd).includes('"/admin-wallet-storage-status"'));
+  const routeStart = worker.indexOf('if (url.pathname === "/admin-wallet-storage-status" && method === "GET")');
+  const routeEnd = worker.indexOf('if (url.pathname === "/admin-wallet-audit")', routeStart);
+  const route = worker.slice(routeStart, routeEnd);
+  assert.ok(route.includes('if (userId !== this.adminId())'));
+  assert.ok(route.includes('new TextEncoder().encode(JSON.stringify(wallets)).byteLength'));
+  assert.ok(route.includes("transactionCount"));
+  assert.ok(route.includes("largestWalletSuffix"));
+  assert.ok(route.includes('storageLayout: "legacy-map"'));
+  assert.ok(!route.includes("playerId, wallet"));
+  assert.ok(route.includes("readOnly: true"));
 });
 
 test("Telegram identity is HMAC-verified before the admin guard runs", () => {
