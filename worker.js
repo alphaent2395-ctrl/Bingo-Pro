@@ -134,7 +134,7 @@ function reconcileDepositFinancialRecords(requests = [], wallets = {}, ledgerEnt
     const walletMatches = globalWalletMatches.filter(item => item.playerId === playerId);
     const ledgerMatches = depositLedger.filter(item => String(item?.requestId || "") === requestId);
     if (request.status === "accepted") {
-      if (walletMatches.length === 1 && ledgerMatches.length === 1) matchedRequests++;
+      const mismatchCountBeforeRequest = mismatches.length;
       if (!wallet) {
         mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_wallet_missing" });
       } else if (walletMatches.length === 0) {
@@ -175,6 +175,9 @@ function reconcileDepositFinancialRecords(requests = [], wallets = {}, ledgerEnt
           if (delta !== expected) mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_ledger_balance_delta_mismatch", expectedDelta: expected / 100, actualDelta: delta / 100 });
         }
       }
+      // Count a request as matched only when both records exist exactly once
+      // and all checked fields agree. Presence alone is not a successful match.
+      if (walletMatches.length === 1 && ledgerMatches.length === 1 && mismatches.length === mismatchCountBeforeRequest) matchedRequests++;
     } else {
       if (globalWalletMatches.length) mismatches.push({ requestId, playerId, status: request.status, issue: "unexpected_deposit_wallet_transaction", count: globalWalletMatches.length });
       if (ledgerMatches.length) mismatches.push({ requestId, playerId, status: request.status, issue: "unexpected_deposit_ledger_event", count: ledgerMatches.length });
