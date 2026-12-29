@@ -1150,7 +1150,7 @@ test("simulated withdrawal acceptance keeps funds deducted and records one ledge
 
 test("rejected deposit does not credit wallet and releases its reference for a fresh request", async () => {
   const request = { id: "deposit-rejected-ref", playerId: "player-old", amount: 50, method: "DEMO-TELEBIRR", reference: "REF-REUSE-77", normalizedReference: "ref-reuse-77", status: "pending" };
-  const referenceKey = "demo-telebირr:ref-reuse-77".replace("բ","b");
+  const referenceKey = "demo-telebirr:ref-reuse-77";
   const { room, values } = makeFinancialRoom({
     depositRequests: [request],
     depositReferenceIndex: { [referenceKey]: { requestId: request.id, status: "pending" } },
