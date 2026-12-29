@@ -128,6 +128,14 @@ function reconcileDepositFinancialRecords(requests = [], wallets = {}, ledgerEnt
         const transaction = walletMatches[0];
         if (transaction.type !== "deposit") mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_wallet_transaction_type_mismatch", actualType: transaction.type || null });
         if (Math.round((Number(transaction.amount) || 0) * 100) !== Math.round((Number(request.amount) || 0) * 100)) mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_wallet_transaction_amount_mismatch" });
+        if (Number.isFinite(Number(transaction.balanceBefore)) && Number.isFinite(Number(transaction.balanceAfter))) {
+          const recordedDelta = Math.round((Number(transaction.balanceAfter) - Number(transaction.balanceBefore)) * 100);
+          const expectedDelta = Math.round(Number(request.amount || 0) * 100);
+          if (recordedDelta !== expectedDelta) mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_wallet_balance_delta_mismatch", expectedDelta: expectedDelta / 100, actualDelta: recordedDelta / 100 });
+        }
+        if (transaction.reference && request.reference && String(transaction.reference).trim() !== String(request.reference).trim()) {
+          mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_wallet_reference_mismatch" });
+        }
       }
       if (ledgerMatches.length === 0) {
         mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "missing_deposit_ledger_event" });
