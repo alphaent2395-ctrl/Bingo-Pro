@@ -3077,9 +3077,17 @@ var BingoRoom = class {
           const archives = await txn.list({ prefix: "platformLedgerArchive:" });
           return [...[...archives.keys()].sort(), "platformLedger"];
         };
+        const uniqueRows = rows => {
+          const byIdentity = new Map();
+          for (const entry of Array.isArray(rows) ? rows : []) {
+            const identity = platformLedgerShadowIdentity(entry);
+            if (identity && !byIdentity.has(identity)) byIdentity.set(identity, entry);
+          }
+          return [...byIdentity.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+        };
         if (action === "status") return { ok: true, state: state || { status: "not_started" } };
         if (action === "start") {
-          if (state && ["running", "copied", "verified"].includes(state.status)) return { ok: true, state, resumed: true };
+          if (state && ["running", "copied", "verifying", "verified"].includes(state.status)) return { ok: true, state, resumed: true };
           const sourceKeys = await getSources();
           let sourceCountAtStart = 0;
           for (const key of sourceKeys) {
@@ -3087,10 +3095,10 @@ var BingoRoom = class {
             if (Array.isArray(rows)) sourceCountAtStart += rows.length;
           }
           state = {
-            schemaVersion: 1, status: "running", sourceKeys,
-            sourceIndex: 0, sourceOffset: 0, sourceCountAtStart,
-            copiedCount: 0, duplicateSourceCount: 0,
-            verifySourceIndex: 0, verifySourceOffset: 0,
+            schemaVersion: 2, status: "running", sourceKeys,
+            sourceIndex: 0, sourceCursor: "",
+            sourceCountAtStart, copiedCount: 0, duplicateSourceCount: 0,
+            verifySourceIndex: 0, verifySourceCursor: "",
             checkedCount: 0, missingCount: 0, mismatchCount: 0,
             startedAt: Date.now(), updatedAt: Date.now()
           };
@@ -3101,29 +3109,26 @@ var BingoRoom = class {
           if (!state || !["running", "copied"].includes(state.status)) return { error: "Ledger migration has not been started." };
           if (state.status === "copied") return { ok: true, batchCount: 0, hasMore: false, state };
           let sourceIndex = Number(state.sourceIndex) || 0;
-          let sourceOffset = Number(state.sourceOffset) || 0;
+          let sourceCursor = String(state.sourceCursor || "");
           let batchCount = 0, copiedCount = 0, duplicateSourceCount = 0;
           while (batchCount < 50 && sourceIndex < state.sourceKeys.length) {
             const rows = await txn.get(state.sourceKeys[sourceIndex]);
-            const list = Array.isArray(rows) ? rows : [];
-            if (sourceOffset >= list.length) { sourceIndex++; sourceOffset = 0; continue; }
-            const entry = list[sourceOffset++];
-            batchCount++;
-            const identity = platformLedgerShadowIdentity(entry);
-            if (!identity) { duplicateSourceCount++; continue; }
-            const key = "platformLedgerRecord:v1:" + encodeURIComponent(identity);
-            const existing = await txn.get(key);
-            if (existing === undefined) { await txn.put(key, entry); copiedCount++; }
-            else duplicateSourceCount++;
-          }
-          while (sourceIndex < state.sourceKeys.length) {
-            const rows = await txn.get(state.sourceKeys[sourceIndex]);
-            if (sourceOffset < (Array.isArray(rows) ? rows.length : 0)) break;
-            sourceIndex++; sourceOffset = 0;
+            const candidates = uniqueRows(rows).filter(([identity]) => identity > sourceCursor);
+            if (!candidates.length) { sourceIndex++; sourceCursor = ""; continue; }
+            for (const [identity, entry] of candidates) {
+              if (batchCount >= 50) break;
+              batchCount++;
+              sourceCursor = identity;
+              const key = "platformLedgerRecord:v1:" + encodeURIComponent(identity);
+              const existing = await txn.get(key);
+              if (existing === undefined) { await txn.put(key, entry); copiedCount++; }
+              else if (JSON.stringify(existing) !== JSON.stringify(entry)) duplicateSourceCount++;
+            }
+            if (batchCount < 50) { sourceIndex++; sourceCursor = ""; }
           }
           const hasMore = sourceIndex < state.sourceKeys.length;
           state = {
-            ...state, sourceIndex, sourceOffset,
+            ...state, sourceIndex, sourceCursor,
             copiedCount: Number(state.copiedCount || 0) + copiedCount,
             duplicateSourceCount: Number(state.duplicateSourceCount || 0) + duplicateSourceCount,
             status: hasMore ? "running" : "copied", updatedAt: Date.now()
@@ -3134,31 +3139,28 @@ var BingoRoom = class {
         if (action === "verify") {
           if (!state || !["copied", "verifying", "verified", "needs_review"].includes(state.status)) return { error: "Complete all ledger copy batches before verification." };
           let sourceIndex = Number(state.verifySourceIndex) || 0;
-          let sourceOffset = Number(state.verifySourceOffset) || 0;
+          let sourceCursor = String(state.verifySourceCursor || "");
           let checkedCount = Number(state.checkedCount) || 0;
           let missingCount = Number(state.missingCount) || 0;
           let mismatchCount = Number(state.mismatchCount) || 0;
           let batchCount = 0;
           while (batchCount < 50 && sourceIndex < state.sourceKeys.length) {
             const rows = await txn.get(state.sourceKeys[sourceIndex]);
-            const list = Array.isArray(rows) ? rows : [];
-            if (sourceOffset >= list.length) { sourceIndex++; sourceOffset = 0; continue; }
-            const entry = list[sourceOffset++];
-            batchCount++; checkedCount++;
-            const identity = platformLedgerShadowIdentity(entry);
-            const mirrored = identity ? await txn.get("platformLedgerRecord:v1:" + encodeURIComponent(identity)) : undefined;
-            if (mirrored === undefined) missingCount++;
-            else if (JSON.stringify(mirrored) !== JSON.stringify(entry)) mismatchCount++;
-          }
-          while (sourceIndex < state.sourceKeys.length) {
-            const rows = await txn.get(state.sourceKeys[sourceIndex]);
-            if (sourceOffset < (Array.isArray(rows) ? rows.length : 0)) break;
-            sourceIndex++; sourceOffset = 0;
+            const candidates = uniqueRows(rows).filter(([identity]) => identity > sourceCursor);
+            if (!candidates.length) { sourceIndex++; sourceCursor = ""; continue; }
+            for (const [identity, entry] of candidates) {
+              if (batchCount >= 50) break;
+              batchCount++; checkedCount++; sourceCursor = identity;
+              const mirrored = await txn.get("platformLedgerRecord:v1:" + encodeURIComponent(identity));
+              if (mirrored === undefined) missingCount++;
+              else if (JSON.stringify(mirrored) !== JSON.stringify(entry)) mismatchCount++;
+            }
+            if (batchCount < 50) { sourceIndex++; sourceCursor = ""; }
           }
           const hasMore = sourceIndex < state.sourceKeys.length;
           const ok = !hasMore && missingCount === 0 && mismatchCount === 0;
           state = {
-            ...state, verifySourceIndex: sourceIndex, verifySourceOffset: sourceOffset,
+            ...state, verifySourceIndex: sourceIndex, verifySourceCursor: sourceCursor,
             checkedCount, missingCount, mismatchCount,
             status: hasMore ? "verifying" : ok ? "verified" : "needs_review",
             verifiedAt: hasMore ? null : Date.now(), updatedAt: Date.now()
