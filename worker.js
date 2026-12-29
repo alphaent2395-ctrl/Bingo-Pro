@@ -2638,7 +2638,7 @@ var BingoRoom = class {
         winnersHistory: allWinners.filter(w => String(w.playerId) === userId)
       });
     }
-    const getRoutes = ["/admin-platform-ledger", "/admin-ledger-closes", "/admin-wallet-storage-status"];
+    const getRoutes = ["/wallet-history", "/admin-platform-ledger", "/admin-ledger-closes", "/admin-wallet-storage-status"];
     if (method !== "POST" && !(method === "GET" && getRoutes.includes(url.pathname))) {
       return json({ error: "Method not allowed" }, 405);
     }
