@@ -843,10 +843,22 @@ __name(putWalletRecord, "putWalletRecord");
 
 async function persistWalletMap(txn, storeKey, wallets, changedPlayerIds = []) {
   await txn.put(storeKey, wallets);
+  const changedIds = [...new Set((changedPlayerIds || []).map(id => String(id || "")).filter(Boolean))];
+  // Shadow-write changed player records to v2 while the legacy map remains authoritative.
+  // This is deliberately write-only: reads and cutover stay on the legacy map until a
+  // complete backfill, verification, and isolated end-to-end test have passed.
+  for (const playerId of changedIds) {
+    const key = walletRecordV2Key(storeKey, playerId);
+    if (Object.prototype.hasOwnProperty.call(wallets, playerId)) {
+      await txn.put(key, wallets[playerId]);
+    } else if (typeof txn.delete === "function") {
+      await txn.delete(key);
+    }
+  }
   const migrationKey = "walletMigration:v1:" + storeKey;
   const migration = await txn.get(migrationKey);
   if (!migration || !["running", "copied", "verified"].includes(migration.status)) return;
-  for (const playerId of [...new Set((changedPlayerIds || []).map(id => String(id || "")).filter(Boolean))]) {
+  for (const playerId of changedIds) {
     if (Object.prototype.hasOwnProperty.call(wallets, playerId)) {
       await txn.put("walletRecord:v1:" + storeKey + ":" + playerId, wallets[playerId]);
     }
