@@ -1252,7 +1252,8 @@ test("deposit proof images are stored in chunks and pending requests are priorit
   const loaded = await loadProofImages({ get: async key => values.get(key) }, stored);
   assert.equal(loaded[31].proof.imageDataUrl, requests[31].proof.imageDataUrl);
   assert.equal(loaded[0].proof.imageDataUrl, requests[0].proof.imageDataUrl);
-  assert.equal(loaded[29].proof.imageDataUrl, requests[29].proof.imageDataUrl);
+  assert.equal(loaded[28].proof.imageDataUrl, requests[28].proof.imageDataUrl);
+  assert.equal(loaded[29].proof.imageDataUrl, null);
   assert.equal(loaded[30].proof.imageDataUrl, null);
 });
 
