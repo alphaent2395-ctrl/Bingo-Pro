@@ -67,7 +67,7 @@ test("referral wallet credit and platform ledger share the same invitee identity
   const route = worker.slice(registerStart, registerEnd);
   assert.match(route, /id: "referral-" \+ userId, type: "referral_bonus", amount: 20/);
   assert.match(route, /id: "referral-bonus-" \+ userId,[\s\S]*requestId: "referral-" \+ userId,[\s\S]*playerId: inviterId,[\s\S]*referredPlayerId: userId,[\s\S]*amount: 20/);
-  assert.match(route, /await txn\.put\(walletStoreKey, wallets\)/);
+  assert.match(route, /persistWalletMap\(txn, walletStoreKey, wallets, \[userId, inviterId\]\)/);
   assert.match(route, /await txn\.put\("referrals", referrals\)/);
 });
 
