@@ -464,7 +464,7 @@ async function authenticate(request, env) {
   }
   const receivedHash = params.get("hash") || "";
   const rawAuthDate = params.get("auth_date") || "";
-  if (!/^[a-f0-9]{64}$/i.test(receivedHash) || !/^\\d{1,12}$/.test(rawAuthDate)) {
+  if (!/^[a-f0-9]{64}$/i.test(receivedHash) || !/^\d{1,12}$/.test(rawAuthDate)) {
     throw new Error("Invalid Telegram login data.");
   }
   const authDate = Number(rawAuthDate);
@@ -490,7 +490,7 @@ async function authenticate(request, env) {
     user = JSON.parse(params.get("user") || "null");
   } catch {
   }
-  if (!user || !/^[1-9]\\d{0,19}$/.test(String(user.id || ""))) {
+  if (!user || !/^[1-9]\d{0,19}$/.test(String(user.id || ""))) {
     throw new Error("Telegram user information is missing.");
   }
   return {
