@@ -164,7 +164,7 @@ async function makeTelegramInitData(botToken, user, authDate = Math.floor(Date.n
   const checkString = [...params.entries()]
     .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
     .map(([key, value]) => key + "=" + value)
-    .join("\\n");
+    .join("\n");
   const encoder = new TextEncoder();
   const secretKey = await webcrypto.subtle.importKey(
     "raw", encoder.encode("WebAppData"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
