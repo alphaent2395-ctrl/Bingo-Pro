@@ -1092,8 +1092,8 @@ test("concurrent admin paid confirmation completes an approved withdrawal exactl
   }, { DEMO_MODE: "false" });
   const confirm = () => postFinancialRequest(room, "/confirm-withdrawal-paid", "admin-review", { id: request.id });
   const results = await Promise.all([confirm(), confirm()]);
-  assert.equal(results.filter(result => result.status === 200 && result.body.ok).length, 1);
-  assert.equal(results.filter(result => result.status === 409).length, 1);
+  assert.equal(results.filter(result => result.status === 200 && result.body.ok).length, 1, JSON.stringify(results));
+  assert.equal(results.filter(result => result.status === 409).length, 1, JSON.stringify(results));
   assert.equal(values.get("withdrawalRequests")[0].status, "paid");
   const wallet = values.get("wallets")[request.playerId];
   assert.equal(wallet.transactions.filter(item => item.id === request.id && item.type === "withdraw").length, 1);
