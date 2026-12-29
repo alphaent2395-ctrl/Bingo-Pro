@@ -1308,3 +1308,37 @@ test("v2 wallet writes reject malformed records before mutating storage", async 
   }
   assert.equal(records.size, 0);
 });
+
+
+test("wallet map persistence shadow-writes only changed player records to v2", async () => {
+  const records = new Map();
+  const txn = {
+    get: async key => records.get(key),
+    put: async (key, value) => { records.set(key, structuredClone(value)); },
+    delete: async key => { records.delete(key); }
+  };
+  const wallets = {
+    "1001": { balance: 50, transactions: [{ id: "a", amount: 50 }] },
+    "1002": { balance: 80, transactions: [{ id: "b", amount: 80 }] }
+  };
+  await persistWalletMap(txn, "demoWallets", wallets, ["1001"]);
+  assert.deepEqual(records.get("walletRecord:v2:demoWallets:1001"), wallets["1001"]);
+  assert.equal(records.has("walletRecord:v2:demoWallets:1002"), false, "unchanged players are not copied by a write");
+  assert.deepEqual(records.get("demoWallets"), wallets, "legacy map remains authoritative during shadow phase");
+  assert.equal(records.has("walletRecord:v2:wallets:1001"), false, "demo and live namespaces remain isolated");
+});
+
+test("wallet map persistence mirrors a changed player's latest balance atomically", async () => {
+  const records = new Map();
+  const txn = {
+    get: async key => records.get(key),
+    put: async (key, value) => { records.set(key, structuredClone(value)); },
+    delete: async key => { records.delete(key); }
+  };
+  const first = { "1001": { balance: 40, transactions: [] } };
+  await persistWalletMap(txn, "demoWallets", first, ["1001"]);
+  const second = { "1001": { balance: 15, transactions: [{ id: "spend", amount: 25 }] } };
+  await persistWalletMap(txn, "demoWallets", second, ["1001"]);
+  assert.equal(records.get("walletRecord:v2:demoWallets:1001").balance, 15);
+  assert.equal(records.get("demoWallets")["1001"].balance, 15);
+});
