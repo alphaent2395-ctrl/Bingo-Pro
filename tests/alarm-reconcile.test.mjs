@@ -595,3 +595,42 @@ test("concurrent due alarms commit a winning round payout only once", async () =
   assert.equal(data.get("winnersHistory").filter(entry => entry.roundId === "NB-DOUBLE-PAYOUT-1").length, 1);
   assert.equal(data.get("game").phase, "finished");
 });
+
+
+test("alarm retries after a transient storage transaction failure without losing the pending draw", async () => {
+  const mock = makeRoom({
+    phase: "playing",
+    nextDrawAt: Date.now() - 1,
+    roundId: "retry-commit-round",
+    roundNumber: 12,
+    cards: {},
+    players: {},
+    winners: [],
+    calledNumbers: [6, 31],
+    currentNumber: 31,
+    prizePool: 0
+  });
+
+  const originalTransaction = mock.storage.transaction.bind(mock.storage);
+  let failCommitOnce = true;
+  mock.storage.transaction = async callback => {
+    if (failCommitOnce) {
+      failCommitOnce = false;
+      throw new Error("temporary transaction failure");
+    }
+    return originalTransaction(callback);
+  };
+
+  await assert.rejects(mock.room.alarm(), /temporary transaction failure/);
+  assert.deepEqual(mock.getStoredGame().calledNumbers, [6, 31]);
+  assert.ok(mock.getAlarm() >= Date.now() + 900);
+  assert.ok(mock.getAlarm() <= Date.now() + 1100);
+
+  await mock.room.alarm();
+  const saved = mock.getStoredGame();
+  assert.equal(saved.calledNumbers.length, 3);
+  assert.equal(new Set(saved.calledNumbers).size, 3);
+  assert.ok(saved.calledNumbers.includes(6));
+  assert.ok(saved.calledNumbers.includes(31));
+  assert.ok(saved.nextDrawAt > Date.now());
+});
