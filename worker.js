@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // worker.js
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-wallet-storage-status", "/admin-wallet-migration", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation", "/admin-deposit-audit-review", "/admin-channel-post", "/admin-channel-post-record"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-wallet-storage-status", "/admin-wallet-migration", "/admin-ledger-migration", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation", "/admin-deposit-audit-review", "/admin-channel-post", "/admin-channel-post-record"]);
 function isAdminOnlyRouteAuthorized(pathname, userId, adminId) {
   const configuredAdminId = String(adminId || "").trim();
   return !ADMIN_ONLY_ROUTES.has(pathname) || (!!configuredAdminId && String(userId) === configuredAdminId);
@@ -827,6 +827,22 @@ async function persistWalletMap(txn, storeKey, wallets, changedPlayerIds = []) {
 }
 __name(persistWalletMap, "persistWalletMap");
 
+function platformLedgerShadowIdentity(item) {
+  if (!item || typeof item !== "object") return "";
+  return item.id ? "id:" + String(item.id) : item.requestId
+    ? "request:" + String(item.requestId) + ":" + String(item.type || "unknown")
+    : [item.type, item.playerId, item.createdAt, item.amount, item.grossAmount].join(":");
+}
+__name(platformLedgerShadowIdentity, "platformLedgerShadowIdentity");
+
+async function persistPlatformLedgerShadow(txn, item) {
+  const state = await txn.get("platformLedgerMigration:v1");
+  if (!state || !["running", "copied", "verified"].includes(state.status)) return;
+  const identity = platformLedgerShadowIdentity(item);
+  if (identity) await txn.put("platformLedgerRecord:v1:" + encodeURIComponent(identity), item);
+}
+__name(persistPlatformLedgerShadow, "persistPlatformLedgerShadow");
+
 async function appendPlatformLedger(txn, item) {
   const ledger = await txn.get("platformLedger") || [];
   const idKey = item.id ? "platformLedgerIndex:id:" + String(item.id) : null;
@@ -874,6 +890,7 @@ async function appendPlatformLedger(txn, item) {
   const monthArchive = await txn.get(archiveKey) || [];
   monthArchive.unshift(item);
   await txn.put(archiveKey, monthArchive);
+  await persistPlatformLedgerShadow(txn, item);
   const totals = addPlatformLedgerEntry(await txn.get("platformLedgerTotals"), item);
   await txn.put("platformLedgerTotals", totals);
   return true;
@@ -3050,6 +3067,109 @@ var BingoRoom = class {
       });
       return json(result, result.error ? 409 : 200);
     }
+    if (url.pathname === "/admin-ledger-migration") {
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
+      const action = String(body.action || "status");
+      const migrationKey = "platformLedgerMigration:v1";
+      const result = await this.state.storage.transaction(async txn => {
+        let state = await txn.get(migrationKey);
+        const getSources = async () => {
+          const archives = await txn.list({ prefix: "platformLedgerArchive:" });
+          return [...[...archives.keys()].sort(), "platformLedger"];
+        };
+        if (action === "status") return { ok: true, state: state || { status: "not_started" } };
+        if (action === "start") {
+          if (state && ["running", "copied", "verified"].includes(state.status)) return { ok: true, state, resumed: true };
+          const sourceKeys = await getSources();
+          let sourceCountAtStart = 0;
+          for (const key of sourceKeys) {
+            const rows = await txn.get(key);
+            if (Array.isArray(rows)) sourceCountAtStart += rows.length;
+          }
+          state = {
+            schemaVersion: 1, status: "running", sourceKeys,
+            sourceIndex: 0, sourceOffset: 0, sourceCountAtStart,
+            copiedCount: 0, duplicateSourceCount: 0,
+            verifySourceIndex: 0, verifySourceOffset: 0,
+            checkedCount: 0, missingCount: 0, mismatchCount: 0,
+            startedAt: Date.now(), updatedAt: Date.now()
+          };
+          await txn.put(migrationKey, state);
+          return { ok: true, state, resumed: false };
+        }
+        if (action === "batch") {
+          if (!state || !["running", "copied"].includes(state.status)) return { error: "Ledger migration has not been started." };
+          if (state.status === "copied") return { ok: true, batchCount: 0, hasMore: false, state };
+          let sourceIndex = Number(state.sourceIndex) || 0;
+          let sourceOffset = Number(state.sourceOffset) || 0;
+          let batchCount = 0, copiedCount = 0, duplicateSourceCount = 0;
+          while (batchCount < 50 && sourceIndex < state.sourceKeys.length) {
+            const rows = await txn.get(state.sourceKeys[sourceIndex]);
+            const list = Array.isArray(rows) ? rows : [];
+            if (sourceOffset >= list.length) { sourceIndex++; sourceOffset = 0; continue; }
+            const entry = list[sourceOffset++];
+            batchCount++;
+            const identity = platformLedgerShadowIdentity(entry);
+            if (!identity) { duplicateSourceCount++; continue; }
+            const key = "platformLedgerRecord:v1:" + encodeURIComponent(identity);
+            const existing = await txn.get(key);
+            if (existing === undefined) { await txn.put(key, entry); copiedCount++; }
+            else duplicateSourceCount++;
+          }
+          while (sourceIndex < state.sourceKeys.length) {
+            const rows = await txn.get(state.sourceKeys[sourceIndex]);
+            if (sourceOffset < (Array.isArray(rows) ? rows.length : 0)) break;
+            sourceIndex++; sourceOffset = 0;
+          }
+          const hasMore = sourceIndex < state.sourceKeys.length;
+          state = {
+            ...state, sourceIndex, sourceOffset,
+            copiedCount: Number(state.copiedCount || 0) + copiedCount,
+            duplicateSourceCount: Number(state.duplicateSourceCount || 0) + duplicateSourceCount,
+            status: hasMore ? "running" : "copied", updatedAt: Date.now()
+          };
+          await txn.put(migrationKey, state);
+          return { ok: true, batchCount, copiedCount, duplicateSourceCount, hasMore, state };
+        }
+        if (action === "verify") {
+          if (!state || !["copied", "verifying", "verified", "needs_review"].includes(state.status)) return { error: "Complete all ledger copy batches before verification." };
+          let sourceIndex = Number(state.verifySourceIndex) || 0;
+          let sourceOffset = Number(state.verifySourceOffset) || 0;
+          let checkedCount = Number(state.checkedCount) || 0;
+          let missingCount = Number(state.missingCount) || 0;
+          let mismatchCount = Number(state.mismatchCount) || 0;
+          let batchCount = 0;
+          while (batchCount < 50 && sourceIndex < state.sourceKeys.length) {
+            const rows = await txn.get(state.sourceKeys[sourceIndex]);
+            const list = Array.isArray(rows) ? rows : [];
+            if (sourceOffset >= list.length) { sourceIndex++; sourceOffset = 0; continue; }
+            const entry = list[sourceOffset++];
+            batchCount++; checkedCount++;
+            const identity = platformLedgerShadowIdentity(entry);
+            const mirrored = identity ? await txn.get("platformLedgerRecord:v1:" + encodeURIComponent(identity)) : undefined;
+            if (mirrored === undefined) missingCount++;
+            else if (JSON.stringify(mirrored) !== JSON.stringify(entry)) mismatchCount++;
+          }
+          while (sourceIndex < state.sourceKeys.length) {
+            const rows = await txn.get(state.sourceKeys[sourceIndex]);
+            if (sourceOffset < (Array.isArray(rows) ? rows.length : 0)) break;
+            sourceIndex++; sourceOffset = 0;
+          }
+          const hasMore = sourceIndex < state.sourceKeys.length;
+          const ok = !hasMore && missingCount === 0 && mismatchCount === 0;
+          state = {
+            ...state, verifySourceIndex: sourceIndex, verifySourceOffset: sourceOffset,
+            checkedCount, missingCount, mismatchCount,
+            status: hasMore ? "verifying" : ok ? "verified" : "needs_review",
+            verifiedAt: hasMore ? null : Date.now(), updatedAt: Date.now()
+          };
+          await txn.put(migrationKey, state);
+          return { ok: hasMore || ok, hasMore, batchCount, state, readCutover: false };
+        }
+        return { error: "Unknown ledger migration action." };
+      });
+      return json(result, result.error ? 409 : 200);
+    }
     if (url.pathname === "/admin-wallet-storage-status" && method === "GET") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const stores = [];
@@ -3123,8 +3243,9 @@ var BingoRoom = class {
         ok: true,
         readOnly: true,
         storageLayout: "legacy-map",
-        schemaVersion: 5,
+        schemaVersion: 6,
         checkedAt: Date.now(),
+        ledger,
         stores
       });
     }
