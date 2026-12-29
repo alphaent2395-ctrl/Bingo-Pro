@@ -150,3 +150,170 @@ test("deposit and withdrawal review retain scoped agent authorization", () => {
     assert.ok(snippet.includes("financeReviewAuthorizationError(userId, req, assignments, agents, this.adminId())"));
   }
 });
+
+
+import { webcrypto } from "node:crypto";
+
+async function makeTelegramInitData(botToken, user, authDate = Math.floor(Date.now() / 1000), extra = []) {
+  const params = new URLSearchParams([
+    ["auth_date", String(authDate)],
+    ["query_id", "AAExampleQuery"],
+    ["user", JSON.stringify(user)],
+    ...extra
+  ]);
+  const checkString = [...params.entries()]
+    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+    .map(([key, value]) => key + "=" + value)
+    .join("\n");
+  const encoder = new TextEncoder();
+  const secretKey = await webcrypto.subtle.importKey(
+    "raw", encoder.encode("WebAppData"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const derived = await webcrypto.subtle.sign("HMAC", secretKey, encoder.encode(botToken));
+  const signingKey = await webcrypto.subtle.importKey(
+    "raw", derived, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const signature = new Uint8Array(await webcrypto.subtle.sign("HMAC", signingKey, encoder.encode(checkString)));
+  const hash = [...signature].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  params.set("hash", hash);
+  return params.toString();
+}
+
+test("Telegram authenticate accepts valid signed initData and returns verified identity", async () => {
+  const botToken = "123456:TEST_BOT_TOKEN";
+  const initData = await makeTelegramInitData(botToken, { id: 7838251296, first_name: "Zema Admin" });
+  const user = await (await import("../worker.js")).authenticate(
+    new Request("https://zema.test/", { headers: { "X-Telegram-Init-Data": initData } }),
+    { TELEGRAM_BOT_TOKEN: botToken }
+  );
+  assert.deepEqual(user, { id: "7838251296", name: "Zema Admin", startParam: "" });
+});
+
+test("Telegram authenticate rejects a modified initData payload", async () => {
+  const botToken = "123456:TEST_BOT_TOKEN";
+  const initData = await makeTelegramInitData(botToken, { id: 111111, first_name: "Player" });
+  const tampered = initData.replace("first_name", "last_name");
+  await assert.rejects(
+    (await import("../worker.js")).authenticate(
+      new Request("https://zema.test/", { headers: { "X-Telegram-Init-Data": tampered } }),
+      { TELEGRAM_BOT_TOKEN: botToken }
+    ),
+    /Telegram login verification failed/
+  );
+});
+
+test("Telegram authenticate rejects expired initData", async () => {
+  const botToken = "123456:TEST_BOT_TOKEN";
+  const expired = await makeTelegramInitData(botToken, { id: 111111 }, Math.floor(Date.now() / 1000) - 86401);
+  await assert.rejects(
+    (await import("../worker.js")).authenticate(
+      new Request("https://zema.test/", { headers: { "X-Telegram-Init-Data": expired } }),
+      { TELEGRAM_BOT_TOKEN: botToken }
+    ),
+    /Telegram login expired/
+  );
+});
+
+test("Telegram authenticate rejects duplicate parameters even when signature is otherwise valid", async () => {
+  const botToken = "123456:TEST_BOT_TOKEN";
+  const initData = await makeTelegramInitData(botToken, { id: 111111 }, Math.floor(Date.now() / 1000), [["auth_date", String(Math.floor(Date.now() / 1000))]]);
+  await assert.rejects(
+    (await import("../worker.js")).authenticate(
+      new Request("https://zema.test/", { headers: { "X-Telegram-Init-Data": initData } }),
+      { TELEGRAM_BOT_TOKEN: botToken }
+    ),
+    /Invalid Telegram login data/
+  );
+});
+
+
+function makeAdminRouteEnv(adminId = "7838251296") {
+  const forwarded = [];
+  const env = {
+    TELEGRAM_BOT_TOKEN: "123456:TEST_BOT_TOKEN",
+    ADMIN_TELEGRAM_ID: adminId,
+    BINGO_ROOM: {
+      idFromName: name => name,
+      get: id => ({
+        fetch: async request => {
+          forwarded.push({ id, userId: request.headers.get("X-Verified-Telegram-Id"), name: request.headers.get("X-Verified-Telegram-Name") });
+          return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+      })
+    }
+  };
+  return { env, forwarded };
+}
+
+test("Worker admin route accepts only the signed configured Telegram admin and forwards verified identity", async () => {
+  const botToken = "123456:TEST_BOT_TOKEN";
+  const adminId = "7838251296";
+  const initData = await makeTelegramInitData(botToken, { id: Number(adminId), first_name: "Zema Admin" });
+  const { env, forwarded } = makeAdminRouteEnv(adminId);
+  const response = await (await import("../worker.js")).default.fetch(
+    new Request("https://zema.test/admin-history", { headers: {
+      "X-Telegram-Init-Data": initData,
+      "X-Verified-Telegram-Id": "attacker-controlled-id",
+      "X-Verified-Telegram-Name": "Forged Admin"
+    } }),
+    env
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(forwarded, [{ id: "bingo-pro-demo-room", userId: adminId, name: "Zema Admin" }]);
+});
+
+test("Worker rejects a validly signed non-admin identity on admin routes before Durable Object access", async () => {
+  const botToken = "123456:TEST_BOT_TOKEN";
+  const initData = await makeTelegramInitData(botToken, { id: 111111, first_name: "Regular Player" });
+  const { env, forwarded } = makeAdminRouteEnv("7838251296");
+  const response = await (await import("../worker.js")).default.fetch(
+    new Request("https://zema.test/admin-history", { headers: { "X-Telegram-Init-Data": initData } }),
+    env
+  );
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "Admin only." });
+  assert.equal(forwarded.length, 0);
+});
+
+test("Worker rejects forged verified identity headers when Telegram initData is absent", async () => {
+  const { env, forwarded } = makeAdminRouteEnv("7838251296");
+  const response = await (await import("../worker.js")).default.fetch(
+    new Request("https://zema.test/admin-history", { headers: {
+      "X-Verified-Telegram-Id": "7838251296",
+      "X-Verified-Telegram-Name": "Forged Admin"
+    } }),
+    env
+  );
+  assert.equal(response.status, 401);
+  assert.equal(forwarded.length, 0);
+});
+
+test("Worker fails closed on admin routes when ADMIN_TELEGRAM_ID is not configured", async () => {
+  const botToken = "123456:TEST_BOT_TOKEN";
+  const initData = await makeTelegramInitData(botToken, { id: 7838251296, first_name: "Zema Admin" });
+  const { env, forwarded } = makeAdminRouteEnv("");
+  const response = await (await import("../worker.js")).default.fetch(
+    new Request("https://zema.test/admin-history", { headers: { "X-Telegram-Init-Data": initData } }),
+    env
+  );
+  assert.equal(response.status, 403);
+  assert.equal(forwarded.length, 0);
+});
+
+test("Worker blocks non-admin access to pause, resume, and reset routes", async () => {
+  const botToken = "123456:TEST_BOT_TOKEN";
+  const initData = await makeTelegramInitData(botToken, { id: 111111, first_name: "Regular Player" });
+  for (const route of ["/pause", "/resume", "/reset"]) {
+    const { env, forwarded } = makeAdminRouteEnv("7838251296");
+    const response = await (await import("../worker.js")).default.fetch(
+      new Request("https://zema.test" + route, {
+        method: "POST",
+        headers: { "X-Telegram-Init-Data": initData }
+      }),
+      env
+    );
+    assert.equal(response.status, 403, route + " must reject non-admin identities");
+    assert.deepEqual(await response.json(), { error: "Admin only." });
+    assert.equal(forwarded.length, 0, route + " must be blocked before Durable Object access");
+  }
+});

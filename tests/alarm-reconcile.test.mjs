@@ -23,9 +23,71 @@ function makeRoom(initialGame, initialAlarm = null, initialRoundCounter = 0) {
     room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000" }),
     getAlarm: () => alarm,
     getStoredGame: () => data.get("game"),
-    setGame: game => data.set("game", game)
+    setGame: game => data.set("game", game),
+    storage
   };
 }
+
+test("transient alarm failure schedules a retry and the next alarm advances the round", async () => {
+  const mock = makeRoom({
+    phase: "playing",
+    nextDrawAt: Date.now() - 1,
+    roundId: "retry-round",
+    roundNumber: 10,
+    cards: {}, players: {}, winners: [],
+    calledNumbers: [], currentNumber: null
+  });
+  const originalGame = mock.room.game.bind(mock.room);
+  let failOnce = true;
+  mock.room.game = async () => {
+    if (failOnce) {
+      failOnce = false;
+      throw new Error("temporary storage failure");
+    }
+    return originalGame();
+  };
+
+  await assert.rejects(mock.room.alarm(), /temporary storage failure/);
+  assert.ok(mock.getAlarm() >= Date.now() + 900);
+  assert.ok(mock.getAlarm() <= Date.now() + 1100);
+
+  await mock.room.alarm();
+  assert.equal(mock.getStoredGame().calledNumbers.length, 1);
+  assert.equal(mock.getStoredGame().phase, "playing");
+  assert.ok(mock.getStoredGame().nextDrawAt > Date.now());
+});
+
+test("a recreated Durable Object instance resumes the same persisted round", async () => {
+  const mock = makeRoom({
+    phase: "playing",
+    nextDrawAt: Date.now() - 1,
+    roundId: "restart-round",
+    roundNumber: 11,
+    cards: { "17": "player-1" },
+    players: { "player-1": { name: "Player One", cards: [17] } },
+    winners: [],
+    calledNumbers: [4, 22, 51],
+    currentNumber: 51
+  });
+
+  const restarted = new BingoRoom({ storage: mock.storage }, { DRAW_INTERVAL_MS: "4000" });
+  const before = await restarted.game();
+  assert.equal(before.roundId, "restart-round");
+  assert.deepEqual(before.calledNumbers, [4, 22, 51]);
+  assert.equal(before.cards["17"], "player-1");
+
+  await restarted.alarm();
+  const after = await restarted.game();
+  assert.equal(after.roundId, "restart-round");
+  assert.equal(after.phase, "playing");
+  assert.equal(after.calledNumbers.length, 4);
+  assert.equal(new Set(after.calledNumbers).size, 4);
+  assert.ok(after.calledNumbers.includes(4));
+  assert.ok(after.calledNumbers.includes(22));
+  assert.ok(after.calledNumbers.includes(51));
+  assert.equal(after.cards["17"], "player-1");
+  assert.ok(after.nextDrawAt > Date.now());
+});
 
 test("alarm reconciliation follows latest countdown state", async () => {
   const countdownEndsAt = Date.now() + 30000;
@@ -35,6 +97,51 @@ test("alarm reconciliation follows latest countdown state", async () => {
   });
   await mock.room.reconcileAlarm();
   assert.equal(mock.getAlarm(), countdownEndsAt);
+});
+
+test("paused round survives Durable Object recreation without drawing until resumed", async () => {
+  const calledNumbers = [3, 18, 42, 67];
+  const mock = makeRoom({
+    phase: "paused",
+    roundId: "paused-restart-round",
+    roundNumber: 12,
+    cards: { "21": "player-1" },
+    players: { "player-1": { name: "Player One", cards: [21] } },
+    winners: [],
+    calledNumbers,
+    currentNumber: 67,
+    pausedAt: Date.now() - 5000,
+    pausedRemainingMs: 2750
+  }, Date.now() + 1000);
+  await mock.room.reconcileAlarm();
+  assert.equal(mock.getAlarm(), null);
+
+  const restarted = new BingoRoom({ storage: mock.storage }, { DRAW_INTERVAL_MS: "4000" });
+  await restarted.alarm();
+  const paused = await restarted.game();
+  assert.equal(paused.phase, "paused");
+  assert.deepEqual(paused.calledNumbers, calledNumbers);
+  assert.equal(paused.currentNumber, 67);
+  assert.equal(paused.pausedRemainingMs, 2750);
+  assert.equal(mock.getAlarm(), null);
+
+  // Mirror the persisted state written by the authorized resume route.
+  const resumedAt = Date.now();
+  const remainingMs = Math.max(0, Number(paused.pausedRemainingMs));
+  const resumed = {
+    ...paused,
+    phase: "playing",
+    pausedAt: null,
+    nextDrawAt: nextDrawDeadline(resumedAt, remainingMs)
+  };
+  delete resumed.pausedRemainingMs;
+  mock.setGame(resumed);
+  await restarted.reconcileAlarm();
+  assert.ok(mock.getAlarm() >= resumedAt + 2700);
+  assert.ok(mock.getAlarm() <= resumedAt + 2800);
+  await restarted.alarm();
+  assert.deepEqual((await restarted.game()).calledNumbers, calledNumbers);
+  assert.equal((await restarted.game()).phase, "playing");
 });
 
 test("alarm reconciliation deletes alarm for waiting or paused games", async () => {
@@ -473,6 +580,38 @@ test("state polling draws a due number when the durable object alarm was delayed
 });
 
 
+test("state polling starts the next clean round when a finished-round restart alarm was delayed", async () => {
+  const restartAt = Date.now() - 1;
+  const mock = makeRoom({
+    phase: "finished",
+    roundId: "NB-STATE-RESTART-1",
+    roundNumber: 103,
+    cards: { "7": "player-1" },
+    players: { "player-1": { name: "Player One", cards: [7] } },
+    winners: [{ playerId: "player-1", cardId: 7, prize: 5 }],
+    calledNumbers: [7, 19, 44],
+    currentNumber: 44,
+    restartAt,
+    historyRecorded: true
+  }, restartAt, 103);
+
+  const response = await mock.room.fetch(new Request("https://bingo.test/state", {
+    headers: { "X-Verified-Telegram-Id": "player-1" }
+  }));
+  const state = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(state.phase, "waiting");
+  assert.equal(state.roundNumber, 104);
+  assert.equal(state.roundId, "NB-000104");
+  assert.deepEqual(state.calledNumbers, []);
+  assert.deepEqual(state.winners, []);
+  assert.deepEqual(state.cards, {});
+  assert.deepEqual(state.players, {});
+  assert.equal(mock.getStoredGame().phase, "waiting");
+  assert.equal(mock.getStoredGame().roundNumber, 104);
+});
+
 test("concurrent due alarms commit a winning round payout only once", async () => {
   const grid = makeCardGrid(1);
   const cardNumbers = grid.flat().filter(value => value !== "FREE");
@@ -516,8 +655,9 @@ test("concurrent due alarms commit a winning round payout only once", async () =
     }
   };
   const room = new BingoRoom({ storage }, { DEMO_MODE: "true", DRAW_INTERVAL_MS: "4000" });
-  await room.alarm();
-  await room.alarm();
+  // Both alarms race for the same due draw; the serialized Durable Object
+  // transaction must let only one commit the number, payout, ledger and history.
+  await Promise.all([room.alarm(), room.alarm()]);
   const savedGame = data.get("game");
   assert.equal(savedGame.calledNumbers.length, 75);
   assert.equal(savedGame.phase, "finished");
@@ -532,4 +672,184 @@ test("concurrent due alarms commit a winning round payout only once", async () =
   assert.equal(data.get("platformLedger").filter(entry => entry.id === "bingo-prize-NB-DOUBLE-PAYOUT-1").length, 1);
   assert.equal(data.get("winnersHistory").filter(entry => entry.roundId === "NB-DOUBLE-PAYOUT-1").length, 1);
   assert.equal(data.get("game").phase, "finished");
+
+  // A recreated Durable Object must resume the finished-round transition,
+  // without applying the same wallet payout or ledger/history records again.
+  await storage.deleteAlarm(); // Cloudflare consumes the one-shot alarm before callback.
+  const restartedRoom = new BingoRoom({ storage }, { DEMO_MODE: "true", DRAW_INTERVAL_MS: "4000" });
+  await restartedRoom.alarm();
+  assert.equal(data.get("demoWallets")["player-1"].balance, 45);
+  assert.equal(data.get("demoWallets")["player-1"].totalBingoWinnings, 40);
+  assert.equal(data.get("demoWallets")["player-1"].transactions.filter(entry => entry.id === "bingo-prize-NB-DOUBLE-PAYOUT-1-player-1").length, 1);
+  assert.equal(data.get("platformLedger").filter(entry => entry.id === "bingo-prize-NB-DOUBLE-PAYOUT-1").length, 1);
+  assert.equal(data.get("winnersHistory").filter(entry => entry.roundId === "NB-DOUBLE-PAYOUT-1").length, 1);
+  assert.equal(data.get("game").phase, "finished");
+});
+
+
+test("alarm retries after a transient storage transaction failure without losing the pending draw", async () => {
+  const mock = makeRoom({
+    phase: "playing",
+    nextDrawAt: Date.now() - 1,
+    roundId: "retry-commit-round",
+    roundNumber: 12,
+    cards: {},
+    players: {},
+    winners: [],
+    calledNumbers: [6, 31],
+    currentNumber: 31,
+    prizePool: 0
+  });
+
+  const originalTransaction = mock.storage.transaction.bind(mock.storage);
+  let failCommitOnce = true;
+  mock.storage.transaction = async callback => {
+    if (failCommitOnce) {
+      failCommitOnce = false;
+      throw new Error("temporary transaction failure");
+    }
+    return originalTransaction(callback);
+  };
+
+  await assert.rejects(mock.room.alarm(), /temporary transaction failure/);
+  assert.deepEqual(mock.getStoredGame().calledNumbers, [6, 31]);
+  assert.ok(mock.getAlarm() >= Date.now() + 900);
+  assert.ok(mock.getAlarm() <= Date.now() + 1100);
+
+  await mock.room.alarm();
+  const saved = mock.getStoredGame();
+  assert.equal(saved.calledNumbers.length, 3);
+  assert.equal(new Set(saved.calledNumbers).size, 3);
+  assert.ok(saved.calledNumbers.includes(6));
+  assert.ok(saved.calledNumbers.includes(31));
+  assert.ok(saved.nextDrawAt > Date.now());
+});
+
+
+test("finished round survives Durable Object restart and records history only once before next round", async () => {
+  const finishedAt = Date.now() - 5000;
+  const restartAt = Date.now() + 60000;
+  const mock = makeRoom({
+    phase: "finished",
+    roundId: "NB-RECOVER-FINISHED-1",
+    roundNumber: 20,
+    startedAt: finishedAt - 30000,
+    finishedAt,
+    restartAt,
+    historyRecorded: false,
+    cards: { "7": "player-7" },
+    players: { "player-7": { name: "Player Seven", cards: [7] } },
+    winners: [{ playerId: "player-7", name: "Player Seven", cardId: 7, prize: 40 }],
+    winner: { playerId: "player-7", name: "Player Seven", cardId: 7, prize: 40 },
+    calledNumbers: [3, 18, 44],
+    currentNumber: 44,
+    prizePool: 40
+  }, null, 20);
+
+  await mock.room.alarm();
+  let saved = mock.getStoredGame();
+  assert.equal(saved.phase, "finished");
+  assert.equal(saved.historyRecorded, true);
+  assert.equal(mock.getAlarm(), restartAt);
+  assert.equal((await mock.storage.get("gamesHistory")).length, 1);
+  assert.equal((await mock.storage.get("gamesHistory"))[0].roundId, "NB-RECOVER-FINISHED-1");
+
+  // Simulate the Durable Object being recreated while the completed round waits to restart.
+  const restarted = new BingoRoom({ storage: mock.storage }, { DRAW_INTERVAL_MS: "4000" });
+  // Cloudflare consumes a one-shot alarm before invoking alarm(); mirror that runtime behavior.
+  await mock.storage.deleteAlarm();
+  await restarted.alarm();
+  saved = mock.getStoredGame();
+  assert.equal(saved.phase, "finished");
+  assert.equal((await mock.storage.get("gamesHistory")).length, 1);
+  assert.equal(mock.getAlarm(), restartAt);
+
+  // Once the persisted restart deadline is due, exactly one clean next round is created.
+  saved.restartAt = Date.now() - 1;
+  await mock.storage.put("game", saved);
+  await mock.storage.deleteAlarm();
+  await restarted.alarm();
+  const next = mock.getStoredGame();
+  assert.equal(next.phase, "waiting");
+  assert.equal(next.roundNumber, 21);
+  assert.equal(next.roundId, "NB-000021");
+  assert.deepEqual(next.calledNumbers, []);
+  assert.deepEqual(next.winners, []);
+  assert.equal((await mock.storage.get("gamesHistory")).length, 1);
+  assert.equal((await mock.storage.get("roundCounter")), 21);
+  assert.equal(mock.getAlarm(), null);
+});
+
+
+test("simultaneous winning cards split the prize pool once across both wallets and history", async () => {
+  const firstCard = makeCardGrid(1);
+  const secondCard = makeCardGrid(2);
+  const firstNumbers = new Set(firstCard.flat().filter(value => value !== "FREE").map(Number));
+  const sharedNumber = secondCard.flat().filter(value => value !== "FREE").map(Number).find(number => firstNumbers.has(number));
+  assert.ok(sharedNumber, "test cards should share at least one number");
+  const calledNumbers = Array.from({ length: 75 }, (_, index) => index + 1).filter(number => number !== sharedNumber);
+  const initialGame = {
+    phase: "playing", nextDrawAt: Date.now() - 1,
+    roundId: "NB-CO-WINNERS-1", roundNumber: 9002,
+    startedAt: Date.now() - 60000,
+    cards: { "1": "player-a", "2": "player-b" },
+    players: {
+      "player-a": { name: "Player A", cards: [1] },
+      "player-b": { name: "Player B", cards: [2] }
+    },
+    winners: [], winner: null, calledNumbers,
+    currentNumber: calledNumbers.at(-1), prizePool: 10
+  };
+  const data = new Map([
+    ["game", initialGame],
+    ["demoWallets", {
+      "player-a": { balance: 1, totalBingoWinnings: 0, withdrawableBalance: 0, transactions: [] },
+      "player-b": { balance: 2, totalBingoWinnings: 0, withdrawableBalance: 0, transactions: [] }
+    }],
+    ["wallets", {}],
+    ["platformLedger", []],
+    ["platformLedgerArchiveBackfilled", true],
+    ["winnersHistory", []],
+    ["withdrawalRequests", []]
+  ]);
+  let transactionQueue = Promise.resolve();
+  let alarm = null;
+  const storage = {
+    async get(key) { const value = data.get(key); return value === undefined ? undefined : structuredClone(value); },
+    async put(key, value) { data.set(key, structuredClone(value)); },
+    async getAlarm() { return alarm; },
+    async setAlarm(value) { alarm = value; },
+    async deleteAlarm() { alarm = null; },
+    async transaction(callback) {
+      const run = transactionQueue.then(() => callback({
+        get: async key => { const value = data.get(key); return value === undefined ? undefined : structuredClone(value); },
+        put: async (key, value) => { data.set(key, structuredClone(value)); },
+        list: async ({ prefix }) => new Map([...data.entries()].filter(([key]) => key.startsWith(prefix)))
+      }));
+      transactionQueue = run.then(() => undefined, () => undefined);
+      return run;
+    }
+  };
+  const room = new BingoRoom({ storage }, { DEMO_MODE: "true", DRAW_INTERVAL_MS: "4000" });
+  await Promise.all([room.alarm(), room.alarm()]);
+
+  const saved = data.get("game");
+  assert.equal(saved.phase, "finished");
+  assert.equal(saved.winners.length, 2);
+  assert.deepEqual(saved.winners.map(winner => winner.playerId).sort(), ["player-a", "player-b"]);
+  const wallets = data.get("demoWallets");
+  assert.equal(wallets["player-a"].balance, 6);
+  assert.equal(wallets["player-b"].balance, 7);
+  assert.equal(wallets["player-a"].totalBingoWinnings, 5);
+  assert.equal(wallets["player-b"].totalBingoWinnings, 5);
+  assert.equal(wallets["player-a"].withdrawableBalance, 5);
+  assert.equal(wallets["player-b"].withdrawableBalance, 5);
+  for (const playerId of ["player-a", "player-b"]) {
+    assert.equal(wallets[playerId].transactions.filter(item => item.id === "bingo-prize-NB-CO-WINNERS-1-" + playerId).length, 1);
+  }
+  const ledger = data.get("platformLedger").filter(item => item.id === "bingo-prize-NB-CO-WINNERS-1");
+  assert.equal(ledger.length, 1);
+  assert.equal(ledger[0].amount, 10);
+  assert.equal(ledger[0].winners.length, 2);
+  assert.equal(data.get("winnersHistory").filter(item => item.roundId === "NB-CO-WINNERS-1").length, 2);
 });

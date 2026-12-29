@@ -134,7 +134,7 @@ function reconcileDepositFinancialRecords(requests = [], wallets = {}, ledgerEnt
     const walletMatches = globalWalletMatches.filter(item => item.playerId === playerId);
     const ledgerMatches = depositLedger.filter(item => String(item?.requestId || "") === requestId);
     if (request.status === "accepted") {
-      if (walletMatches.length === 1 && ledgerMatches.length === 1) matchedRequests++;
+      const mismatchCountBeforeRequest = mismatches.length;
       if (!wallet) {
         mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_wallet_missing" });
       } else if (walletMatches.length === 0) {
@@ -175,6 +175,9 @@ function reconcileDepositFinancialRecords(requests = [], wallets = {}, ledgerEnt
           if (delta !== expected) mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_ledger_balance_delta_mismatch", expectedDelta: expected / 100, actualDelta: delta / 100 });
         }
       }
+      // Count a request as matched only when both records exist exactly once
+      // and all checked fields agree. Presence alone is not a successful match.
+      if (walletMatches.length === 1 && ledgerMatches.length === 1 && mismatches.length === mismatchCountBeforeRequest) matchedRequests++;
     } else {
       if (globalWalletMatches.length) mismatches.push({ requestId, playerId, status: request.status, issue: "unexpected_deposit_wallet_transaction", count: globalWalletMatches.length });
       if (ledgerMatches.length) mismatches.push({ requestId, playerId, status: request.status, issue: "unexpected_deposit_ledger_event", count: ledgerMatches.length });
@@ -3985,6 +3988,21 @@ var BingoRoom = class {
   }
 
   async alarm() {
+    // Keep scheduled rounds recoverable after transient storage/runtime failures.
+    // Cloudflare retries rejected alarms; this explicit short retry is an extra safeguard.
+    try {
+      return await this.runScheduledGameStep();
+    } catch (error) {
+      try {
+        await this.state.storage.setAlarm(Date.now() + 1000);
+      } catch {
+        // Preserve the original error so the platform can retry the alarm.
+      }
+      throw error;
+    }
+  }
+
+  async runScheduledGameStep() {
     // alarm() runs independently from fetch(), so define the wallet mode in this scope too.
     const liveMoneyAuthorized = String(this.env.DEMO_MODE ?? "true").toLowerCase() === "false" &&
       String(this.env.LICENSE_APPROVED ?? "").toLowerCase() === "true" &&
