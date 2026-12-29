@@ -3576,10 +3576,31 @@ $("adminDepositRequests")?.addEventListener("click",async e=>{
    try{await api("/review-deposit",{id:btn.dataset.id,decision:btn.dataset.review,reason});await Promise.all([loadAdminDeposits(),loadAdminHistory(),loadAdminPlatformLedger()]);say("✓ የDeposit ጥያቄው ተመልሷል።");}
   catch(e){alert("ማስተናገድ አልተቻለም፦ "+e.message);btn.disabled=false;}
 });
+let myHistoryLoading=false;
+let myHistoryRefreshQueued=false;
 async function loadMyHistory(){
   if(!user?.id)return;
-  try{myHistory=await api("/my-history");paintProfile();}
-  catch(e){$("myGamesHistory").textContent="የግል ታሪክ መጫን አልተቻለም። "+e.message;}
+  if(myHistoryLoading){myHistoryRefreshQueued=true;return;}
+  myHistoryLoading=true;
+  try{
+    do{
+      myHistoryRefreshQueued=false;
+      try{
+        const latestHistory=await api("/my-history");
+        // Only the newest completed request is allowed to update the profile.
+        myHistory=latestHistory;
+        paintProfile();
+      }catch(e){
+        $("myGamesHistory").textContent="የግል ታሪክ መጫን አልተቻለም። "+e.message;
+      }
+    }while(myHistoryRefreshQueued);
+  }finally{
+    myHistoryLoading=false;
+    if(myHistoryRefreshQueued){
+      myHistoryRefreshQueued=false;
+      queueMicrotask(()=>void loadMyHistory());
+    }
+  }
 }
 async function loadAdminWithdrawalReconciliation(){
  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
