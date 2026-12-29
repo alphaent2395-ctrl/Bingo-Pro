@@ -12,18 +12,29 @@ function makeRoom(initialGame, initialAlarm = null, initialRoundCounter = 0) {
     async setAlarm(value) { alarm = value; },
     async deleteAlarm() { alarm = null; },
     async transaction(callback) {
+      // Model Durable Object transaction atomicity: commit staged writes only
+      // after the callback resolves successfully.
+      const staged = new Map(data);
       const txn = {
-        get: async key => data.get(key),
-        put: async (key, value) => { data.set(key, value); }
+        get: async key => staged.get(key),
+        put: async (key, value) => { staged.set(key, value); },
+        delete: async key => staged.delete(key),
+        list: async ({ prefix = "" } = {}) => new Map(
+          [...staged.entries()].filter(([key]) => String(key).startsWith(prefix))
+        )
       };
-      return callback(txn);
+      const result = await callback(txn);
+      data.clear();
+      for (const [key, value] of staged) data.set(key, value);
+      return result;
     }
   };
   return {
     room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000" }),
     getAlarm: () => alarm,
     getStoredGame: () => data.get("game"),
-    setGame: game => data.set("game", game)
+    setGame: game => data.set("game", game),
+    storage
   };
 }
 
@@ -470,4 +481,20 @@ test("state polling draws a due number when the durable object alarm was delayed
   assert.ok(state.currentNumber >= 1 && state.currentNumber <= 75);
   assert.ok(state.nextDrawAt > Date.now());
   assert.equal(mock.getStoredGame().calledNumbers.length, 1);
+});
+
+
+test("storage transaction rolls back staged writes when callback throws", async () => {
+  const original = { phase: "waiting", roundId: "rollback-test" };
+  const mock = makeRoom(original);
+  await assert.rejects(
+    mock.storage.transaction(async txn => {
+      await txn.put("game", { phase: "playing", roundId: "rollback-test" });
+      await txn.put("partial", true);
+      throw new Error("simulated transaction failure");
+    }),
+    /simulated transaction failure/
+  );
+  assert.deepEqual(mock.getStoredGame(), original);
+  assert.equal(await mock.storage.get("partial"), undefined);
 });

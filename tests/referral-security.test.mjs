@@ -57,8 +57,9 @@ test("referral ledger entries use the shared idempotent archive writer", () => {
   const registerEnd = worker.indexOf('if (url.pathname === "/deposit-request")', registerStart);
   const route = worker.slice(registerStart, registerEnd);
   assert.match(route, /await appendPlatformLedger\(txn,[\s\S]*type: "referral_bonus"/);
-  assert.match(worker, /const duplicate = ledger\.some\(entry =>[\s\S]*item\.id && entry\.id === item\.id[\s\S]*item\.requestId && entry\.requestId === item\.requestId && entry\.type === item\.type/);
-  assert.match(worker, /await txn\.put\(archiveKey, monthArchive\)/);
+  assert.match(worker, /platformLedgerIndex:id:[\s\S]*platformLedgerIndex:request:/);
+  assert.match(worker, /await txn\.put\(platformLedgerRecordKey\(item, false\), item\)/);
+  assert.match(worker, /await txn\.put\(platformLedgerRecordKey\(item, true\), item\)/);
 });
 
 test("referral wallet credit and platform ledger share the same invitee identity and 20 ETB amount", () => {
@@ -67,7 +68,8 @@ test("referral wallet credit and platform ledger share the same invitee identity
   const route = worker.slice(registerStart, registerEnd);
   assert.match(route, /id: "referral-" \+ userId, type: "referral_bonus", amount: 20/);
   assert.match(route, /id: "referral-bonus-" \+ userId,[\s\S]*requestId: "referral-" \+ userId,[\s\S]*playerId: inviterId,[\s\S]*referredPlayerId: userId,[\s\S]*amount: 20/);
-  assert.match(route, /await txn\.put\(walletStoreKey, wallets\)/);
+  assert.match(route, /const wallets = await loadWalletMap\(txn, walletStoreKey\)/);
+  assert.match(route, /await saveWalletMap\(txn, wallets, walletStoreKey\)/);
   assert.match(route, /await txn\.put\("referrals", referrals\)/);
 });
 
@@ -215,4 +217,34 @@ test("date-range ledger merge preserves multiple event types for one request", (
   const route = worker.slice(routeStart, routeEnd);
   assert.ok(route.includes('item.id || (item.requestId ? [item.requestId, item.type || "unknown"].join(":")'));
   assert.ok(!route.includes('item.id || item.requestId ||'));
+});
+
+
+test("wallet migration resumes when only some per-player keys already exist", () => {
+  const start = worker.indexOf("async function loadWalletMap");
+  const end = worker.indexOf("async function saveWalletMap", start);
+  assert.ok(start >= 0 && end > start, "wallet migration helper must exist");
+  const migration = worker.slice(start, end);
+  assert.match(migration, /const legacy = await storage\.get\(legacyKey\)/);
+  assert.match(migration, /if \(!stored\.has\(prefix \+ playerId\)\)\s*\{\s*await storage\.put\(prefix \+ playerId, wallet\)/);
+  assert.match(migration, /const migrated = await storage\.list\(\{ prefix \}\)/);
+  assert.match(migration, /allLegacyWalletsPresent[\s\S]*migrated\.has\(prefix \+ playerId\)/);
+});
+
+test("wallet migration preserves legacy data when an invalid wallet record is found", () => {
+  const start = worker.indexOf("async function loadWalletMap");
+  const end = worker.indexOf("async function saveWalletMap", start);
+  const migration = worker.slice(start, end);
+  assert.match(migration, /if \(!playerId \|\| !wallet \|\| typeof wallet !== "object" \|\| Array\.isArray\(wallet\)\)\s*\{\s*migrationComplete = false/);
+  assert.match(migration, /if \(migrationComplete && Object\.keys\(legacy\)\.length\)/);
+  assert.match(migration, /if \(allLegacyWalletsPresent\) await storage\.delete\(legacyKey\)/);
+});
+
+
+test("ledger archive readers include sharded object records as well as legacy arrays", () => {
+  const archiveObjectReader = 'flatMap(value => Array.isArray(value) ? value : value && typeof value === "object" ? [value] : [])';
+  assert.ok(
+    worker.split(archiveObjectReader).length - 1 >= 7,
+    "all archive readers should accept both legacy arrays and sharded object records"
+  );
 });
