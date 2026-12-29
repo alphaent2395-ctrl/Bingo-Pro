@@ -38,6 +38,36 @@ function makeRoom(initialGame, initialAlarm = null, initialRoundCounter = 0) {
   };
 }
 
+test("transient alarm failure schedules a one-second recovery retry", async () => {
+  const mock = makeRoom({
+    phase: "playing",
+    nextDrawAt: Date.now() - 1,
+    roundId: "r-retry",
+    roundNumber: 200,
+    cards: {}, players: {}, winners: [],
+    calledNumbers: [], currentNumber: null, prizePool: 0
+  });
+  const originalGame = mock.room.game.bind(mock.room);
+  let failOnce = true;
+  mock.room.game = async () => {
+    if (failOnce) {
+      failOnce = false;
+      throw new Error("temporary storage read failure");
+    }
+    return originalGame();
+  };
+
+  await assert.rejects(mock.room.alarm(), /temporary storage read failure/);
+  assert.ok(mock.getAlarm() >= Date.now() + 900);
+  assert.ok(mock.getAlarm() <= Date.now() + 1100);
+
+  await mock.room.alarm();
+  const recovered = mock.getStoredGame();
+  assert.equal(recovered.calledNumbers.length, 1);
+  assert.equal(recovered.phase, "playing");
+  assert.ok(recovered.nextDrawAt > Date.now());
+});
+
 test("alarm reconciliation follows latest countdown state", async () => {
   const countdownEndsAt = Date.now() + 30000;
   const mock = makeRoom({
