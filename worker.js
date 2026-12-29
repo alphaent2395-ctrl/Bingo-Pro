@@ -3985,6 +3985,21 @@ var BingoRoom = class {
   }
 
   async alarm() {
+    // Keep scheduled rounds recoverable after transient storage/runtime failures.
+    // Cloudflare retries rejected alarms; this explicit short retry is an extra safeguard.
+    try {
+      return await this.runScheduledGameStep();
+    } catch (error) {
+      try {
+        await this.state.storage.setAlarm(Date.now() + 1000);
+      } catch {
+        // Preserve the original error so the platform can retry the alarm.
+      }
+      throw error;
+    }
+  }
+
+  async runScheduledGameStep() {
     // alarm() runs independently from fetch(), so define the wallet mode in this scope too.
     const liveMoneyAuthorized = String(this.env.DEMO_MODE ?? "true").toLowerCase() === "false" &&
       String(this.env.LICENSE_APPROVED ?? "").toLowerCase() === "true" &&
