@@ -949,7 +949,7 @@ function makeFinancialRoom(initial = {}) {
     }
   };
   return {
-    room: new BingoRoom({ storage }, { DEMO_MODE: "true", DRAW_INTERVAL_MS: "4000" }),
+    room: new BingoRoom({ storage }, { DEMO_MODE: "true", DRAW_INTERVAL_MS: "4000", ADMIN_TELEGRAM_ID: "admin-review" }),
     values
   };
 }
@@ -1032,4 +1032,33 @@ test("deposit proof attachment is single-write and cannot be changed after revie
   const afterReview = await attach("dGhpcmQ=");
   assert.equal(afterReview.status, 404);
   assert.equal(values.get("depositRequests")[0].proof.imageDataUrl, "data:image/jpeg;base64,Zmlyc3Q=");
+});
+
+
+test("concurrent admin acceptance of one deposit credits wallet and ledger exactly once", async () => {
+  const request = {
+    id: "deposit-review-race", playerId: "player-review", playerName: "Test Player",
+    method: "DEMO-TELEBIRR", amount: 75, reference: "REF-REVIEW-1",
+    normalizedReference: "ref-review-1", status: "pending", createdAt: 1000,
+    proof: { channel: "admin_wallet", paymentMethod: "Telebirr", imageDataUrl: "data:image/jpeg;base64,Zmlyc3Q=" }
+  };
+  const referenceKey = "demo-telebirr:ref-review-1";
+  const { room, values } = makeFinancialRoom({
+    depositRequests: [request],
+    depositReferenceIndex: { [referenceKey]: { requestId: request.id, status: "pending" } },
+    demoWallets: { "player-review": { balance: 10, transactions: [] } }
+  });
+  const review = () => postFinancialRequest(room, "/review-deposit", "admin-review", {
+    id: request.id, decision: "accept", reason: "Screenshot checked"
+  });
+  const results = await Promise.all([review(), review()]);
+  assert.equal(results.filter(result => result.status === 200 && result.body.ok).length, 1);
+  assert.equal(results.filter(result => result.status === 409).length, 1);
+  const wallet = values.get("demoWallets")["player-review"];
+  assert.equal(wallet.balance, 85);
+  assert.equal(wallet.transactions.filter(item => item.id === request.id && item.type === "deposit").length, 1);
+  assert.equal((values.get("platformLedger") || []).filter(item => item.id === "deposit-accepted-" + request.id).length, 1);
+  assert.equal(values.get("depositRequests")[0].status, "accepted");
+  assert.equal(values.get("depositReferenceIndex")[referenceKey].status, "accepted");
+  assert.equal((values.get("adminActivityLog") || []).filter(item => item.requestId === request.id && item.action === "deposit_request_accept").length, 1);
 });
