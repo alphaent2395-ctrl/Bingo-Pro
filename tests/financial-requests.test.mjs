@@ -1361,9 +1361,9 @@ async function makeDepositTestInitData(botToken, userId = "24681012") {
     user: JSON.stringify({ id: Number(userId), first_name: "Deposit Test" })
   });
   const checkString = [...params.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
     .map(([key, value]) => key + "=" + value)
-    .join("\\n");
+    .join("\n");
   const secretKey = createHmac("sha256", "WebAppData").update(botToken).digest();
   const hash = createHmac("sha256", secretKey).update(checkString).digest("hex");
   params.set("hash", hash);
