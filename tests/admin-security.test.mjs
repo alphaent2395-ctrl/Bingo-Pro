@@ -50,6 +50,30 @@ test("wallet migration is admin-only, resumable in batches, and keeps legacy rea
   assert.ok(worker.includes('persistWalletMap(txn, demoMode ? "demoWallets" : "wallets", wallets, Object.keys(payout.payoutsByPlayer || {}))'));
 });
 
+test("platform ledger shadow migration is admin-only, resumable, and batch verified", () => {
+  const routesStart = worker.indexOf("var ADMIN_ONLY_ROUTES = new Set([");
+  const routesEnd = worker.indexOf("]);", routesStart);
+  assert.ok(worker.slice(routesStart, routesEnd).includes('"/admin-ledger-migration"'));
+  const identityStart = worker.indexOf("function platformLedgerShadowIdentity");
+  const identityEnd = worker.indexOf("__name(platformLedgerShadowIdentity", identityStart);
+  assert.ok(worker.slice(identityStart, identityEnd).includes('item.requestId'));
+  const mirrorStart = worker.indexOf("async function persistPlatformLedgerShadow");
+  const mirrorEnd = worker.indexOf("__name(persistPlatformLedgerShadow", mirrorStart);
+  assert.ok(worker.slice(mirrorStart, mirrorEnd).includes('"platformLedgerRecord:v1:"'));
+  const appendStart = worker.indexOf("async function appendPlatformLedger");
+  const appendEnd = worker.indexOf("__name(appendPlatformLedger", appendStart);
+  assert.ok(worker.slice(appendStart, appendEnd).includes("persistPlatformLedgerShadow(txn, item)"));
+  const routeStart = worker.indexOf('if (url.pathname === "/admin-ledger-migration")');
+  const routeEnd = worker.indexOf('if (url.pathname === "/admin-wallet-storage-status"', routeStart);
+  const route = worker.slice(routeStart, routeEnd);
+  assert.ok(route.includes('if (userId !== this.adminId())'));
+  assert.ok(route.includes('batchCount < 50'));
+  assert.ok(route.includes('status: hasMore ? "running" : "copied"'));
+  assert.ok(route.includes('status: hasMore ? "verifying" : ok ? "verified" : "needs_review"'));
+  assert.ok(route.includes('readCutover: false'));
+  assert.ok(route.includes('platformLedgerArchive:'));
+});
+
 test("wallet storage diagnostics are admin-only and expose aggregate metadata only", () => {
   const routesStart = worker.indexOf("var ADMIN_ONLY_ROUTES = new Set([");
   const routesEnd = worker.indexOf("]);", routesStart);
@@ -62,7 +86,7 @@ test("wallet storage diagnostics are admin-only and expose aggregate metadata on
   assert.ok(route.includes("transactionCount"));
   assert.ok(route.includes("largestWalletSuffix"));
   assert.ok(route.includes('storageLayout: "legacy-map"'));
-  assert.ok(route.includes("schemaVersion: 5"));
+  assert.ok(route.includes("schemaVersion: 6"));
   assert.ok(route.includes("archivedEntryCount"));
   assert.ok(route.includes("duplicateEntryCount"));
   assert.ok(route.includes("archiveMonthCount"));
