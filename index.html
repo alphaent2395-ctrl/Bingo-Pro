@@ -1967,6 +1967,7 @@ body.proof-viewer-open{overflow:hidden}.admin-proof-viewer{display:none;position
 <div class="notice">Schema Version፦ <b id="walletStorageSchema">—</b></div>
 </div>
 <div id="walletStorageRows" aria-live="polite" class="notice">Storage ሪፖርት በመጫን ላይ...</div>
+<div id="walletStorageLedger" class="notice" style="margin-top:10px">Platform Ledger ሪፖርት በመጫን ላይ...</div>
 <div class="notice" style="margin-top:10px;border-left:4px solid #d97706">
 <b>⚠ የMigration ደህንነት</b>
 <p class="muted">የWallet እና Ledger መዝገቦች በትንንሽ ባች ከመንቀሳቀሳቸው በፊት የStorage መጠንና የተሟላነት ሁኔታ ይመረመራል። ይህ ሪፖርት ራሱ Migration አያስጀምርም።</p>
@@ -2603,6 +2604,9 @@ async function loadWalletStorageStatus(){
   if(!d||d.ok!==true||!Array.isArray(d.stores))throw new Error("Storage ሪፖርቱ ያልተሟላ ነው።");
   $("walletStorageLayout").textContent=String(d.storageLayout||"—");
   $("walletStorageSchema").textContent=String(d.schemaVersion??"—");
+  const ledger=d.ledger||{};
+  const ledgerBox=document.getElementById("walletStorageLedger");
+  if(ledgerBox)ledgerBox.innerHTML='<b>Platform Ledger</b><div class="admin-stats" style="margin-top:8px"><div class="notice">Recent፦ <b>'+Number(ledger.recentEntryCount||0).toLocaleString()+'</b></div><div class="notice">Archived፦ <b>'+Number(ledger.archivedEntryCount||0).toLocaleString()+'</b></div><div class="notice">Unique፦ <b>'+Number(ledger.uniqueEntryCount||0).toLocaleString()+'</b></div><div class="notice">Duplicates፦ <b>'+Number(ledger.duplicateEntryCount||0).toLocaleString()+'</b></div><div class="notice">Archive months፦ <b>'+Number(ledger.archiveMonthCount||0).toLocaleString()+'</b></div><div class="notice">Estimated bytes፦ <b>'+Number(ledger.estimatedBytes||0).toLocaleString()+'</b></div><div class="notice">Largest month፦ <b>'+Number(ledger.largestArchiveBytes||0).toLocaleString()+' bytes</b></div><div class="notice">Backfill፦ <b>'+((ledger.archiveBackfilled===true)?"Complete":"Not complete")+'</b></div></div>';
   if(checked)checked.textContent="የተፈተሸበት፦ "+new Date(Number(d.checkedAt)||Date.now()).toLocaleString();
   rows.innerHTML=d.stores.map(store=>{
    const name=String(store.store||"");
