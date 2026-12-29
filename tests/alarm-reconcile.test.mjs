@@ -491,6 +491,7 @@ test("concurrent due alarms commit a winning round payout only once", async () =
   const data = new Map([
     ["game", initialGame],
     ["demoWallets", { "player-1": { balance: 5, totalBingoWinnings: 0, withdrawableBalance: 0, transactions: [] } }],
+    ["wallets", { "player-1": { balance: 5, totalBingoWinnings: 0, withdrawableBalance: 0, transactions: [] } }],
     ["platformLedger", []],
     ["platformLedgerArchiveBackfilled", true],
     ["winnersHistory", []],
@@ -521,8 +522,10 @@ test("concurrent due alarms commit a winning round payout only once", async () =
   assert.equal(savedGame.calledNumbers.length, 75);
   assert.equal(savedGame.phase, "finished");
   assert.equal(savedGame.winners.length, 1);
-  const wallet = data.get("demoWallets")["player-1"];
-  assert.equal(wallet.balance, 45);
+  const demoWallet = data.get("demoWallets")["player-1"];
+  const liveWallet = data.get("wallets")["player-1"];
+  assert.equal(demoWallet.balance, 45, JSON.stringify({ demo: demoWallet, live: liveWallet }));
+  const wallet = demoWallet;
   assert.equal(wallet.totalBingoWinnings, 40);
   assert.equal(wallet.withdrawableBalance, 40);
   assert.equal(wallet.transactions.filter(entry => entry.id === "bingo-prize-NB-DOUBLE-PAYOUT-1-player-1").length, 1);
