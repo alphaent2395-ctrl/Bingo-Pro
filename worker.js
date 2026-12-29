@@ -454,9 +454,21 @@ async function authenticate(request, env) {
     throw new Error("Open BINGO PRO from the Telegram bot.");
   }
   const params = new URLSearchParams(initData);
+  const entries = [...params.entries()];
+  const parameterNames = new Set();
+  for (const [key] of entries) {
+    if (parameterNames.has(key)) {
+      throw new Error("Invalid Telegram login data.");
+    }
+    parameterNames.add(key);
+  }
   const receivedHash = params.get("hash") || "";
-  const authDate = Number(params.get("auth_date") || 0);
-  if (!receivedHash || !authDate) {
+  const rawAuthDate = params.get("auth_date") || "";
+  if (!/^[a-f0-9]{64}$/i.test(receivedHash) || !/^\\d{1,12}$/.test(rawAuthDate)) {
+    throw new Error("Invalid Telegram login data.");
+  }
+  const authDate = Number(rawAuthDate);
+  if (!Number.isSafeInteger(authDate) || authDate <= 0) {
     throw new Error("Invalid Telegram login data.");
   }
   const now = Math.floor(Date.now() / 1e3);
@@ -478,7 +490,7 @@ async function authenticate(request, env) {
     user = JSON.parse(params.get("user") || "null");
   } catch {
   }
-  if (!user || !user.id) {
+  if (!user || !/^[1-9]\\d{0,19}$/.test(String(user.id || ""))) {
     throw new Error("Telegram user information is missing.");
   }
   return {
