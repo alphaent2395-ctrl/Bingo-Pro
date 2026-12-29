@@ -2,6 +2,48 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BingoRoom, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, reconcileDepositFinancialRecords, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots } from "../worker.js";
 
+test("bingo prize pool is split exactly to cents with deterministic remainder handling", () => {
+  const result = calculatePrizePayouts(10, [
+    { playerId: "player-a", cardId: 1 },
+    { playerId: "player-b", cardId: 2 },
+    { playerId: "player-c", cardId: 3 }
+  ]);
+  assert.deepEqual(result.paidWinners.map(winner => winner.prize), [3.34, 3.33, 3.33]);
+  assert.deepEqual(result.payoutsByPlayer, {
+    "player-a": 334,
+    "player-b": 333,
+    "player-c": 333
+  });
+  assert.equal(Object.values(result.payoutsByPlayer).reduce((sum, cents) => sum + cents, 0), 1000);
+});
+
+test("bingo prize payout ignores duplicate winning-card records but pays distinct cards for one player", () => {
+  const result = calculatePrizePayouts(12, [
+    { playerId: "player-a", cardId: 1 },
+    { playerId: "player-a", cardId: 1, name: "duplicate record" },
+    { playerId: "player-a", cardId: 2 },
+    { playerId: "player-b", cardId: 3 }
+  ]);
+  assert.equal(result.paidWinners.length, 3);
+  assert.deepEqual(result.paidWinners.map(winner => winner.prize), [4, 4, 4]);
+  assert.deepEqual(result.payoutsByPlayer, { "player-a": 800, "player-b": 400 });
+});
+
+test("bingo prize payout safely handles empty winners and invalid or negative pools", () => {
+  assert.deepEqual(calculatePrizePayouts(100, []), {
+    paidWinners: [],
+    payoutsByPlayer: {}
+  });
+  for (const pool of [-10, Number.NaN, Number.POSITIVE_INFINITY]) {
+    const result = calculatePrizePayouts(pool, [
+      { playerId: "player-a", cardId: 1 },
+      { playerId: "player-b", cardId: 2 }
+    ]);
+    assert.deepEqual(result.paidWinners.map(winner => winner.prize), [0, 0]);
+    assert.deepEqual(result.payoutsByPlayer, { "player-a": 0, "player-b": 0 });
+  }
+});
+
 test("wallet audit genesis entry verifies without an unknown prior-chain boundary", async () => {
   const entry = buildWalletAdjustmentAuditEntry({
     operationId: "genesis-operation", playerId: "2001", action: "credit", amount: 40,
