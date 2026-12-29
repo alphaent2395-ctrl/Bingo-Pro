@@ -2933,12 +2933,18 @@ var BingoRoom = class {
       const playerReviewCount = playerAudit.reviewCount;
       const playerMismatchCount = playerAudit.mismatchCount;
       const playerMissingWalletCount = playerAudit.missingWalletCount;
+      const playerStatusCounts = playerReconciliation.reduce((counts, item) => {
+        const status = String(item?.status || "unknown");
+        counts[status] = (counts[status] || 0) + 1;
+        return counts;
+      }, { matched: 0, verified_mismatch: 0, missing_wallet: 0, no_ledger_history: 0, opening_balance_review: 0 });
       const walletAudit = {
         playerReconciliation,
         playerReconciliationTotal: playerReconciliation.length,
         playerMismatchCount,
         playerReviewCount,
         playerMissingWalletCount,
+        playerStatusCounts,
         playerReconciliationNote: "Per-player differences are read-only review flags. Old wallet activity before complete ledger tracking may cause a residual; do not treat a residual alone as proof of missing money.",
         walletCount,
         activeWalletCount,
