@@ -626,6 +626,7 @@ test("deposit reconciliation verifies accepted wallet and ledger records and rej
   const clean = reconcileDepositFinancialRecords(requests, wallets, ledger);
   assert.equal(clean.checkedRequests, 3);
   assert.equal(clean.mismatchCount, 0);
+  assert.equal(clean.matchedRequests, 1);
 
   const corrupted = reconcileDepositFinancialRecords(requests, {
     "1001": { transactions: [{ id: "d2", type: "withdraw", amount: 49 }, { id: "d2", type: "deposit", amount: 50 }] },
@@ -635,6 +636,7 @@ test("deposit reconciliation verifies accepted wallet and ledger records and rej
     { id: "l2b", requestId: "d2", type: "deposit_accepted", amount: 50 },
     { id: "l3", requestId: "d3", type: "deposit_accepted", amount: 60 }
   ]);
+  assert.equal(corrupted.matchedRequests, 0, "records with duplicate wallet or ledger entries are not matched");
   assert.deepEqual(corrupted.mismatches.map(item => item.issue), [
     "duplicate_deposit_wallet_transaction",
     "duplicate_deposit_ledger_event",
