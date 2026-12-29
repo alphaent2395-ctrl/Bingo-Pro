@@ -1984,6 +1984,17 @@ body.proof-viewer-open{overflow:hidden}.admin-proof-viewer{display:none;position
 </div>
 <div id="walletMigrationState" class="notice" style="margin-top:8px" role="status">Migration አልተጀመረም።</div>
 </div>
+<div class="notice" style="margin-top:10px">
+<b>Platform Ledger Shadow Migration (50 በአንድ ባች)</b>
+<p class="muted">የወርሃዊ Archive እና Recent Ledger መዝገቦችን ወደ አዲሱ መዝገብ ይቀዳል። አሮጌውን Ledger አይሰርዝም፣ የንባብ መንገዱንም አይቀይርም።</p>
+<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+<button id="ledgerMigrationStart" class="secondary" type="button">▶ ጀምር / ቀጥል</button>
+<button id="ledgerMigrationBatch" class="secondary" type="button">50 መዝገቦች ቅዳ</button>
+<button id="ledgerMigrationVerify" class="secondary" type="button">✓ 50 መዝገቦች አረጋግጥ</button>
+<button id="ledgerMigrationRefresh" class="secondary" type="button">↻ ሁኔታ</button>
+</div>
+<div id="ledgerMigrationState" class="notice" style="margin-top:8px" role="status">Ledger Migration አልተጀመረም።</div>
+</div>
 </section>
 <section class="admin-section" id="adminActivitySection"><h3>🧾 Admin Activity Log</h3><p class="muted">የAdmin ለውጦችና የቁጥጥር ተግባሮች መዝገብ።</p><div class="row" style="gap:8px;flex-wrap:wrap"><input id="activitySearch" type="search" placeholder="በAdmin / Player ID / ተግባር ፈልግ" style="flex:1;min-width:160px"><input id="activityRequestId" type="search" placeholder="Request ID" style="flex:1;min-width:150px"><input id="activityReviewer" type="search" placeholder="የወሳኙ Agent/Admin ስም ወይም ID" style="flex:1;min-width:180px"><input id="activityFrom" type="date" aria-label="ከቀን"><input id="activityTo" type="date" aria-label="እስከ ቀን"><button id="activityClear" class="secondary" type="button">✕ አጽዳ</button><button id="activityRefresh" class="secondary" type="button">↻ አድስ</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button id="activityExportCsv" class="secondary" type="button">⬇ CSV አውርድ</button><button id="activityExportExcel" class="secondary" type="button">📊 Excel አውርድ</button></div><div id="activityLogCount" class="muted" style="margin:8px 0">መዝገቦች በመጫን ላይ...</div><div id="activityAgentSummary" class="notice" style="margin:8px 0">የAdmin ቁጥጥር ማጠቃለያ በመጫን ላይ...</div><div class="notice" style="margin:8px 0">
 <b>🔎 የWallet Audit ማስጠንቀቂያ ማጣሪያ</b>
@@ -2656,6 +2667,30 @@ $("walletMigrationBatch")?.addEventListener("click",()=>runWalletMigrationAction
 $("walletMigrationVerify")?.addEventListener("click",()=>runWalletMigrationAction("verify"));
 $("walletMigrationRefresh")?.addEventListener("click",loadWalletMigrationStatus);
 $("walletMigrationStore")?.addEventListener("change",loadWalletMigrationStatus);
+async function loadLedgerMigrationStatus(){
+ if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+ const box=$("ledgerMigrationState");if(!box)return;
+ try{
+  const d=await api("/admin-ledger-migration",{action:"status"});
+  if(!d||d.ok!==true)throw new Error(d?.error||"Ledger migration status unavailable");
+  const s=d.state||{};
+  box.textContent="Status: "+String(s.status||"not_started")+" · Source entries: "+Number(s.sourceCountAtStart||0).toLocaleString()+" · Copied: "+Number(s.copiedCount||0).toLocaleString()+" · Checked: "+Number(s.checkedCount||0).toLocaleString()+" · Missing: "+Number(s.missingCount||0).toLocaleString()+" · Mismatch: "+Number(s.mismatchCount||0).toLocaleString()+" · Duplicate sources: "+Number(s.duplicateSourceCount||0).toLocaleString()+" · Source: "+Number(s.sourceIndex||0)+"/"+(Array.isArray(s.sourceKeys)?s.sourceKeys.length:0);
+ }catch(e){box.textContent="⚠ "+String(e.message||e);}
+}
+async function runLedgerMigrationAction(action){
+ if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+ const box=$("ledgerMigrationState");if(box)box.textContent="Ledger Migration በመስራት ላይ...";
+ try{
+  const d=await api("/admin-ledger-migration",{action});
+  if(!d||d.error)throw new Error(d?.error||"Ledger migration action failed");
+  await loadLedgerMigrationStatus();
+  if(box&&(action==="batch"||action==="verify"))box.textContent+=" · በዚህ ዙር፦ "+Number(d.batchCount||0);
+ }catch(e){if(box)box.textContent="⚠ "+String(e.message||e);}
+}
+$("ledgerMigrationStart")?.addEventListener("click",()=>runLedgerMigrationAction("start"));
+$("ledgerMigrationBatch")?.addEventListener("click",()=>runLedgerMigrationAction("batch"));
+$("ledgerMigrationVerify")?.addEventListener("click",()=>runLedgerMigrationAction("verify"));
+$("ledgerMigrationRefresh")?.addEventListener("click",loadLedgerMigrationStatus);
 $("walletStorageRefresh")?.addEventListener("click",loadWalletStorageStatus);
 async function loadAdminAnalytics(){
  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
