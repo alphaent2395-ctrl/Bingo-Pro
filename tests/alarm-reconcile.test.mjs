@@ -666,6 +666,8 @@ test("finished round survives Durable Object restart and records history only on
 
   // Simulate the Durable Object being recreated while the completed round waits to restart.
   const restarted = new BingoRoom({ storage: mock.storage }, { DRAW_INTERVAL_MS: "4000" });
+  // Cloudflare consumes a one-shot alarm before invoking alarm(); mirror that runtime behavior.
+  await mock.storage.deleteAlarm();
   await restarted.alarm();
   saved = mock.getStoredGame();
   assert.equal(saved.phase, "finished");
@@ -675,6 +677,7 @@ test("finished round survives Durable Object restart and records history only on
   // Once the persisted restart deadline is due, exactly one clean next round is created.
   saved.restartAt = Date.now() - 1;
   await mock.storage.put("game", saved);
+  await mock.storage.deleteAlarm();
   await restarted.alarm();
   const next = mock.getStoredGame();
   assert.equal(next.phase, "waiting");
