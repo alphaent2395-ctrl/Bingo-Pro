@@ -48,8 +48,8 @@ test("transient alarm failure schedules a retry and the next alarm advances the 
   };
 
   await assert.rejects(mock.room.alarm(), /temporary storage failure/);
-  assert.ok(mock.getAlarm() >= Date.now() + 900);
-  assert.ok(mock.getAlarm() <= Date.now() + 1100);
+  assert.ok(mock.getAlarm() >= Date.now() + 4900);
+  assert.ok(mock.getAlarm() <= Date.now() + 5100);
 
   await mock.room.alarm();
   assert.equal(mock.getStoredGame().calledNumbers.length, 1);
