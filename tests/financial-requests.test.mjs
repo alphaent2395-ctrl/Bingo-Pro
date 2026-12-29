@@ -932,6 +932,7 @@ function makeFinancialRoom(initial = {}, envOverrides = {}) {
   const storage = {
     get: async key => values.get(key),
     put: async (key, value) => { values.set(key, value); },
+    list: async ({ prefix = "" } = {}) => new Map([...values.entries()].filter(([key]) => String(key).startsWith(prefix))),
     transaction: async callback => {
       let release;
       const previous = transactionQueue;
@@ -1114,4 +1115,30 @@ test("deposit reference is globally reserved across players after case and white
   assert.equal(second.status, 409);
   assert.equal((values.get("depositRequests") || []).length, 1);
   assert.equal(Object.keys(values.get("depositReferenceIndex") || {}).length, 1);
+});
+
+
+test("deposit reconciliation endpoint is admin-only and read-only", async () => {
+  const initial = {
+    depositRequests: [{ id: "audit-deposit-1", playerId: "audit-player", status: "accepted", amount: 40, method: "DEMO-TELEBIRR", reference: "AUDIT-REF", createdAt: 100 }],
+    demoWallets: { "audit-player": { balance: 40, transactions: [{ id: "audit-deposit-1", type: "deposit", amount: 40, reference: "AUDIT-REF" }] } },
+    platformLedger: [{ id: "audit-ledger-1", requestId: "audit-deposit-1", playerId: "audit-player", type: "deposit_accepted", amount: 40, reference: "AUDIT-REF", method: "DEMO-TELEBIRR" }]
+  };
+  const { room, values } = makeFinancialRoom(initial);
+  const before = JSON.stringify([...values.entries()]);
+  const call = async userId => {
+    const response = await room.fetch(new Request("https://zema.test/admin-deposit-reconciliation", {
+      method: "GET", headers: { "X-Verified-Telegram-Id": userId, "X-Verified-Telegram-Name": "Audit Tester" }
+    }));
+    return { status: response.status, body: await response.json() };
+  };
+  const denied = await call("not-admin");
+  assert.equal(denied.status, 403);
+  const allowed = await call("admin-review");
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.body.ok, true);
+  assert.equal(allowed.body.readOnly, true);
+  assert.equal(allowed.body.checkedRequests, 1);
+  assert.equal(allowed.body.mismatchCount, 0);
+  assert.equal(JSON.stringify([...values.entries()]), before, "audit endpoint must not mutate financial storage");
 });
