@@ -2983,9 +2983,10 @@ function renderDepositAuditReviewHistory(){
  el.innerHTML=entries.length?entries.slice(0,200).map(x=>{
   const reviewedAt=Number(x.reviewedAt)||0;
   const activityRows=(Array.isArray(adminActivityEntries)?adminActivityEntries:[]).filter(a=>String(a.action||"")==="deposit_audit_reviewed"&&String(a.requestId||"")===String(x.requestId||""));
+  const sameReviewActivities=activityRows.filter(a=>String(a.auditReviewId||"")?String(a.auditReviewId)===String(x.id||""):(String(a.adminId||"")===String(x.reviewedBy||"")&&Math.abs((Number(a.at)||0)-reviewedAt)<120000));
   const activity=x.activityId
    ?activityRows.find(a=>String(a.id||"")===String(x.activityId))
-   :activityRows.find(a=>String(a.adminId||"")===String(x.reviewedBy||"")&&Math.abs((Number(a.at)||0)-reviewedAt)<120000);
+   :sameReviewActivities[0];
   const crossIssues=[];
   if(x.activityId&&!activity)crossIssues.push("የተያያዘ Activity ID በተጫኑት መዝገቦች ውስጥ የለም");
   if(activity&&String(activity.adminId||"")!==String(x.reviewedBy||""))crossIssues.push("Reviewer ID አይዛመድም");
@@ -2993,7 +2994,7 @@ function renderDepositAuditReviewHistory(){
   if(activity&&String(activity.auditIssue||"")&&String(activity.auditIssue)!==String(x.issue||""))crossIssues.push("Issue አይዛመድም");
   if(activity&&String(activity.resolution||"")&&String(activity.resolution)!==String(x.resolution||""))crossIssues.push("Resolution አይዛመድም");
   if(activity&&String(activity.reason||"")&&String(activity.reason)!==String(x.note||""))crossIssues.push("Note አይዛመድም");
-  if(activityRows.length>1)crossIssues.push("ተመሳሳይ Request ID ያላቸው "+activityRows.length+" Activity መዝገቦች ተገኝተዋል");
+  if(sameReviewActivities.length>1)crossIssues.push("ለዚህ Audit Review የተደጋገሙ "+sameReviewActivities.length+" Activity መዝገቦች ተገኝተዋል");
   const activityLink=activity
    ?'<div class="muted" style="margin-top:5px">✓ Admin Activity ጋር ተያይዟል · Activity ID: '+escapeHtml(activity.id||"—")+' · '+escapeHtml(activity.adminName||activity.adminId||"—")+' · '+(activity.at?new Date(Number(activity.at)).toLocaleString():"—")+'</div>'
    :(x.activityId?'<div class="notice" style="margin-top:5px;border-left:4px solid #dc2626">⚠ የAudit ማስጠንቀቂያ፦ '+crossIssues.map(escapeHtml).join(" · ")+'</div>':'<div class="muted" style="margin-top:5px">⚠ በተጫኑት የመጨረሻ 500 Admin Activity መዝገቦች ውስጥ ተዛማጅ መዝገብ አልተገኘም፤ ይህ ብቻውን የጎደለ መዝገብ መሆኑን አያረጋግጥም።');
