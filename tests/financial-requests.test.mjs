@@ -1252,7 +1252,7 @@ test("deposit proof images are stored in chunks and rehydrated only for the late
   const loaded = await loadProofImages({ get: async key => values.get(key) }, stored);
   assert.equal(loaded[30].proof.imageDataUrl, requests[30].proof.imageDataUrl);
   assert.equal(loaded[0].proof.imageDataUrl, requests[0].proof.imageDataUrl);
-  assert.equal(loaded[1].proof.imageDataUrl, null);
+  assert.equal(loaded[29].proof.imageDataUrl, null);
 });
 
 test("monthly ledger chunks are ordered and stale chunks are removed on rewrite", async () => {
