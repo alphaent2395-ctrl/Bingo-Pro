@@ -62,8 +62,7 @@ body.wallet-view .panel{background:linear-gradient(145deg,#102548,#0a1a34);borde
 .wallet-history-panel{background:#09182f;border:1px solid #29466d;border-radius:28px;padding:18px;min-height:96px;max-height:none;overflow-y:visible;overscroll-behavior:contain;scrollbar-width:thin}.wallet-history-panel.has-many{max-height:270px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-color:#7890b4 #09182f;padding-right:12px}
 .audit-difference-list.has-many{max-height:270px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7890b4 #09182f;padding-right:10px}.audit-difference-list.has-many::-webkit-scrollbar{width:7px}.audit-difference-list.has-many::-webkit-scrollbar-thumb{background:#7890b4;border-radius:8px}
 .history-scroll.has-many{max-height:270px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7890b4 #09182f;padding-right:10px}.history-scroll.has-many::-webkit-scrollbar{width:7px}.history-scroll.has-many::-webkit-scrollbar-thumb{background:#7890b4;border-radius:8px}.wallet-history-panel.has-many::-webkit-scrollbar{width:7px}.wallet-history-panel.has-many::-webkit-scrollbar-thumb{background:#7890b4;border-radius:8px}
-#myWithdrawalRequests{max-height:none;overflow-y:visible;overscroll-behavior:contain;scrollbar-width:thin}
-#myWithdrawalRequests.has-many{max-height:390px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:10px}
+#myWithdrawalRequests{max-height:none;overflow-y:visible;overscroll-behavior:contain;scrollbar-width:thin}\n#myWithdrawalRequests.has-many{max-height:390px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:10px}
 .wallet-history-panel[hidden]{display:none}
 #walletPage .wallet-details{margin-top:18px}
 #walletPage .wallet-details .notice{background:#102e50;border-color:#31557b;border-radius:16px}
@@ -1823,8 +1822,8 @@ body.proof-viewer-open{overflow:hidden}.admin-proof-viewer{display:none;position
 <section class="panel tab-page hidden" id="walletPage">
 <div class="wallet-hero">
   <div class="wallet-balances">
-    <div class="wallet-balance-card"><b>🎮 PLAY WALLET</b><strong id="demoBalance">...</strong></div>
-    <div class="wallet-balance-card"><b>🏆 WIN WALLET</b><strong id="demoWinBalance">...</strong></div>
+    <div class="wallet-balance-card"><b>🎮 PLAY WALLET</b><strong id="Balance">...</strong></div>
+    <div class="wallet-balance-card"><b>🏆 WIN WALLET</b><strong id="WinBalance">...</strong></div>
   </div>
   <div class="muted" style="text-align:center;margin:8px 4px">የWallet ሂሳብ ነው፤ የባንክ ክፍያ እስኪፈቀድና እስኪገናኝ ድረስ እውነተኛ ገንዘብ አይንቀሳቀስም።</div><div class="wallet-intro">ለማንኛውም ችግር ወይም ጥያቄ፤ እርዳታ እና ሌሎች ግንኙነቶች ከእኛ ያግኙ።</div>
   <button type="button" class="wallet-sos" id="walletHelp">🆘 እርዳታ</button>
@@ -1840,9 +1839,9 @@ body.proof-viewer-open{overflow:hidden}.admin-proof-viewer{display:none;position
   <div class="muted">Admin የሚቆጣጠረው የማሳያ ቀሪ ሂሳብ</div>
 
 <div class="notice" style="margin-top:12px">
-  <div class="muted">ቀሪ ሂሳብን መቀየር የሚችለው Admin ብቻ ነው።</div><div style="display:none"><label for="demoAmount">የሚጨመር/የሚቀነስ ቁጥር (ብር)</label>
+  <div class="muted">ቀሪ ሂሳብን መቀየር የሚችለው Admin ብቻ ነው።</div><div style="display:none"><label for="Amount">የሚጨመር/የሚቀነስ ቁጥር (ብር)</label>
   <input id="Amount" type="number" min="0.01" step="0.01" placeholder="ለምሳሌ 100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px">
-  <div class="row"><button id="demoAdd" type="button">＋ ጨምር</button><button id="Subtract" type="button">－ ቀንስ</button></div>
+  <div class="row"><button id="Add" type="button">＋ ጨምር</button><button id="Subtract" type="button">－ ቀንስ</button></div>
 </div>
 
 </div>
@@ -1851,8 +1850,8 @@ body.proof-viewer-open{overflow:hidden}.admin-proof-viewer{display:none;position
   <div class="notice">⬇ ጠቅላላ Deposit<br><b id="Income" style="font-size:18px">0.00 ብር</b></div>
   <div class="notice">⬆ ጠቅላላ Withdraw<br><b id="Expense" style="font-size:18px">0.00 ብር</b></div>
 </div>
-<button type="button" class="wallet-history-heading" id="toggleWalletHistory" aria-expanded="false" aria-controls="demoTransactions">RECENT HISTORY (የቅርብ ግብይቶች) <span id="walletHistoryChevron" aria-hidden="true">⌄</span></button>
-<div id="demoTransactions" class="wallet-history-panel" hidden>ገና ግብይት የለም።</div>
+<button type="button" class="wallet-history-heading" id="toggleWalletHistory" aria-expanded="false" aria-controls="Transactions">RECENT HISTORY (የቅርብ ግብይቶች) <span id="walletHistoryChevron" aria-hidden="true">⌄</span></button>
+<div id="Transactions" class="wallet-history-panel" hidden>ገና ግብይት የለም።</div>
 <div class="wallet-history-heading" style="margin-top:12px">DEPOSIT REQUEST HISTORY (የDeposit ጥያቄ ታሪክ)</div>
 <div id="myDepositRequests" class="wallet-history-panel">ጥያቄዎችን በመጫን ላይ...</div>
 </section>
@@ -1951,51 +1950,10 @@ body.proof-viewer-open{overflow:hidden}.admin-proof-viewer{display:none;position
 <div class="admin-heading"><div><div class="admin-eyebrow">ZEMA ONLINE BINGO</div><h2>🛠 Admin Dashboard</h2><p>የመቆጣጠሪያ ማዕከል</p></div><button id="adminRefresh" class="secondary" type="button">↻ ሁሉንም አድስ</button></div>
 <div id="adminIntegrityBannerWrap" class="notice" style="margin:10px 0;border-left:4px solid #64748b;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span id="adminIntegrityBanner" role="status" aria-live="polite">🔐 Wallet Audit ማረጋገጫ፦ ገና አልተፈተሸም።</span><button id="adminIntegrityRecheck" class="secondary" type="button">🔎 Hash እንደገና አረጋግጥ</button></div>
 <section class="admin-section" id="adminChannelAnnouncement"><h3>📣 Channel Announcement</h3><p class="muted">ወደ ZEMA Official Channel (@ZemaOfficial23) የሚላክ ማስታወቂያ። ከመላክህ በፊት ጽሑፉን አረጋግጥ።</p><textarea id="channelAnnouncementText" maxlength="3500" rows="5" placeholder="የZEMA ማስታወቂያህን እዚህ ጻፍ..." style="width:100%;padding:12px;border-radius:10px"></textarea><div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><small class="muted">እስከ 3500 ፊደላት</small><button id="sendChannelAnnouncement" type="button">📨 ወደ Channel ላክ</button></div><div id="channelAnnouncementStatus" class="notice" role="status" aria-live="polite" style="margin-top:8px">ጽሑፍ አስገብተህ በእጅ ላክ።</div><div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><b>🗂 የተላኩ ማስታወቂያዎች</b><button id="refreshChannelAnnouncementHistory" class="secondary" type="button">↻ ታሪክ አድስ</button></div><div id="channelAnnouncementHistory" class="history-scroll" aria-live="polite">ታሪክ በመጫን ላይ...</div></section>
-<nav class="admin-quick-nav" aria-label="Admin sections"><a href="#adminAnalyticsSection">📊 Analytics</a><a href="#adminPlayersSection">👥 Players</a><a href="#adminWalletStorageSection">🗄 Wallet Storage</a><a href="#adminActivitySection">🧾 Activity</a><a href="#agentDailyReportPage">🧑‍💼 Agent Report</a><a href="#adminFinanceSection">💰 Finance</a><a href="#adminWithdrawalReconciliation">🔎 Withdrawal Audit</a><a href="#adminWalletRequestsSection">💳 Wallet</a><a href="#adminAgentManagement">👤 Agents</a><a href="#adminCommissionManagement">📈 Commission</a><a href="#adminRoundControls">🎮 Rounds</a><a href="#adminRoundHistory">🗂 History</a></nav>
+<nav class="admin-quick-nav" aria-label="Admin sections"><a href="#adminAnalyticsSection">📊 Analytics</a><a href="#adminPlayersSection">👥 Players</a><a href="#adminActivitySection">🧾 Activity</a><a href="#agentDailyReportPage">🧑‍💼 Agent Report</a><a href="#adminFinanceSection">💰 Finance</a><a href="#adminWithdrawalReconciliation">🔎 Withdrawal Audit</a><a href="#adminWalletRequestsSection">💳 Wallet</a><a href="#adminAgentManagement">👤 Agents</a><a href="#adminCommissionManagement">📈 Commission</a><a href="#adminRoundControls">🎮 Rounds</a><a href="#adminRoundHistory">🗂 History</a></nav>
 <div id="adminArea" class="hidden">
 <section class="admin-section" id="adminAnalyticsSection"><h3>📊 Dashboard Analytics</h3><p class="muted">የተጫዋቾች፣ የጨዋታ ዙሮችና የWallet አጠቃላይ ሪፖርት። የWallet መጠኖች የሙከራ መዝገቦች ናቸው።</p><div class="admin-stats"><div class="notice">👥 ተጫዋቾች፦ <b id="analyticsPlayers">—</b></div><div class="notice">🆕 የተመዘገቡ፦ <b id="analyticsRegistered">—</b></div><div class="notice">🎮 በአሁኑ ዙር፦ <b id="analyticsRoundPlayers">—</b></div><div class="notice">🎟 የአሁኑ ዙር ካርዶች፦ <b id="analyticsRoundCards">—</b></div><div class="notice">🏁 የተጠናቀቁ ዙሮች፦ <b id="analyticsRounds">—</b></div><div class="notice">🏆 አሸናፊዎች፦ <b id="analyticsWinners">—</b></div><div class="notice">🧾 ባለፉት 7 ቀናት Admin ያደረጋቸው፦ <b id="analyticsActions">—</b></div></div><div class="notice">🔢 በአሁኑ ዙር የተጠሩ ቁጥሮች፦ <b id="analyticsCalls">0</b>/75</div><div id="analyticsPhase" class="notice" style="margin-top:8px">የዙር ሁኔታ፦ —</div><div id="analyticsActivityTypes" class="notice" style="margin-top:8px">የAdmin ተግባሮች ዝርዝር፦ —</div><button id="analyticsRefresh" class="secondary" type="button">↻ Analytics አድስ</button></section>
 <section class="admin-section" id="adminPlayersSection"><h3>👥 Player Management</h3><p class="muted">ተጫዋቾችን በTelegram ID ወይም ስም ፈልግ፤ የቀሪ ሂሳብ፣ የአሁኑ ካርድና የእገዳ ሁኔታ ተመልከት።</p><div class="row" style="gap:8px;flex-wrap:wrap"><input id="playerDirectorySearch" type="search" placeholder="Telegram ID / ስም ፈልግ" style="flex:1;min-width:170px"><button id="playerDirectoryRefresh" class="secondary" type="button">↻ አድስ</button></div><label for="moderateReason">የእገዳ ምክንያት (አማራጭ)</label><input id="moderateReason" type="text" maxlength="240" placeholder="ምክንያት" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><div id="playerDirectoryCount" class="muted" style="margin:8px 0">ዝርዝር በመጫን ላይ...</div><div id="playerDirectoryList" aria-live="polite">ዝርዝር በመጫን ላይ...</div></section>
-<section class="admin-section" id="adminWalletStorageSection">
-<h3>🗄 Wallet Storage Health</h3>
-<p class="muted">የWallet Storage መጠንና የመዝገብ ጤና ሁኔታ። ይህ ገጽ የሚያነብ ብቻ ነው፤ Wallet ወይም Ledger አይቀይርም።</p>
-<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
-<button id="walletStorageRefresh" class="secondary" type="button">↻ Storage እንደገና ፈትሽ</button>
-<span id="walletStorageCheckedAt" class="muted" role="status">ገና አልተፈተሸም።</span>
-</div>
-<div id="walletStorageSummary" class="admin-stats" style="margin:10px 0">
-<div class="notice">Storage ሁኔታ፦ <b id="walletStorageLayout">—</b></div>
-<div class="notice">Schema Version፦ <b id="walletStorageSchema">—</b></div>
-</div>
-<div id="walletStorageRows" aria-live="polite" class="notice">Storage ሪፖርት በመጫን ላይ...</div>
-<div id="walletStorageLedger" class="notice" style="margin-top:10px">Platform Ledger ሪፖርት በመጫን ላይ...</div>
-<div class="notice" style="margin-top:10px;border-left:4px solid #d97706">
-<b>⚠ የMigration ደህንነት</b>
-<p class="muted">የWallet እና Ledger መዝገቦች በትንንሽ ባች ከመንቀሳቀሳቸው በፊት የStorage መጠንና የተሟላነት ሁኔታ ይመረመራል። ይህ ሪፖርት ራሱ Migration አያስጀምርም።</p>
-</div>
-<div class="notice" style="margin-top:10px">
-<b>Wallet Shadow Migration (50 በአንድ ባች)</b>
-<p class="muted">ይህ ሂደት አሮጌውን Wallet Map አይሰርዝም፣ የንባብ መንገዱንም አይቀይርም። ወደ አዲሱ መዝገብ ቅጂ ይፈጥራል፣ በሂደቱ ውስጥ የሚደረጉ ለውጦችንም ያመሳስላል።</p>
-<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
-<select id="walletMigrationStore" aria-label="Wallet store" style="min-width:150px;padding:10px;border-radius:8px"><option value="demoWallets">Simulated Wallets</option><option value="wallets">Wallets</option></select>
-<button id="walletMigrationStart" class="secondary" type="button">▶ ጀምር / ቀጥል</button>
-<button id="walletMigrationBatch" class="secondary" type="button">50 መዝገቦች ቅዳ</button>
-<button id="walletMigrationVerify" class="secondary" type="button">✓ አረጋግጥ</button>
-<button id="walletMigrationRefresh" class="secondary" type="button">↻ ሁኔታ</button>
-</div>
-<div id="walletMigrationState" class="notice" style="margin-top:8px" role="status">Migration አልተጀመረም።</div>
-</div>
-<div class="notice" style="margin-top:10px">
-<b>Platform Ledger Shadow Migration (50 በአንድ ባች)</b>
-<p class="muted">የወርሃዊ Archive እና Recent Ledger መዝገቦችን ወደ አዲሱ መዝገብ ይቀዳል። አሮጌውን Ledger አይሰርዝም፣ የንባብ መንገዱንም አይቀይርም።</p>
-<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
-<button id="ledgerMigrationStart" class="secondary" type="button">▶ ጀምር / ቀጥል</button>
-<button id="ledgerMigrationBatch" class="secondary" type="button">50 መዝገቦች ቅዳ</button>
-<button id="ledgerMigrationVerify" class="secondary" type="button">✓ 50 መዝገቦች አረጋግጥ</button>
-<button id="ledgerMigrationRefresh" class="secondary" type="button">↻ ሁኔታ</button>
-</div>
-<div id="ledgerMigrationState" class="notice" style="margin-top:8px" role="status">Ledger Migration አልተጀመረም።</div>
-</div>
-</section>
 <section class="admin-section" id="adminActivitySection"><h3>🧾 Admin Activity Log</h3><p class="muted">የAdmin ለውጦችና የቁጥጥር ተግባሮች መዝገብ።</p><div class="row" style="gap:8px;flex-wrap:wrap"><input id="activitySearch" type="search" placeholder="በAdmin / Player ID / ተግባር ፈልግ" style="flex:1;min-width:160px"><input id="activityRequestId" type="search" placeholder="Request ID" style="flex:1;min-width:150px"><input id="activityReviewer" type="search" placeholder="የወሳኙ Agent/Admin ስም ወይም ID" style="flex:1;min-width:180px"><input id="activityFrom" type="date" aria-label="ከቀን"><input id="activityTo" type="date" aria-label="እስከ ቀን"><button id="activityClear" class="secondary" type="button">✕ አጽዳ</button><button id="activityRefresh" class="secondary" type="button">↻ አድስ</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button id="activityExportCsv" class="secondary" type="button">⬇ CSV አውርድ</button><button id="activityExportExcel" class="secondary" type="button">📊 Excel አውርድ</button></div><div id="activityLogCount" class="muted" style="margin:8px 0">መዝገቦች በመጫን ላይ...</div><div id="activityAgentSummary" class="notice" style="margin:8px 0">የAdmin ቁጥጥር ማጠቃለያ በመጫን ላይ...</div><div class="notice" style="margin:8px 0">
 <b>🔎 የWallet Audit ማስጠንቀቂያ ማጣሪያ</b>
 <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
@@ -2073,11 +2031,11 @@ body.proof-viewer-open{overflow:hidden}.admin-proof-viewer{display:none;position
 <button id="exportWithdrawalAuditReviewHistory" class="secondary" type="button" style="margin:8px 0">⬇ የAdmin ግምገማ ታሪክ CSV</button>
 <div id="withdrawalAuditReviewHistory" class="notice history-scroll" aria-live="polite">ገና የግምገማ መዝገብ የለም።</div>
 </section>
-<section class="admin-section" id="adminFinanceSection"><h3>💰 የብር ሪፖርት (Admin only)</h3><div class="notice" id="combinedFinancialAudit" style="margin:10px 0"><b>🧾 የገንዘብ እና Admin Activity የጋራ Audit</b><p class="muted">Deposit፣ Withdrawal እና Admin/Agent የውሳኔ መዝገቦችን በአንድ ቦታ ያጠቃልላል። ተነባቢ ምርመራ ብቻ ነው፤ Wallet አይቀይርም፣ የባንክ ክፍያንም አያረጋግጥም።</p><button id="combinedFinancialAuditRefresh" class="secondary" type="button">↻ የጋራ Audit አድስ</button> <button id="combinedFinancialAuditCsv" class="secondary" type="button">⬇ የጋራ Audit CSV አውርድ</button><div id="combinedFinancialAuditSummary" role="status" style="margin-top:8px">ምርመራ አልተደረገም።</div><div id="combinedFinancialAuditRows" class="audit-difference-list" style="margin-top:8px"></div></div><div class="notice" style="margin:10px 0"><b>🔎 Deposit Reconciliation</b><div class="notice" style="margin-top:10px"><b>Deposit Audit የAdmin ግምገማ</b><p class="muted">ማስታወሻ ብቻ ነው፤ Wallet/Ledger አይቀይርም።</p><div class="row" style="flex-wrap:wrap;gap:8px"><input id="depositAuditReviewRequestId" placeholder="Deposit Request ID"><input id="depositAuditReviewIssue" placeholder="Audit Issue Code"></div><select id="depositAuditReviewResolution" style="width:100%;margin-top:8px"><option value="investigating">በምርመራ ላይ</option><option value="resolved_no_change">ምንም Wallet ለውጥ ሳያስፈልግ ተፈትቷል</option></select><textarea id="depositAuditReviewNote" rows="2" maxlength="500" placeholder="ማብራሪያ (ቢያንስ 5 ፊደል)" style="width:100%;margin-top:8px"></textarea><button id="saveDepositAuditReview" class="secondary" type="button">የDeposit ግምገማ መዝግብ</button><span id="depositAuditReviewStatus" class="muted" role="status"></span><h4>የቀደሙ የDeposit ግምገማዎች</h4><div class="row" style="flex-wrap:wrap;gap:8px;margin:8px 0"><input id="depositAuditReviewSearch" type="search" placeholder="Request ID / Player ID / Admin / Issue ፈልግ" style="flex:1;min-width:210px"><button id="exportDepositAuditReviewHistory" class="secondary" type="button">⬇ የግምገማ ታሪክ CSV</button></div><div id="depositAuditReviewHistoryCount" class="muted" role="status"></div><div id="depositAuditReviewHistory" class="history-scroll"></div></div><p class="muted">የDeposit ጥያቄ፣ Wallet መዝገብና Ledger በማነጻጸር የሚያሳይ ተነባቢ ምርመራ ብቻ ነው፤ የባንክ ክፍያን አያረጋግጥም እና Wallet አይቀይርም።</p><button id="depositReconciliationRefresh" class="secondary" type="button">↻ Deposit Audit አድስ</button><div id="depositReconciliationSummary" role="status" style="margin-top:8px">ምርመራ አልተደረገም።</div><div id="depositReconciliationRows" style="margin-top:8px"></div></div><div class="notice" role="note" style="border:1px solid var(--gold,#c9a227);margin:10px 0"><b>የገንዘብ ስርዓት ማስታወቂያ</b><br>ይህ ሪፖርት የውስጥ Wallet መዝገቦችን ያሳያል። Telebirr፣ CBE እና CBEBirr ጋር የቀጥታ የባንክ ትስስር ገና አልተጠናቀቀም፤ ስለዚህ እዚህ የሚታዩ ቁጥሮች የባንክ ገንዘብ መቀበል ወይም መክፈል ማረጋገጫ አይደሉም። የቀድሞ መዝገቦችም የባንክ ማረጋገጫ አይደሉም።</div><div class="notice" style="margin:10px 0;font-size:1.05em">👛 በተጫዋቾች Wallet ውስጥ ያለ ጠቅላላ ቀሪ ሂሳብ፦ <b id="adminWalletBalanceHeadline">0.00</b> ብር <div class="muted" style="font-size:.85em">ገቢ/ወጪ የWallet ግብይት እንቅስቃሴን ያሳያል፤ የንግድ ትርፍ አይደለም። የካርድ ገቢ፣ ክፍያ፣ ተመላሽና ሽልማት በተለያየ ይታያሉ።</div></div><div class="admin-stats"><div class="notice">የካርድ ግዢ ወጪ፦ <b id="ledgerCardSalesDebits">0.00</b> ብር</div><div class="notice">የካርድ ተመላሽ ገቢ፦ <b id="ledgerCardRefundCredits">0.00</b> ብር</div><div class="notice">Withdrawal የታገደ ገንዘብ፦ <b id="ledgerWithdrawalHolds">0.00</b> ብር</div><div class="notice">Deposit ገቢ፦ <b id="ledgerDeposits">0.00</b> ብር</div><div class="notice">በLedger የተመዘገበ የካርድ ገቢ (ከተመላሽ በኋላ)፦ <b id="ledgerGross">0.00</b> ብር</div><div class="notice">Withdrawal የተከፈለ፦ <b id="ledgerWithdrawals">0.00</b> ብር</div><div class="notice">Withdrawal ተመላሽ፦ <b id="ledgerWithdrawalRefunds">0.00</b> ብር</div><div class="notice">በመጠባበቅ ላይ፦ <b id="ledgerPending">0.00</b> ብር</div><div class="notice">የካርድ አገልግሎት ክፍያ፦ <b id="ledgerFees">0.00</b> ብር</div><div class="notice">የሽልማት ድርሻ፦ <b id="ledgerPrize">0.00</b> ብር</div><div class="notice">የተከፈለ ሽልማት፦ <b id="ledgerPrizesPaid">0.00</b> ብር</div><div class="notice">የቀረ የሽልማት ፈንድ (የተሰበሰበ ድርሻ − የተከፈለ)፦ <b id="ledgerPrizeRemaining">0.00</b> ብር</div><div class="notice">Admin ወደ Wallet የጨመረው፦ <b id="ledgerAdminCredits">0.00</b> ብር</div><div class="notice">Admin ከWallet ያስወገደው፦ <b id="ledgerAdminDebits">0.00</b> ብር</div><div class="notice">🎁 የReferral ሽልማት ወጪ፦ <b id="ledgerReferralBonuses">0.00</b> ብር</div><div class="notice">የተገኘ Agent ኮሚሽን (ያልተከፈለንም ያካትታል)፦ <b id="ledgerAgentCommissionAccrued">0.00</b> ብር</div><div class="notice">የተከፈለ Agent ኮሚሽን፦ <b id="ledgerAgentCommissionPaid">0.00</b> ብር</div><div class="notice">ከReferral እና Agent ኮሚሽን በኋላ የቀረ የአገልግሎት ክፍያ፦ <b id="ledgerNetServiceFee">0.00</b> ብር</div></div><button id="refreshPlatformLedger" class="secondary" type="button">↻ የብር ሪፖርት አድስ</button><div id="ledgerDataStatus" class="notice" role="status" style="margin-top:10px">የመዝገብ ሁኔታ በመፈተሽ ላይ...</div><div class="admin-stats" id="walletAuditStats" style="margin-top:12px"><div class="notice">Wallet ብዛት፦ <b id="auditWalletCount">0</b></div><div class="notice">Active Wallet ብዛት፦ <b id="auditActiveWalletCount">0</b></div><div class="notice">በሁለቱም Wallet ያሉ፦ <b id="auditOverlapWalletCount">0</b></div><div class="notice">በሁለቱ የሂሳብ ልዩነት ያላቸው፦ <b id="auditWalletMismatchCount">0</b></div><div class="notice">Active Wallet ድምር፦ <b id="auditActiveWalletBalance">0.00</b> ብር</div><div class="notice">Legacy-only Wallet ድምር፦ <b id="auditLegacyWalletBalance">0.00</b> ብር</div><div class="notice">ከቀድሞው Wallet የተወሰዱ፦ <b id="auditLegacyFallbackCount">0</b></div><div class="notice">ከዜሮ በታች ሂሳብ፦ <b id="auditNegativeCount">0</b></div><div class="notice">ያልተለመደ ሂሳብ መረጃ፦ <b id="auditInvalidCount">0</b></div><div class="notice">Ledger ID የሌላቸው Wallet ግብይቶች፦ <b id="auditLedgerMissingId">0</b></div><div class="notice">የተሳሳተ የግብይት መጠን፦ <b id="auditLedgerInvalidAmount">0</b></div><div class="notice">የተጋጩ የTransaction ID፦ <b id="auditLedgerConflicts">0</b></div><div class="notice">Player ID የሌላቸው Wallet ግብይቶች፦ <b id="auditLedgerMissingPlayer">0</b></div><div class="notice">Ledger የገባ ጠቅላላ፦ <b id="auditLedgerCredits">0.00</b> ብር</div><div class="notice">Ledger የወጣ ጠቅላላ፦ <b id="auditLedgerDebits">0.00</b> ብር</div><div class="notice">Ledger የተጣራ ሂሳብ፦ <b id="auditLedgerNet">0.00</b> ብር</div><div class="notice">የቀድሞ/መነሻ ልዩነት፦ <b id="auditResidual">0.00</b> ብር</div><div class="notice">የመጨረሻ ምርመራ፦ <b id="auditCheckedAt">—</b></div><div class="notice" id="walletAuditStatus" role="status">ምርመራ አልተደረገም።</div><div class="notice">ማስታወሻ፦ የቀሪ ልዩነቱ የቀድሞ መነሻ ሂሳብን ወይም ከLedger ክትትል በፊት የተፈጠሩ ግብይቶችን ሊያካትት ይችላል፤ ብቻውን የገንዘብ ጉድለት ማረጋገጫ አይደለም።</div><div class="notice" style="margin-top:10px"><b>በተጫዋች ደረጃ የWallet እና Ledger ማመሳከሪያ</b><div id="playerReconciliationStatus" role="status">ምርመራ አልተደረገም።</div><input id="playerReconciliationSearch" type="search" placeholder="Player ID / ሁኔታ ፈልግ" aria-label="Player ID ወይም ሁኔታ ፈልግ" style="width:100%;margin:8px 0;padding:10px;border-radius:8px"> <button id="exportPlayerReconciliationCsv" class="secondary" type="button">⬇ የWallet/Ledger ማመሳከሪያ CSV</button><div style="overflow-x:auto"><table class="admin-table"><thead><tr><th>Player ID</th><th>Wallet</th><th>መነሻ ሂሳብ</th><th>Ledger Net</th><th>የሚጠበቅ Wallet</th><th>ልዩነት</th><th>መዝገቦች</th><th>ሁኔታ</th></tr></thead><tbody id="playerReconciliationRows"><tr><td colspan="8">ሪፖርት እስኪጫን ይጠብቁ።</td></tr></tbody></table></div></div></div> <button id="exportPlatformLedgerCsv" class="secondary" type="button">⬇ CSV አውርድ</button> <button id="exportPlatformLedgerExcel" class="secondary" type="button">📊 Excel አውርድ</button><div class="row" style="gap:10px;flex-wrap:wrap;margin:12px 0"><label>ከቀን <input id="ledgerFromDate" type="date"></label><label>እስከ <input id="ledgerToDate" type="date"></label><button id="filterLedgerDates" class="secondary" type="button">በቀን አጣራ</button><button id="dailyLedgerClose" class="secondary" type="button">የትናንት መዝጊያ + Archive</button><button id="clearLedgerDates" class="secondary" type="button">ሁሉንም አሳይ</button></div><div class="row" style="gap:10px;flex-wrap:wrap;margin:10px 0"><label>ወር ምረጥ <input id="ledgerMonth" type="month"></label><button id="filterLedgerMonth" class="secondary" type="button">የወሩን ሪፖርት አሳይ</button></div><div class="row" style="gap:10px;flex-wrap:wrap;margin:10px 0"><label>ዓመት ምረጥ <input id="ledgerYear" type="number" min="2020" max="2100" step="1" placeholder="2026"></label><button id="filterLedgerYear" class="secondary" type="button">የዓመቱን ሪፖርት አሳይ</button></div><button id="exportDailyLedgerArchivesCsv" class="secondary" type="button">⬇ የዕለት Archive ሪፖርት CSV አውርድ</button><div id="dailyLedgerArchiveList" class="notice" style="margin:10px 0">የቀድሞ የዕለት መዝጊያዎች በመጫን ላይ...</div><div id="ledgerPeriodSummary" class="admin-stats"><div class="notice">የጠቅላላ ካርድ ሽያጭ (ከተመላሽ በኋላ)፦ <b id="periodGrossIncome">0.00</b> ብር</div><div class="notice">የኩባንያ የአገልግሎት ገቢ፦ <b id="periodServiceIncome">0.00</b> ብር</div><div class="notice">የPrize ፈንድ ድርሻ (የኩባንያ ትርፍ አይደለም)፦ <b id="periodPrizeReserve">0.00</b> ብር</div><div class="notice">Referral + Agent ወጪ፦ <b id="periodCommissionExpenses">0.00</b> ብር</div><div class="notice">የተጣራ የአገልግሎት ገቢ (ከReferral/Agent በኋላ)፦ <b id="periodOperatingNet">0.00</b> ብር</div><div class="notice">የተከፈለ Prize (የPrize ፈንድ ክፍያ)፦ <b id="periodPrizeExpense">0.00</b> ብር</div><div class="notice">በሙከራ መዝገብ ያሉ ግብይቶች፦ <b id="periodSimulatedCount">0</b></div><div class="notice">በLive መዝገብ ያሉ ግብይቶች፦ <b id="periodLiveCount">0</b></div><div class="notice">በተመረጠው ጊዜ Wallet ጭማሪ፦ <b id="periodWalletCredits">0.00</b> ብር</div><div class="notice">በተመረጠው ጊዜ Wallet ቅናሽ/የታገደ፦ <b id="periodWalletDebits">0.00</b> ብር</div><div class="notice">የWallet የተጣራ ለውጥ፦ <b id="periodWalletNet">0.00</b> ብር</div><div class="notice">የጊዜው ካርድ ገቢ፦ <b id="periodCardGross">0.00</b> ብር</div><div class="notice">የአገልግሎት ክፍያ፦ <b id="periodFees">0.00</b> ብር</div><div class="notice">የሽልማት ድርሻ፦ <b id="periodPrizeFund">0.00</b> ብር</div><div class="notice">የተከፈለ ሽልማት፦ <b id="periodPrizesPaid">0.00</b> ብር</div><div class="notice">Deposit ጸድቋል፦ <b id="periodDeposits">0.00</b> ብር</div><div class="notice">Withdrawal ተከፍሏል፦ <b id="periodWithdrawals">0.00</b> ብር</div><div class="notice">Withdrawal በመጠባበቅ ላይ፦ <b id="periodPendingWithdrawals">0.00</b> ብር</div><div class="notice">Withdrawal ተፈቅዷል — ክፍያ ይጠብቃል፦ <b id="periodApprovedPendingPayout">0.00</b> ብር</div><div class="notice">Withdrawal ተመላሽ፦ <b id="periodWithdrawalRefunds">0.00</b> ብር</div><div class="notice">Referral ሽልማት፦ <b id="periodReferralBonuses">0.00</b> ብር</div><div class="notice">የጊዜው Agent ኮሚሽን የተገኘ፦ <b id="periodAgentCommissionAccrued">0.00</b> ብር</div><div class="notice">Agent ኮሚሽን ክፍያ፦ <b id="periodAgentCommission">0.00</b> ብር</div><div class="notice">ከReferral እና Agent ኮሚሽን በኋላ የቀረ የአገልግሎት ክፍያ፦ <b id="periodNetServiceFee">0.00</b> ብር</div></div><div id="ledgerFilterNote" class="muted">የመዝገብ ዝርዝር፦ የቅርብ 500 ግብይቶች</div><div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0"><input id="ledgerSearchInput" type="search" placeholder="Telegram ID / Transaction ID / Request ID" style="flex:1;min-width:220px"><button id="searchLedgerBtn" class="secondary" type="button">🔎 ፈልግ</button><button id="clearLedgerSearchBtn" class="secondary" type="button">አጽዳ</button></div><div id="playerLedgerSummary" class="admin-stats hidden"><div class="notice">የተገኙ ግብይቶች፦ <b id="playerLedgerCount">0</b></div><div class="notice">Deposit፦ <b id="playerLedgerDeposits">0.00</b> ብር</div><div class="notice">Withdrawal፦ <b id="playerLedgerWithdrawals">0.00</b> ብር</div><div class="notice">Referral፦ <b id="playerLedgerReferral">0.00</b> ብር</div><div class="notice">Prize፦ <b id="playerLedgerPrize">0.00</b> ብር</div></div><div id="platformLedgerEntries" class="winner-list" style="margin-top:10px">መዝገቡን በመጫን ላይ...</div><details class="admin-collapsible" style="margin-top:16px"><summary>👤 የአንድ ተጫዋች የብር ታሪክ <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="row" style="gap:8px;flex-wrap:wrap"><input id="singlePlayerLedgerId" inputmode="numeric" placeholder="Telegram Player ID" style="flex:1;min-width:200px"><button id="loadSinglePlayerLedger" class="secondary" type="button">ታሪኩን አሳይ</button><button id="exportSinglePlayerLedgerExcel" class="secondary" type="button">📊 Excel አውርድ</button></div><div id="singlePlayerLedgerSummary" class="admin-stats" style="margin-top:10px"><div class="notice">ግብይቶች፦ <b id="singlePlayerTxCount">0</b></div><div class="notice">Deposit፦ <b id="singlePlayerDeposits">0.00</b> ብር</div><div class="notice">Withdrawal፦ <b id="singlePlayerWithdrawals">0.00</b> ብር</div><div class="notice">Referral፦ <b id="singlePlayerReferral">0.00</b> ብር</div><div class="notice">Prize፦ <b id="singlePlayerPrize">0.00</b> ብር</div><div class="notice">የካርድ ግዢ፦ <b id="singlePlayerCardSpend">0.00</b> ብር</div></div><div id="singlePlayerLedgerEntries" class="winner-list" style="margin-top:10px">የተጫዋች ID ያስገቡ።</div></div></details></section>
+<section class="admin-section" id="adminFinanceSection"><h3>💰 የብር ሪፖርት (Admin only)</h3><div class="notice" id="combinedFinancialAudit" style="margin:10px 0"><b>🧾 የገንዘብ እና Admin Activity የጋራ Audit</b><p class="muted">Deposit፣ Withdrawal እና Admin/Agent የውሳኔ መዝገቦችን በአንድ ቦታ ያጠቃልላል። ተነባቢ ምርመራ ብቻ ነው፤ Wallet አይቀይርም፣ የባንክ ክፍያንም አያረጋግጥም።</p><button id="combinedFinancialAuditRefresh" class="secondary" type="button">↻ የጋራ Audit አድስ</button> <button id="combinedFinancialAuditCsv" class="secondary" type="button">⬇ የጋራ Audit CSV አውርድ</button><div id="combinedFinancialAuditSummary" role="status" style="margin-top:8px">ምርመራ አልተደረገም።</div><div id="combinedFinancialAuditRows" class="audit-difference-list" style="margin-top:8px"></div></div><div class="notice" style="margin:10px 0"><b>🔎 Deposit Reconciliation</b><p class="muted">የDeposit ጥያቄ፣ Wallet መዝገብና Ledger በማነጻጸር የሚያሳይ ተነባቢ ምርመራ ብቻ ነው፤ የባንክ ክፍያን አያረጋግጥም እና Wallet አይቀይርም።</p><button id="depositReconciliationRefresh" class="secondary" type="button">↻ Deposit Audit አድስ</button><div id="depositReconciliationSummary" role="status" style="margin-top:8px">ምርመራ አልተደረገም።</div><div id="depositReconciliationRows" style="margin-top:8px"></div></div><div class="notice" role="note" style="border:1px solid var(--gold,#c9a227);margin:10px 0"><b>የገንዘብ ስርዓት ማስታወቂያ</b><br>ይህ ሪፖርት የውስጥ Wallet መዝገቦችን ያሳያል። Telebirr፣ CBE እና CBEBirr ጋር የቀጥታ የባንክ ትስስር ገና አልተጠናቀቀም፤ ስለዚህ እዚህ የሚታዩ ቁጥሮች የባንክ ገንዘብ መቀበል ወይም መክፈል ማረጋገጫ አይደሉም። የቀድሞ መዝገቦችም የባንክ ማረጋገጫ አይደሉም።</div><div class="notice" style="margin:10px 0;font-size:1.05em">👛 በተጫዋቾች Wallet ውስጥ ያለ ጠቅላላ ቀሪ ሂሳብ፦ <b id="adminWalletBalanceHeadline">0.00</b> ብር <div class="muted" style="font-size:.85em">ገቢ/ወጪ የWallet ግብይት እንቅስቃሴን ያሳያል፤ የንግድ ትርፍ አይደለም። የካርድ ገቢ፣ ክፍያ፣ ተመላሽና ሽልማት በተለያየ ይታያሉ።</div></div><div class="admin-stats"><div class="notice">የካርድ ግዢ ወጪ፦ <b id="ledgerCardSalesDebits">0.00</b> ብር</div><div class="notice">የካርድ ተመላሽ ገቢ፦ <b id="ledgerCardRefundCredits">0.00</b> ብር</div><div class="notice">Withdrawal የታገደ ገንዘብ፦ <b id="ledgerWithdrawalHolds">0.00</b> ብር</div><div class="notice">Deposit ገቢ፦ <b id="ledgerDeposits">0.00</b> ብር</div><div class="notice">በLedger የተመዘገበ የካርድ ገቢ (ከተመላሽ በኋላ)፦ <b id="ledgerGross">0.00</b> ብር</div><div class="notice">Withdrawal የተከፈለ፦ <b id="ledgerWithdrawals">0.00</b> ብር</div><div class="notice">Withdrawal ተመላሽ፦ <b id="ledgerWithdrawalRefunds">0.00</b> ብር</div><div class="notice">በመጠባበቅ ላይ፦ <b id="ledgerPending">0.00</b> ብር</div><div class="notice">የካርድ አገልግሎት ክፍያ፦ <b id="ledgerFees">0.00</b> ብር</div><div class="notice">የሽልማት ድርሻ፦ <b id="ledgerPrize">0.00</b> ብር</div><div class="notice">የተከፈለ ሽልማት፦ <b id="ledgerPrizesPaid">0.00</b> ብር</div><div class="notice">የቀረ የሽልማት ፈንድ (የተሰበሰበ ድርሻ − የተከፈለ)፦ <b id="ledgerPrizeRemaining">0.00</b> ብር</div><div class="notice">Admin ወደ Wallet የጨመረው፦ <b id="ledgerAdminCredits">0.00</b> ብር</div><div class="notice">Admin ከWallet ያስወገደው፦ <b id="ledgerAdminDebits">0.00</b> ብር</div><div class="notice">🎁 የReferral ሽልማት ወጪ፦ <b id="ledgerReferralBonuses">0.00</b> ብር</div><div class="notice">የተገኘ Agent ኮሚሽን (ያልተከፈለንም ያካትታል)፦ <b id="ledgerAgentCommissionAccrued">0.00</b> ብር</div><div class="notice">የተከፈለ Agent ኮሚሽን፦ <b id="ledgerAgentCommissionPaid">0.00</b> ብር</div><div class="notice">ከReferral እና Agent ኮሚሽን በኋላ የቀረ የአገልግሎት ክፍያ፦ <b id="ledgerNetServiceFee">0.00</b> ብር</div></div><button id="refreshPlatformLedger" class="secondary" type="button">↻ የብር ሪፖርት አድስ</button><div id="ledgerDataStatus" class="notice" role="status" style="margin-top:10px">የመዝገብ ሁኔታ በመፈተሽ ላይ...</div><div class="admin-stats" id="walletAuditStats" style="margin-top:12px"><div class="notice">Wallet ብዛት፦ <b id="auditWalletCount">0</b></div><div class="notice">Active Wallet ብዛት፦ <b id="auditActiveWalletCount">0</b></div><div class="notice">በሁለቱም Wallet ያሉ፦ <b id="auditOverlapWalletCount">0</b></div><div class="notice">በሁለቱ የሂሳብ ልዩነት ያላቸው፦ <b id="auditWalletMismatchCount">0</b></div><div class="notice">Active Wallet ድምር፦ <b id="auditActiveWalletBalance">0.00</b> ብር</div><div class="notice">Legacy-only Wallet ድምር፦ <b id="auditLegacyWalletBalance">0.00</b> ብር</div><div class="notice">ከቀድሞው Wallet የተወሰዱ፦ <b id="auditLegacyFallbackCount">0</b></div><div class="notice">ከዜሮ በታች ሂሳብ፦ <b id="auditNegativeCount">0</b></div><div class="notice">ያልተለመደ ሂሳብ መረጃ፦ <b id="auditInvalidCount">0</b></div><div class="notice">Ledger ID የሌላቸው Wallet ግብይቶች፦ <b id="auditLedgerMissingId">0</b></div><div class="notice">የተሳሳተ የግብይት መጠን፦ <b id="auditLedgerInvalidAmount">0</b></div><div class="notice">የተጋጩ የTransaction ID፦ <b id="auditLedgerConflicts">0</b></div><div class="notice">Player ID የሌላቸው Wallet ግብይቶች፦ <b id="auditLedgerMissingPlayer">0</b></div><div class="notice">Ledger የገባ ጠቅላላ፦ <b id="auditLedgerCredits">0.00</b> ብር</div><div class="notice">Ledger የወጣ ጠቅላላ፦ <b id="auditLedgerDebits">0.00</b> ብር</div><div class="notice">Ledger የተጣራ ሂሳብ፦ <b id="auditLedgerNet">0.00</b> ብር</div><div class="notice">የቀድሞ/መነሻ ልዩነት፦ <b id="auditResidual">0.00</b> ብር</div><div class="notice">የመጨረሻ ምርመራ፦ <b id="auditCheckedAt">—</b></div><div class="notice" id="walletAuditStatus" role="status">ምርመራ አልተደረገም።</div><div class="notice">ማስታወሻ፦ የቀሪ ልዩነቱ የቀድሞ መነሻ ሂሳብን ወይም ከLedger ክትትል በፊት የተፈጠሩ ግብይቶችን ሊያካትት ይችላል፤ ብቻውን የገንዘብ ጉድለት ማረጋገጫ አይደለም።</div><div class="notice" style="margin-top:10px"><b>በተጫዋች ደረጃ የWallet እና Ledger ማመሳከሪያ</b><div id="playerReconciliationStatus" role="status">ምርመራ አልተደረገም።</div><div style="overflow-x:auto"><table class="admin-table"><thead><tr><th>Player ID</th><th>Wallet</th><th>መነሻ ሂሳብ</th><th>Ledger Net</th><th>የሚጠበቅ Wallet</th><th>ልዩነት</th><th>መዝገቦች</th><th>ሁኔታ</th></tr></thead><tbody id="playerReconciliationRows"><tr><td colspan="8">ሪፖርት እስኪጫን ይጠብቁ።</td></tr></tbody></table></div></div></div> <button id="exportPlatformLedgerCsv" class="secondary" type="button">⬇ CSV አውርድ</button> <button id="exportPlatformLedgerExcel" class="secondary" type="button">📊 Excel አውርድ</button><div class="row" style="gap:10px;flex-wrap:wrap;margin:12px 0"><label>ከቀን <input id="ledgerFromDate" type="date"></label><label>እስከ <input id="ledgerToDate" type="date"></label><button id="filterLedgerDates" class="secondary" type="button">በቀን አጣራ</button><button id="dailyLedgerClose" class="secondary" type="button">የትናንት መዝጊያ + Archive</button><button id="clearLedgerDates" class="secondary" type="button">ሁሉንም አሳይ</button></div><div class="row" style="gap:10px;flex-wrap:wrap;margin:10px 0"><label>ወር ምረጥ <input id="ledgerMonth" type="month"></label><button id="filterLedgerMonth" class="secondary" type="button">የወሩን ሪፖርት አሳይ</button></div><div class="row" style="gap:10px;flex-wrap:wrap;margin:10px 0"><label>ዓመት ምረጥ <input id="ledgerYear" type="number" min="2020" max="2100" step="1" placeholder="2026"></label><button id="filterLedgerYear" class="secondary" type="button">የዓመቱን ሪፖርት አሳይ</button></div><button id="exportDailyLedgerArchivesCsv" class="secondary" type="button">⬇ የዕለት Archive ሪፖርት CSV አውርድ</button><div id="dailyLedgerArchiveList" class="notice" style="margin:10px 0">የቀድሞ የዕለት መዝጊያዎች በመጫን ላይ...</div><div id="ledgerPeriodSummary" class="admin-stats"><div class="notice">የጠቅላላ ካርድ ሽያጭ (ከተመላሽ በኋላ)፦ <b id="periodGrossIncome">0.00</b> ብር</div><div class="notice">የኩባንያ የአገልግሎት ገቢ፦ <b id="periodServiceIncome">0.00</b> ብር</div><div class="notice">የPrize ፈንድ ድርሻ (የኩባንያ ትርፍ አይደለም)፦ <b id="periodPrizeReserve">0.00</b> ብር</div><div class="notice">Referral + Agent ወጪ፦ <b id="periodCommissionExpenses">0.00</b> ብር</div><div class="notice">የተጣራ የአገልግሎት ገቢ (ከReferral/Agent በኋላ)፦ <b id="periodOperatingNet">0.00</b> ብር</div><div class="notice">የተከፈለ Prize (የPrize ፈንድ ክፍያ)፦ <b id="periodPrizeExpense">0.00</b> ብር</div><div class="notice">በሙከራ መዝገብ ያሉ ግብይቶች፦ <b id="periodSimulatedCount">0</b></div><div class="notice">በLive መዝገብ ያሉ ግብይቶች፦ <b id="periodLiveCount">0</b></div><div class="notice">በተመረጠው ጊዜ Wallet ጭማሪ፦ <b id="periodWalletCredits">0.00</b> ብር</div><div class="notice">በተመረጠው ጊዜ Wallet ቅናሽ/የታገደ፦ <b id="periodWalletDebits">0.00</b> ብር</div><div class="notice">የWallet የተጣራ ለውጥ፦ <b id="periodWalletNet">0.00</b> ብር</div><div class="notice">የጊዜው ካርድ ገቢ፦ <b id="periodCardGross">0.00</b> ብር</div><div class="notice">የአገልግሎት ክፍያ፦ <b id="periodFees">0.00</b> ብር</div><div class="notice">የሽልማት ድርሻ፦ <b id="periodPrizeFund">0.00</b> ብር</div><div class="notice">የተከፈለ ሽልማት፦ <b id="periodPrizesPaid">0.00</b> ብር</div><div class="notice">Deposit ጸድቋል፦ <b id="periodDeposits">0.00</b> ብር</div><div class="notice">Withdrawal ተከፍሏል፦ <b id="periodWithdrawals">0.00</b> ብር</div><div class="notice">Withdrawal በመጠባበቅ ላይ፦ <b id="periodPendingWithdrawals">0.00</b> ብር</div><div class="notice">Withdrawal ተፈቅዷል — ክፍያ ይጠብቃል፦ <b id="periodApprovedPendingPayout">0.00</b> ብር</div><div class="notice">Withdrawal ተመላሽ፦ <b id="periodWithdrawalRefunds">0.00</b> ብር</div><div class="notice">Referral ሽልማት፦ <b id="periodReferralBonuses">0.00</b> ብር</div><div class="notice">የጊዜው Agent ኮሚሽን የተገኘ፦ <b id="periodAgentCommissionAccrued">0.00</b> ብር</div><div class="notice">Agent ኮሚሽን ክፍያ፦ <b id="periodAgentCommission">0.00</b> ብር</div><div class="notice">ከReferral እና Agent ኮሚሽን በኋላ የቀረ የአገልግሎት ክፍያ፦ <b id="periodNetServiceFee">0.00</b> ብር</div></div><div id="ledgerFilterNote" class="muted">የመዝገብ ዝርዝር፦ የቅርብ 500 ግብይቶች</div><div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0"><input id="ledgerSearchInput" type="search" placeholder="Telegram ID / Transaction ID / Request ID" style="flex:1;min-width:220px"><button id="searchLedgerBtn" class="secondary" type="button">🔎 ፈልግ</button><button id="clearLedgerSearchBtn" class="secondary" type="button">አጽዳ</button></div><div id="playerLedgerSummary" class="admin-stats hidden"><div class="notice">የተገኙ ግብይቶች፦ <b id="playerLedgerCount">0</b></div><div class="notice">Deposit፦ <b id="playerLedgerDeposits">0.00</b> ብር</div><div class="notice">Withdrawal፦ <b id="playerLedgerWithdrawals">0.00</b> ብር</div><div class="notice">Referral፦ <b id="playerLedgerReferral">0.00</b> ብር</div><div class="notice">Prize፦ <b id="playerLedgerPrize">0.00</b> ብር</div></div><div id="platformLedgerEntries" class="winner-list" style="margin-top:10px">መዝገቡን በመጫን ላይ...</div><details class="admin-collapsible" style="margin-top:16px"><summary>👤 የአንድ ተጫዋች የብር ታሪክ <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="row" style="gap:8px;flex-wrap:wrap"><input id="singlePlayerLedgerId" inputmode="numeric" placeholder="Telegram Player ID" style="flex:1;min-width:200px"><button id="loadSinglePlayerLedger" class="secondary" type="button">ታሪኩን አሳይ</button><button id="exportSinglePlayerLedgerExcel" class="secondary" type="button">📊 Excel አውርድ</button></div><div id="singlePlayerLedgerSummary" class="admin-stats" style="margin-top:10px"><div class="notice">ግብይቶች፦ <b id="singlePlayerTxCount">0</b></div><div class="notice">Deposit፦ <b id="singlePlayerDeposits">0.00</b> ብር</div><div class="notice">Withdrawal፦ <b id="singlePlayerWithdrawals">0.00</b> ብር</div><div class="notice">Referral፦ <b id="singlePlayerReferral">0.00</b> ብር</div><div class="notice">Prize፦ <b id="singlePlayerPrize">0.00</b> ብር</div><div class="notice">የካርድ ግዢ፦ <b id="singlePlayerCardSpend">0.00</b> ብር</div></div><div id="singlePlayerLedgerEntries" class="winner-list" style="margin-top:10px">የተጫዋች ID ያስገቡ።</div></div></details></section>
 
 <section class="admin-section" id="adminWalletRequestsSection"><h3>💳 የWallet ጥያቄዎች</h3>
 <h4>📥 Deposit ጥያቄዎች</h4><button id="refreshAdminDeposits" class="secondary" type="button">↻ Deposit ጥያቄዎችን አድስ</button><div id="adminDepositRequests" class="winner-list admin-deposit-scroll"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
-<h4>🧾 Deposit የግምገማ ታሪክ</h4><div class="row" style="gap:8px;flex-wrap:wrap"><button id="refreshDepositReviewHistory" class="secondary" type="button">↻ ታሪክ አድስ</button><button id="exportDepositReviewHistory" class="secondary" type="button">⬇ CSV አውጣ</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><input id="depositHistorySearch" type="search" placeholder="Player ID / Name / Reference / Request ID" aria-label="Deposit ታሪክ ፈልግ" style="flex:1;min-width:180px"><select id="depositHistoryStatus" aria-label="ውሳኔ ምረጥ"><option value="all">ሁሉም ውሳኔዎች</option><option value="accepted">ተፈቅደዋል</option><option value="rejected">ተከልክለዋል</option></select><input id="depositHistoryFrom" type="date" aria-label="ከቀን"><input id="depositHistoryTo" type="date" aria-label="እስከ ቀን"></div><div id="adminDepositReviewHistory" class="winner-list history-scroll"><div class="notice">የግምገማ ታሪክ በመጫን ላይ...</div></div>
+<h4>🧾 Deposit የግምገማ ታሪክ</h4><button id="refreshDepositReviewHistory" class="secondary" type="button">↻ ታሪክ አድስ</button><div id="adminDepositReviewHistory" class="winner-list history-scroll"><div class="notice">የግምገማ ታሪክ በመጫን ላይ...</div></div>
 <h4>💸 Withdrawal ጥያቄዎች — Admin ቁጥጥር</h4><div id="adminWithdrawalRequests" class="winner-list admin-withdrawal-scroll"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 </section>
 <section class="admin-section admin-collapsible"><details><summary>👛 Wallet ቁጥጥር <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="notice"><label for="walletUserId">የተጫዋቹ Telegram ID</label><input id="walletUserId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminAmount">መጠን (ብር)</label><input id="walletAdminAmount" type="number" min="0.01" step="0.01" placeholder="100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminReason">የማስተካከያ ምክንያት (ግዴታ)</label><textarea id="walletAdminReason" maxlength="240" rows="2" placeholder="ለምን እንደጨመርክ/እንደቀነስክ ጻፍ..." style="width:100%;margin:8px 0;padding:12px;border-radius:10px"></textarea><div class="row"><button id="walletAdminAdd">＋ ጨምር</button><button id="walletAdminSubtract" class="danger">－ ቀንስ</button><button id="walletAdminRefresh" class="secondary">አድስ</button></div><div id="adminWalletList" style="margin-top:12px">Wallet ዝርዝር</div><div id="adminWalletAuditPanel" class="notice" style="margin-top:14px"><h4>🧾 የWallet ማስተካከያ Audit ሪፖርት</h4><div class="admin-two-col"><div><label for="walletAuditFrom">ከቀን</label><input id="walletAuditFrom" type="date"></div><div><label for="walletAuditTo">እስከ ቀን</label><input id="walletAuditTo" type="date"></div><div><label for="walletAuditAdmin">Admin ID</label><input id="walletAuditAdmin" inputmode="numeric" placeholder="Admin Telegram ID"></div><div><label for="walletAuditPlayer">Player ID</label><input id="walletAuditPlayer" inputmode="numeric" placeholder="Player Telegram ID"></div></div><label for="walletAuditAction">የማስተካከያ አይነት</label><select id="walletAuditAction" style="width:100%;padding:10px;border-radius:10px"><option value="">ሁሉም</option><option value="credit">Wallet ጭማሪ</option><option value="debit">Wallet ቅናሽ</option></select><div class="row" style="flex-wrap:wrap;margin:10px 0"><button id="walletAuditRefresh" class="secondary" type="button">🔎 ፈልግ</button><button id="walletAuditVerify" class="secondary" type="button">🔐 Audit አረጋግጥ</button><button id="walletAuditClear" class="secondary" type="button">አጽዳ</button><button id="walletAuditCsv" class="secondary" type="button">⬇ CSV</button><button id="walletAuditExcel" class="secondary" type="button">📊 Excel</button></div><div id="walletAuditSummary" class="foot">ሪፖርት ለማየት ፈልግ ይጫኑ።</div><div id="walletAuditRows" class="history-scroll">—</div></div></div></div></details></section>
@@ -2143,7 +2101,7 @@ body.proof-viewer-open{overflow:hidden}.admin-proof-viewer{display:none;position
 <script>
 "use strict";
 const API_BASE = "https://alpha-bingo-server.alphaent2395.workers.dev";
-const DEMO_MODE = true;
+const DEMO_MODE = false;
 const tg = window.Telegram?.WebApp;
 const initData = tg?.initData || "";
 const ADMIN_TELEGRAM_ID = "7838251296";
@@ -2612,88 +2570,11 @@ $("adminRefresh")?.addEventListener("click",async()=>{
   const btn=$("adminRefresh");btn.disabled=true;
   try{
     await refresh();
-    await Promise.all([loadAdminHistory(),loadAdminDeposits(),loadAdminWithdrawals(),loadAdminPlatformLedger(),loadAdminAgents(),loadAgentApprovalHistory(),loadAdminActivity(),loadAdminPlayers(),loadAdminAnalytics(),loadAdminWithdrawalReconciliation(),loadDepositReconciliation(),loadWalletStorageStatus()]);
+    await Promise.all([loadAdminHistory(),loadAdminDeposits(),loadAdminWithdrawals(),loadAdminPlatformLedger(),loadAdminAgents(),loadAgentApprovalHistory(),loadAdminActivity(),loadAdminPlayers(),loadAdminAnalytics(),loadAdminWithdrawalReconciliation(),loadDepositReconciliation()]);
     await refreshAdminIntegrityBanner();
     say("✓ Admin Dashboard ታድሷል።");
   }finally{btn.disabled=false;}
 });
-async function loadWalletStorageStatus(){
- if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
- const rows=$("walletStorageRows"),checked=$("walletStorageCheckedAt");
- if(!rows)return;
- rows.textContent="Wallet Storage በመፈተሽ ላይ...";
- try{
-  const d=await api("/admin-wallet-storage-status",{});
-  if(!d||d.ok!==true||!Array.isArray(d.stores))throw new Error("Storage ሪፖርቱ ያልተሟላ ነው።");
-  $("walletStorageLayout").textContent=String(d.storageLayout||"—");
-  $("walletStorageSchema").textContent=String(d.schemaVersion??"—");
-  const ledger=d.ledger||{};
-  const ledgerBox=document.getElementById("walletStorageLedger");
-  if(ledgerBox)ledgerBox.innerHTML='<b>Platform Ledger</b><div class="admin-stats" style="margin-top:8px"><div class="notice">Recent፦ <b>'+Number(ledger.recentEntryCount||0).toLocaleString()+'</b></div><div class="notice">Archived፦ <b>'+Number(ledger.archivedEntryCount||0).toLocaleString()+'</b></div><div class="notice">Unique፦ <b>'+Number(ledger.uniqueEntryCount||0).toLocaleString()+'</b></div><div class="notice">Duplicates፦ <b>'+Number(ledger.duplicateEntryCount||0).toLocaleString()+'</b></div><div class="notice">Archive months፦ <b>'+Number(ledger.archiveMonthCount||0).toLocaleString()+'</b></div><div class="notice">Estimated bytes፦ <b>'+Number(ledger.estimatedBytes||0).toLocaleString()+'</b></div><div class="notice">Largest month፦ <b>'+Number(ledger.largestArchiveBytes||0).toLocaleString()+' bytes</b></div><div class="notice">Backfill፦ <b>'+((ledger.archiveBackfilled===true)?"Complete":"Not complete")+'</b></div></div>';
-  if(checked)checked.textContent="የተፈተሸበት፦ "+new Date(Number(d.checkedAt)||Date.now()).toLocaleString();
-  rows.innerHTML=d.stores.map(store=>{
-   const name=String(store.store||"");
-   const label=name==="demoWallets"?"Simulated Wallets":name==="wallets"?"Wallets":name;
-   return '<div style="padding:10px 0;border-bottom:1px solid var(--border-color,#ddd)"><b>'+escapeHtml(label)+'</b><div class="admin-stats" style="margin-top:8px"><div class="notice">Wallets፦ <b>'+Number(store.walletCount||0).toLocaleString()+'</b></div><div class="notice">Transactions፦ <b>'+Number(store.transactionCount||0).toLocaleString()+'</b></div><div class="notice">Estimated bytes፦ <b>'+Number(store.estimatedBytes||0).toLocaleString()+'</b></div><div class="notice">Largest record፦ <b>'+Number(store.largestWalletBytes||0).toLocaleString()+' bytes</b></div><div class="notice">Invalid records፦ <b>'+Number(store.invalidWalletCount||0).toLocaleString()+'</b></div><div class="notice">Total balance፦ <b>'+Number(store.totalBalance||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' ብር</b></div></div></div>';
-  }).join("")||"Storage መዝገብ የለም።";
- }catch(e){
-  rows.textContent="⚠ Storage ሪፖርቱን መጫን አልተቻለም፦ "+String(e.message||e);
- }
-}
-async function loadWalletMigrationStatus(){
- if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
- const store=$("walletMigrationStore")?.value||"demoWallets";
- const box=$("walletMigrationState");if(!box)return;
- try{
-  const d=await api("/admin-wallet-migration",{action:"status",store});
-  if(!d||d.ok!==true)throw new Error(d?.error||"Migration status unavailable");
-  const s=d.state||{};
-  box.textContent="Store: "+store+" · Status: "+String(s.status||"not_started")+" · Copied: "+Number(s.copiedCount||0).toLocaleString()+" / "+Number(s.sourceCountAtStart||0).toLocaleString()+" · Cursor: "+String(s.cursor||"—")+" · Checked: "+Number(s.checkedCount||0).toLocaleString()+" · Missing: "+Number(s.missingCount||0).toLocaleString()+" · Mismatch: "+Number(s.mismatchCount||0).toLocaleString();
- }catch(e){box.textContent="⚠ "+String(e.message||e);}
-}
-async function runWalletMigrationAction(action){
- if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
- const store=$("walletMigrationStore")?.value||"demoWallets";
- const box=$("walletMigrationState");if(box)box.textContent="Migration በመስራት ላይ...";
- try{
-  const d=await api("/admin-wallet-migration",{action,store});
-  if(!d||d.error)throw new Error(d?.error||"Migration action failed");
-  await loadWalletMigrationStatus();
-  if(box&&action==="batch")box.textContent+=" · በዚህ ባች የተቀዱ፦ "+Number(d.batchCount||0);
- }catch(e){if(box)box.textContent="⚠ "+String(e.message||e);}
-}
-$("walletMigrationStart")?.addEventListener("click",()=>runWalletMigrationAction("start"));
-$("walletMigrationBatch")?.addEventListener("click",()=>runWalletMigrationAction("batch"));
-$("walletMigrationVerify")?.addEventListener("click",()=>runWalletMigrationAction("verify"));
-$("walletMigrationRefresh")?.addEventListener("click",loadWalletMigrationStatus);
-$("walletMigrationStore")?.addEventListener("change",loadWalletMigrationStatus);
-async function loadLedgerMigrationStatus(){
- if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
- const box=$("ledgerMigrationState");if(!box)return;
- try{
-  const d=await api("/admin-ledger-migration",{action:"status"});
-  if(!d||d.ok!==true)throw new Error(d?.error||"Ledger migration status unavailable");
-  const s=d.state||{};
-  box.textContent="Status: "+String(s.status||"not_started")+" · Source entries: "+Number(s.sourceCountAtStart||0).toLocaleString()+" · Copied: "+Number(s.copiedCount||0).toLocaleString()+" · Checked: "+Number(s.checkedCount||0).toLocaleString()+" · Missing: "+Number(s.missingCount||0).toLocaleString()+" · Mismatch: "+Number(s.mismatchCount||0).toLocaleString()+" · Duplicate entries: "+Number(s.duplicateEntryCount||0).toLocaleString()+" · Conflicting sources: "+Number(s.duplicateSourceCount||0).toLocaleString()+" · Source: "+Number(s.sourceIndex||0)+"/"+(Array.isArray(s.sourceKeys)?s.sourceKeys.length:0);
- }catch(e){box.textContent="⚠ "+String(e.message||e);}
-}
-async function runLedgerMigrationAction(action){
- if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
- const box=$("ledgerMigrationState");if(box)box.textContent="Ledger Migration በመስራት ላይ...";
- try{
-  const d=await api("/admin-ledger-migration",{action});
-  if(!d||d.error)throw new Error(d?.error||"Ledger migration action failed");
-  await loadLedgerMigrationStatus();
-  if(box&&(action==="batch"||action==="verify"))box.textContent+=" · በዚህ ዙር፦ "+Number(d.batchCount||0);
- }catch(e){if(box)box.textContent="⚠ "+String(e.message||e);}
-}
-$("ledgerMigrationStart")?.addEventListener("click",()=>runLedgerMigrationAction("start"));
-$("ledgerMigrationBatch")?.addEventListener("click",()=>runLedgerMigrationAction("batch"));
-$("ledgerMigrationVerify")?.addEventListener("click",()=>runLedgerMigrationAction("verify"));
-$("ledgerMigrationRefresh")?.addEventListener("click",loadLedgerMigrationStatus);
-$("exportPlayerReconciliationCsv")?.addEventListener("click",exportPlayerReconciliationCsv);
-$("playerReconciliationSearch")?.addEventListener("input",()=>{const q=String($("playerReconciliationSearch")?.value||"").trim().toLowerCase();const rows=[...($("playerReconciliationRows")?.querySelectorAll("tr")||[])];let visible=0;for(const row of rows){const match=!q||row.textContent.toLowerCase().includes(q);row.style.display=match?"":"none";if(match)visible++;}});
-$("walletStorageRefresh")?.addEventListener("click",loadWalletStorageStatus);
 async function loadAdminAnalytics(){
  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
  try{
@@ -2708,7 +2589,7 @@ async function loadAdminAnalytics(){
   set("analyticsCalls",Number(d.currentRoundCalls||0).toLocaleString());
   set("analyticsActions",Number(d.adminActionsLast7Days||0).toLocaleString());
   set("analyticsPhase","የዙር ሁኔታ፦ "+String(d.currentPhase||"—")+" · "+String(d.currentRound||"—"));
-  const labels={player_ban:"ተጫዋች እገዳ",player_unban:"እገዳ ማንሳት",demo_wallet_credit:"Wallet ጭማሪ",demo_wallet_debit:"Wallet ቅናሽ",game_pause:"ጨዋታ ማቆም",game_resume:"ጨዋታ መቀጠል",game_reset:"ዙር ማደስ"};
+  const labels={player_ban:"ተጫዋች እገዳ",player_unban:"እገዳ ማንሳት",wallet_credit:"Wallet ጭማሪ",wallet_debit:"Wallet ቅናሽ",game_pause:"ጨዋታ ማቆም",game_resume:"ጨዋታ መቀጠል",game_reset:"ዙር ማደስ"};
   const types=Object.entries(d.activityByType||{});
   set("analyticsActivityTypes","የAdmin ተግባሮች፦ "+(types.length?types.map(([k,v])=>(labels[k]||k)+" "+v).join(" · "):"ገና የለም"));
  }catch(e){$("analyticsPhase").textContent="Analytics መጫን አልተቻለም፦ "+e.message;}
@@ -2753,13 +2634,13 @@ function renderAdminActivity(){
   const key=String(x.reviewerId||x.adminId||name);
   if(!reviewers[key])reviewers[key]={name,count:0,approved:0,rejected:0};
   reviewers[key].count++;
-  if(/_(approve|accept)$/.test(String(x.action||"")))reviewers[key].approved++;
+  if(/_approve$/.test(String(x.action||"")))reviewers[key].approved++;
   if(/_reject$/.test(String(x.action||"")))reviewers[key].rejected++;
  });
  const summary=Object.values(reviewers).sort((a,b)=>b.count-a.count);
  $("activityAgentSummary").innerHTML="<b>የAdmin ቁጥጥር ማጠቃለያ</b><br>"+(summary.length?summary.map(x=>escapeHtml(x.name)+": "+x.count+" ተግባር · ያጸደቀው "+x.approved+" · የከለከለው "+x.rejected).join("<br>"):"በዚህ ማጣሪያ ውስጥ የAdmin ተግባር የለም።");
  $("adminActivityList").innerHTML=rows.length?rows.map(x=>{
-  const labels={player_ban:"ተጫዋች ታግዷል",player_unban:"እገዳ ተነስቷል",demo_wallet_credit:"Wallet ጭማሪ",demo_wallet_debit:"Wallet ቅናሽ",game_pause:"ጨዋታ ቆሟል",game_resume:"ጨዋታ ቀጥሏል",game_reset:"ዙር ዳግም ተጀምሯል",deposit_request_approve:"Deposit ተፈቅዷል",deposit_request_accept:"Deposit ተፈቅዷል",deposit_request_reject:"Deposit ተከልክሏል",withdrawal_request_approve:"Withdrawal ተፈቅዷል",withdrawal_request_reject:"Withdrawal ተከልክሏል",agent_commission_evidence_recorded:"የAgent ኮሚሽን ማስረጃ ተመዝግቧል"};
+  const labels={player_ban:"ተጫዋች ታግዷል",player_unban:"እገዳ ተነስቷል",wallet_credit:"Wallet ጭማሪ",wallet_debit:"Wallet ቅናሽ",game_pause:"ጨዋታ ቆሟል",game_resume:"ጨዋታ ቀጥሏል",game_reset:"ዙር ዳግም ተጀምሯል",deposit_request_approve:"Deposit ተፈቅዷል",deposit_request_reject:"Deposit ተከልክሏል",withdrawal_request_approve:"Withdrawal ተፈቅዷል",withdrawal_request_reject:"Withdrawal ተከልክሏል",agent_commission_evidence_recorded:"የAgent ኮሚሽን ማስረጃ ተመዝግቧል"};
   const reviewer=x.reviewerName||x.adminName||x.reviewerId||x.adminId||"—";
   return '<div class="notice"><b>'+escapeHtml(labels[x.action]||x.action||"Admin ተግባር")+'</b><br>ውሳኔ የሰጠው: '+escapeHtml(reviewer)+(x.reviewerRole?' · '+escapeHtml(x.reviewerRole):"")+' · '+new Date(Number(x.at)||0).toLocaleString()+(x.targetPlayerId?'<br>ተጫዋች ID: '+escapeHtml(x.targetPlayerId):"")+(x.requestId?'<br>የጥያቄ መለያ: <code>'+escapeHtml(x.requestId)+'</code>':"")+(x.method?'<br>የክፍያ ዘዴ: '+escapeHtml(x.method):"")+(x.amount!=null?'<br>መጠን: '+Number(x.amount).toFixed(2)+' ብር':"")+(x.assignedAgentName||x.assignedAgentId?'<br>የተመደበ Agent: '+escapeHtml(x.assignedAgentName||x.assignedAgentId):"")+(x.roundId?'<br>ዙር: '+escapeHtml(x.roundId):"")+(x.reason?'<br>ምክንያት: '+escapeHtml(x.reason):"")+(x.note?'<br>'+escapeHtml(x.note):"")+'</div>';
  }).join(""):"ለዚህ ፍለጋ የሚስማማ መዝገብ የለም።";
@@ -3034,64 +2915,40 @@ async function loadCombinedFinancialAudit(){
   const results=await Promise.allSettled([
    api("/admin-deposit-reconciliation",{}),
    api("/admin-withdrawal-reconciliation",{}),
-   api("/admin-activity?limit=500"),
-   api("/admin-platform-ledger",{})
+   api("/admin-activity?limit=500")
   ]);
-  const [depRes,withRes,activityRes,walletRes]=results;
+  const [depRes,withRes,activityRes]=results;
   const failures=results.filter(x=>x.status==="rejected");
   const deposits=depRes.status==="fulfilled"?depRes.value:null;
   const withdrawals=withRes.status==="fulfilled"?withRes.value:null;
   const activity=activityRes.status==="fulfilled"?(Array.isArray(activityRes.value.activity)?activityRes.value.activity:[]):[];
-  const walletData=walletRes.status==="fulfilled"?walletRes.value:null;
-  const walletAudit=walletData?.walletAudit||null;
-  const playerRows=Array.isArray(walletAudit?.playerReconciliation)?walletAudit.playerReconciliation:[];
-  const walletFlags=playerRows.filter(x=>["verified_mismatch","missing_wallet","opening_balance_review"].includes(String(x.status||"")));
   const depIssues=Array.isArray(deposits?.mismatches)?deposits.mismatches:[];
   const withIssues=Array.isArray(withdrawals?.mismatches)?withdrawals.mismatches:[];
   const depOk=!!deposits&&deposits.ok!==false;
   const withOk=!!withdrawals&&withdrawals.ok!==false;
-  const walletOk=!!walletAudit;
   const moneyEvents=activity.filter(x=>/^(deposit_request_(accept|reject)|withdrawal_request_(accept|reject)|withdrawal_marked_paid)$/.test(String(x.action||"")));
   const countAction=action=>moneyEvents.filter(x=>x.action===action).length;
-  combinedFinancialAuditData={deposits,withdrawals,activity:moneyEvents,walletAudit,playerRows,checkedAt:Date.now()};
-  const totalIssues=depIssues.length+withIssues.length+walletFlags.length;
-  summary.textContent=(failures.length?"⚠ አንዳንድ ምርመራዎች አልተሳኩም":"✓ ምርመራው ተጠናቋል")+" · Deposit: "+(depOk?Number(deposits.mismatchCount??depIssues.length):"—")+" ልዩነት · Withdrawal: "+(withOk?Number(withdrawals.mismatchCount??withIssues.length):"—")+" ልዩነት · Wallet/Ledger: "+(walletOk?walletFlags.length:"—")+" የሚመረመሩ ተጫዋቾች · ጠቅላላ ግኝቶች: "+(depOk&&withOk&&walletOk?totalIssues:"—")+" · Activity የገንዘብ ውሳኔዎች: "+moneyEvents.length+" · "+new Date().toLocaleString();
+  combinedFinancialAuditData={deposits,withdrawals,activity:moneyEvents,checkedAt:Date.now()};
+  const totalIssues=depIssues.length+withIssues.length;
+  summary.textContent=(failures.length?"⚠ አንዳንድ ምርመራዎች አልተሳኩም":"✓ ምርመራው ተጠናቋል")+" · Deposit: "+(depOk?Number(deposits.mismatchCount??depIssues.length):"—")+" ልዩነት · Withdrawal: "+(withOk?Number(withdrawals.mismatchCount??withIssues.length):"—")+" ልዩነት · ጠቅላላ የተገኙ ልዩነቶች: "+(depOk&&withOk?totalIssues:"—")+" · Activity የገንዘብ ውሳኔዎች: "+moneyEvents.length+" · "+new Date().toLocaleString();
   const stats=[
    ["Deposit የተፈተሹ ጥያቄዎች",depOk?Number(deposits.checkedRequests||0):"ሊገኝ አልቻለም"],
    ["Withdrawal የተፈተሹ ጥያቄዎች",withOk?Number(withdrawals.checkedRequests||0):"ሊገኝ አልቻለም"],
    ["Deposit የActivity ውሳኔዎች","ተቀባይነት "+countAction("deposit_request_accept")+" · ውድቅ "+countAction("deposit_request_reject")],
-   ["Withdrawal የActivity ውሳኔዎች","ተቀባይነት "+countAction("withdrawal_request_accept")+" · ውድቅ "+countAction("withdrawal_request_reject")+" · ተከፍሏል ተብሎ የተመዘገበ "+countAction("withdrawal_marked_paid")],
-   ["Wallet/Ledger የተመረመሩ ተጫዋቾች",walletOk?playerRows.length:"ሊገኝ አልቻለም"],
-   ["Wallet/Ledger የተረጋገጡ ልዩነቶች",walletOk?Number(walletAudit.playerMismatchCount||0):"ሊገኝ አልቻለም"],
-   ["Wallet የሌላቸው / የመነሻ ሂሳብ የሚፈልጉ",walletOk?Number(walletAudit.playerMissingWalletCount||0)+Number(walletAudit.playerStatusCounts?.opening_balance_review||0):"ሊገኝ አልቻለም"]
+   ["Withdrawal የActivity ውሳኔዎች","ተቀባይነት "+countAction("withdrawal_request_accept")+" · ውድቅ "+countAction("withdrawal_request_reject")+" · ተከፍሏል ተብሎ የተመዘገበ "+countAction("withdrawal_marked_paid")]
   ];
   const esc=v=>escapeHtml(String(v??"—"));
   let html=stats.map(x=>'<div class="notice" style="margin:5px 0"><b>'+esc(x[0])+'፦</b> '+esc(x[1])+'</div>').join("");
   const issues=[...depIssues.map(x=>({...x,auditType:"Deposit"})),...withIssues.map(x=>({...x,auditType:x.auditType||"Withdrawal"}))].slice(0,40);
   html+='<h4>የተገኙ የAudit ልዩነቶች</h4>';
-  rows.classList.toggle("has-many",issues.length+walletFlags.length>3);
-  html+=issues.length?issues.map(x=>'<div class="notice" style="margin:5px 0;border-left:4px solid #d97706"><b>'+esc(x.auditType)+' · '+esc(x.issue)+'</b><br>Request: '+esc(x.requestId)+' · Player: '+esc(x.playerId)+' · Status: '+esc(x.status)+(x.requestId?'<br><button type="button" class="secondary combined-audit-review-link" data-audit-type="'+esc(x.auditType)+'" data-request-id="'+esc(x.requestId)+'" data-issue="'+esc(x.issue)+'">ወደ '+esc(x.auditType)+' Audit Review አስገባ</button>':'')+'</div>').join(""):'<div class="muted">በDeposit/Withdrawal መዝገቦች ውስጥ ልዩነት አልተገኘም።</div>';
-  html+='<h4 style="margin-top:12px">የWallet/Ledger ተጫዋች ማጣመሪያ ግኝቶች</h4>';
-  html+=walletFlags.length?walletFlags.slice(0,30).map(x=>'<div class="notice" style="margin:5px 0;border-left:4px solid #d97706"><b>Player '+esc(x.playerId)+' · '+esc(x.status)+'</b><br>Wallet: '+esc(x.walletBalance)+' · Opening: '+esc(x.openingBalance)+' · Ledger Net: '+esc(x.ledgerNet)+' · Expected: '+esc(x.expectedBalance)+' · Difference: '+esc(x.difference)+' ETB · Entries: '+esc(x.ledgerEntryCount)+'</div>').join(""):'<div class="muted">'+(walletOk?'በWallet/Ledger የተመረመሩ ተጫዋቾች ውስጥ የሚመረመር ልዩነት አልተገኘም።':'Wallet/Ledger ምርመራው አልተገኘም።')+'</div>';
+  rows.classList.toggle("has-many",issues.length>3);
+  html+=issues.length?issues.map(x=>'<div class="notice" style="margin:5px 0;border-left:4px solid #d97706"><b>'+esc(x.auditType)+' · '+esc(x.issue)+'</b><br>Request: '+esc(x.requestId)+' · Player: '+esc(x.playerId)+' · Status: '+esc(x.status)+'</div>').join(""):'<div class="muted">በተገኙት መዝገቦች ውስጥ ልዩነት አልተገኘም።</div>';
   html+='<h4 style="margin-top:12px">የቅርብ የገንዘብ Admin/Agent ተግባሮች</h4>';
   html+=moneyEvents.length?moneyEvents.slice().sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0)).slice(0,10).map(x=>'<div class="notice" style="margin:5px 0"><b>'+esc(x.action)+'</b> · '+Number(x.amount||0).toFixed(2)+' ብር<br>ወሳኝ: '+esc(x.reviewerName||x.adminName||x.reviewerId||x.adminId)+' · Player: '+esc(x.targetPlayerId)+' · Request: '+esc(x.requestId)+'<br><span class="muted">'+(Number(x.at)?new Date(Number(x.at)).toLocaleString():"ቀን የለም")+'</span></div>').join(""):'<div class="muted">በመጨረሻዎቹ 500 Activity መዝገቦች ውስጥ የገንዘብ ውሳኔ አልተገኘም።</div>';
   if(failures.length)html+='<div class="notice">⚠ ያልተሳኩ ምርመራዎች: '+failures.length+'። እባክዎ ተያያዥ Deposit/Withdrawal Audit በተናጠል ያድሱ።</div>';
   rows.innerHTML=html;
  }catch(e){summary.textContent="⚠ የጋራ Audit ማስኬድ አልተቻለም፦ "+String(e.message||e);}
 }
-$("combinedFinancialAuditRows")?.addEventListener("click",event=>{
- const button=event.target.closest(".combined-audit-review-link");
- if(!button)return;
- const type=String(button.dataset.auditType||"");
- const prefix=type==="Deposit"?"depositAuditReview":"withdrawalAuditReview";
- const requestInput=$(prefix+"RequestId"),issueInput=$(prefix+"Issue");
- if(!requestInput||!issueInput)return;
- requestInput.value=button.dataset.requestId||"";
- issueInput.value=button.dataset.issue||"";
- const target=$(type==="Deposit"?"depositReconciliationRefresh":"saveWithdrawalAuditReview");
- (type==="Deposit"?$("depositAuditReviewRequestId"): $("withdrawalAuditReviewRequestId"))?.scrollIntoView({behavior:"smooth",block:"center"});
- say("✓ "+type+" Request ID እና Audit Issue ወደ ግምገማ ቦታ ተላክተዋል። ማብራሪያውን አስገብተው ይመዝግቡ።");
-});
 $("combinedFinancialAuditRefresh")?.addEventListener("click",loadCombinedFinancialAudit);
 function exportCombinedFinancialAuditCsv(){
  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){say("ይህን ሪፖርት ማውረድ የሚችለው Admin ብቻ ነው።");return;}
@@ -3102,61 +2959,16 @@ function exportCombinedFinancialAuditCsv(){
  const addIssues=(items,type)=>items.forEach(x=>rows.push([type,"",x.issue||"",x.requestId||"",x.playerId||"",x.amount??"",x.method||"", "", "",x.status||"",x.details||x.reason||""]));
  addIssues(d.deposits?.mismatches||[],"Deposit Audit Issue");
  addIssues(d.withdrawals?.mismatches||[],"Withdrawal Audit Issue");
- (d.playerRows||[]).filter(x=>["verified_mismatch","missing_wallet","opening_balance_review"].includes(String(x.status||""))).forEach(x=>rows.push(["Wallet/Ledger Player Audit","",x.status,"",x.playerId,"","","","","", "Wallet="+(x.walletBalance??"")+"; Opening="+(x.openingBalance??"")+"; LedgerNet="+(x.ledgerNet??"")+"; Expected="+(x.expectedBalance??"")+"; Difference="+(x.difference??"")+"; Entries="+(x.ledgerEntryCount??"")]));
- rows.push(["Audit Summary",new Date(d.checkedAt).toISOString(),"Wallet/Ledger players checked: "+(d.walletAudit?.playerReconciliationTotal??"unavailable"),"","","","","","","","Verified mismatches: "+(d.walletAudit?.playerMismatchCount??"unavailable")]);
  rows.push(["Audit Summary",new Date(d.checkedAt).toISOString(),"Deposit checked: "+(d.deposits?.checkedRequests??"unavailable"),"","","","","","","","Deposit issues: "+(d.deposits?.mismatchCount??(d.deposits?.mismatches||[]).length)]);
  rows.push(["Audit Summary",new Date(d.checkedAt).toISOString(),"Withdrawal checked: "+(d.withdrawals?.checkedRequests??"unavailable"),"","","","","","","","Withdrawal issues: "+(d.withdrawals?.mismatchCount??(d.withdrawals?.mismatches||[]).length)]);
  const cell=v=>{let s=String(v??"");if(/^[=+@\\-\\t\\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
  const csv="\\uFEFF"+rows.map(r=>r.map(cell).join(",")).join("\\r\\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
- const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="zema-combined-financial-audit.csv";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="alpha-bingo-combined-financial-audit.csv";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  say("✓ "+(rows.length-1)+" የጋራ Audit መዝገቦች CSV ተዘጋጅተዋል።");
 }
 $("combinedFinancialAuditCsv")?.addEventListener("click",exportCombinedFinancialAuditCsv);
 
-let depositAuditReviewEntries=[];
-function getFilteredDepositAuditReviews(){
- const q=String($("depositAuditReviewSearch")?.value||"").trim().toLowerCase();
- return depositAuditReviewEntries.filter(x=>[x.id,x.requestId,x.playerId,x.reviewedBy,x.reviewedByName,x.issue,x.resolution,x.note,x.mode].join(" ").toLowerCase().includes(q));
-}
-function renderDepositAuditReviewHistory(){
- const el=$("depositAuditReviewHistory"),count=$("depositAuditReviewHistoryCount");
- if(!el)return;
- const entries=getFilteredDepositAuditReviews();
- if(count)count.textContent="የሚታዩ መዝገቦች፦ "+entries.length+" / "+depositAuditReviewEntries.length;
- el.innerHTML=entries.length?entries.slice(0,200).map(x=>{
-  const reviewedAt=Number(x.reviewedAt)||0;
-  const activityRows=(Array.isArray(adminActivityEntries)?adminActivityEntries:[]).filter(a=>String(a.action||"")==="deposit_audit_reviewed"&&String(a.requestId||"")===String(x.requestId||""));
-  const sameReviewActivities=activityRows.filter(a=>String(a.auditReviewId||"")?String(a.auditReviewId)===String(x.id||""):(String(a.adminId||"")===String(x.reviewedBy||"")&&Math.abs((Number(a.at)||0)-reviewedAt)<120000));
-  const activity=x.activityId
-   ?activityRows.find(a=>String(a.id||"")===String(x.activityId))
-   :sameReviewActivities[0];
-  const crossIssues=[];
-  if(x.activityId&&!activity)crossIssues.push("የተያያዘ Activity ID በተጫኑት መዝገቦች ውስጥ የለም");
-  if(activity&&String(activity.adminId||"")!==String(x.reviewedBy||""))crossIssues.push("Reviewer ID አይዛመድም");
-  if(activity&&String(activity.auditReviewId||"")&&String(activity.auditReviewId)!==String(x.id||""))crossIssues.push("Audit Review ID አይዛመድም");
-  if(activity&&String(activity.auditIssue||"")&&String(activity.auditIssue)!==String(x.issue||""))crossIssues.push("Issue አይዛመድም");
-  if(activity&&String(activity.resolution||"")&&String(activity.resolution)!==String(x.resolution||""))crossIssues.push("Resolution አይዛመድም");
-  if(activity&&String(activity.reason||"")&&String(activity.reason)!==String(x.note||""))crossIssues.push("Note አይዛመድም");
-  if(sameReviewActivities.length>1)crossIssues.push("ለዚህ Audit Review የተደጋገሙ "+sameReviewActivities.length+" Activity መዝገቦች ተገኝተዋል");
-  const activityLink=activity
-   ?'<div class="muted" style="margin-top:5px">✓ Admin Activity ጋር ተያይዟል · Activity ID: '+escapeHtml(activity.id||"—")+' · '+escapeHtml(activity.adminName||activity.adminId||"—")+' · '+(activity.at?new Date(Number(activity.at)).toLocaleString():"—")+'</div>'
-   :(x.activityId?'<div class="notice" style="margin-top:5px;border-left:4px solid #dc2626">⚠ የAudit ማስጠንቀቂያ፦ '+crossIssues.map(escapeHtml).join(" · ")+'</div>':'<div class="muted" style="margin-top:5px">⚠ በተጫኑት የመጨረሻ 500 Admin Activity መዝገቦች ውስጥ ተዛማጅ መዝገብ አልተገኘም፤ ይህ ብቻውን የጎደለ መዝገብ መሆኑን አያረጋግጥም።');
-  const crossWarning=crossIssues.length?'<div class="notice" style="margin-top:5px;border-left:4px solid #dc2626">⚠ የAudit ልዩነት፦ '+crossIssues.map(escapeHtml).join(" · ")+'</div>':"";
-  return '<div data-deposit-review-row="1" data-review-id="'+escapeHtml(x.id||"")+'" data-request-id="'+escapeHtml(x.requestId||"")+'" data-player-id="'+escapeHtml(x.playerId||"")+'" data-admin-id="'+escapeHtml(x.reviewedBy||"")+'" data-admin-name="'+escapeHtml(x.reviewedByName||"")+'" data-issue="'+escapeHtml(x.issue||"")+'" data-resolution="'+escapeHtml(x.resolution||"")+'" data-reviewed-at="'+reviewedAt+'" data-note="'+escapeHtml(x.note||"")+'" data-mode="'+escapeHtml(x.mode||"")+'" style="padding:6px 0;border-bottom:1px solid var(--line,#444)"><b>'+escapeHtml(x.requestId||"—")+'</b> · '+escapeHtml(x.issue||"—")+' · '+escapeHtml(x.resolution||"—")+'<br>Player: '+escapeHtml(x.playerId||"—")+' · Admin: '+escapeHtml(x.reviewedByName||x.reviewedBy||"—")+' · '+(reviewedAt?new Date(reviewedAt).toLocaleString():"—")+'<br>'+escapeHtml(x.note||"")+activityLink+crossWarning+'</div>';
- }).join(""):"ለዚህ ፍለጋ የDeposit ግምገማ አልተገኘም።";
-}
-$("depositAuditReviewSearch")?.addEventListener("input",renderDepositAuditReviewHistory);
-$("exportDepositAuditReviewHistory")?.addEventListener("click",()=>{
- if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){say("Admin ብቻ ይህን CSV ማውረድ ይችላል።");return;}
- const entries=getFilteredDepositAuditReviews();
- const headers=["reviewId","requestId","playerId","issue","resolution","reviewedBy","reviewedByName","reviewedAt","note","mode"];
- const cell=value=>{let v=String(value??"");if(/^[=+@\\-\\t\\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
- const lines=[headers,...entries.map(x=>[x.id,x.requestId,x.playerId,x.issue,x.resolution,x.reviewedBy,x.reviewedByName,x.reviewedAt?new Date(x.reviewedAt).toISOString():"",x.note,x.mode])];
- const blob=new Blob(["\\uFEFF"+lines.map(row=>row.map(cell).join(",")).join("\\r\\n")],{type:"text/csv;charset=utf-8;"});
- const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="zema-deposit-audit-review-history.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
- say("✓ "+entries.length+" የDeposit Audit ግምገማ መዝገቦች CSV ተዘጋጅተዋል።");
-});
 async function loadDepositReconciliation(){
  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
  const summary=$("depositReconciliationSummary"),rows=$("depositReconciliationRows");
@@ -3166,10 +2978,8 @@ async function loadDepositReconciliation(){
   const d=await api("/admin-deposit-reconciliation",{});
   if(!d||d.ok!==true)throw new Error("Audit response is incomplete.");
   const mismatches=Array.isArray(d.mismatches)?d.mismatches:[];
-  summary.textContent=(mismatches.length?"⚠ ማስጠንቀቂያዎች፦ "+mismatches.length:"✓ በተፈተሹት መዝገቦች የሚታይ ልዩነት የለም")+" · የተፈተሹ ጥያቄዎች፦ "+Number(d.checkedRequests||0)+" · Request–Wallet–Ledger በሙሉ የተገናኙ፦ "+Number(d.matchedRequests||0)+" · Ledger መዝገቦች፦ "+Number(d.ledgerEntriesChecked||0)+" · ያለ Request ID Ledger፦ "+Number(d.orphanLedgerEvents||0)+" · የቆየ Wallet ታሪክ ያልተያዘላቸው፦ "+Number(d.walletHistoryNotRetained||0)+" · "+new Date(Number(d.checkedAt)||Date.now()).toLocaleString();
-  depositAuditReviewEntries=Array.isArray(d.auditReviews)?d.auditReviews:[];
-  renderDepositAuditReviewHistory();
-  rows.innerHTML=mismatches.length?mismatches.map(x=>'<div class="notice" style="margin:6px 0;border-left:4px solid #d97706"><b>'+escapeHtml(x.issue||"Audit issue")+'</b><br>Request ID: '+escapeHtml(x.requestId||"—")+' · Player ID: '+escapeHtml(x.playerId||"—")+' · Status: '+escapeHtml(x.status||"—")+(x.count!=null?" · Count: "+Number(x.count):"")+(x.expectedAmount!=null?" · የሚጠበቅ: "+Number(x.expectedAmount).toFixed(2):"")+(x.actualAmount!=null?" · ያለው: "+Number(x.actualAmount).toFixed(2):"")+(x.actualPlayerId?" · ያለው Player: "+escapeHtml(x.actualPlayerId):"")+(x.ledgerEntryId?" · Ledger ID: "+escapeHtml(x.ledgerEntryId):"")+'</div>').join(""):'<div class="muted">ምንም የሚታይ ልዩነት የለም።</div>';
+  summary.textContent=(mismatches.length?"⚠ ማስጠንቀቂያዎች፦ "+mismatches.length:"✓ በተፈተሹት መዝገቦች የሚታይ ልዩነት የለም")+" · የተፈተሹ ጥያቄዎች፦ "+Number(d.checkedRequests||0)+" · Ledger መዝገቦች፦ "+Number(d.ledgerEntriesChecked||0)+" · የቆየ Wallet ታሪክ ያልተያዘላቸው፦ "+Number(d.walletHistoryNotRetained||0)+" · "+new Date(Number(d.checkedAt)||Date.now()).toLocaleString();
+  rows.innerHTML=mismatches.length?mismatches.map(x=>'<div class="notice" style="margin:6px 0;border-left:4px solid #d97706"><b>'+escapeHtml(x.issue||"Audit issue")+'</b><br>Request ID: '+escapeHtml(x.requestId||"—")+' · Player ID: '+escapeHtml(x.playerId||"—")+' · Status: '+escapeHtml(x.status||"—")+(x.count!=null?" · Count: "+Number(x.count):"")+'</div>').join(""):'<div class="muted">ምንም የሚታይ ልዩነት የለም።</div>';
   rows.classList.toggle("history-scroll",mismatches.length>3);
   rows.classList.toggle("has-many",mismatches.length>3);
   rows.style.maxHeight=mismatches.length>3?"270px":"";
@@ -3177,16 +2987,6 @@ async function loadDepositReconciliation(){
  }catch(e){summary.textContent="⚠ Deposit Audit ማረጋገጥ አልተቻለም፦ "+String(e.message||e);}
 }
 $("depositReconciliationRefresh")?.addEventListener("click",loadDepositReconciliation);
-$("saveDepositAuditReview")?.addEventListener("click",async()=>{
- if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){say("Admin ብቻ ይህን ማስታወሻ መመዝገብ ይችላል።");return;}
- const button=$("saveDepositAuditReview"),status=$("depositAuditReviewStatus");
- const payload={requestId:$("depositAuditReviewRequestId")?.value.trim()||"",issue:$("depositAuditReviewIssue")?.value.trim()||"",resolution:$("depositAuditReviewResolution")?.value||"investigating",note:$("depositAuditReviewNote")?.value.trim()||""};
- if(!payload.requestId||!payload.issue||payload.note.length<5){status.textContent="Request ID፣ Issue እና ቢያንስ 5 ፊደል ማብራሪያ ያስገቡ።";return;}
- button.disabled=true;status.textContent="በመመዝገብ ላይ...";
- try{const result=await api("/admin-deposit-audit-review",payload);if(!result?.ok)throw new Error(result?.error||"ማስታወሻው አልተመዘገበም።");status.textContent="✓ ተመዝግቧል።";$("depositAuditReviewNote").value="";await loadDepositReconciliation();}
- catch(e){status.textContent="⚠ "+String(e.message||e);}
- finally{button.disabled=false;}
-});
 function walletAuditFilters(){
  return {from:$("walletAuditFrom")?.value||"",to:$("walletAuditTo")?.value||"",adminId:$("walletAuditAdmin")?.value.trim()||"",playerId:$("walletAuditPlayer")?.value.trim()||"",action:$("walletAuditAction")?.value||""};
 }
@@ -3348,8 +3148,8 @@ async function loadWallet(){
     const balanceText=Number(data.balance||0).toFixed(2)+" ብር";
     const withdrawableText=Number(data.withdrawableBalance||0).toFixed(2)+" ብር";
     if($("withdrawAvailableBalance"))$("withdrawAvailableBalance").textContent=withdrawableText;
-    if($("demoBalance"))$("demoBalance").textContent=balanceText;
-    if($("demoWinBalance"))$("demoWinBalance").textContent=winTotal.toFixed(2)+" ብር";
+    if($("Balance"))$("Balance").textContent=balanceText;
+    if($("WinBalance"))$("WinBalance").textContent=winTotal.toFixed(2)+" ብር";
     if($("livePlayBalance"))$("livePlayBalance").textContent=Number(data.balance||0).toFixed(2);
     if($("liveWinBalance"))$("liveWinBalance").textContent=winTotal.toFixed(2);
     if($("homeBalance"))$("homeBalance").textContent=balanceText;
@@ -3358,7 +3158,7 @@ async function loadWallet(){
     const withdrawalTotal=(Array.isArray(data.withdrawals)?data.withdrawals:[]).filter(r=>["pending","accepted","approved","approved_pending_payout","paid"].includes(String(r.status||"").toLowerCase())).reduce((n,r)=>n+Number(r.amount||0),0);
     const depositRequests=Array.isArray(data.requests)?data.requests:[];
     const depositStatus={pending:"በAdmin ግምገማ ላይ",accepted:"ተፈቅዷል · Wallet ተዘምኗል",approved:"ተፈቅዷል",rejected:"ተከልክሏል",paid:"ተከፍሏል"};
-    const depositMethod={"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"};
+    const depositMethod={"TELEBIRR":"Telebirr","CBEBIRR":"CBE Birr","CBE":"CBE Bank","Points":"ብር"};
     const depositPanel=$("myDepositRequests");
     if(depositPanel){
       const stamp=v=>{const d=new Date(Number(v||0));return !v||Number.isNaN(d.getTime())?"—":d.toLocaleString();};
@@ -3373,8 +3173,8 @@ async function loadWallet(){
     }
     if($("Income"))$("Income").textContent=depositTotal.toFixed(2)+" ብር";
     if($("Expense"))$("Expense").textContent=withdrawalTotal.toFixed(2)+" ብር";
-    const transactions=$("demoTransactions");
-    if(transactions){const ordered=[...tx].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));transactions.innerHTML=ordered.length?ordered.map(t=>{const positive=["demo_credit","signup_bonus","deposit","deposit_accepted","card_refund","card_refund","bingo_prize","bingo_prize_paid","admin_add","admin_adjustment","admin_wallet_credit","withdrawal_refund","withdrawal_refunded","referral_bonus"].includes(t.type);const sign=positive?"+":"−";const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({demo_credit:"Wallet ጭማሪ",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",deposit:"Deposit (ሙከራ)",card_purchase:"Bingo ካርድ ክፍያ",card_refund:"Bingo ካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል — ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin Wallet ጨመረ",admin_subtract:"Admin ቀነሰ",referral_bonus:"Referral ጉርሻ"})[t.type]||t.type;const date=new Date(t.createdAt);return '<div class="notice" style="margin-bottom:8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(label)+'</b><b>'+sign+escapeHtml(Math.abs(Number(t.amount||0)).toFixed(2))+' ብር</b></div><div class="muted" style="font-size:12px">'+escapeHtml(t.note||"")+((t.adminId||t.reviewedBy)?" · የፈጸመው ID: "+escapeHtml(t.adminId||t.reviewedBy):"")+(t.operationId?" · Ref: "+escapeHtml(t.operationId):"")+"</div><div class=\"muted\" style=\"font-size:11px\">"+(Number.isNaN(date.getTime())?"ቀን አልታወቀም":date.toLocaleString())+"</div></div>";}).join(""):"ገና ግብይት የለም።";transactions.classList.toggle("has-many",ordered.length>3);
+    const transactions=$("Transactions");
+    if(transactions){const ordered=[...tx].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));transactions.innerHTML=ordered.length?ordered.map(t=>{const positive=["credit","signup_bonus","deposit","deposit_accepted","card_refund","card_refund","bingo_prize","bingo_prize_paid","admin_add","admin_adjustment","admin_wallet_credit","withdrawal_refund","withdrawal_refunded","referral_bonus"].includes(t.type);const sign=positive?"+":"−";const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({credit:"Wallet ጭማሪ",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",deposit:"Deposit (ሙከራ)",card_purchase:"Bingo ካርድ ክፍያ",card_refund:"Bingo ካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል — ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin Wallet ጨመረ",admin_subtract:"Admin ቀነሰ",referral_bonus:"Referral ጉርሻ"})[t.type]||t.type;const date=new Date(t.createdAt);return '<div class="notice" style="margin-bottom:8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(label)+'</b><b>'+sign+escapeHtml(Math.abs(Number(t.amount||0)).toFixed(2))+' ብር</b></div><div class="muted" style="font-size:12px">'+escapeHtml(t.note||"")+((t.adminId||t.reviewedBy)?" · የፈጸመው ID: "+escapeHtml(t.adminId||t.reviewedBy):"")+(t.operationId?" · Ref: "+escapeHtml(t.operationId):"")+"</div><div class=\"muted\" style=\"font-size:11px\">"+(Number.isNaN(date.getTime())?"ቀን አልታወቀም":date.toLocaleString())+"</div></div>";}).join(""):"ገና ግብይት የለም።";transactions.classList.toggle("has-many",ordered.length>3);
     const profileHistory=$("myWalletHistory");
     if(profileHistory){
       const profileData=await api("/wallet-history");
@@ -3382,16 +3182,16 @@ async function loadWallet(){
       const orderedProfile=[...profileTx].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
       profileHistory.classList.toggle("has-many",orderedProfile.length>3);
       profileHistory.innerHTML=orderedProfile.length?orderedProfile.map(t=>{
-        const positive=["demo_credit","signup_bonus","deposit","deposit_accepted","card_refund","bingo_prize","bingo_prize_paid","admin_add","admin_adjustment","admin_wallet_credit","withdrawal_refund","withdrawal_refunded","referral_bonus"].includes(t.type);
+        const positive=["credit","signup_bonus","deposit","deposit_accepted","card_refund","bingo_prize","bingo_prize_paid","admin_add","admin_adjustment","admin_wallet_credit","withdrawal_refund","withdrawal_refunded","referral_bonus"].includes(t.type);
         const completed=["withdrawal_accepted","withdrawal_approved_pending_payout"].includes(t.type);
         const sign=completed?"✓":(positive?"+":"−");
-        const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({demo_credit:"Wallet ጭማሪ",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",deposit:"Deposit",deposit_accepted:"Deposit ተጨመረ",card_purchase:"የካርድ ክፍያ",card_sale:"የካርድ ክፍያ",card_refund:"የካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል",withdrawal_accepted:"Withdrawal ተፈጽሟል",withdrawal_approved_pending_payout:"Withdrawal ጸድቋል · ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",bingo_prize_paid:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin ጨመረ",admin_wallet_credit:"Admin ጨመረ",admin_subtract:"Admin ቀነሰ",admin_wallet_debit:"Admin ቀነሰ",demo_credit_reversal:"የተሰረዘ Wallet ጭማሪ",referral_bonus:"Referral ጉርሻ"})[t.type]||"Wallet እንቅስቃሴ";
+        const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({credit:"Wallet ጭማሪ",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",deposit:"Deposit",deposit_accepted:"Deposit ተጨመረ",card_purchase:"የካርድ ክፍያ",card_sale:"የካርድ ክፍያ",card_refund:"የካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል",withdrawal_accepted:"Withdrawal ተፈጽሟል",withdrawal_approved_pending_payout:"Withdrawal ጸድቋል · ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",bingo_prize_paid:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin ጨመረ",admin_wallet_credit:"Admin ጨመረ",admin_subtract:"Admin ቀነሰ",admin_wallet_debit:"Admin ቀነሰ",credit_reversal:"የተሰረዘ Wallet ጭማሪ",referral_bonus:"Referral ጉርሻ"})[t.type]||"Wallet እንቅስቃሴ";
         const date=new Date(t.createdAt);
         return '<div class="notice" style="margin:0 0 8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(label)+'</b><b style="color:'+(completed?'#b9c7dc':(positive?'#8de0a5':'#ff9b9b'))+'">'+sign+escapeHtml(Math.abs(Number(t.amount||0)).toFixed(2))+' ብር</b></div><div class="muted" style="font-size:12px">'+escapeHtml(t.note||"")+'</div><div class="muted" style="font-size:11px">'+(Number.isNaN(date.getTime())?"ቀን አልታወቀም":date.toLocaleString())+'</div></div>';
       }).join(""):"ገና የገንዘብ እንቅስቃሴ የለም።";
     }}
   }catch(e){
-    const transactions=$("demoTransactions");if(transactions)transactions.textContent="Wallet መጫን አልተቻለም፦ "+e.message;
+    const transactions=$("Transactions");if(transactions)transactions.textContent="Wallet መጫን አልተቻለም፦ "+e.message;
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="Balance ማሳየት አልተቻለም። ኔትወርክን ያረጋግጡ።";
   }finally{
     walletLoading=false;
@@ -3405,7 +3205,7 @@ async function loadMyWithdrawalRequests(){
   try{
     const data=await api("/wallet");
     const requests=Array.isArray(data.withdrawals)?data.withdrawals:[];
-    const statusLabel=s=>({pending:"በAdmin ግምገማ ላይ",accepted:"ተፈቅዷል",approved:"ተፈቅዷል",rejected:"ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b>'+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";
+    const statusLabel=s=>({pending:"በAdmin ግምገማ ላይ",accepted:"ተፈቅዷል",approved:"ተፈቅዷል",rejected:"ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"TELEBIRR":"Telebirr","CBEBIRR":"CBE Birr","CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b>'+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";
     $("myWithdrawalRequests").classList.toggle("has-many",requests.length>3);
   }catch(e){$("myWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም።";}
 }
@@ -3427,9 +3227,9 @@ async function sendWithdrawalRequest(prefix,method,buttonId){
   }catch(e){message.textContent="❌ "+e.message;}
   finally{button.disabled=false;}
 }
-$("submitTelebirrWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("telebirrWithdraw","DEMO-TELEBIRR","submitTelebirrWithdrawal"));
-$("submitCbeBirrWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("cbeBirrWithdraw","DEMO-CBEBIRR","submitCbeBirrWithdrawal"));
-$("submitCbeBankWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("cbeBankWithdraw","DEMO-CBE","submitCbeBankWithdrawal"));
+$("submitTelebirrWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("telebirrWithdraw","TELEBIRR","submitTelebirrWithdrawal"));
+$("submitCbeBirrWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("cbeBirrWithdraw","CBEBIRR","submitCbeBirrWithdrawal"));
+$("submitCbeBankWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("cbeBankWithdraw","CBE","submitCbeBankWithdrawal"));
 async function loadAdminWithdrawals(){
   const panel=$("adminWithdrawalRequests");
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){
@@ -3440,7 +3240,7 @@ async function loadAdminWithdrawals(){
     const data=await api("/admin-withdrawals");
     const list=Array.isArray(data.requests)?data.requests:[];
     const labels={pending:"በመጠባበቅ ላይ",accepted:"በስርዓቱ ተፈቅዷል (እውነተኛ ክፍያ አልተፈጸመም)",approved_pending_payout:"ተፈቅዷል — ክፍያ ይጠብቃል",paid:"ተከፍሏል",rejected:"ተከልክሏል",approved:"ተፈቅዷል"};
-    const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";
+    const methodLabel=m=>({"TELEBIRR":"Telebirr","CBEBIRR":"CBE Birr","CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";
     const stamp=v=>{const d=new Date(Number(v||0));return Number.isNaN(d.getTime())||!v?"—":d.toLocaleString();};
     $("adminWithdrawalRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{
       const status=String(r.status||"");
@@ -3476,74 +3276,12 @@ async function loadAdminDeposits(){
   try{
     const data=await api("/admin-deposits");
     const list=Array.isArray(data.requests)?data.requests:[];
-    const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";
+    const methodLabel=m=>({"TELEBIRR":"Telebirr","CBEBIRR":"CBE Birr","CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";
     const statusLabel={pending:"በመጠባበቅ ላይ",approved:"ተፈቅዷል",accepted:"ተፈቅዷል",rejected:"ተከልክሏል"};
-    $("adminDepositRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{const status=String(r.status||"pending");const action=status==="pending"?' <div class="notice" style="margin-top:10px;border-color:var(--warning,#d69e36)"><b>⚠ ከማጽደቅ በፊት ያረጋግጡ</b><br>1. በTelebirr/CBE ኦፊሴላዊ መተግበሪያ ወይም መለያ ውስጥ ግብይቱን ይፈልጉ።<br>2. በኦፊሴላዊ የክፍያ መዝገብ ውስጥ የገባውን መጠን፣ ተቀባይ፣ ላኪ እና ቀን ከስክሪንሹቱ ጋር ያመሳክሩ።<br>3. ግብይቱ መግባቱን ካላረጋገጡ Accept አይጫኑ።<br><span class="muted">ስክሪንሹት ብቻ የክፍያ እውነተኛነትን አያረጋግጥም።</span></div><div class="row admin-wallet-actions" style="margin-top:8px"><button data-review="accept" data-id="'+escapeHtml(r.id)+'" data-amount="'+Number(r.amount||0).toFixed(2)+'" data-reference="'+escapeHtml(r.reference||"")+'" class="success">✓ Accept / አጽድቅ · ብር ጨምር</button><button data-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>':"";return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br>'+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(statusLabel[status]||status)+'</b><br>የጥያቄ መለያ: '+escapeHtml(r.id||"—")+'<br><b>የግብይት Reference:</b> '+escapeHtml(r.reference||"—")+(r.proof?.imageDataUrl?'<br><b>የክፍያ ማስረጃ</b><br><button type="button" data-proof-src="' + escapeHtml(r.proof.imageDataUrl) + '" aria-label="የክፍያ ማስረጃን በትልቅ ክፈት" style="display:block;padding:0;border:0;background:transparent;max-width:100%;margin:8px 0"><img src="' + escapeHtml(r.proof.imageDataUrl) + '" alt="Deposit proof — ለማስፋት ይጫኑ" loading="lazy" style="display:block;max-width:min(100%,420px);max-height:300px;object-fit:contain;border-radius:12px;border:1px solid var(--border)"><span class="muted">🔍 ፎቶውን በትልቅ ለማየት ይጫኑ</span></button>': '<br><span class="muted">ስክሪንሾት አልተያያዘም።</span>')+'<br><span class="muted">ከ'+escapeHtml(r.proof?.paymentMethod||methodLabel(r.method))+' · '+escapeHtml(r.proof?.payerName||r.playerName||"")+' · '+escapeHtml(r.proof?.payerPhone||"")+'</span><br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+'</span>'+(r.reviewedBy?'<br><b>የገመገመው:</b> '+escapeHtml(r.reviewerName||r.reviewedBy)+' · '+escapeHtml(r.reviewerRole||"")+(r.reviewedAt?' · '+new Date(r.reviewedAt).toLocaleString():""):'')+(r.reviewReason?'<br><span class="muted">ምክንያት: '+escapeHtml(r.reviewReason)+'</span>':'')+action+'</div>';}).join(""):"የDeposit ጥያቄዎች የሉም።";
+    $("adminDepositRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{const status=String(r.status||"pending");const action=status==="pending"?' <div class="notice" style="margin-top:10px;border-color:var(--warning,#d69e36)"><b>⚠ ከማጽደቅ በፊት ያረጋግጡ</b><br>1. በTelebirr/CBE ኦፊሴላዊ መተግበሪያ ወይም መለያ ውስጥ ግብይቱን ይፈልጉ።<br>2. በኦፊሴላዊ የክፍያ መዝገብ ውስጥ የገባውን መጠን፣ ተቀባይ፣ ላኪ እና ቀን ከስክሪንሹቱ ጋር ያመሳክሩ።<br>3. ግብይቱ መግባቱን ካላረጋገጡ Accept አይጫኑ።<br><span class="muted">ስክሪንሹት ብቻ የክፍያ እውነተኛነትን አያረጋግጥም።</span></div><div class="row admin-wallet-actions" style="margin-top:8px"><button data-review="accept" data-id="'+escapeHtml(r.id)+'" data-amount="'+Number(r.amount||0).toFixed(2)+'" data-reference="'+escapeHtml(r.reference||"")+'" class="success">✓ Accept / አጽድቅ · ብር ጨምር</button><button data-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>':"";return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br>'+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(statusLabel[status]||status)+'</b><br>የጥያቄ መለያ: '+escapeHtml(r.id||"—")+(r.proof?.imageDataUrl?'<br><b>የክፍያ ማስረጃ</b><br><button type="button" data-proof-src="' + escapeHtml(r.proof.imageDataUrl) + '" aria-label="የክፍያ ማስረጃን በትልቅ ክፈት" style="display:block;padding:0;border:0;background:transparent;max-width:100%;margin:8px 0"><img src="' + escapeHtml(r.proof.imageDataUrl) + '" alt="Deposit proof — ለማስፋት ይጫኑ" loading="lazy" style="display:block;max-width:min(100%,420px);max-height:300px;object-fit:contain;border-radius:12px;border:1px solid var(--border)"><span class="muted">🔍 ፎቶውን በትልቅ ለማየት ይጫኑ</span></button>': '<br><span class="muted">ስክሪንሾት አልተያያዘም።</span>')+'<br><span class="muted">ከ'+escapeHtml(r.proof?.paymentMethod||methodLabel(r.method))+' · '+escapeHtml(r.proof?.payerName||r.playerName||"")+' · '+escapeHtml(r.proof?.payerPhone||"")+'</span><br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+'</span>'+action+'</div>';}).join(""):"የDeposit ጥያቄዎች የሉም።";
     $("adminDepositRequests").classList.toggle("has-many",list.length>3);
   }catch(e){$("adminDepositRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
 }
-let depositReviewHistoryRows=[];
-function filteredDepositReviewRows(){
-  const q=String($("depositHistorySearch")?.value||"").trim().toLowerCase();
-  const status=String($("depositHistoryStatus")?.value||"all");
-  const from=String($("depositHistoryFrom")?.value||"");
-  const to=String($("depositHistoryTo")?.value||"");
-  const fromTime=from?new Date(from+"T00:00:00").getTime():0;
-  const toTime=to?new Date(to+"T23:59:59.999").getTime():Infinity;
-  return depositReviewHistoryRows.filter(r=>{
-    const fields=[r.playerId,r.playerName,r.reference,r.id,r.reviewerName,r.reviewedBy].map(x=>String(x||"").toLowerCase());
-    const at=Number(r.reviewedAt||r.createdAt||0);
-    return (!q||fields.some(x=>x.includes(q)))&&(status==="all"||String(r.status)===status)&&at>=fromTime&&at<=toTime;
-  });
-}
-function renderDepositReviewHistory(){
-  const panel=$("adminDepositReviewHistory");if(!panel)return;
-  const rows=filteredDepositReviewRows();
-  const accepted=rows.filter(r=>r.status==="accepted").length;
-  const rejected=rows.filter(r=>r.status==="rejected").length;
-  const stamp=v=>{const n=Number(v||0);return n?new Date(n).toLocaleString():"—";};
-  const money=v=>Number.isFinite(Number(v))?Number(v).toFixed(2)+" ብር":"—";
-  const method=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||String(m||"Deposit");
-  const esc=v=>escapeHtml(String(v??"—"));
-  const cards=rows.map(r=>{
-    const acceptedNow=r.status==="accepted";
-    const proof=String(r.proof?.imageDataUrl||"");
-    const safeProof=/^data:image\/(png|jpeg|webp);base64,/i.test(proof);
-    const balances=Number.isFinite(Number(r.balanceBefore))&&Number.isFinite(Number(r.balanceAfter))
-      ? '<div class="muted">Wallet: '+money(r.balanceBefore)+' → '+money(r.balanceAfter)+(r.walletUpdated?' · ተዘምኗል':' · አልተቀየረም')+'</div>'
-      : '<div class="muted">Wallet ቀድሞ/በኋላ መዝገብ: ለዚህ ቀድሞ ጥያቄ አልተቀመጠም።</div>';
-    return '<div class="notice" style="margin:6px 0"><div class="row" style="justify-content:space-between"><b>'+esc(r.playerName||"Player")+' · '+esc(r.playerId)+'</b><b>'+money(r.amount)+'</b></div><b>ውሳኔ: '+(acceptedNow?'✓ ተፈቅዷል':'✕ ተከልክሏል')+'</b><br>ዘዴ: '+esc(method(r.method))+' · Reference: '+esc(r.reference||"—")+'<br>Request ID: <code>'+esc(r.id)+'</code><br>'+balances+'<div class="muted">የጠየቀበት: '+stamp(r.createdAt)+' · የተገመገመበት: '+stamp(r.reviewedAt)+'</div><div>ውሳኔ የሰጠው: <b>'+esc(r.reviewerName||r.reviewedBy||"—")+'</b> · '+esc(r.reviewerRole||"—")+'</div>'+(r.reviewReason?'<div>ምክንያት: '+esc(r.reviewReason)+'</div>':'')+(safeProof?'<div style="margin-top:8px"><b>የተላከ ማስረጃ</b><br><img src="'+proof+'" alt="Deposit proof" loading="lazy" style="max-width:min(100%,360px);max-height:220px;object-fit:contain;border-radius:10px;border:1px solid var(--border)"></div>':'<div class="muted">የማስረጃ ፎቶ አልተገኘም።</div>')+'</div>';
-  });
-  panel.innerHTML='<div class="notice">የተጣሩ: '+rows.length+' · ተፈቅደዋል: '+accepted+' · ተከልክለዋል: '+rejected+'</div>'+(cards.join("")||'<div class="muted">በዚህ ማጣሪያ የሚገኝ Deposit የለም።</div>');
-  panel.classList.toggle("has-many",rows.length>3);
-}
-async function loadDepositReviewHistory(){
-  const panel=$("adminDepositReviewHistory");
-  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){if(panel)panel.textContent="Admin መለያ አልተረጋገጠም።";return;}
-  if(!panel)return;
-  panel.textContent="የDeposit ውሳኔዎችን በመጫን ላይ...";
-  try{
-    const data=await api("/admin-deposits");
-    depositReviewHistoryRows=(Array.isArray(data.requests)?data.requests:[])
-      .filter(r=>["accepted","rejected"].includes(String(r.status||"").toLowerCase()))
-      .sort((a,b)=>Number(b.reviewedAt||b.createdAt||0)-Number(a.reviewedAt||a.createdAt||0));
-    renderDepositReviewHistory();
-  }catch(e){panel.textContent="የDeposit ግምገማ ታሪክ መጫን አልተቻለም፦ "+e.message;}
-}
-function exportDepositReviewHistory(){
-  const rows=filteredDepositReviewRows();
-  if(!rows.length){say("ለማውጣት የሚችል መረጃ የለም።");return;}
-  const columns=[["id","Request ID"],["playerId","Player ID"],["playerName","Player Name"],["amount","Amount ETB"],["method","Method"],["reference","Reference"],["status","Decision"],["reviewerName","Reviewer"],["reviewedBy","Reviewer ID"],["reviewerRole","Reviewer Role"],["reviewReason","Reason"],["createdAt","Requested At"],["reviewedAt","Reviewed At"],["balanceBefore","Balance Before"],["balanceAfter","Balance After"],["walletUpdated","Wallet Updated"]];
-  const safe=v=>{let x=String(v??"");if(/^[=+@\-\t\r]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};
-  const csv=[columns.map(c=>safe(c[1])).join(","),...rows.map(r=>columns.map(c=>safe(r[c[0]])).join(","))].join("\r\n");
-  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
-  const url=URL.createObjectURL(blob);const a=document.createElement("a");
-  a.href=url;a.download="zema-deposit-review-history-"+new Date().toISOString().slice(0,10)+".csv";
-  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-}
-for(const id of ["depositHistorySearch","depositHistoryStatus","depositHistoryFrom","depositHistoryTo"])$(id)?.addEventListener("input",renderDepositReviewHistory);
-$("exportDepositReviewHistory")?.addEventListener("click",exportDepositReviewHistory);
-$("refreshDepositReviewHistory")?.addEventListener("click",loadDepositReviewHistory);
 $("refreshAdminDeposits")?.addEventListener("click",loadAdminDeposits);
 const closeAdminProofViewer=()=>{const viewer=$("adminProofViewer");if(viewer) viewer.classList.remove("open");document.body.classList.remove("proof-viewer-open");};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAdminProofViewer();});
@@ -3551,7 +3289,7 @@ $("adminDepositRequests")?.addEventListener("click",e=>{const preview=e.target.c
 $("adminDepositRequests")?.addEventListener("click",async e=>{
   const btn=e.target.closest("[data-review]");if(!btn)return;
   const reason=btn.dataset.review==="reject"?(prompt("የመከልከያ ምክንያት (አማራጭ):")||""):"";
-   if(btn.dataset.review==="accept"&&!confirm("በTelebirr/CBE መተግበሪያ ወይም መለያ ውስጥ ግብይቱን በቀጥታ አረጋግጠዋል?\n\nየጥያቄ መለያ: "+(btn.dataset.id||"—")+"\nመጠን: "+(btn.dataset.amount||"0")+" ብር\n\nስክሪንሹት ብቻ በቂ ማረጋገጫ አይደለም። Accept ከተደረገ በDemo Wallet ብቻ ይጨመራል፤ እውነተኛ ገንዘብ አይንቀሳቀስም።"))return;
+   if(btn.dataset.review==="accept"&&!confirm("በTelebirr/CBE መተግበሪያ ወይም መለያ ውስጥ ግብይቱን በቀጥታ አረጋግጠዋል?\n\nየጥያቄ መለያ: "+(btn.dataset.id||"—")+"\nመጠን: "+(btn.dataset.amount||"0")+" ብር\n\nስክሪንሹት Admin ኣይቶ ያፀድቃል። Accept ከተደረገ ወደ Wallet ይጨመራል።"))return;
    btn.disabled=true;
    try{await api("/review-deposit",{id:btn.dataset.id,decision:btn.dataset.review,reason});await Promise.all([loadAdminDeposits(),loadAdminHistory(),loadAdminPlatformLedger()]);say("✓ የDeposit ጥያቄው ተመልሷል።");}
   catch(e){alert("ማስተናገድ አልተቻለም፦ "+e.message);btn.disabled=false;}
@@ -3740,19 +3478,6 @@ $("saveWithdrawalAuditSnapshot")?.addEventListener("click",async()=>{
  }catch(e){if(status)status.textContent="⚠ "+e.message;}
  finally{button.disabled=false;}
 });
-let playerReconciliationExportRows=[];
-function exportPlayerReconciliationCsv(){
- if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){say("ይህን ሪፖርት ማውረድ የሚችለው Admin ብቻ ነው።");return;}
- const q=String($("playerReconciliationSearch")?.value||"").trim().toLowerCase();
- const source=playerReconciliationExportRows.filter(item=>!q||[item.playerId,item.status].some(value=>String(value??"").toLowerCase().includes(q)));
- const headers=["Player ID","Wallet ETB","Opening Balance ETB","Ledger Net ETB","Expected Wallet ETB","Difference ETB","Ledger Entry Count","Status"];
- const rows=source.map(item=>[item.playerId,item.walletBalance,item.openingBalance,item.ledgerNet,item.expectedBalance,item.difference,item.ledgerEntryCount,item.status]);
- const cell=value=>{let s=String(value??"");if(/^[=+@\-	\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
- const csv="\uFEFF"+[headers,...rows].map(row=>row.map(cell).join(",")).join("\r\n");
- const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
- const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="zema-wallet-ledger-reconciliation.csv";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
- say("✓ "+rows.length+" የWallet/Ledger ማመሳከሪያ መዝገቦች CSV ተዘጋጅተዋል።");
-}
 async function loadAdminPlatformLedger(){
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
   const walletStatus=$("walletAuditStatus");
@@ -3766,11 +3491,9 @@ async function loadAdminPlatformLedger(){
     const audit=data.walletAudit;
     if($("adminWalletBalanceHeadline"))$("adminWalletBalanceHeadline").textContent=Number(audit.totalBalance||0).toFixed(2);
     const reconciliation=Array.isArray(audit.playerReconciliation)?audit.playerReconciliation:[];
-    playerReconciliationExportRows=reconciliation.slice();
     const reconciliationStatus=$("playerReconciliationStatus");
     const reconciliationRows=$("playerReconciliationRows");
-    const statusCounts=audit.playerStatusCounts||{};
-    if(reconciliationStatus)reconciliationStatus.textContent="ጠቅላላ፦ "+Number(audit.playerReconciliationTotal||0)+" · ተመሳሳይ፦ "+Number(statusCounts.matched||0)+" · የተረጋገጠ ልዩነት፦ "+Number(statusCounts.verified_mismatch??audit.playerMismatchCount??0)+" · የመነሻ ሂሳብ ይመርምሩ፦ "+Number(statusCounts.opening_balance_review||0)+" · Wallet የሌላቸው፦ "+Number(statusCounts.missing_wallet??audit.playerMissingWalletCount??0)+" · Ledger ታሪክ የሌላቸው፦ "+Number(statusCounts.no_ledger_history||0)+". የመነሻ ሂሳብ ያልተመዘገበበት ልዩነት ብቻውን የገንዘብ ጉድለት ማረጋገጫ አይደለም።";
+    if(reconciliationStatus)reconciliationStatus.textContent="በድምሩ "+Number(audit.playerReconciliationTotal||0)+" ተጫዋቾች፤ በመነሻ ሂሳብ ምክንያት በእጅ የሚመረመሩ "+Number(audit.playerReviewCount||0)+"፤ በመነሻ ሂሳብ የተረጋገጠ ልዩነት "+Number(audit.playerMismatchCount||0)+"፤ Wallet የሌላቸው "+Number(audit.playerMissingWalletCount||0)+". ያለ የመነሻ መዝገብ ያለ ልዩነት ጉድለት ተብሎ አይቆጠርም።";
     if(reconciliationRows)reconciliationRows.innerHTML=reconciliation.slice(0,500).map(item=>{
       const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
       const money=value=>value===null||value===undefined?"—":Number(value).toFixed(2)+" ብር";
@@ -3828,7 +3551,7 @@ async function loadAdminPlatformLedger(){
     $("ledgerAgentCommissionAccrued").textContent=Number(t.agentCommissionAccrued||0).toFixed(2);
     $("ledgerAgentCommissionPaid").textContent=Number(t.agentCommissionPaid||0).toFixed(2);
     $("ledgerNetServiceFee").textContent=Number(t.netServiceFeeAfterReferralBonusesAndAgentCommission??(Number(t.serviceFee||0)-Number(t.referralBonuses||0)-Number(t.agentCommissionAccrued||0))).toFixed(2);
-    const labels={demo_credit:"Wallet ጭማሪ",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved_pending_payout:"Withdrawal ተፈቅዷል — ክፍያ ይጠብቃል",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ",referral_bonus:"Referral ሽልማት",agent_commission_paid:"Agent ኮሚሽን ክፍያ",agent_commission_accrued:"Agent ኮሚሽን ተገኘ"};
+    const labels={credit:"Wallet ጭማሪ",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved_pending_payout:"Withdrawal ተፈቅዷል — ክፍያ ይጠብቃል",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ",referral_bonus:"Referral ሽልማት",agent_commission_paid:"Agent ኮሚሽን ክፍያ",agent_commission_accrued:"Agent ኮሚሽን ተገኘ"};
     const entries=Array.isArray(data.entries)?data.entries:[];
     window.adminLedgerEntries=entries;
     const ledgerStatus=$("ledgerDataStatus");
@@ -3852,7 +3575,7 @@ function renderAdminLedgerEntries(source){
   const start=from?new Date(from+"T00:00:00").getTime():-Infinity;
   const end=to?new Date(to+"T23:59:59.999").getTime():Infinity;
   if(from&&to&&start>end){$("ledgerFilterNote").textContent="የቀን ክልሉ ትክክል አይደለም።";return;}
-  const labels={demo_credit:"Wallet ጭማሪ",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved_pending_payout:"Withdrawal ተፈቅዷል — ክፍያ ይጠብቃል",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ",referral_bonus:"Referral ሽልማት",agent_commission_accrued:"Agent ኮሚሽን ተገኘ",agent_commission_paid:"Agent ኮሚሽን ክፍያ"};
+  const labels={credit:"Wallet ጭማሪ",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",card_sale:"የካርድ ሽያጭ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit ጸድቋል",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved_pending_payout:"Withdrawal ተፈቅዷል — ክፍያ ይጠብቃል",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት ተከፍሏል",admin_wallet_credit:"Admin Wallet ጨመረ",admin_wallet_debit:"Admin Wallet ቀነሰ",referral_bonus:"Referral ሽልማት",agent_commission_accrued:"Agent ኮሚሽን ተገኘ",agent_commission_paid:"Agent ኮሚሽን ክፍያ"};
   const dateFiltered=(source||[]).filter(e=>Number(e.createdAt||0)>=start&&Number(e.createdAt||0)<=end);
   const query=String($("ledgerSearchInput")?.value||"").trim().toLowerCase();
   const filtered=dateFiltered.filter(e=>!query||[e.playerId,e.id,e.requestId,e.roundId,e.referredPlayerId,e.adminId].some(v=>String(v??"").toLowerCase().includes(query)));
@@ -3870,7 +3593,7 @@ function renderAdminLedgerEntries(source){
   }
   const money=(id,value)=>{if($(id))$(id).textContent=value.toFixed(2);};
   const walletCredits =
-    sum("demo_credit","amount") +
+    sum("credit","amount") +
     sum("signup_bonus","amount") +
     sum("deposit_accepted","amount") +
     Math.abs(sum("card_refund","grossAmount")) +
@@ -3882,7 +3605,7 @@ function renderAdminLedgerEntries(source){
     sum("card_sale","grossAmount") +
     sum("withdrawal_pending","amount") +
     sum("admin_wallet_debit","amount") +
-    sum("demo_credit_reversal","amount");
+    sum("credit_reversal","amount");
   const cardGross=sum("card_sale","grossAmount")+sum("card_refund","grossAmount");
   const serviceIncome=sum("card_sale","serviceFee")+sum("card_refund","serviceFee");
   const prizeReserve=sum("card_sale","prizeContribution")+sum("card_refund","prizeContribution");
@@ -3916,12 +3639,12 @@ function renderAdminLedgerEntries(source){
   money("periodAgentCommission",sum("agent_commission_paid","amount"));
   money("periodNetServiceFee",sum("card_sale","serviceFee")+sum("card_refund","serviceFee")-sum("referral_bonus","amount")-sum("agent_commission_accrued","amount"));
   $("ledgerFilterNote").textContent="የታዩ መዝገቦች፦ "+filtered.length+" / "+dateFiltered.length+" (በቅርብ 5,000 ውስጥ)"+(query?" · የፍለጋ ቃል: "+query:"")+"።";
-  const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ሌላ ዘዴ";
+  const methodLabel=m=>({"TELEBIRR":"Telebirr","CBEBIRR":"CBE Birr","CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ሌላ ዘዴ";
   const movementFor=e=>{
     if(e.type==="card_sale")return {label:"Wallet ቅናሽ",sign:"−",amount:Math.abs(Number(e.grossAmount)||0)};
     if(e.type==="card_refund")return {label:"Wallet ጭማሪ",sign:"+",amount:Math.abs(Number(e.grossAmount)||0)};
-    if(["demo_credit","signup_bonus","deposit_accepted","withdrawal_refunded","bingo_prize_paid","admin_wallet_credit","referral_bonus"].includes(e.type))return {label:"Wallet ጭማሪ",sign:"+",amount:Number(e.amount)||0};
-    if(["withdrawal_pending","admin_wallet_debit","demo_credit_reversal"].includes(e.type))return {label:e.type==="withdrawal_pending"?"Wallet ቅናሽ (የታገደ)":e.type==="demo_credit_reversal"?"Wallet ማስተካከያ":"Wallet ቅናሽ",sign:"−",amount:Number(e.amount)||0};
+    if(["credit","signup_bonus","deposit_accepted","withdrawal_refunded","bingo_prize_paid","admin_wallet_credit","referral_bonus"].includes(e.type))return {label:"Wallet ጭማሪ",sign:"+",amount:Number(e.amount)||0};
+    if(["withdrawal_pending","admin_wallet_debit","credit_reversal"].includes(e.type))return {label:e.type==="withdrawal_pending"?"Wallet ቅናሽ (የታገደ)":e.type==="credit_reversal"?"Wallet ማስተካከያ":"Wallet ቅናሽ",sign:"−",amount:Number(e.amount)||0};
     if(e.type==="withdrawal_accepted")return {label:"የWithdrawal ክፍያ ወጪ",sign:"−",amount:Number(e.amount)||0};
     if(e.type==="withdrawal_approved_pending_payout")return {label:"ክፍያ የሚጠብቅ ጥያቄ",sign:"",amount:Number(e.amount)||0};
     return {label:"የገንዘብ እንቅስቃሴ",sign:"",amount:Number(e.amount??e.grossAmount??0)};
@@ -3993,15 +3716,15 @@ $("exportPlatformLedgerExcel")?.addEventListener("click",async()=>{
     ["Agent commission accrued",entries.filter(e=>e.type==="agent_commission_accrued").reduce((n,e)=>n+Number(e.amount||0),0)],
     ["Agent commission paid",entries.filter(e=>e.type==="agent_commission_paid").reduce((n,e)=>n+Number(e.amount||0),0)],
     ["Wallet credits",entries.reduce((n,e)=>n+(
-      ["demo_credit","signup_bonus","deposit_accepted","withdrawal_refunded","bingo_prize_paid","admin_wallet_credit","referral_bonus"].includes(e.type)?Number(e.amount||0):
+      ["credit","signup_bonus","deposit_accepted","withdrawal_refunded","bingo_prize_paid","admin_wallet_credit","referral_bonus"].includes(e.type)?Number(e.amount||0):
       e.type==="card_refund"?Math.abs(Number(e.grossAmount)||0):0),0)],
     ["Wallet debits",entries.reduce((n,e)=>n+(
-      ["withdrawal_pending","admin_wallet_debit","demo_credit_reversal"].includes(e.type)?Number(e.amount||0):
+      ["withdrawal_pending","admin_wallet_debit","credit_reversal"].includes(e.type)?Number(e.amount||0):
       e.type==="card_sale"?Number(e.grossAmount||0):0),0)],
     ["Net wallet movement",entries.reduce((n,e)=>n+(
-      ["demo_credit","signup_bonus","deposit_accepted","withdrawal_refunded","bingo_prize_paid","admin_wallet_credit","referral_bonus"].includes(e.type)?Number(e.amount||0):
+      ["credit","signup_bonus","deposit_accepted","withdrawal_refunded","bingo_prize_paid","admin_wallet_credit","referral_bonus"].includes(e.type)?Number(e.amount||0):
       e.type==="card_refund"?Math.abs(Number(e.grossAmount)||0):
-      ["withdrawal_pending","admin_wallet_debit","demo_credit_reversal"].includes(e.type)?-Number(e.amount||0):
+      ["withdrawal_pending","admin_wallet_debit","credit_reversal"].includes(e.type)?-Number(e.amount||0):
       e.type==="card_sale"?-Number(e.grossAmount||0):0),0)],
     ["Net service income after referral and agent commission",entries.filter(e=>e.type==="card_sale"||e.type==="card_refund").reduce((n,e)=>n+Number(e.serviceFee||0),0)-entries.filter(e=>e.type==="referral_bonus"||e.type==="agent_commission_accrued").reduce((n,e)=>n+Number(e.amount||0),0)]
   ];
@@ -4039,8 +3762,8 @@ async function loadSinglePlayerLedger(){
     $("singlePlayerReferral").textContent=sum("referral_bonus").toFixed(2);
     $("singlePlayerPrize").textContent=sum("bingo_prize_paid").toFixed(2);
     $("singlePlayerCardSpend").textContent=sum("card_sale").toFixed(2);
-    const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ሌላ ዘዴ";
-     const labels={demo_credit:"Wallet ጭማሪ",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",card_sale:"የካርድ ግዢ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት",admin_wallet_credit:"Admin ገንዘብ ጨመረ",admin_wallet_debit:"Admin ገንዘብ ቀነሰ",referral_bonus:"Referral ሽልማት"};
+    const methodLabel=m=>({"TELEBIRR":"Telebirr","CBEBIRR":"CBE Birr","CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ሌላ ዘዴ";
+     const labels={credit:"Wallet ጭማሪ",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",card_sale:"የካርድ ግዢ",card_refund:"የካርድ ተመላሽ",deposit_accepted:"Deposit",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_accepted:"Withdrawal ተከፍሏል",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize_paid:"የBingo ሽልማት",admin_wallet_credit:"Admin ገንዘብ ጨመረ",admin_wallet_debit:"Admin ገንዘብ ቀነሰ",referral_bonus:"Referral ሽልማት"};
     $("singlePlayerLedgerEntries").innerHTML=entries.length?entries.map(e=>'<div class="notice"><b>'+escapeHtml(labels[e.type]||e.type)+'</b> · '+Number(e.amount??e.grossAmount??0).toFixed(2)+' ብር<br><span class="muted">'+(e.method?'ዘዴ: '+escapeHtml(methodLabel(e.method))+' · ':'')+(e.requestId?'Request: '+escapeHtml(e.requestId)+' · ':"")+(e.roundId?'Round: '+escapeHtml(e.roundId)+' · ':"")+(e.id?'Transaction: '+escapeHtml(e.id)+' · ':"")+new Date(e.createdAt||0).toLocaleString()+'</span></div>').join(""):"በ36 ወር የArchive መዝገብ ውስጥ ለዚህ ID ግብይት አልተገኘም።";
     $("singlePlayerLedgerEntries").insertAdjacentHTML("afterbegin",'<div class="muted">የተፈተሸው ክልል: '+fromDate.toLocaleDateString()+' – '+now.toLocaleDateString()+' · የተገኙ መዝገቦች: '+entries.length+'</div>');
   }catch(e){
@@ -4186,7 +3909,7 @@ async function loadAdminHistory(){
   }catch(e){$("gamesHistory").textContent="የAdmin ታሪክ መጫን አልተቻለም። "+e.message;}
 }
 async function loadAdminAgents(){
- const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";
+ const methodLabel=m=>({"TELEBIRR":"Telebirr","CBEBIRR":"CBE Birr","CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";
  try{
  const d=await api("/admin-agents");const a=d.agents||[];
  $("adminAgents").innerHTML=a.length?a.map(x=>{
@@ -4378,7 +4101,7 @@ function showTab(tab){
         console.warn("Telegram fullscreen request failed",error);
       }
     }
-    loadAdminHistory();loadAdminDeposits();loadDepositReviewHistory();loadAdminWithdrawals();loadAdminPlatformLedger();loadAdminAgents();loadAgentApprovalHistory();loadAgentCommissionReport();refreshAdminIntegrityBanner();
+    loadAdminHistory();loadAdminDeposits();loadAdminWithdrawals();loadAdminPlatformLedger();loadAdminAgents();loadAgentApprovalHistory();loadAgentCommissionReport();refreshAdminIntegrityBanner();
   }
   if(tab==="agent")loadAgentInbox();
   if(tab==="wallet"){refreshWalletView();}
@@ -4514,14 +4237,14 @@ $("submitCbeBirrProof")?.addEventListener("click",()=>sendBankDepositProof("cbeB
 $("submitCbeBankProof")?.addEventListener("click",()=>sendBankDepositProof("cbeBank","CBE","1000600593718"));
 // Expand/collapse wallet history; long histories scroll inside the panel.
 $("toggleWalletHistory")?.addEventListener("click",()=>{
-  const button=$("toggleWalletHistory"),panel=$("demoTransactions");if(!button||!panel)return;
+  const button=$("toggleWalletHistory"),panel=$("Transactions");if(!button||!panel)return;
   const expanded=button.getAttribute("aria-expanded")==="true";
   button.setAttribute("aria-expanded",String(!expanded));panel.hidden=expanded;
 });
 // Wallet balances are populated only from the authenticated server response.
 function paintWallet(){
-  if($("demoBalance"))$("demoBalance").textContent="...";
-  if($("demoWinBalance"))$("demoWinBalance").textContent="...";
+  if($("Balance"))$("Balance").textContent="...";
+  if($("WinBalance"))$("WinBalance").textContent="...";
 }
 paintWallet();
 function showWalletSubpage(page){
@@ -4618,6 +4341,18 @@ setInterval(updateCountdownDisplay,250);
 setInterval(loadWallet,5000);
 window.addEventListener("focus",()=>{refresh();loadWallet();});
 window.addEventListener("pageshow",()=>{refresh();loadWallet();});
+// If a player's network drops, the server-side round keeps running. Rejoin the
+// same live round immediately when the browser reports that connectivity returned.
+window.addEventListener("offline",()=>{
+  window.__bingoConnectionNoticeShown=false;
+  say("⚠ Internet ተቋርጧል። ጨዋታው በServer ላይ ይቀጥላል፤ Internet ሲመለስ በራስ-ሰር እንገናኛለን።");
+});
+window.addEventListener("online",()=>{
+  say("✓ Internet ተመልሷል። ወደ ቀጥታ ዙሩ እንደገና እየተገናኘን ነው...");
+  refresh();
+  loadWallet();
+  loadMyHistory();
+});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh();loadWallet();}});
 
 /* Dark / Light appearance switch */
