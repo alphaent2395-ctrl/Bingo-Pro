@@ -3397,6 +3397,7 @@ async function loadWallet(){
     if(transactions){const ordered=[...tx].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));transactions.innerHTML=ordered.length?ordered.map(t=>{const positive=["demo_credit","signup_bonus","deposit","deposit_accepted","card_refund","card_refund","bingo_prize","bingo_prize_paid","admin_add","admin_adjustment","admin_wallet_credit","withdrawal_refund","withdrawal_refunded","referral_bonus"].includes(t.type);const sign=positive?"+":"−";const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({demo_credit:"Wallet ጭማሪ",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",deposit:"Deposit (ሙከራ)",card_purchase:"Bingo ካርድ ክፍያ",card_refund:"Bingo ካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል — ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin Wallet ጨመረ",admin_subtract:"Admin ቀነሰ",referral_bonus:"Referral ጉርሻ"})[t.type]||t.type;const date=new Date(t.createdAt);return '<div class="notice" style="margin-bottom:8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(label)+'</b><b>'+sign+escapeHtml(Math.abs(Number(t.amount||0)).toFixed(2))+' ብር</b></div><div class="muted" style="font-size:12px">'+escapeHtml(t.note||"")+((t.adminId||t.reviewedBy)?" · የፈጸመው ID: "+escapeHtml(t.adminId||t.reviewedBy):"")+(t.operationId?" · Ref: "+escapeHtml(t.operationId):"")+"</div><div class=\"muted\" style=\"font-size:11px\">"+(Number.isNaN(date.getTime())?"ቀን አልታወቀም":date.toLocaleString())+"</div></div>";}).join(""):"ገና ግብይት የለም።";transactions.classList.toggle("has-many",ordered.length>3);
     const profileHistory=$("myWalletHistory");
     if(profileHistory){
+      try{
       const profileData=await api("/wallet-history");
       const profileTx=Array.isArray(profileData.transactions)?profileData.transactions:tx;
       const orderedProfile=[...profileTx].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
@@ -3408,7 +3409,12 @@ async function loadWallet(){
         const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({demo_credit:"Wallet ጭማሪ",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",deposit:"Deposit",deposit_accepted:"Deposit ተጨመረ",card_purchase:"የካርድ ክፍያ",card_sale:"የካርድ ክፍያ",card_refund:"የካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል",withdrawal_accepted:"Withdrawal ተፈጽሟል",withdrawal_approved_pending_payout:"Withdrawal ጸድቋል · ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",bingo_prize_paid:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin ጨመረ",admin_wallet_credit:"Admin ጨመረ",admin_subtract:"Admin ቀነሰ",admin_wallet_debit:"Admin ቀነሰ",demo_credit_reversal:"የተሰረዘ Wallet ጭማሪ",referral_bonus:"Referral ጉርሻ"})[t.type]||"Wallet እንቅስቃሴ";
         const date=new Date(t.createdAt);
         return '<div class="notice" style="margin:0 0 8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(label)+'</b><b style="color:'+(completed?'#b9c7dc':(positive?'#8de0a5':'#ff9b9b'))+'">'+sign+escapeHtml(Math.abs(Number(t.amount||0)).toFixed(2))+' ብር</b></div><div class="muted" style="font-size:12px">'+escapeHtml(t.note||"")+'</div><div class="muted" style="font-size:11px">'+(Number.isNaN(date.getTime())?"ቀን አልታወቀም":date.toLocaleString())+'</div></div>';
-      }).join(""):"ገና የገንዘብ እንቅስቃሴ የለም።";
+        }catch(historyError){
+        // The balance and transaction summary above are already fresh.
+        // Keep the last rendered profile history if this secondary endpoint fails.
+        console.warn("Wallet history refresh failed:",historyError);
+      }
+    }).join(""):"ገና የገንዘብ እንቅስቃሴ የለም።";
     }}
   }catch(e){
     const transactions=$("demoTransactions");if(transactions)transactions.textContent="Wallet መጫን አልተቻለም፦ "+e.message;
@@ -3421,13 +3427,25 @@ async function loadWallet(){
   }
 }
 
+let withdrawalRequestsLoading=false;
+let withdrawalRequestsRefreshQueued=false;
 async function loadMyWithdrawalRequests(){
+  if(withdrawalRequestsLoading){withdrawalRequestsRefreshQueued=true;return;}
+  withdrawalRequestsLoading=true;
   try{
-    const data=await api("/wallet");
-    const requests=Array.isArray(data.withdrawals)?data.withdrawals:[];
-    const statusLabel=s=>({pending:"በAdmin ግምገማ ላይ",accepted:"ተፈቅዷል",approved:"ተፈቅዷል",rejected:"ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b>'+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";
-    $("myWithdrawalRequests").classList.toggle("has-many",requests.length>3);
-  }catch(e){$("myWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም።";}
+    do{
+      withdrawalRequestsRefreshQueued=false;
+      try{
+        const data=await api("/wallet");
+        const requests=Array.isArray(data.withdrawals)?data.withdrawals:[];
+        const statusLabel=s=>({pending:"በAdmin ግምገማ ላይ",accepted:"ተፈቅዷል",approved:"ተፈቅዷል",rejected:"ተከልክሏል"})[String(s||"").toLowerCase()]||String(s||"ያልታወቀ");const methodLabel=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";$("myWithdrawalRequests").innerHTML=requests.length?[...requests].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).map(r=>{const d=new Date(r.createdAt);return '<div class="notice" style="margin-bottom:8px"><b>'+escapeHtml(methodLabel(r.method))+'</b> · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>'+escapeHtml(statusLabel(r.status))+'</b><br>'+escapeHtml(r.account||"")+' · '+escapeHtml(r.accountName||"")+'<br>'+(r.reviewedBy?'ጥያቄውን የገመገመው: '+escapeHtml(r.reviewerName||r.reviewedBy)+(r.reviewerRole?' · '+escapeHtml(r.reviewerRole):"")+(r.reviewReason?' · ምክንያት: '+escapeHtml(r.reviewReason):""):"")+'<br><span class="muted">'+(Number.isNaN(d.getTime())?"—":d.toLocaleString())+"</span></div>";}).join(""):"የWithdrawal ጥያቄ የለም።";
+        $("myWithdrawalRequests").classList.toggle("has-many",requests.length>3);
+      }catch(e){$("myWithdrawalRequests").textContent="ጥያቄዎችን መጫን አልተቻለም።";}
+    }while(withdrawalRequestsRefreshQueued);
+  }finally{
+    withdrawalRequestsLoading=false;
+    if(withdrawalRequestsRefreshQueued){withdrawalRequestsRefreshQueued=false;void loadMyWithdrawalRequests();}
+  }
 }
 async function sendWithdrawalRequest(prefix,method,buttonId){
   const amount=Number($(prefix+"Amount").value);
