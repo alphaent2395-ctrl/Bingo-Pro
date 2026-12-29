@@ -58,7 +58,7 @@ test("referral ledger entries use the shared idempotent archive writer", () => {
   const route = worker.slice(registerStart, registerEnd);
   assert.match(route, /await appendPlatformLedger\(txn,[\s\S]*type: "referral_bonus"/);
   assert.match(worker, /const duplicate = ledger\.some\(entry =>[\s\S]*item\.id && entry\.id === item\.id[\s\S]*item\.requestId && entry\.requestId === item\.requestId && entry\.type === item\.type/);
-  assert.match(worker, /await txn\.put\(archiveKey, monthArchive\)/);
+  assert.match(worker, /await writeLedgerMonth\(txn, archiveKey, monthArchive\)/);
 });
 
 test("referral wallet credit and platform ledger share the same invitee identity and 20 ETB amount", () => {
