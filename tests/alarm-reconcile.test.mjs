@@ -68,6 +68,65 @@ test("transient alarm failure schedules a one-second recovery retry", async () =
   assert.ok(recovered.nextDrawAt > Date.now());
 });
 
+test("new Durable Object instance resumes the persisted round after restart", async () => {
+  const mock = makeRoom({
+    phase: "playing",
+    nextDrawAt: Date.now() - 1,
+    roundId: "r-restart-resume",
+    roundNumber: 201,
+    cards: { "17": "player-1" },
+    players: { "player-1": { name: "One", cards: [17] } },
+    winners: [],
+    calledNumbers: [4, 22, 51],
+    currentNumber: 51,
+    prizePool: 80
+  });
+
+  // Simulate an isolate/DO instance being recreated while durable storage remains.
+  const restartedRoom = new BingoRoom({ storage: mock.storage }, { DRAW_INTERVAL_MS: "4000" });
+  const before = await restartedRoom.game();
+  assert.deepEqual(before.calledNumbers, [4, 22, 51]);
+  assert.equal(before.cards["17"], "player-1");
+  assert.equal(before.phase, "playing");
+
+  await restartedRoom.alarm();
+  const after = await restartedRoom.game();
+  assert.equal(after.roundId, "r-restart-resume");
+  assert.equal(after.calledNumbers.length, 4);
+  assert.equal(new Set(after.calledNumbers).size, 4);
+  assert.ok(after.calledNumbers.includes(4));
+  assert.ok(after.calledNumbers.includes(22));
+  assert.ok(after.calledNumbers.includes(51));
+  assert.equal(after.cards["17"], "player-1");
+  assert.ok(after.nextDrawAt > Date.now());
+});
+
+test("new Durable Object instance resumes an expired countdown from durable storage", async () => {
+  const mock = makeRoom({
+    phase: "countdown",
+    countdownEndsAt: Date.now() - 1,
+    roundId: "r-restart-countdown",
+    roundNumber: 202,
+    cards: { "9": "player-2" },
+    players: { "player-2": { name: "Two", cards: [9] } },
+    winners: [],
+    calledNumbers: [],
+    currentNumber: null,
+    prizePool: 8
+  });
+
+  const restartedRoom = new BingoRoom({ storage: mock.storage }, { DRAW_INTERVAL_MS: "4000" });
+  await restartedRoom.alarm();
+
+  const recovered = await restartedRoom.game();
+  assert.equal(recovered.phase, "playing");
+  assert.equal(recovered.roundId, "r-restart-countdown");
+  assert.equal(recovered.cards["9"], "player-2");
+  assert.equal(recovered.players["player-2"].name, "Two");
+  assert.equal(recovered.calledNumbers.length, 0);
+  assert.ok(recovered.nextDrawAt > Date.now());
+});
+
 test("alarm reconciliation follows latest countdown state", async () => {
   const countdownEndsAt = Date.now() + 30000;
   const mock = makeRoom({
