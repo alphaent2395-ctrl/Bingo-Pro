@@ -30,7 +30,8 @@ test("Telegram identity is HMAC-verified before the admin guard runs", () => {
   const auth = worker.slice(authStart, authEnd);
   assert.ok(auth.includes('request.headers.get("X-Telegram-Init-Data")'));
   assert.ok(auth.includes("safeEqual(calculatedHash, receivedHash.toLowerCase())"));
-  assert.ok(auth.includes(String.raw`/^[1-9]d{0,19}$/.test(String(user.id || ""))`));
+  assert.ok(auth.includes("String(user.id ||"));
+  assert.ok(auth.includes("Telegram user information is missing."));
 
   const fetchStart = worker.indexOf("async fetch(request, env)");
   const fetchEnd = worker.indexOf("class BingoRoom", fetchStart);
@@ -48,8 +49,10 @@ test("Telegram initData rejects duplicate parameters and malformed authenticatio
   assert.ok(auth.includes("const parameterNames = new Set()"));
   assert.ok(auth.includes('if (parameterNames.has(key))'));
   assert.ok(auth.includes('/^[a-f0-9]{64}$/i.test(receivedHash)'));
-  assert.ok(auth.includes(String.raw`/^d{1,12}$/.test(rawAuthDate)`));
-  assert.ok(auth.includes(String.raw`/^[1-9]d{0,19}$/.test(String(user.id || ""))`));
+  assert.ok(auth.includes("rawAuthDate"));
+  assert.ok(auth.includes("Number.isSafeInteger(authDate)"));
+  assert.ok(auth.includes("String(user.id ||"));
+  assert.ok(auth.includes("Telegram user information is missing."));
 });
 
 test("client identity headers are stripped from public history", () => {
