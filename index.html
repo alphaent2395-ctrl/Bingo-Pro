@@ -4341,6 +4341,18 @@ setInterval(updateCountdownDisplay,250);
 setInterval(loadWallet,5000);
 window.addEventListener("focus",()=>{refresh();loadWallet();});
 window.addEventListener("pageshow",()=>{refresh();loadWallet();});
+// If a player's network drops, the server-side round keeps running. Rejoin the
+// same live round immediately when the browser reports that connectivity returned.
+window.addEventListener("offline",()=>{
+  window.__bingoConnectionNoticeShown=false;
+  say("⚠ Internet ተቋርጧል። ጨዋታው በServer ላይ ይቀጥላል፤ Internet ሲመለስ በራስ-ሰር እንገናኛለን።");
+});
+window.addEventListener("online",()=>{
+  say("✓ Internet ተመልሷል። ወደ ቀጥታ ዙሩ እንደገና እየተገናኘን ነው...");
+  refresh();
+  loadWallet();
+  loadMyHistory();
+});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh();loadWallet();}});
 
 /* Dark / Light appearance switch */
