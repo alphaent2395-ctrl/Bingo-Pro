@@ -24,6 +24,28 @@ test("privileged admin endpoints are protected by the Worker ADMIN_TELEGRAM_ID g
   ]) assert.ok(routes.includes(JSON.stringify(route)), route + " must be admin-only");
 });
 
+test("wallet migration is admin-only, resumable in batches, and keeps legacy reads active", () => {
+  const routesStart = worker.indexOf("var ADMIN_ONLY_ROUTES = new Set([");
+  const routesEnd = worker.indexOf("]);", routesStart);
+  assert.ok(worker.slice(routesStart, routesEnd).includes('"/admin-wallet-migration"'));
+  const helperStart = worker.indexOf("async function persistWalletMap");
+  const helperEnd = worker.indexOf("__name(persistWalletMap", helperStart);
+  const helper = worker.slice(helperStart, helperEnd);
+  assert.ok(helper.includes('txn.put(storeKey, wallets)'));
+  assert.ok(helper.includes('"walletRecord:v1:" + storeKey + ":" + playerId'));
+  assert.ok(helper.includes('["running", "copied", "verified"]'));
+  const routeStart = worker.indexOf('if (url.pathname === "/admin-wallet-migration")');
+  const routeEnd = worker.indexOf('if (url.pathname === "/admin-wallet-storage-status"', routeStart);
+  const route = worker.slice(routeStart, routeEnd);
+  assert.ok(route.includes('if (userId !== this.adminId())'));
+  assert.ok(route.includes('.slice(0, 50)'));
+  assert.ok(route.includes('status: "running"'));
+  assert.ok(route.includes('status: "copied"'));
+  assert.ok(route.includes('status: ok ? "verified" : "needs_review"'));
+  assert.ok(route.includes('readCutover: false'));
+  assert.ok(route.includes('txn.get(storeKey)'));
+});
+
 test("wallet storage diagnostics are admin-only and expose aggregate metadata only", () => {
   const routesStart = worker.indexOf("var ADMIN_ONLY_ROUTES = new Set([");
   const routesEnd = worker.indexOf("]);", routesStart);
