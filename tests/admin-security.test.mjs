@@ -317,3 +317,13 @@ test("Worker blocks non-admin access to pause, resume, and reset routes", async 
     assert.equal(forwarded.length, 0, route + " must be blocked before Durable Object access");
   }
 });
+
+
+test("player wallet history GET endpoint is allowed through the request method guard", () => {
+  const guardStart = worker.indexOf("const getRoutes = [");
+  const guardEnd = worker.indexOf("];", guardStart);
+  assert.ok(guardStart >= 0 && guardEnd > guardStart);
+  const getRoutes = worker.slice(guardStart, guardEnd);
+  assert.ok(getRoutes.includes('"/wallet-history"'));
+  assert.match(worker, /if \(method === "GET" && url\.pathname === "\/wallet-history"\)/);
+});
