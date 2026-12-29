@@ -1129,6 +1129,43 @@ test("concurrent withdrawal rejection refunds wallet and ledger exactly once", a
   assert.equal(values.get("adminActivityLog").filter(item => item.requestId === request.id && item.action === "withdrawal_request_reject").length, 1);
 });
 
+test("simulated withdrawal acceptance keeps funds deducted and records one ledger completion", async () => {
+  const request = { id: "withdraw-accept-demo", playerId: "player-accept", amount: 35, method: "DEMO-TELEBIRR", status: "pending", withdrawableDeducted: true };
+  const { room, values } = makeFinancialRoom({
+    withdrawalRequests: [request],
+    demoWallets: { "player-accept": { balance: 65, withdrawableBalance: 15, transactions: [{ id: request.id, type: "withdrawal_pending", amount: 35 }] } },
+    platformLedger: [{ id: "pending-accept-seed", type: "withdrawal_pending", requestId: request.id, playerId: request.playerId, amount: 35 }]
+  });
+  const review = () => postFinancialRequest(room, "/review-withdrawal", "admin-review", { id: request.id, decision: "accept", reason: "Simulated review" });
+  const results = await Promise.all([review(), review()]);
+  assert.equal(results.filter(result => result.status === 200 && result.body.ok).length, 1);
+  assert.equal(results.filter(result => result.status === 409).length, 1);
+  const wallet = values.get("demoWallets")[request.playerId];
+  assert.equal(wallet.balance, 65);
+  assert.equal(wallet.withdrawableBalance, 15);
+  assert.equal(wallet.transactions.filter(item => item.id === request.id && item.type === "withdraw").length, 1);
+  assert.equal(values.get("withdrawalRequests")[0].status, "accepted");
+  assert.equal(values.get("platformLedger").filter(item => item.requestId === request.id && item.type === "withdrawal_accepted").length, 1);
+});
+
+test("rejected deposit does not credit wallet and releases its reference for a fresh request", async () => {
+  const request = { id: "deposit-rejected-ref", playerId: "player-old", amount: 50, method: "DEMO-TELEBIRR", reference: "REF-REUSE-77", normalizedReference: "ref-reuse-77", status: "pending" };
+  const referenceKey = "demo-telebირr:ref-reuse-77".replace("բ","b");
+  const { room, values } = makeFinancialRoom({
+    depositRequests: [request],
+    depositReferenceIndex: { [referenceKey]: { requestId: request.id, status: "pending" } },
+    demoWallets: { "player-old": { balance: 12, transactions: [] } }
+  });
+  const rejected = await postFinancialRequest(room, "/review-deposit", "admin-review", { id: request.id, decision: "reject", reason: "Proof mismatch" });
+  assert.equal(rejected.status, 200);
+  assert.equal(values.get("demoWallets")["player-old"].balance, 12);
+  assert.equal(values.get("depositRequests")[0].status, "rejected");
+  assert.equal(values.get("depositReferenceIndex")[referenceKey], undefined);
+  const retry = await postFinancialRequest(room, "/deposit-request", "player-new", { method: "DEMO-TELEBIRR", amount: 50, reference: "REF-REUSE-77" });
+  assert.equal(retry.status, 200);
+  assert.equal(retry.body.ok, true);
+});
+
 test("concurrent admin paid confirmation completes an approved withdrawal exactly once", async () => {
   const request = { id: "withdraw-paid-race", playerId: "player-paid", amount: 55, method: "CBE", status: "approved_pending_payout", reviewedBy: "admin-review" };
   const { room, values } = makeFinancialRoom({
