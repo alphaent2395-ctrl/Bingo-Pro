@@ -593,7 +593,7 @@ test("state polling starts the next clean round when a finished-round restart al
     currentNumber: 44,
     restartAt,
     historyRecorded: true
-  }, restartAt);
+  }, restartAt, 103);
 
   const response = await mock.room.fetch(new Request("https://bingo.test/state", {
     headers: { "X-Verified-Telegram-Id": "player-1" }
