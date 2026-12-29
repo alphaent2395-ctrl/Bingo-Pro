@@ -702,3 +702,77 @@ test("finished round survives Durable Object restart and records history only on
   assert.equal((await mock.storage.get("roundCounter")), 21);
   assert.equal(mock.getAlarm(), null);
 });
+
+
+test("simultaneous winning cards split the prize pool once across both wallets and history", async () => {
+  const firstCard = makeCardGrid(1);
+  const secondCard = makeCardGrid(2);
+  const firstNumbers = new Set(firstCard.flat().filter(value => value !== "FREE").map(Number));
+  const sharedNumber = secondCard.flat().filter(value => value !== "FREE").map(Number).find(number => firstNumbers.has(number));
+  assert.ok(sharedNumber, "test cards should share at least one number");
+  const calledNumbers = Array.from({ length: 75 }, (_, index) => index + 1).filter(number => number !== sharedNumber);
+  const initialGame = {
+    phase: "playing", nextDrawAt: Date.now() - 1,
+    roundId: "NB-CO-WINNERS-1", roundNumber: 9002,
+    startedAt: Date.now() - 60000,
+    cards: { "1": "player-a", "2": "player-b" },
+    players: {
+      "player-a": { name: "Player A", cards: [1] },
+      "player-b": { name: "Player B", cards: [2] }
+    },
+    winners: [], winner: null, calledNumbers,
+    currentNumber: calledNumbers.at(-1), prizePool: 10
+  };
+  const data = new Map([
+    ["game", initialGame],
+    ["demoWallets", {
+      "player-a": { balance: 1, totalBingoWinnings: 0, withdrawableBalance: 0, transactions: [] },
+      "player-b": { balance: 2, totalBingoWinnings: 0, withdrawableBalance: 0, transactions: [] }
+    }],
+    ["wallets", {}],
+    ["platformLedger", []],
+    ["platformLedgerArchiveBackfilled", true],
+    ["winnersHistory", []],
+    ["withdrawalRequests", []]
+  ]);
+  let transactionQueue = Promise.resolve();
+  let alarm = null;
+  const storage = {
+    async get(key) { const value = data.get(key); return value === undefined ? undefined : structuredClone(value); },
+    async put(key, value) { data.set(key, structuredClone(value)); },
+    async getAlarm() { return alarm; },
+    async setAlarm(value) { alarm = value; },
+    async deleteAlarm() { alarm = null; },
+    async transaction(callback) {
+      const run = transactionQueue.then(() => callback({
+        get: async key => { const value = data.get(key); return value === undefined ? undefined : structuredClone(value); },
+        put: async (key, value) => { data.set(key, structuredClone(value)); },
+        list: async ({ prefix }) => new Map([...data.entries()].filter(([key]) => key.startsWith(prefix)))
+      }));
+      transactionQueue = run.then(() => undefined, () => undefined);
+      return run;
+    }
+  };
+  const room = new BingoRoom({ storage }, { DEMO_MODE: "true", DRAW_INTERVAL_MS: "4000" });
+  await Promise.all([room.alarm(), room.alarm()]);
+
+  const saved = data.get("game");
+  assert.equal(saved.phase, "finished");
+  assert.equal(saved.winners.length, 2);
+  assert.deepEqual(saved.winners.map(winner => winner.playerId).sort(), ["player-a", "player-b"]);
+  const wallets = data.get("demoWallets");
+  assert.equal(wallets["player-a"].balance, 6);
+  assert.equal(wallets["player-b"].balance, 7);
+  assert.equal(wallets["player-a"].totalBingoWinnings, 5);
+  assert.equal(wallets["player-b"].totalBingoWinnings, 5);
+  assert.equal(wallets["player-a"].withdrawableBalance, 5);
+  assert.equal(wallets["player-b"].withdrawableBalance, 5);
+  for (const playerId of ["player-a", "player-b"]) {
+    assert.equal(wallets[playerId].transactions.filter(item => item.id === "bingo-prize-NB-CO-WINNERS-1-" + playerId).length, 1);
+  }
+  const ledger = data.get("platformLedger").filter(item => item.id === "bingo-prize-NB-CO-WINNERS-1");
+  assert.equal(ledger.length, 1);
+  assert.equal(ledger[0].amount, 10);
+  assert.equal(ledger[0].winners.length, 2);
+  assert.equal(data.get("winnersHistory").filter(item => item.roundId === "NB-CO-WINNERS-1").length, 2);
+});
