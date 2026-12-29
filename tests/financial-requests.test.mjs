@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BingoRoom, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, reconcileDepositFinancialRecords, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, calculatePrizePayouts } from "../worker.js";
+import { BingoRoom, saveDepositRequests, loadProofImages, writeLedgerMonth, readLedgerMonth, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, reconcileDepositFinancialRecords, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, calculatePrizePayouts } from "../worker.js";
 
 test("bingo prize pool is split exactly to cents with deterministic remainder handling", () => {
   const result = calculatePrizePayouts(10, [
@@ -985,7 +985,9 @@ function makeFinancialRoom(initial = {}, envOverrides = {}) {
       try {
         const txn = {
           get: async key => values.get(key),
-          put: async (key, value) => { values.set(key, value); }
+          put: async (key, value) => { values.set(key, value); },
+          list: async ({ prefix = "" } = {}) => new Map([...values.entries()].filter(([key]) => String(key).startsWith(prefix))),
+          delete: async key => values.delete(key)
         };
         return await callback(txn);
       } finally {
@@ -1222,4 +1224,50 @@ test("deposit reconciliation endpoint is admin-only and read-only", async () => 
   assert.equal(allowed.body.checkedRequests, 1);
   assert.equal(allowed.body.mismatchCount, 0);
   assert.equal(JSON.stringify([...values.entries()]), before, "audit endpoint must not mutate financial storage");
+});
+
+test("deposit proof images are stored in chunks and rehydrated only for the latest 30 pending-first requests", async () => {
+  const values = new Map();
+  const txn = {
+    put: async (key, value) => values.set(key, value),
+    get: async key => values.get(key)
+  };
+  const requests = Array.from({ length: 31 }, (_, index) => ({
+    id: "proof-" + index,
+    status: index === 30 ? "pending" : "accepted",
+    proof: { imageDataUrl: "data:image/jpeg;base64," + String(index).padStart(2, "0").repeat(60000) }
+  }));
+  await saveDepositRequests(txn, requests);
+  const stored = values.get("depositRequests");
+  assert.equal(stored[0].proof.imageDataUrl, null);
+  assert.equal(stored[0].proof.parts, 2);
+  assert.equal(values.has("depositProof:proof-0:0"), true);
+  assert.equal(values.has("depositProof:proof-0:1"), true);
+  const loaded = await loadProofImages({ get: async key => values.get(key) }, stored);
+  assert.equal(loaded[30].proof.imageDataUrl, requests[30].proof.imageDataUrl);
+  assert.equal(loaded[0].proof.imageDataUrl, requests[0].proof.imageDataUrl);
+  assert.equal(loaded[1].proof.imageDataUrl, null);
+});
+
+test("monthly ledger chunks are ordered and stale chunks are removed on rewrite", async () => {
+  const values = new Map();
+  const txn = {
+    get: async key => values.get(key),
+    put: async (key, value) => values.set(key, value),
+    list: async ({ prefix = "" } = {}) => new Map([...values.entries()].filter(([key]) => String(key).startsWith(prefix))),
+    delete: async key => values.delete(key)
+  };
+  const monthKey = "platformLedgerArchive:2026-12";
+  const large = Array.from({ length: 450 }, (_, index) => ({ id: "entry-" + index, createdAt: 450 - index }));
+  await writeLedgerMonth(txn, monthKey, large);
+  assert.equal(values.get(monthKey).length, 200);
+  assert.equal(values.get(monthKey + ":part-000001").length, 200);
+  assert.equal(values.get(monthKey + ":part-000002").length, 50);
+  assert.deepEqual(await readLedgerMonth(txn, monthKey), large);
+
+  const smaller = large.slice(0, 205);
+  await writeLedgerMonth(txn, monthKey, smaller);
+  assert.equal(values.get(monthKey + ":part-000001").length, 5);
+  assert.equal(values.has(monthKey + ":part-000002"), false);
+  assert.deepEqual(await readLedgerMonth(txn, monthKey), smaller);
 });
