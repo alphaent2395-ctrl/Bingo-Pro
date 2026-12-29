@@ -2674,7 +2674,7 @@ async function loadLedgerMigrationStatus(){
   const d=await api("/admin-ledger-migration",{action:"status"});
   if(!d||d.ok!==true)throw new Error(d?.error||"Ledger migration status unavailable");
   const s=d.state||{};
-  box.textContent="Status: "+String(s.status||"not_started")+" · Source entries: "+Number(s.sourceCountAtStart||0).toLocaleString()+" · Copied: "+Number(s.copiedCount||0).toLocaleString()+" · Checked: "+Number(s.checkedCount||0).toLocaleString()+" · Missing: "+Number(s.missingCount||0).toLocaleString()+" · Mismatch: "+Number(s.mismatchCount||0).toLocaleString()+" · Duplicate sources: "+Number(s.duplicateSourceCount||0).toLocaleString()+" · Source: "+Number(s.sourceIndex||0)+"/"+(Array.isArray(s.sourceKeys)?s.sourceKeys.length:0);
+  box.textContent="Status: "+String(s.status||"not_started")+" · Source entries: "+Number(s.sourceCountAtStart||0).toLocaleString()+" · Copied: "+Number(s.copiedCount||0).toLocaleString()+" · Checked: "+Number(s.checkedCount||0).toLocaleString()+" · Missing: "+Number(s.missingCount||0).toLocaleString()+" · Mismatch: "+Number(s.mismatchCount||0).toLocaleString()+" · Duplicate entries: "+Number(s.duplicateEntryCount||0).toLocaleString()+" · Conflicting sources: "+Number(s.duplicateSourceCount||0).toLocaleString()+" · Source: "+Number(s.sourceIndex||0)+"/"+(Array.isArray(s.sourceKeys)?s.sourceKeys.length:0);
  }catch(e){box.textContent="⚠ "+String(e.message||e);}
 }
 async function runLedgerMigrationAction(action){
