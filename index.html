@@ -3518,7 +3518,7 @@ let adminDepositsLoading=false;
 async function loadAdminDeposits(){
   if(adminDepositsLoading)return;
   adminDepositsLoading=true;
-  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){const panel=$("adminDepositRequests");if(panel)panel.textContent="Admin መለያ አልተረጋገጠም። Telegram ID እና Cloudflare ADMIN_TELEGRAM_ID መዛመዳቸውን ያረጋግጡ።";return;}
+  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){const panel=$("adminDepositRequests");if(panel)panel.textContent="Admin መለያ አልተረጋገጠም። Telegram ID እና Cloudflare ADMIN_TELEGRAM_ID መዛመዳቸውን ያረጋግጡ።";adminDepositsLoading=false;return;}
   try{
     const data=await api("/admin-deposits");
     const list=Array.isArray(data.requests)?data.requests:[];
