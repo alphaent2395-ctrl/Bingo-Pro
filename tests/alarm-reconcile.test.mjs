@@ -23,9 +23,71 @@ function makeRoom(initialGame, initialAlarm = null, initialRoundCounter = 0) {
     room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000" }),
     getAlarm: () => alarm,
     getStoredGame: () => data.get("game"),
-    setGame: game => data.set("game", game)
+    setGame: game => data.set("game", game),
+    storage
   };
 }
+
+test("transient alarm failure schedules a retry and the next alarm advances the round", async () => {
+  const mock = makeRoom({
+    phase: "playing",
+    nextDrawAt: Date.now() - 1,
+    roundId: "retry-round",
+    roundNumber: 10,
+    cards: {}, players: {}, winners: [],
+    calledNumbers: [], currentNumber: null
+  });
+  const originalGame = mock.room.game.bind(mock.room);
+  let failOnce = true;
+  mock.room.game = async () => {
+    if (failOnce) {
+      failOnce = false;
+      throw new Error("temporary storage failure");
+    }
+    return originalGame();
+  };
+
+  await assert.rejects(mock.room.alarm(), /temporary storage failure/);
+  assert.ok(mock.getAlarm() >= Date.now() + 900);
+  assert.ok(mock.getAlarm() <= Date.now() + 1100);
+
+  await mock.room.alarm();
+  assert.equal(mock.getStoredGame().calledNumbers.length, 1);
+  assert.equal(mock.getStoredGame().phase, "playing");
+  assert.ok(mock.getStoredGame().nextDrawAt > Date.now());
+});
+
+test("a recreated Durable Object instance resumes the same persisted round", async () => {
+  const mock = makeRoom({
+    phase: "playing",
+    nextDrawAt: Date.now() - 1,
+    roundId: "restart-round",
+    roundNumber: 11,
+    cards: { "17": "player-1" },
+    players: { "player-1": { name: "Player One", cards: [17] } },
+    winners: [],
+    calledNumbers: [4, 22, 51],
+    currentNumber: 51
+  });
+
+  const restarted = new BingoRoom({ storage: mock.storage }, { DRAW_INTERVAL_MS: "4000" });
+  const before = await restarted.game();
+  assert.equal(before.roundId, "restart-round");
+  assert.deepEqual(before.calledNumbers, [4, 22, 51]);
+  assert.equal(before.cards["17"], "player-1");
+
+  await restarted.alarm();
+  const after = await restarted.game();
+  assert.equal(after.roundId, "restart-round");
+  assert.equal(after.phase, "playing");
+  assert.equal(after.calledNumbers.length, 4);
+  assert.equal(new Set(after.calledNumbers).size, 4);
+  assert.ok(after.calledNumbers.includes(4));
+  assert.ok(after.calledNumbers.includes(22));
+  assert.ok(after.calledNumbers.includes(51));
+  assert.equal(after.cards["17"], "player-1");
+  assert.ok(after.nextDrawAt > Date.now());
+});
 
 test("alarm reconciliation follows latest countdown state", async () => {
   const countdownEndsAt = Date.now() + 30000;
