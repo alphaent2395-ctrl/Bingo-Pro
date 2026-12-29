@@ -1362,8 +1362,22 @@ test("legacy wallet migration scales across 1,000 accounts and credits only the 
   }));
 
   assert.equal(response.status, 200);
+  // Each access migrates at most 100 missing wallets. The legacy map remains
+  // until every account has a per-player key.
+  assert.equal(mock.data.has("wallets"), true);
+  let walletKeys = [...mock.data.keys()].filter(key => key.startsWith("wallet:"));
+  assert.ok(walletKeys.length <= 101); // 100 migrated plus the credited target wallet.
+  assert.equal(mock.data.get("wallet:" + targetId).balance, beforeTarget + 25);
+
+  for (let pass = 0; pass < 12 && mock.data.has("wallets"); pass++) {
+    const listResponse = await mock.room.fetch(new Request("https://bingo.test/agent-customers", {
+      method: "GET",
+      headers: { "X-Verified-Telegram-Id": "12345678" }
+    }));
+    assert.equal(listResponse.status, 200);
+  }
   assert.equal(mock.data.has("wallets"), false);
-  const walletKeys = [...mock.data.keys()].filter(key => key.startsWith("wallet:"));
+  walletKeys = [...mock.data.keys()].filter(key => key.startsWith("wallet:"));
   assert.equal(walletKeys.length, 1000);
   assert.equal(mock.data.get("wallet:" + targetId).balance, beforeTarget + 25);
   assert.equal(mock.data.get("wallet:80000000").balance, 0.5);
