@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // worker.js
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation", "/admin-deposit-audit-review", "/admin-channel-post", "/admin-channel-post-record"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-wallet-storage-status", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation", "/admin-deposit-audit-review", "/admin-channel-post", "/admin-channel-post-record"]);
 function isAdminOnlyRouteAuthorized(pathname, userId, adminId) {
   const configuredAdminId = String(adminId || "").trim();
   return !ADMIN_ONLY_ROUTES.has(pathname) || (!!configuredAdminId && String(userId) === configuredAdminId);
@@ -2981,6 +2981,52 @@ var BingoRoom = class {
       const rows = await this.state.storage.get("adminWalletAdjustmentAudit") || [];
       const integrity = await verifyWalletAdjustmentAudit(rows);
       return json({ ok: true, integrity, totalEntries: rows.length, checkedAt: Date.now() });
+    }
+    if (url.pathname === "/admin-wallet-storage-status" && method === "GET") {
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
+      const stores = [];
+      for (const storeKey of ["demoWallets", "wallets"]) {
+        const wallets = await this.state.storage.get(storeKey) || {};
+        const walletRows = Object.entries(wallets);
+        let transactionCount = 0;
+        let invalidWalletCount = 0;
+        let totalBalance = 0;
+        let largestWalletBytes = 0;
+        let largestWalletSuffix = "";
+        for (const [playerId, wallet] of walletRows) {
+          if (!wallet || typeof wallet !== "object" || Array.isArray(wallet)) {
+            invalidWalletCount++;
+            continue;
+          }
+          const rows = Array.isArray(wallet.transactions) ? wallet.transactions : [];
+          transactionCount += rows.length;
+          const balance = Number(wallet.balance);
+          if (Number.isFinite(balance)) totalBalance += balance;
+          else invalidWalletCount++;
+          const walletBytes = new TextEncoder().encode(JSON.stringify(wallet)).byteLength;
+          if (walletBytes > largestWalletBytes) {
+            largestWalletBytes = walletBytes;
+            largestWalletSuffix = String(playerId).slice(-4);
+          }
+        }
+        stores.push({
+          store: storeKey,
+          walletCount: walletRows.length,
+          transactionCount,
+          invalidWalletCount,
+          totalBalance: Math.round(totalBalance * 100) / 100,
+          estimatedBytes: new TextEncoder().encode(JSON.stringify(wallets)).byteLength,
+          largestWalletBytes,
+          largestWalletSuffix: largestWalletBytes ? "••••" + largestWalletSuffix : null
+        });
+      }
+      return json({
+        ok: true,
+        readOnly: true,
+        storageLayout: "legacy-map",
+        checkedAt: Date.now(),
+        stores
+      });
     }
     if (url.pathname === "/admin-wallet-audit") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
