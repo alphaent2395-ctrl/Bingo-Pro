@@ -2036,7 +2036,7 @@ body.proof-viewer-open{overflow:hidden}.admin-proof-viewer{display:none;position
 
 <section class="admin-section" id="adminWalletRequestsSection"><h3>💳 የWallet ጥያቄዎች</h3>
 <h4>📥 Deposit ጥያቄዎች</h4><button id="refreshAdminDeposits" class="secondary" type="button">↻ Deposit ጥያቄዎችን አድስ</button><div id="adminDepositRequests" class="winner-list admin-deposit-scroll"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
-<h4>🧾 Deposit የግምገማ ታሪክ</h4><button id="refreshDepositReviewHistory" class="secondary" type="button">↻ ታሪክ አድስ</button><div id="adminDepositReviewHistory" class="winner-list history-scroll"><div class="notice">የግምገማ ታሪክ በመጫን ላይ...</div></div>
+<h4>🧾 Deposit የግምገማ ታሪክ</h4><div class="row" style="gap:8px;flex-wrap:wrap"><button id="refreshDepositReviewHistory" class="secondary" type="button">↻ ታሪክ አድስ</button><button id="exportDepositReviewHistory" class="secondary" type="button">⬇ CSV አውጣ</button></div><div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><input id="depositHistorySearch" type="search" placeholder="Player ID / Name / Reference / Request ID" aria-label="Deposit ታሪክ ፈልግ" style="flex:1;min-width:180px"><select id="depositHistoryStatus" aria-label="ውሳኔ ምረጥ"><option value="all">ሁሉም ውሳኔዎች</option><option value="accepted">ተፈቅደዋል</option><option value="rejected">ተከልክለዋል</option></select><input id="depositHistoryFrom" type="date" aria-label="ከቀን"><input id="depositHistoryTo" type="date" aria-label="እስከ ቀን"></div><div id="adminDepositReviewHistory" class="winner-list history-scroll"><div class="notice">የግምገማ ታሪክ በመጫን ላይ...</div></div>
 <h4>💸 Withdrawal ጥያቄዎች — Admin ቁጥጥር</h4><div id="adminWithdrawalRequests" class="winner-list admin-withdrawal-scroll"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 </section>
 <section class="admin-section admin-collapsible"><details><summary>👛 Wallet ቁጥጥር <span class="admin-toggle-hint">ክፈት / ዝጋ</span></summary><div class="admin-collapse-content"><div class="notice"><label for="walletUserId">የተጫዋቹ Telegram ID</label><input id="walletUserId" inputmode="numeric" placeholder="Telegram ID" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminAmount">መጠን (ብር)</label><input id="walletAdminAmount" type="number" min="0.01" step="0.01" placeholder="100" style="width:100%;margin:8px 0;padding:12px;border-radius:10px"><label for="walletAdminReason">የማስተካከያ ምክንያት (ግዴታ)</label><textarea id="walletAdminReason" maxlength="240" rows="2" placeholder="ለምን እንደጨመርክ/እንደቀነስክ ጻፍ..." style="width:100%;margin:8px 0;padding:12px;border-radius:10px"></textarea><div class="row"><button id="walletAdminAdd">＋ ጨምር</button><button id="walletAdminSubtract" class="danger">－ ቀንስ</button><button id="walletAdminRefresh" class="secondary">አድስ</button></div><div id="adminWalletList" style="margin-top:12px">Wallet ዝርዝር</div><div id="adminWalletAuditPanel" class="notice" style="margin-top:14px"><h4>🧾 የWallet ማስተካከያ Audit ሪፖርት</h4><div class="admin-two-col"><div><label for="walletAuditFrom">ከቀን</label><input id="walletAuditFrom" type="date"></div><div><label for="walletAuditTo">እስከ ቀን</label><input id="walletAuditTo" type="date"></div><div><label for="walletAuditAdmin">Admin ID</label><input id="walletAuditAdmin" inputmode="numeric" placeholder="Admin Telegram ID"></div><div><label for="walletAuditPlayer">Player ID</label><input id="walletAuditPlayer" inputmode="numeric" placeholder="Player Telegram ID"></div></div><label for="walletAuditAction">የማስተካከያ አይነት</label><select id="walletAuditAction" style="width:100%;padding:10px;border-radius:10px"><option value="">ሁሉም</option><option value="credit">Wallet ጭማሪ</option><option value="debit">Wallet ቅናሽ</option></select><div class="row" style="flex-wrap:wrap;margin:10px 0"><button id="walletAuditRefresh" class="secondary" type="button">🔎 ፈልግ</button><button id="walletAuditVerify" class="secondary" type="button">🔐 Audit አረጋግጥ</button><button id="walletAuditClear" class="secondary" type="button">አጽዳ</button><button id="walletAuditCsv" class="secondary" type="button">⬇ CSV</button><button id="walletAuditExcel" class="secondary" type="button">📊 Excel</button></div><div id="walletAuditSummary" class="foot">ሪፖርት ለማየት ፈልግ ይጫኑ።</div><div id="walletAuditRows" class="history-scroll">—</div></div></div></div></details></section>
@@ -3283,6 +3283,41 @@ async function loadAdminDeposits(){
     $("adminDepositRequests").classList.toggle("has-many",list.length>3);
   }catch(e){$("adminDepositRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
 }
+let depositReviewHistoryRows=[];
+function filteredDepositReviewRows(){
+  const q=String($("depositHistorySearch")?.value||"").trim().toLowerCase();
+  const status=String($("depositHistoryStatus")?.value||"all");
+  const from=String($("depositHistoryFrom")?.value||"");
+  const to=String($("depositHistoryTo")?.value||"");
+  const fromTime=from?new Date(from+"T00:00:00").getTime():0;
+  const toTime=to?new Date(to+"T23:59:59.999").getTime():Infinity;
+  return depositReviewHistoryRows.filter(r=>{
+    const fields=[r.playerId,r.playerName,r.reference,r.id,r.reviewerName,r.reviewedBy].map(x=>String(x||"").toLowerCase());
+    const at=Number(r.reviewedAt||r.createdAt||0);
+    return (!q||fields.some(x=>x.includes(q)))&&(status==="all"||String(r.status)===status)&&at>=fromTime&&at<=toTime;
+  });
+}
+function renderDepositReviewHistory(){
+  const panel=$("adminDepositReviewHistory");if(!panel)return;
+  const rows=filteredDepositReviewRows();
+  const accepted=rows.filter(r=>r.status==="accepted").length;
+  const rejected=rows.filter(r=>r.status==="rejected").length;
+  const stamp=v=>{const n=Number(v||0);return n?new Date(n).toLocaleString():"—";};
+  const money=v=>Number.isFinite(Number(v))?Number(v).toFixed(2)+" ብር":"—";
+  const method=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||String(m||"Deposit");
+  const esc=v=>escapeHtml(String(v??"—"));
+  const cards=rows.map(r=>{
+    const acceptedNow=r.status==="accepted";
+    const proof=String(r.proof?.imageDataUrl||"");
+    const safeProof=/^data:image\/(png|jpeg|webp);base64,/i.test(proof);
+    const balances=Number.isFinite(Number(r.balanceBefore))&&Number.isFinite(Number(r.balanceAfter))
+      ? '<div class="muted">Wallet: '+money(r.balanceBefore)+' → '+money(r.balanceAfter)+(r.walletUpdated?' · ተዘምኗል':' · አልተቀየረም')+'</div>'
+      : '<div class="muted">Wallet ቀድሞ/በኋላ መዝገብ: ለዚህ ቀድሞ ጥያቄ አልተቀመጠም።</div>';
+    return '<div class="notice" style="margin:6px 0"><div class="row" style="justify-content:space-between"><b>'+esc(r.playerName||"Player")+' · '+esc(r.playerId)+'</b><b>'+money(r.amount)+'</b></div><b>ውሳኔ: '+(acceptedNow?'✓ ተፈቅዷል':'✕ ተከልክሏል')+'</b><br>ዘዴ: '+esc(method(r.method))+' · Reference: '+esc(r.reference||"—")+'<br>Request ID: <code>'+esc(r.id)+'</code><br>'+balances+'<div class="muted">የጠየቀበት: '+stamp(r.createdAt)+' · የተገመገመበት: '+stamp(r.reviewedAt)+'</div><div>ውሳኔ የሰጠው: <b>'+esc(r.reviewerName||r.reviewedBy||"—")+'</b> · '+esc(r.reviewerRole||"—")+'</div>'+(r.reviewReason?'<div>ምክንያት: '+esc(r.reviewReason)+'</div>':'')+(safeProof?'<div style="margin-top:8px"><b>የተላከ ማስረጃ</b><br><img src="'+proof+'" alt="Deposit proof" loading="lazy" style="max-width:min(100%,360px);max-height:220px;object-fit:contain;border-radius:10px;border:1px solid var(--border)"></div>':'<div class="muted">የማስረጃ ፎቶ አልተገኘም።</div>')+'</div>';
+  });
+  panel.innerHTML='<div class="notice">የተጣሩ: '+rows.length+' · ተፈቅደዋል: '+accepted+' · ተከልክለዋል: '+rejected+'</div>'+(cards.join("")||'<div class="muted">በዚህ ማጣሪያ የሚገኝ Deposit የለም።</div>');
+  panel.classList.toggle("has-many",rows.length>3);
+}
 async function loadDepositReviewHistory(){
   const panel=$("adminDepositReviewHistory");
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){if(panel)panel.textContent="Admin መለያ አልተረጋገጠም።";return;}
@@ -3290,28 +3325,25 @@ async function loadDepositReviewHistory(){
   panel.textContent="የDeposit ውሳኔዎችን በመጫን ላይ...";
   try{
     const data=await api("/admin-deposits");
-    const rows=(Array.isArray(data.requests)?data.requests:[])
+    depositReviewHistoryRows=(Array.isArray(data.requests)?data.requests:[])
       .filter(r=>["accepted","rejected"].includes(String(r.status||"").toLowerCase()))
       .sort((a,b)=>Number(b.reviewedAt||b.createdAt||0)-Number(a.reviewedAt||a.createdAt||0));
-    const accepted=rows.filter(r=>r.status==="accepted").length;
-    const rejected=rows.filter(r=>r.status==="rejected").length;
-    const stamp=v=>{const n=Number(v||0);return n?new Date(n).toLocaleString():"—";};
-    const money=v=>Number.isFinite(Number(v))?Number(v).toFixed(2)+" ብር":"—";
-    const method=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||String(m||"Deposit");
-    const esc=v=>escapeHtml(String(v??"—"));
-    const cards=rows.map(r=>{
-      const acceptedNow=r.status==="accepted";
-      const proof=String(r.proof?.imageDataUrl||"");
-      const safeProof=/^data:image\/(png|jpeg|webp);base64,/i.test(proof);
-      const balances=Number.isFinite(Number(r.balanceBefore))&&Number.isFinite(Number(r.balanceAfter))
-        ? '<div class="muted">Wallet: '+money(r.balanceBefore)+' → '+money(r.balanceAfter)+(r.walletUpdated?' · ተዘምኗል':' · አልተቀየረም')+'</div>'
-        : '<div class="muted">Wallet ቀድሞ/በኋላ መዝገብ: ለዚህ ቀድሞ ጥያቄ አልተቀመጠም።</div>';
-      return '<div class="notice" style="margin:6px 0"><div class="row" style="justify-content:space-between"><b>'+esc(r.playerName||"Player")+' · '+esc(r.playerId)+'</b><b>'+money(r.amount)+'</b></div><b>ውሳኔ: '+(acceptedNow?'✓ ተፈቅዷል':'✕ ተከልክሏል')+'</b><br>ዘዴ: '+esc(method(r.method))+' · Reference: '+esc(r.reference||"—")+'<br>Request ID: <code>'+esc(r.id)+'</code><br>'+balances+'<div class="muted">የጠየቀበት: '+stamp(r.createdAt)+' · የተገመገመበት: '+stamp(r.reviewedAt)+'</div><div>ውሳኔ የሰጠው: <b>'+esc(r.reviewerName||r.reviewedBy||"—")+'</b> · '+esc(r.reviewerRole||"—")+'</div>'+(r.reviewReason?'<div>ምክንያት: '+esc(r.reviewReason)+'</div>':'')+(safeProof?'<div style="margin-top:8px"><b>የተላከ ማስረጃ</b><br><img src="'+proof+'" alt="Deposit proof" loading="lazy" style="max-width:min(100%,360px);max-height:220px;object-fit:contain;border-radius:10px;border:1px solid var(--border)"></div>':'<div class="muted">የማስረጃ ፎቶ አልተገኘም።</div>')+'</div>';
-    });
-    panel.innerHTML='<div class="notice">ጠቅላላ የተገመገሙ: '+rows.length+' · ተፈቅደዋል: '+accepted+' · ተከልክለዋል: '+rejected+'</div>'+(cards.join("")||'<div class="muted">ገና የተገመገመ Deposit የለም።</div>');
-    panel.classList.toggle("has-many",rows.length>3);
+    renderDepositReviewHistory();
   }catch(e){panel.textContent="የDeposit ግምገማ ታሪክ መጫን አልተቻለም፦ "+e.message;}
 }
+function exportDepositReviewHistory(){
+  const rows=filteredDepositReviewRows();
+  if(!rows.length){say("ለማውጣት የሚችል መረጃ የለም።");return;}
+  const columns=[["id","Request ID"],["playerId","Player ID"],["playerName","Player Name"],["amount","Amount ETB"],["method","Method"],["reference","Reference"],["status","Decision"],["reviewerName","Reviewer"],["reviewedBy","Reviewer ID"],["reviewerRole","Reviewer Role"],["reviewReason","Reason"],["createdAt","Requested At"],["reviewedAt","Reviewed At"],["balanceBefore","Balance Before"],["balanceAfter","Balance After"],["walletUpdated","Wallet Updated"]];
+  const safe=v=>{let x=String(v??"");if(/^[=+@\-\t\r]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};
+  const csv=[columns.map(c=>safe(c[1])).join(","),...rows.map(r=>columns.map(c=>safe(r[c[0]])).join(","))].join("\r\n");
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);const a=document.createElement("a");
+  a.href=url;a.download="zema-deposit-review-history-"+new Date().toISOString().slice(0,10)+".csv";
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+for(const id of ["depositHistorySearch","depositHistoryStatus","depositHistoryFrom","depositHistoryTo"])$(id)?.addEventListener("input",renderDepositReviewHistory);
+$("exportDepositReviewHistory")?.addEventListener("click",exportDepositReviewHistory);
 $("refreshDepositReviewHistory")?.addEventListener("click",loadDepositReviewHistory);
 $("refreshAdminDeposits")?.addEventListener("click",loadAdminDeposits);
 const closeAdminProofViewer=()=>{const viewer=$("adminProofViewer");if(viewer) viewer.classList.remove("open");document.body.classList.remove("proof-viewer-open");};
