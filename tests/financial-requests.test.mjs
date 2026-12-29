@@ -1342,3 +1342,11 @@ test("wallet map persistence mirrors a changed player's latest balance atomicall
   assert.equal(records.get("walletRecord:v2:demoWallets:1001").balance, 15);
   assert.equal(records.get("demoWallets")["1001"].balance, 15);
 });
+
+
+test("deposit proof requests label compressed canvas screenshots as JPEG", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /canvas\.toDataURL\("image\/jpeg",0\.76\)/);
+  assert.match(html, /mime:"image\/jpeg",imageBase64/);
+  assert.doesNotMatch(html, /mime:(?:f|file)\.type,imageBase64/);
+});
