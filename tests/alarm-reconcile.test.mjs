@@ -516,6 +516,10 @@ test("concurrent due alarms commit a winning round payout only once", async () =
   };
   const room = new BingoRoom({ storage }, { DEMO_MODE: "true", DRAW_INTERVAL_MS: "4000" });
   await Promise.all([room.alarm(), room.alarm()]);
+  const savedGame = data.get("game");
+  assert.equal(savedGame.calledNumbers.length, 75);
+  assert.equal(savedGame.phase, "finished");
+  assert.equal(savedGame.winners.length, 1);
   const wallet = data.get("demoWallets")["player-1"];
   assert.equal(wallet.balance, 45);
   assert.equal(wallet.totalBingoWinnings, 40);
