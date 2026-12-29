@@ -595,6 +595,18 @@ test("concurrent due alarms commit a winning round payout only once", async () =
   assert.equal(data.get("platformLedger").filter(entry => entry.id === "bingo-prize-NB-DOUBLE-PAYOUT-1").length, 1);
   assert.equal(data.get("winnersHistory").filter(entry => entry.roundId === "NB-DOUBLE-PAYOUT-1").length, 1);
   assert.equal(data.get("game").phase, "finished");
+
+  // A recreated Durable Object must resume the finished-round transition,
+  // without applying the same wallet payout or ledger/history records again.
+  await storage.deleteAlarm(); // Cloudflare consumes the one-shot alarm before callback.
+  const restartedRoom = new BingoRoom({ storage }, { DEMO_MODE: "true", DRAW_INTERVAL_MS: "4000" });
+  await restartedRoom.alarm();
+  assert.equal(data.get("demoWallets")["player-1"].balance, 45);
+  assert.equal(data.get("demoWallets")["player-1"].totalBingoWinnings, 40);
+  assert.equal(data.get("demoWallets")["player-1"].transactions.filter(entry => entry.id === "bingo-prize-NB-DOUBLE-PAYOUT-1-player-1").length, 1);
+  assert.equal(data.get("platformLedger").filter(entry => entry.id === "bingo-prize-NB-DOUBLE-PAYOUT-1").length, 1);
+  assert.equal(data.get("winnersHistory").filter(entry => entry.roundId === "NB-DOUBLE-PAYOUT-1").length, 1);
+  assert.equal(data.get("game").phase, "finished");
 });
 
 
