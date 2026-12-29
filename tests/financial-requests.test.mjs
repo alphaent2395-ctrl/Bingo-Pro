@@ -1347,6 +1347,19 @@ test("wallet map persistence mirrors a changed player's latest balance atomicall
 });
 
 
+test("Admin Deposit and Withdrawal request panels auto-refresh every two seconds", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /let adminFinancialPollBusy=false;/);
+  assert.match(html, /setInterval\(\(\)=>\{[\s\S]*?document\.visibilityState!=="visible"/);
+  assert.match(html, /String\(user\?\.id\|\|""\)!==ADMIN_TELEGRAM_ID/);
+  assert.match(html, /Promise\.all\(\[loadAdminDeposits\(\),loadAdminWithdrawals\(\)\]\)/);
+  assert.match(html, /\},2000\);/);
+  assert.match(html, /if\(adminDepositsLoading\)return;/);
+  assert.match(html, /if\(adminWithdrawalsLoading\)return;/);
+  assert.match(html, /finally\{adminDepositsLoading=false;\}/);
+  assert.match(html, /finally\{adminWithdrawalsLoading=false;\}/);
+});
+
 test("deposit proof requests label compressed canvas screenshots as JPEG", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /canvas\.toDataURL\("image\/jpeg",0\.76\)/);
