@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { createHmac } from "node:crypto";
+import worker from "../worker.js";
 import { BingoRoom, walletRecordV2Key, getWalletRecord, putWalletRecord, persistWalletMap, saveDepositRequests, loadProofImages, writeLedgerMonth, readLedgerMonth, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, reconcileDepositFinancialRecords, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, calculatePrizePayouts } from "../worker.js";
 
 test("bingo prize pool is split exactly to cents with deterministic remainder handling", () => {
@@ -1350,4 +1352,126 @@ test("deposit proof requests label compressed canvas screenshots as JPEG", async
   assert.match(html, /canvas\.toDataURL\("image\/jpeg",0\.76\)/);
   assert.match(html, /mime:"image\/jpeg",imageBase64/);
   assert.doesNotMatch(html, /mime:(?:f|file)\.type,imageBase64/);
+});
+
+
+async function makeDepositTestInitData(botToken, userId = "24681012") {
+  const params = new URLSearchParams({
+    auth_date: String(Math.floor(Date.now() / 1000)),
+    user: JSON.stringify({ id: Number(userId), first_name: "Deposit Test" })
+  });
+  const checkString = [...params.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => key + "=" + value)
+    .join("\\n");
+  const secretKey = createHmac("sha256", "WebAppData").update(botToken).digest();
+  const hash = createHmac("sha256", secretKey).update(checkString).digest("hex");
+  params.set("hash", hash);
+  return params.toString();
+}
+
+function makeDepositTestEnv(onDurableObjectFetch, overrides = {}) {
+  const durableObject = {
+    fetch: onDurableObjectFetch
+  };
+  return {
+    TELEGRAM_BOT_TOKEN: "isolated-test-token",
+    ADMIN_TELEGRAM_ID: "7838251296",
+    BINGO_ROOM: {
+      idFromName(name) {
+        assert.equal(name, "bingo-pro-demo-room");
+        return { name };
+      },
+      get(id) {
+        assert.equal(id.name, "bingo-pro-demo-room");
+        return durableObject;
+      }
+    },
+    ...overrides
+  };
+}
+
+test("authenticated deposit proof is stored through the demo Durable Object route", async () => {
+  let forwardedRequest;
+  const env = makeDepositTestEnv(async request => {
+    forwardedRequest = request;
+    return new Response(JSON.stringify({ ok: true, request: { id: "deposit-test-1" } }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  });
+  const initData = await makeDepositTestInitData(env.TELEGRAM_BOT_TOKEN);
+  const response = await worker.fetch(new Request("https://zema-test.invalid/deposit-proof", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Telegram-Init-Data": initData
+    },
+    body: JSON.stringify({
+      fullName: "Deposit Test",
+      phone: "+251911123456",
+      paymentMethod: "Telebirr",
+      amount: 50,
+      reference: "TEST-REF-001",
+      mime: "image/jpeg",
+      imageBase64: "/9j/"
+    })
+  }), env);
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.ok, true);
+  assert.equal(result.queued, true);
+  assert.equal(result.requestId, "deposit-test-1");
+  assert.equal(result.proofStoredInAdmin, true);
+  assert.ok(forwardedRequest, "deposit request must reach the Durable Object");
+  assert.equal(new URL(forwardedRequest.url).pathname, "/deposit-request");
+  const forwarded = await forwardedRequest.json();
+  assert.equal(forwarded.method, "DEMO-TELEBIRR");
+  assert.equal(forwarded.amount, 50);
+  assert.equal(forwarded.reference, "TEST-REF-001");
+  assert.equal(forwarded.proofMime, "image/jpeg");
+  assert.equal(forwarded.proofImageBase64, "/9j/");
+});
+
+test("deposit proof rejects a screenshot whose bytes do not match its declared MIME", async () => {
+  let durableObjectCalled = false;
+  const env = makeDepositTestEnv(async () => {
+    durableObjectCalled = true;
+    return new Response(JSON.stringify({ ok: true, request: { id: "unexpected" } }), { status: 200 });
+  });
+  const initData = await makeDepositTestInitData(env.TELEGRAM_BOT_TOKEN);
+  const response = await worker.fetch(new Request("https://zema-test.invalid/deposit-proof", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Telegram-Init-Data": initData
+    },
+    body: JSON.stringify({
+      fullName: "Deposit Test",
+      phone: "+251911123456",
+      paymentMethod: "Telebirr",
+      amount: 50,
+      reference: "TEST-REF-002",
+      mime: "image/jpeg",
+      imageBase64: "aGVsbG8="
+    })
+  }), env);
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /JPG\/PNG\/WEBP/);
+  assert.equal(durableObjectCalled, false, "invalid proof must never be forwarded or stored");
+});
+
+test("deposit proof requires valid Telegram Mini App authentication", async () => {
+  let durableObjectCalled = false;
+  const env = makeDepositTestEnv(async () => {
+    durableObjectCalled = true;
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  });
+  const response = await worker.fetch(new Request("https://zema-test.invalid/deposit-proof", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ amount: 50 })
+  }), env);
+  assert.equal(response.status, 401);
+  assert.equal(durableObjectCalled, false);
 });
