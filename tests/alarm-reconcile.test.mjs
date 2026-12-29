@@ -634,3 +634,55 @@ test("alarm retries after a transient storage transaction failure without losing
   assert.ok(saved.calledNumbers.includes(31));
   assert.ok(saved.nextDrawAt > Date.now());
 });
+
+
+test("finished round survives Durable Object restart and records history only once before next round", async () => {
+  const finishedAt = Date.now() - 5000;
+  const restartAt = Date.now() + 60000;
+  const mock = makeRoom({
+    phase: "finished",
+    roundId: "NB-RECOVER-FINISHED-1",
+    roundNumber: 20,
+    startedAt: finishedAt - 30000,
+    finishedAt,
+    restartAt,
+    historyRecorded: false,
+    cards: { "7": "player-7" },
+    players: { "player-7": { name: "Player Seven", cards: [7] } },
+    winners: [{ playerId: "player-7", name: "Player Seven", cardId: 7, prize: 40 }],
+    winner: { playerId: "player-7", name: "Player Seven", cardId: 7, prize: 40 },
+    calledNumbers: [3, 18, 44],
+    currentNumber: 44,
+    prizePool: 40
+  }, null, 20);
+
+  await mock.room.alarm();
+  let saved = mock.getStoredGame();
+  assert.equal(saved.phase, "finished");
+  assert.equal(saved.historyRecorded, true);
+  assert.equal(mock.getAlarm(), restartAt);
+  assert.equal((await mock.storage.get("gamesHistory")).length, 1);
+  assert.equal((await mock.storage.get("gamesHistory"))[0].roundId, "NB-RECOVER-FINISHED-1");
+
+  // Simulate the Durable Object being recreated while the completed round waits to restart.
+  const restarted = new BingoRoom({ storage: mock.storage }, { DRAW_INTERVAL_MS: "4000" });
+  await restarted.alarm();
+  saved = mock.getStoredGame();
+  assert.equal(saved.phase, "finished");
+  assert.equal((await mock.storage.get("gamesHistory")).length, 1);
+  assert.equal(mock.getAlarm(), restartAt);
+
+  // Once the persisted restart deadline is due, exactly one clean next round is created.
+  saved.restartAt = Date.now() - 1;
+  await mock.storage.put("game", saved);
+  await restarted.alarm();
+  const next = mock.getStoredGame();
+  assert.equal(next.phase, "waiting");
+  assert.equal(next.roundNumber, 21);
+  assert.equal(next.roundId, "NB-000021");
+  assert.deepEqual(next.calledNumbers, []);
+  assert.deepEqual(next.winners, []);
+  assert.equal((await mock.storage.get("gamesHistory")).length, 1);
+  assert.equal((await mock.storage.get("roundCounter")), 21);
+  assert.equal(mock.getAlarm(), null);
+});
