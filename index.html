@@ -2691,7 +2691,7 @@ $("ledgerMigrationStart")?.addEventListener("click",()=>runLedgerMigrationAction
 $("ledgerMigrationBatch")?.addEventListener("click",()=>runLedgerMigrationAction("batch"));
 $("ledgerMigrationVerify")?.addEventListener("click",()=>runLedgerMigrationAction("verify"));
 $("ledgerMigrationRefresh")?.addEventListener("click",loadLedgerMigrationStatus);
-$("playerReconciliationSearch")?.addEventListener("input",()=>{const q=String($("playerReconciliationSearch")?.value||"").trim().toLowerCase();const rows=[...($("playerReconciliationRows")?.querySelectorAll("tr")||[])];let visible=0;for(const row of rows){const match=!q||row.textContent.toLowerCase().includes(q);row.style.display=match?"":"none";if(match)visible++;}const status=$("playerReconciliationStatus");if(status&&rows.length)status.textContent+=" · በፍለጋ የሚታዩ፦ "+visible;});
+$("playerReconciliationSearch")?.addEventListener("input",()=>{const q=String($("playerReconciliationSearch")?.value||"").trim().toLowerCase();const rows=[...($("playerReconciliationRows")?.querySelectorAll("tr")||[])];let visible=0;for(const row of rows){const match=!q||row.textContent.toLowerCase().includes(q);row.style.display=match?"":"none";if(match)visible++;}});
 $("walletStorageRefresh")?.addEventListener("click",loadWalletStorageStatus);
 async function loadAdminAnalytics(){
  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
