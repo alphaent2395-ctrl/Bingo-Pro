@@ -3283,6 +3283,36 @@ async function loadAdminDeposits(){
     $("adminDepositRequests").classList.toggle("has-many",list.length>3);
   }catch(e){$("adminDepositRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
 }
+async function loadDepositReviewHistory(){
+  const panel=$("adminDepositReviewHistory");
+  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){if(panel)panel.textContent="Admin መለያ አልተረጋገጠም።";return;}
+  if(!panel)return;
+  panel.textContent="የDeposit ውሳኔዎችን በመጫን ላይ...";
+  try{
+    const data=await api("/admin-deposits");
+    const rows=(Array.isArray(data.requests)?data.requests:[])
+      .filter(r=>["accepted","rejected"].includes(String(r.status||"").toLowerCase()))
+      .sort((a,b)=>Number(b.reviewedAt||b.createdAt||0)-Number(a.reviewedAt||a.createdAt||0));
+    const accepted=rows.filter(r=>r.status==="accepted").length;
+    const rejected=rows.filter(r=>r.status==="rejected").length;
+    const stamp=v=>{const n=Number(v||0);return n?new Date(n).toLocaleString():"—";};
+    const money=v=>Number.isFinite(Number(v))?Number(v).toFixed(2)+" ብር":"—";
+    const method=m=>({"DEMO-TELEBIRR":"Telebirr","DEMO-CBEBIRR":"CBE Birr","DEMO-CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||String(m||"Deposit");
+    const esc=v=>escapeHtml(String(v??"—"));
+    const cards=rows.map(r=>{
+      const acceptedNow=r.status==="accepted";
+      const proof=String(r.proof?.imageDataUrl||"");
+      const safeProof=/^data:image\/(png|jpeg|webp);base64,/i.test(proof);
+      const balances=Number.isFinite(Number(r.balanceBefore))&&Number.isFinite(Number(r.balanceAfter))
+        ? '<div class="muted">Wallet: '+money(r.balanceBefore)+' → '+money(r.balanceAfter)+(r.walletUpdated?' · ተዘምኗል':' · አልተቀየረም')+'</div>'
+        : '<div class="muted">Wallet ቀድሞ/በኋላ መዝገብ: ለዚህ ቀድሞ ጥያቄ አልተቀመጠም።</div>';
+      return '<div class="notice" style="margin:6px 0"><div class="row" style="justify-content:space-between"><b>'+esc(r.playerName||"Player")+' · '+esc(r.playerId)+'</b><b>'+money(r.amount)+'</b></div><b>ውሳኔ: '+(acceptedNow?'✓ ተፈቅዷል':'✕ ተከልክሏል')+'</b><br>ዘዴ: '+esc(method(r.method))+' · Reference: '+esc(r.reference||"—")+'<br>Request ID: <code>'+esc(r.id)+'</code><br>'+balances+'<div class="muted">የጠየቀበት: '+stamp(r.createdAt)+' · የተገመገመበት: '+stamp(r.reviewedAt)+'</div><div>ውሳኔ የሰጠው: <b>'+esc(r.reviewerName||r.reviewedBy||"—")+'</b> · '+esc(r.reviewerRole||"—")+'</div>'+(r.reviewReason?'<div>ምክንያት: '+esc(r.reviewReason)+'</div>':'')+(safeProof?'<div style="margin-top:8px"><b>የተላከ ማስረጃ</b><br><img src="'+proof+'" alt="Deposit proof" loading="lazy" style="max-width:min(100%,360px);max-height:220px;object-fit:contain;border-radius:10px;border:1px solid var(--border)"></div>':'<div class="muted">የማስረጃ ፎቶ አልተገኘም።</div>')+'</div>';
+    });
+    panel.innerHTML='<div class="notice">ጠቅላላ የተገመገሙ: '+rows.length+' · ተፈቅደዋል: '+accepted+' · ተከልክለዋል: '+rejected+'</div>'+(cards.join("")||'<div class="muted">ገና የተገመገመ Deposit የለም።</div>');
+    panel.classList.toggle("has-many",rows.length>3);
+  }catch(e){panel.textContent="የDeposit ግምገማ ታሪክ መጫን አልተቻለም፦ "+e.message;}
+}
+$("refreshDepositReviewHistory")?.addEventListener("click",loadDepositReviewHistory);
 $("refreshAdminDeposits")?.addEventListener("click",loadAdminDeposits);
 const closeAdminProofViewer=()=>{const viewer=$("adminProofViewer");if(viewer) viewer.classList.remove("open");document.body.classList.remove("proof-viewer-open");};
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAdminProofViewer();});
