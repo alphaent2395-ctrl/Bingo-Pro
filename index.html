@@ -3070,7 +3070,7 @@ async function loadCombinedFinancialAudit(){
   const issues=[...depIssues.map(x=>({...x,auditType:"Deposit"})),...withIssues.map(x=>({...x,auditType:x.auditType||"Withdrawal"}))].slice(0,40);
   html+='<h4>የተገኙ የAudit ልዩነቶች</h4>';
   rows.classList.toggle("has-many",issues.length+walletFlags.length>3);
-  html+=issues.length?issues.map(x=>'<div class="notice" style="margin:5px 0;border-left:4px solid #d97706"><b>'+esc(x.auditType)+' · '+esc(x.issue)+'</b><br>Request: '+esc(x.requestId)+' · Player: '+esc(x.playerId)+' · Status: '+esc(x.status)+'</div>').join(""):'<div class="muted">በDeposit/Withdrawal መዝገቦች ውስጥ ልዩነት አልተገኘም።</div>';
+  html+=issues.length?issues.map(x=>'<div class="notice" style="margin:5px 0;border-left:4px solid #d97706"><b>'+esc(x.auditType)+' · '+esc(x.issue)+'</b><br>Request: '+esc(x.requestId)+' · Player: '+esc(x.playerId)+' · Status: '+esc(x.status)+(x.requestId?'<br><button type="button" class="secondary combined-audit-review-link" data-audit-type="'+esc(x.auditType)+'" data-request-id="'+esc(x.requestId)+'" data-issue="'+esc(x.issue)+'">ወደ '+esc(x.auditType)+' Audit Review አስገባ</button>':'')+'</div>').join(""):'<div class="muted">በDeposit/Withdrawal መዝገቦች ውስጥ ልዩነት አልተገኘም።</div>';
   html+='<h4 style="margin-top:12px">የWallet/Ledger ተጫዋች ማጣመሪያ ግኝቶች</h4>';
   html+=walletFlags.length?walletFlags.slice(0,30).map(x=>'<div class="notice" style="margin:5px 0;border-left:4px solid #d97706"><b>Player '+esc(x.playerId)+' · '+esc(x.status)+'</b><br>Wallet: '+esc(x.walletBalance)+' · Opening: '+esc(x.openingBalance)+' · Ledger Net: '+esc(x.ledgerNet)+' · Expected: '+esc(x.expectedBalance)+' · Difference: '+esc(x.difference)+' ETB · Entries: '+esc(x.ledgerEntryCount)+'</div>').join(""):'<div class="muted">'+(walletOk?'በWallet/Ledger የተመረመሩ ተጫዋቾች ውስጥ የሚመረመር ልዩነት አልተገኘም።':'Wallet/Ledger ምርመራው አልተገኘም።')+'</div>';
   html+='<h4 style="margin-top:12px">የቅርብ የገንዘብ Admin/Agent ተግባሮች</h4>';
@@ -3079,6 +3079,19 @@ async function loadCombinedFinancialAudit(){
   rows.innerHTML=html;
  }catch(e){summary.textContent="⚠ የጋራ Audit ማስኬድ አልተቻለም፦ "+String(e.message||e);}
 }
+$("combinedFinancialAuditRows")?.addEventListener("click",event=>{
+ const button=event.target.closest(".combined-audit-review-link");
+ if(!button)return;
+ const type=String(button.dataset.auditType||"");
+ const prefix=type==="Deposit"?"depositAuditReview":"withdrawalAuditReview";
+ const requestInput=$(prefix+"RequestId"),issueInput=$(prefix+"Issue");
+ if(!requestInput||!issueInput)return;
+ requestInput.value=button.dataset.requestId||"";
+ issueInput.value=button.dataset.issue||"";
+ const target=$(type==="Deposit"?"depositReconciliationRefresh":"saveWithdrawalAuditReview");
+ (type==="Deposit"?$("depositAuditReviewRequestId"): $("withdrawalAuditReviewRequestId"))?.scrollIntoView({behavior:"smooth",block:"center"});
+ say("✓ "+type+" Request ID እና Audit Issue ወደ ግምገማ ቦታ ተላክተዋል። ማብራሪያውን አስገብተው ይመዝግቡ።");
+});
 $("combinedFinancialAuditRefresh")?.addEventListener("click",loadCombinedFinancialAudit);
 function exportCombinedFinancialAuditCsv(){
  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){say("ይህን ሪፖርት ማውረድ የሚችለው Admin ብቻ ነው።");return;}
