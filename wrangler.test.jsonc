@@ -8,7 +8,9 @@
   },
   "vars": {
     "DRAW_INTERVAL_MS": "4000",
-    "DEMO_MODE": "true"
+    "DEMO_MODE": "true",
+    "LICENSE_APPROVED": "false",
+    "LIVE_MONEY_ENABLED": "false"
   },
   "durable_objects": {
     "bindings": [
