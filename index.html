@@ -2507,18 +2507,38 @@ $("phase").style.color=game.phase==="paused"?"#ffdf8a":"";
   }
 }
 async function refresh(){
-  if(busy)return;busy=true;
+  // Never discard a reconnect/visibility refresh just because an older /state
+  // request is still in flight. Queue one follow-up and run it after that
+  // request settles, so the UI catches up with the authoritative server round.
+  if(busy){
+    window.__bingoRefreshQueued=true;
+    return;
+  }
+  busy=true;
   try{
-    game=await api("/state");
-    paintGame();
-    if(!window.__bingoConnectionNoticeShown){
-      window.__bingoConnectionNoticeShown=true;
-      say("✓ ከCloudflare የጋራ ጨዋታ ጋር ተገናኝቷል።");
+    do{
+      window.__bingoRefreshQueued=false;
+      try{
+        game=await api("/state");
+        paintGame();
+        if(!window.__bingoConnectionNoticeShown){
+          window.__bingoConnectionNoticeShown=true;
+          say("✓ ከCloudflare የጋራ ጨዋታ ጋር ተገናኝቷል።");
+        }
+      }catch(e){
+        window.__bingoConnectionNoticeShown=false;
+        say("❌ "+e.message);
+      }
+    }while(window.__bingoRefreshQueued);
+  }finally{
+    busy=false;
+    // A refresh may have been requested between the final loop check and
+    // releasing the lock. Schedule it through the normal refresh path.
+    if(window.__bingoRefreshQueued){
+      window.__bingoRefreshQueued=false;
+      queueMicrotask(()=>void refresh());
     }
-  }catch(e){
-    window.__bingoConnectionNoticeShown=false;
-    say("❌ "+e.message);
-  }finally{busy=false;}
+  }
 }
 async function removeCard(id){
   if(!selected.includes(id))return;
