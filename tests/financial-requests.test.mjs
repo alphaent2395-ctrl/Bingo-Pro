@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, reconcileDepositFinancialRecords, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots } from "../worker.js";
+import { BingoRoom, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, reconcileDepositFinancialRecords, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots } from "../worker.js";
 
 test("wallet audit genesis entry verifies without an unknown prior-chain boundary", async () => {
   const entry = buildWalletAdjustmentAuditEntry({
@@ -923,4 +923,85 @@ test("withdrawal audit snapshots are built from stored reconciliation data and h
   values.set("withdrawalAuditSnapshotArchive:2026-12", [older, newer]);
   const history = await getWithdrawalAuditSnapshots(txn);
   assert.deepEqual(history.map(item => item.id), ["snapshot-new", "snapshot-old"]);
+});
+
+
+function makeFinancialRoom(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  let transactionQueue = Promise.resolve();
+  const storage = {
+    get: async key => values.get(key),
+    put: async (key, value) => { values.set(key, value); },
+    transaction: async callback => {
+      let release;
+      const previous = transactionQueue;
+      transactionQueue = new Promise(resolve => { release = resolve; });
+      await previous;
+      try {
+        const txn = {
+          get: async key => values.get(key),
+          put: async (key, value) => { values.set(key, value); }
+        };
+        return await callback(txn);
+      } finally {
+        release();
+      }
+    }
+  };
+  return {
+    room: new BingoRoom({ storage }, { DEMO_MODE: "true", DRAW_INTERVAL_MS: "4000" }),
+    values
+  };
+}
+
+async function postFinancialRequest(room, path, playerId, body) {
+  const response = await room.fetch(new Request("https://zema.test" + path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Verified-Telegram-Id": playerId,
+      "X-Verified-Telegram-Name": "Test Player"
+    },
+    body: JSON.stringify(body)
+  }));
+  return { status: response.status, body: await response.json() };
+}
+
+test("concurrent deposit submissions for one player create only one pending request", async () => {
+  const { room, values } = makeFinancialRoom();
+  const results = await Promise.all([
+    postFinancialRequest(room, "/deposit-request", "player-deposit", {
+      method: "DEMO-TELEBIRR", amount: 40, reference: "REF-A100"
+    }),
+    postFinancialRequest(room, "/deposit-request", "player-deposit", {
+      method: "DEMO-TELEBIRR", amount: 40, reference: "REF-A101"
+    })
+  ]);
+  assert.equal(results.filter(result => result.status === 200 && result.body.ok).length, 1);
+  assert.equal(results.filter(result => result.status === 409).length, 1);
+  assert.equal((values.get("depositRequests") || []).filter(request => request.playerId === "player-deposit" && request.status === "pending").length, 1);
+  assert.equal(Object.keys(values.get("depositReferenceIndex") || {}).length, 1);
+});
+
+test("concurrent withdrawal submissions reserve wallet funds only once", async () => {
+  const initialWallet = {
+    balance: 100,
+    totalBingoWinnings: 100,
+    withdrawableBalance: 100,
+    transactions: [{ id: "prize-seed", type: "bingo_prize", amount: 100 }]
+  };
+  const { room, values } = makeFinancialRoom({ demoWallets: { "player-withdraw": initialWallet } });
+  const body = { method: "DEMO-TELEBIRR", amount: 40, account: "0912345678", accountName: "Test Player" };
+  const results = await Promise.all([
+    postFinancialRequest(room, "/withdraw-request", "player-withdraw", body),
+    postFinancialRequest(room, "/withdraw-request", "player-withdraw", body)
+  ]);
+  assert.equal(results.filter(result => result.status === 200 && result.body.ok).length, 1);
+  assert.equal(results.filter(result => result.status === 409).length, 1);
+  const wallet = values.get("demoWallets")["player-withdraw"];
+  assert.equal(wallet.balance, 60);
+  assert.equal(wallet.withdrawableBalance, 60);
+  assert.equal(wallet.transactions.filter(transaction => transaction.type === "withdrawal_pending").length, 1);
+  assert.equal((values.get("withdrawalRequests") || []).filter(request => request.playerId === "player-withdraw" && request.status === "pending").length, 1);
+  assert.equal((values.get("platformLedger") || []).filter(entry => entry.type === "withdrawal_pending" && entry.playerId === "player-withdraw").length, 1);
 });
