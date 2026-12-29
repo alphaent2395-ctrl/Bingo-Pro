@@ -1089,7 +1089,7 @@ test("concurrent admin paid confirmation completes an approved withdrawal exactl
   const { room, values } = makeFinancialRoom({
     withdrawalRequests: [request],
     wallets: { "player-paid": { balance: 45, transactions: [{ id: request.id, type: "withdrawal_approved", amount: 55 }] } }
-  }, { DEMO_MODE: "false" });
+  }, { DEMO_MODE: "false", LICENSE_APPROVED: "true", LIVE_MONEY_ENABLED: "true" });
   const confirm = () => postFinancialRequest(room, "/confirm-withdrawal-paid", "admin-review", { id: request.id });
   const results = await Promise.all([confirm(), confirm()]);
   assert.equal(results.filter(result => result.status === 200 && result.body.ok).length, 1, JSON.stringify(results));
