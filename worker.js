@@ -2404,7 +2404,7 @@ var BingoRoom = class {
     }
     if (method === "GET" && url.pathname === "/admin-deposits") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
-      return json({ ok: true, requests: (await this.state.storage.get("depositRequests") || []).filter(r => r.status === "pending") });
+      return json({ ok: true, requests: (await this.state.storage.get("depositRequests") || []).slice(0, 300) });
     }
     if (method === "GET" && url.pathname === "/admin-withdrawals") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
