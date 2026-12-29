@@ -36,7 +36,12 @@ test("wallet storage diagnostics are admin-only and expose aggregate metadata on
   assert.ok(route.includes("transactionCount"));
   assert.ok(route.includes("largestWalletSuffix"));
   assert.ok(route.includes('storageLayout: "legacy-map"'));
-  assert.ok(route.includes("schemaVersion: 3"));
+  assert.ok(route.includes("schemaVersion: 4"));
+  assert.ok(route.includes("archivedEntryCount"));
+  assert.ok(route.includes("duplicateEntryCount"));
+  assert.ok(route.includes("archiveMonthCount"));
+  assert.ok(route.includes("archiveBackfilled"));
+  assert.ok(route.includes("largestArchiveBytes"));
   assert.ok(!route.includes("entries:"));
   assert.ok(!route.includes("playerId:"));
   assert.ok(route.includes("readOnly: true"));
