@@ -299,3 +299,21 @@ test("Worker fails closed on admin routes when ADMIN_TELEGRAM_ID is not configur
   assert.equal(response.status, 403);
   assert.equal(forwarded.length, 0);
 });
+
+test("Worker blocks non-admin access to pause, resume, and reset routes", async () => {
+  const botToken = "123456:TEST_BOT_TOKEN";
+  const initData = await makeTelegramInitData(botToken, { id: 111111, first_name: "Regular Player" });
+  for (const route of ["/pause", "/resume", "/reset"]) {
+    const { env, forwarded } = makeAdminRouteEnv("7838251296");
+    const response = await (await import("../worker.js")).default.fetch(
+      new Request("https://zema.test" + route, {
+        method: "POST",
+        headers: { "X-Telegram-Init-Data": initData }
+      }),
+      env
+    );
+    assert.equal(response.status, 403, route + " must reject non-admin identities");
+    assert.deepEqual(await response.json(), { error: "Admin only." });
+    assert.equal(forwarded.length, 0, route + " must be blocked before Durable Object access");
+  }
+});
