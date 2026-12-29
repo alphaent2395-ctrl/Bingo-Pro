@@ -99,6 +99,51 @@ test("alarm reconciliation follows latest countdown state", async () => {
   assert.equal(mock.getAlarm(), countdownEndsAt);
 });
 
+test("paused round survives Durable Object recreation without drawing until resumed", async () => {
+  const calledNumbers = [3, 18, 42, 67];
+  const mock = makeRoom({
+    phase: "paused",
+    roundId: "paused-restart-round",
+    roundNumber: 12,
+    cards: { "21": "player-1" },
+    players: { "player-1": { name: "Player One", cards: [21] } },
+    winners: [],
+    calledNumbers,
+    currentNumber: 67,
+    pausedAt: Date.now() - 5000,
+    pausedRemainingMs: 2750
+  }, Date.now() + 1000);
+  await mock.room.reconcileAlarm();
+  assert.equal(mock.getAlarm(), null);
+
+  const restarted = new BingoRoom({ storage: mock.storage }, { DRAW_INTERVAL_MS: "4000" });
+  await restarted.alarm();
+  const paused = await restarted.game();
+  assert.equal(paused.phase, "paused");
+  assert.deepEqual(paused.calledNumbers, calledNumbers);
+  assert.equal(paused.currentNumber, 67);
+  assert.equal(paused.pausedRemainingMs, 2750);
+  assert.equal(mock.getAlarm(), null);
+
+  // Mirror the persisted state written by the authorized resume route.
+  const resumedAt = Date.now();
+  const remainingMs = Math.max(0, Number(paused.pausedRemainingMs));
+  const resumed = {
+    ...paused,
+    phase: "playing",
+    pausedAt: null,
+    nextDrawAt: nextDrawDeadline(resumedAt, remainingMs)
+  };
+  delete resumed.pausedRemainingMs;
+  mock.setGame(resumed);
+  await restarted.reconcileAlarm();
+  assert.ok(mock.getAlarm() >= resumedAt + 2700);
+  assert.ok(mock.getAlarm() <= resumedAt + 2800);
+  await restarted.alarm();
+  assert.deepEqual((await restarted.game()).calledNumbers, calledNumbers);
+  assert.equal((await restarted.game()).phase, "playing");
+});
+
 test("alarm reconciliation deletes alarm for waiting or paused games", async () => {
   const mock = makeRoom({
     phase: "paused", roundId: "r2", roundNumber: 2,
