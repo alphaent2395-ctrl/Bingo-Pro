@@ -3007,13 +3007,28 @@ var BingoRoom = class {
         const walletStoreKey = demoMode ? "demoWallets" : "wallets";
         const wallets = await txn.get(walletStoreKey) || {};
         const wallet = wallets[req.playerId] || { balance: 0, transactions: [] };
+        const balanceBefore = Math.round((Number(wallet.balance) || 0) * 100) / 100;
+        const balanceAfter = decision === "accept"
+          ? Math.round((balanceBefore + Number(req.amount || 0)) * 100) / 100
+          : balanceBefore;
         const reviewedAt = Date.now();
         if (decision === "accept") {
-          wallet.balance = Math.round(((Number(wallet.balance) || 0) + req.amount) * 100) / 100;
-          wallet.transactions = [{ id: req.id, type: "deposit", amount: req.amount, note: req.method + " deposit accepted", reviewedBy: userId, reviewedAt, createdAt: reviewedAt }, ...(wallet.transactions || [])].slice(0, 1000);
+          wallet.balance = balanceAfter;
+          wallet.transactions = [{
+            id: req.id, type: "deposit", amount: req.amount,
+            reference: req.reference || "", balanceBefore, balanceAfter,
+            note: req.method + " deposit accepted", reviewedBy: userId,
+            reviewedAt, createdAt: reviewedAt, mode: demoMode ? "simulated" : "live"
+          }, ...(wallet.transactions || [])].slice(0, 1000);
           wallets[req.playerId] = wallet;
           await txn.put(walletStoreKey, wallets);
-          await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "deposit_accepted", mode: demoMode ? "simulated" : "live", playerId: req.playerId, requestId: req.id, amount: req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
+          await appendPlatformLedger(txn, {
+            id: "deposit-accepted-" + req.id, type: "deposit_accepted",
+            mode: demoMode ? "simulated" : "live", playerId: req.playerId,
+            requestId: req.id, amount: req.amount, method: req.method,
+            reference: req.reference || "", balanceBefore, balanceAfter,
+            reviewedBy: userId, createdAt: reviewedAt
+          });
         }
         let commissionFields = {};
         if (decision === "accept" && !demoMode) {
@@ -3050,9 +3065,11 @@ var BingoRoom = class {
           requestId: req.id,
           method: req.method,
           reviewerRole: isAdmin ? "admin" : "agent",
+          balanceBefore, balanceAfter,
+          reference: req.reference || "",
           reason
         });
-        return { ok: true, request: requests[idx], balance: wallet.balance || 0 };
+        return { ok: true, request: requests[idx], balance: balanceAfter, balanceBefore, balanceAfter };
       });
       return json(result, result.error ? 409 : 200);
     }
