@@ -68,6 +68,10 @@ test("platform ledger shadow migration is admin-only, resumable, and batch verif
   const route = worker.slice(routeStart, routeEnd);
   assert.ok(route.includes('if (userId !== this.adminId())'));
   assert.ok(route.includes('batchCount < 50'));
+  assert.ok(route.includes("sourceCursor"));
+  assert.ok(route.includes("verifySourceCursor"));
+  assert.ok(route.includes("uniqueRows(rows).filter(([identity]) => identity > sourceCursor)"));
+  assert.ok(!route.includes("sourceOffset"));
   assert.ok(route.includes('status: hasMore ? "running" : "copied"'));
   assert.ok(route.includes('status: hasMore ? "verifying" : ok ? "verified" : "needs_review"'));
   assert.ok(route.includes('readCutover: false'));
