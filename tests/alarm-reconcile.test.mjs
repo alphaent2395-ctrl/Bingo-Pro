@@ -713,8 +713,8 @@ test("alarm retries after a transient storage transaction failure without losing
 
   await assert.rejects(mock.room.alarm(), /temporary transaction failure/);
   assert.deepEqual(mock.getStoredGame().calledNumbers, [6, 31]);
-  assert.ok(mock.getAlarm() >= Date.now() + 900);
-  assert.ok(mock.getAlarm() <= Date.now() + 1100);
+  assert.ok(mock.getAlarm() >= Date.now() + 4900);
+  assert.ok(mock.getAlarm() <= Date.now() + 5100);
 
   await mock.room.alarm();
   const saved = mock.getStoredGame();
