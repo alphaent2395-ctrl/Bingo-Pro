@@ -2982,11 +2982,23 @@ function renderDepositAuditReviewHistory(){
  if(count)count.textContent="የሚታዩ መዝገቦች፦ "+entries.length+" / "+depositAuditReviewEntries.length;
  el.innerHTML=entries.length?entries.slice(0,200).map(x=>{
   const reviewedAt=Number(x.reviewedAt)||0;
-  const activity=(Array.isArray(adminActivityEntries)?adminActivityEntries:[]).find(a=>String(a.action||"")==="deposit_audit_reviewed"&&String(a.requestId||"")===String(x.requestId||"")&&String(a.adminId||"")===String(x.reviewedBy||"")&&Math.abs((Number(a.at)||0)-reviewedAt)<120000);
+  const activityRows=(Array.isArray(adminActivityEntries)?adminActivityEntries:[]).filter(a=>String(a.action||"")==="deposit_audit_reviewed"&&String(a.requestId||"")===String(x.requestId||""));
+  const activity=x.activityId
+   ?activityRows.find(a=>String(a.id||"")===String(x.activityId))
+   :activityRows.find(a=>String(a.adminId||"")===String(x.reviewedBy||"")&&Math.abs((Number(a.at)||0)-reviewedAt)<120000);
+  const crossIssues=[];
+  if(x.activityId&&!activity)crossIssues.push("የተያያዘ Activity ID በተጫኑት መዝገቦች ውስጥ የለም");
+  if(activity&&String(activity.adminId||"")!==String(x.reviewedBy||""))crossIssues.push("Reviewer ID አይዛመድም");
+  if(activity&&String(activity.auditReviewId||"")&&String(activity.auditReviewId)!==String(x.id||""))crossIssues.push("Audit Review ID አይዛመድም");
+  if(activity&&String(activity.auditIssue||"")&&String(activity.auditIssue)!==String(x.issue||""))crossIssues.push("Issue አይዛመድም");
+  if(activity&&String(activity.resolution||"")&&String(activity.resolution)!==String(x.resolution||""))crossIssues.push("Resolution አይዛመድም");
+  if(activity&&String(activity.reason||"")&&String(activity.reason)!==String(x.note||""))crossIssues.push("Note አይዛመድም");
+  if(activityRows.length>1)crossIssues.push("ተመሳሳይ Request ID ያላቸው "+activityRows.length+" Activity መዝገቦች ተገኝተዋል");
   const activityLink=activity
    ?'<div class="muted" style="margin-top:5px">✓ Admin Activity ጋር ተያይዟል · Activity ID: '+escapeHtml(activity.id||"—")+' · '+escapeHtml(activity.adminName||activity.adminId||"—")+' · '+(activity.at?new Date(Number(activity.at)).toLocaleString():"—")+'</div>'
-   :'<div class="muted" style="margin-top:5px">⚠ በተጫኑት የመጨረሻ 500 Admin Activity መዝገቦች ውስጥ ተዛማጅ መዝገብ አልተገኘም፤ Activity Refresh ያድሱ።</div>';
-  return '<div data-deposit-review-row="1" data-review-id="'+escapeHtml(x.id||"")+'" data-request-id="'+escapeHtml(x.requestId||"")+'" data-player-id="'+escapeHtml(x.playerId||"")+'" data-admin-id="'+escapeHtml(x.reviewedBy||"")+'" data-admin-name="'+escapeHtml(x.reviewedByName||"")+'" data-issue="'+escapeHtml(x.issue||"")+'" data-resolution="'+escapeHtml(x.resolution||"")+'" data-reviewed-at="'+reviewedAt+'" data-note="'+escapeHtml(x.note||"")+'" data-mode="'+escapeHtml(x.mode||"")+'" style="padding:6px 0;border-bottom:1px solid var(--line,#444)"><b>'+escapeHtml(x.requestId||"—")+'</b> · '+escapeHtml(x.issue||"—")+' · '+escapeHtml(x.resolution||"—")+'<br>Player: '+escapeHtml(x.playerId||"—")+' · Admin: '+escapeHtml(x.reviewedByName||x.reviewedBy||"—")+' · '+(reviewedAt?new Date(reviewedAt).toLocaleString():"—")+'<br>'+escapeHtml(x.note||"")+activityLink+'</div>';
+   :(x.activityId?'<div class="notice" style="margin-top:5px;border-left:4px solid #dc2626">⚠ የAudit ማስጠንቀቂያ፦ '+crossIssues.map(escapeHtml).join(" · ")+'</div>':'<div class="muted" style="margin-top:5px">⚠ በተጫኑት የመጨረሻ 500 Admin Activity መዝገቦች ውስጥ ተዛማጅ መዝገብ አልተገኘም፤ ይህ ብቻውን የጎደለ መዝገብ መሆኑን አያረጋግጥም።');
+  const crossWarning=crossIssues.length?'<div class="notice" style="margin-top:5px;border-left:4px solid #dc2626">⚠ የAudit ልዩነት፦ '+crossIssues.map(escapeHtml).join(" · ")+'</div>':"";
+  return '<div data-deposit-review-row="1" data-review-id="'+escapeHtml(x.id||"")+'" data-request-id="'+escapeHtml(x.requestId||"")+'" data-player-id="'+escapeHtml(x.playerId||"")+'" data-admin-id="'+escapeHtml(x.reviewedBy||"")+'" data-admin-name="'+escapeHtml(x.reviewedByName||"")+'" data-issue="'+escapeHtml(x.issue||"")+'" data-resolution="'+escapeHtml(x.resolution||"")+'" data-reviewed-at="'+reviewedAt+'" data-note="'+escapeHtml(x.note||"")+'" data-mode="'+escapeHtml(x.mode||"")+'" style="padding:6px 0;border-bottom:1px solid var(--line,#444)"><b>'+escapeHtml(x.requestId||"—")+'</b> · '+escapeHtml(x.issue||"—")+' · '+escapeHtml(x.resolution||"—")+'<br>Player: '+escapeHtml(x.playerId||"—")+' · Admin: '+escapeHtml(x.reviewedByName||x.reviewedBy||"—")+' · '+(reviewedAt?new Date(reviewedAt).toLocaleString():"—")+'<br>'+escapeHtml(x.note||"")+activityLink+crossWarning+'</div>';
  }).join(""):"ለዚህ ፍለጋ የDeposit ግምገማ አልተገኘም።";
 }
 $("depositAuditReviewSearch")?.addEventListener("input",renderDepositAuditReviewHistory);
