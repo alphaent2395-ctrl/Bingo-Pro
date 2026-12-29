@@ -109,3 +109,24 @@ The current \`zema/storage-capacity-test\` Worker still contains legacy whole-ma
 ### Known issue to fix before cutover
 
 \`/delete-account\` currently reads the literal \`wallets\` key rather than selecting \`demoWallets\` when demo mode is active. Treat this as a correctness bug to fix with a dedicated regression test before the wallet adapter cutover; do not combine an untested fix with a production migration.
+
+
+## Implementation progress — 2026-12-29
+
+- Added v2 per-player key helpers: `walletRecord:v2:<store>:<playerId>`.
+- Added `getWalletRecord` and `putWalletRecord` primitives with store/player validation.
+- `persistWalletMap` now shadow-writes only changed player IDs to v2 in the same transaction as the legacy map write. The legacy map remains authoritative; no route reads from v2 yet.
+- Added regression tests for key isolation, invalid records, changed-player-only shadow writes, and latest-balance mirroring.
+- GitHub Actions run `52527443219` passed: **228 tests passed / 0 failed**, Worker syntax passed, and all inline frontend scripts passed.
+- Fixed `/delete-account` to check the mode-selected wallet store and added a regression test (included in the 228 passing tests).
+
+### Remaining gates before cutover
+
+1. Add a resumable, bounded v2 backfill and verification status for both stores.
+2. Test shadow writes across every wallet mutation path, including registration/referrals, card charge/refund, deposit/withdrawal, admin adjustments, and round payouts.
+3. Add bounded per-player read/list adapters and migrate one read path at a time behind an explicit migration state.
+4. Run the isolated test Worker with a separate Telegram test bot and test-only admin identity; verify screenshot deposit proof and all wallet flows.
+5. Reconcile counts, balances, transaction IDs, and ledger totals; require zero missing/mismatched records.
+6. Only then consider read cutover. Keep legacy data intact through a monitored rollback window.
+
+The old `/delete-account` store-selection bug is fixed. Do not enable v2 reads or delete the legacy map before all gates pass.
