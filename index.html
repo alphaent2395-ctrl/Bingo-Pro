@@ -3743,7 +3743,8 @@ async function loadAdminPlatformLedger(){
     playerReconciliationExportRows=reconciliation.slice();
     const reconciliationStatus=$("playerReconciliationStatus");
     const reconciliationRows=$("playerReconciliationRows");
-    if(reconciliationStatus)reconciliationStatus.textContent="በድምሩ "+Number(audit.playerReconciliationTotal||0)+" ተጫዋቾች፤ በመነሻ ሂሳብ ምክንያት በእጅ የሚመረመሩ "+Number(audit.playerReviewCount||0)+"፤ በመነሻ ሂሳብ የተረጋገጠ ልዩነት "+Number(audit.playerMismatchCount||0)+"፤ Wallet የሌላቸው "+Number(audit.playerMissingWalletCount||0)+". ያለ የመነሻ መዝገብ ያለ ልዩነት ጉድለት ተብሎ አይቆጠርም።";
+    const statusCounts=audit.playerStatusCounts||{};
+    if(reconciliationStatus)reconciliationStatus.textContent="ጠቅላላ፦ "+Number(audit.playerReconciliationTotal||0)+" · ተመሳሳይ፦ "+Number(statusCounts.matched||0)+" · የተረጋገጠ ልዩነት፦ "+Number(statusCounts.verified_mismatch??audit.playerMismatchCount??0)+" · የመነሻ ሂሳብ ይመርምሩ፦ "+Number(statusCounts.opening_balance_review||0)+" · Wallet የሌላቸው፦ "+Number(statusCounts.missing_wallet??audit.playerMissingWalletCount??0)+" · Ledger ታሪክ የሌላቸው፦ "+Number(statusCounts.no_ledger_history||0)+". የመነሻ ሂሳብ ያልተመዘገበበት ልዩነት ብቻውን የገንዘብ ጉድለት ማረጋገጫ አይደለም።";
     if(reconciliationRows)reconciliationRows.innerHTML=reconciliation.slice(0,500).map(item=>{
       const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
       const money=value=>value===null||value===undefined?"—":Number(value).toFixed(2)+" ብር";
