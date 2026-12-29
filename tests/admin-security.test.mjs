@@ -44,6 +44,10 @@ test("wallet migration is admin-only, resumable in batches, and keeps legacy rea
   assert.ok(route.includes('status: ok ? "verified" : "needs_review"'));
   assert.ok(route.includes('readCutover: false'));
   assert.ok(route.includes('txn.get(storeKey)'));
+  assert.ok(!worker.includes('txn.put(walletStoreKey, wallets)'));
+  assert.ok(!worker.includes('txn.put("wallets", wallets)'));
+  assert.ok(!worker.includes('txn.put("demoWallets", wallets)'));
+  assert.ok(worker.includes('persistWalletMap(txn, demoMode ? "demoWallets" : "wallets", wallets, Object.keys(payout.payoutsByPlayer || {}))'));
 });
 
 test("wallet storage diagnostics are admin-only and expose aggregate metadata only", () => {
