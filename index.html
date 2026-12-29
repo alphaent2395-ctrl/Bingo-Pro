@@ -3398,24 +3398,24 @@ async function loadWallet(){
     const profileHistory=$("myWalletHistory");
     if(profileHistory){
       try{
-      const profileData=await api("/wallet-history");
-      const profileTx=Array.isArray(profileData.transactions)?profileData.transactions:tx;
-      const orderedProfile=[...profileTx].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
-      profileHistory.classList.toggle("has-many",orderedProfile.length>3);
-      profileHistory.innerHTML=orderedProfile.length?orderedProfile.map(t=>{
-        const positive=["demo_credit","signup_bonus","deposit","deposit_accepted","card_refund","bingo_prize","bingo_prize_paid","admin_add","admin_adjustment","admin_wallet_credit","withdrawal_refund","withdrawal_refunded","referral_bonus"].includes(t.type);
-        const completed=["withdrawal_accepted","withdrawal_approved_pending_payout"].includes(t.type);
-        const sign=completed?"✓":(positive?"+":"−");
-        const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({demo_credit:"Wallet ጭማሪ",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",deposit:"Deposit",deposit_accepted:"Deposit ተጨመረ",card_purchase:"የካርድ ክፍያ",card_sale:"የካርድ ክፍያ",card_refund:"የካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል",withdrawal_accepted:"Withdrawal ተፈጽሟል",withdrawal_approved_pending_payout:"Withdrawal ጸድቋል · ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",bingo_prize_paid:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin ጨመረ",admin_wallet_credit:"Admin ጨመረ",admin_subtract:"Admin ቀነሰ",admin_wallet_debit:"Admin ቀነሰ",demo_credit_reversal:"የተሰረዘ Wallet ጭማሪ",referral_bonus:"Referral ጉርሻ"})[t.type]||"Wallet እንቅስቃሴ";
-        const date=new Date(t.createdAt);
-        return '<div class="notice" style="margin:0 0 8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(label)+'</b><b style="color:'+(completed?'#b9c7dc':(positive?'#8de0a5':'#ff9b9b'))+'">'+sign+escapeHtml(Math.abs(Number(t.amount||0)).toFixed(2))+' ብር</b></div><div class="muted" style="font-size:12px">'+escapeHtml(t.note||"")+'</div><div class="muted" style="font-size:11px">'+(Number.isNaN(date.getTime())?"ቀን አልታወቀም":date.toLocaleString())+'</div></div>';
-        }catch(historyError){
-        // The balance and transaction summary above are already fresh.
+        const profileData=await api("/wallet-history");
+        const profileTx=Array.isArray(profileData.transactions)?profileData.transactions:tx;
+        const orderedProfile=[...profileTx].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+        profileHistory.classList.toggle("has-many",orderedProfile.length>3);
+        profileHistory.innerHTML=orderedProfile.length?orderedProfile.map(t=>{
+          const positive=["demo_credit","signup_bonus","deposit","deposit_accepted","card_refund","bingo_prize","bingo_prize_paid","admin_add","admin_adjustment","admin_wallet_credit","withdrawal_refund","withdrawal_refunded","referral_bonus"].includes(t.type);
+          const completed=["withdrawal_accepted","withdrawal_approved_pending_payout"].includes(t.type);
+          const sign=completed?"✓":(positive?"+":"−");
+          const label=t.type==="withdraw"&&t.adminId?"Admin Wallet ቀነሰ":({demo_credit:"Wallet ጭማሪ",signup_bonus:"የመጀመሪያ ምዝገባ ቦነስ",deposit:"Deposit",deposit_accepted:"Deposit ተጨመረ",card_purchase:"የካርድ ክፍያ",card_sale:"የካርድ ክፍያ",card_refund:"የካርድ ተመላሽ",withdraw:"Withdrawal",withdrawal_pending:"Withdrawal በመጠባበቅ ላይ",withdrawal_approved:"Withdrawal ጸድቋል",withdrawal_accepted:"Withdrawal ተፈጽሟል",withdrawal_approved_pending_payout:"Withdrawal ጸድቋል · ክፍያ ይጠብቃል",withdrawal_refund:"Withdrawal ተመላሽ",withdrawal_refunded:"Withdrawal ተመላሽ",bingo_prize:"Bingo ሽልማት",bingo_prize_paid:"Bingo ሽልማት",admin_add:"Admin ጨመረ",admin_adjustment:"Admin ጨመረ",admin_wallet_credit:"Admin ጨመረ",admin_subtract:"Admin ቀነሰ",admin_wallet_debit:"Admin ቀነሰ",demo_credit_reversal:"የተሰረዘ Wallet ጭማሪ",referral_bonus:"Referral ጉርሻ"})[t.type]||"Wallet እንቅስቃሴ";
+          const date=new Date(t.createdAt);
+          return '<div class="notice" style="margin:0 0 8px"><div class="row" style="justify-content:space-between;gap:8px"><b>'+escapeHtml(label)+'</b><b style="color:'+(completed?'#b9c7dc':(positive?'#8de0a5':'#ff9b9b'))+'">'+sign+escapeHtml(Math.abs(Number(t.amount||0)).toFixed(2))+' ብር</b></div><div class="muted" style="font-size:12px">'+escapeHtml(t.note||"")+'</div><div class="muted" style="font-size:11px">'+(Number.isNaN(date.getTime())?"ቀን አልታወቀም":date.toLocaleString())+'</div></div>';
+        }).join(""):"ገና የገንዘብ እንቅስቃሴ የለም።";
+      }catch(historyError){
+        // Balance and transaction summary are already fresh.
         // Keep the last rendered profile history if this secondary endpoint fails.
         console.warn("Wallet history refresh failed:",historyError);
       }
-    }).join(""):"ገና የገንዘብ እንቅስቃሴ የለም።";
-    }}
+    }
   }catch(e){
     const transactions=$("demoTransactions");if(transactions)transactions.textContent="Wallet መጫን አልተቻለም፦ "+e.message;
     if($("homeBalanceStatus"))$("homeBalanceStatus").textContent="Balance ማሳየት አልተቻለም። ኔትወርክን ያረጋግጡ።";
