@@ -12,11 +12,21 @@ function makeRoom(initialGame, initialAlarm = null, initialRoundCounter = 0) {
     async setAlarm(value) { alarm = value; },
     async deleteAlarm() { alarm = null; },
     async transaction(callback) {
+      // Model Durable Object transaction atomicity: commit staged writes only
+      // after the callback resolves successfully.
+      const staged = new Map(data);
       const txn = {
-        get: async key => data.get(key),
-        put: async (key, value) => { data.set(key, value); }
+        get: async key => staged.get(key),
+        put: async (key, value) => { staged.set(key, value); },
+        delete: async key => staged.delete(key),
+        list: async ({ prefix = "" } = {}) => new Map(
+          [...staged.entries()].filter(([key]) => String(key).startsWith(prefix))
+        )
       };
-      return callback(txn);
+      const result = await callback(txn);
+      data.clear();
+      for (const [key, value] of staged) data.set(key, value);
+      return result;
     }
   };
   return {
