@@ -100,56 +100,95 @@ function reconcileDepositFinancialRecords(requests = [], wallets = {}, ledgerEnt
   const rows = Array.isArray(requests) ? requests : [];
   const ledger = Array.isArray(ledgerEntries) ? ledgerEntries : [];
   const mismatches = [];
+  const requestIdCounts = new Map();
+  const requestIds = new Set();
+  const walletTransactionIndex = new Map();
   let checkedRequests = 0;
+  let matchedRequests = 0;
   let walletHistoryNotRetained = 0;
+  for (const request of rows) {
+    const id = String(request?.id || "");
+    if (!id) continue;
+    requestIds.add(id);
+    requestIdCounts.set(id, (requestIdCounts.get(id) || 0) + 1);
+  }
+  for (const [walletPlayerId, wallet] of Object.entries(wallets || {})) {
+    for (const transaction of Array.isArray(wallet?.transactions) ? wallet.transactions : []) {
+      const id = String(transaction?.id || "");
+      if (!id) continue;
+      if (!walletTransactionIndex.has(id)) walletTransactionIndex.set(id, []);
+      walletTransactionIndex.get(id).push({ playerId: String(walletPlayerId), transaction });
+    }
+  }
+  for (const [requestId, count] of requestIdCounts) {
+    if (count > 1) mismatches.push({ requestId, issue: "duplicate_deposit_request_id", count });
+  }
+  const depositLedger = ledger.filter(item => item?.type === "deposit_accepted");
   for (const request of rows.slice(0, 1000)) {
     if (!request?.id || !["pending", "rejected", "accepted"].includes(request.status)) continue;
     checkedRequests++;
+    const requestId = String(request.id);
     const playerId = String(request.playerId || "");
     const wallet = wallets?.[playerId];
-    const walletMatches = (Array.isArray(wallet?.transactions) ? wallet.transactions : [])
-      .filter(item => String(item?.id || "") === String(request.id));
-    const ledgerMatches = ledger.filter(item => String(item?.requestId || "") === String(request.id) &&
-      item.type === "deposit_accepted");
+    const globalWalletMatches = walletTransactionIndex.get(requestId) || [];
+    const walletMatches = globalWalletMatches.filter(item => item.playerId === playerId);
+    const ledgerMatches = depositLedger.filter(item => String(item?.requestId || "") === requestId);
     if (request.status === "accepted") {
+      if (walletMatches.length === 1 && ledgerMatches.length === 1) matchedRequests++;
       if (!wallet) {
-        mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_wallet_missing" });
+        mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_wallet_missing" });
       } else if (walletMatches.length === 0) {
-        const retainedTransactions = Array.isArray(wallet?.transactions) ? wallet.transactions : [];
-        const oldestRetainedAt = retainedTransactions.reduce((oldest, item) => Math.min(oldest, Number(item?.createdAt) || Infinity), Infinity);
-        if (retainedTransactions.length && Number(request.createdAt) > 0 && Number.isFinite(oldestRetainedAt) && Number(request.createdAt) < oldestRetainedAt) {
-          walletHistoryNotRetained++;
+        if (globalWalletMatches.length) {
+          mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_wallet_player_mismatch", actualPlayerIds: [...new Set(globalWalletMatches.map(x => x.playerId))] });
         } else {
-          mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "missing_deposit_wallet_transaction" });
+          const retainedTransactions = Array.isArray(wallet?.transactions) ? wallet.transactions : [];
+          const oldestRetainedAt = retainedTransactions.reduce((oldest, item) => Math.min(oldest, Number(item?.createdAt) || Infinity), Infinity);
+          if (retainedTransactions.length && Number(request.createdAt) > 0 && Number.isFinite(oldestRetainedAt) && Number(request.createdAt) < oldestRetainedAt) walletHistoryNotRetained++;
+          else mismatches.push({ requestId, playerId, status: request.status, issue: "missing_deposit_wallet_transaction" });
         }
       } else if (walletMatches.length > 1) {
-        mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "duplicate_deposit_wallet_transaction", count: walletMatches.length });
+        mismatches.push({ requestId, playerId, status: request.status, issue: "duplicate_deposit_wallet_transaction", count: walletMatches.length });
       } else {
-        const transaction = walletMatches[0];
-        if (transaction.type !== "deposit") mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_wallet_transaction_type_mismatch", actualType: transaction.type || null });
-        if (Math.round((Number(transaction.amount) || 0) * 100) !== Math.round((Number(request.amount) || 0) * 100)) mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_wallet_transaction_amount_mismatch" });
+        const transaction = walletMatches[0].transaction;
+        if (transaction.type !== "deposit") mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_wallet_transaction_type_mismatch", actualType: transaction.type || null });
+        if (Math.round((Number(transaction.amount) || 0) * 100) !== Math.round((Number(request.amount) || 0) * 100)) mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_wallet_transaction_amount_mismatch" });
         if (Number.isFinite(Number(transaction.balanceBefore)) && Number.isFinite(Number(transaction.balanceAfter))) {
           const recordedDelta = Math.round((Number(transaction.balanceAfter) - Number(transaction.balanceBefore)) * 100);
           const expectedDelta = Math.round(Number(request.amount || 0) * 100);
-          if (recordedDelta !== expectedDelta) mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_wallet_balance_delta_mismatch", expectedDelta: expectedDelta / 100, actualDelta: recordedDelta / 100 });
+          if (recordedDelta !== expectedDelta) mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_wallet_balance_delta_mismatch", expectedDelta: expectedDelta / 100, actualDelta: recordedDelta / 100 });
         }
-        if (transaction.reference && request.reference && String(transaction.reference).trim() !== String(request.reference).trim()) {
-          mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_wallet_reference_mismatch" });
-        }
+        if (transaction.reference && request.reference && String(transaction.reference).trim() !== String(request.reference).trim()) mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_wallet_reference_mismatch" });
       }
       if (ledgerMatches.length === 0) {
-        mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "missing_deposit_ledger_event" });
+        mismatches.push({ requestId, playerId, status: request.status, issue: "missing_deposit_ledger_event" });
       } else if (ledgerMatches.length > 1) {
-        mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "duplicate_deposit_ledger_event", count: ledgerMatches.length });
-      } else if (Math.round((Number(ledgerMatches[0].amount) || 0) * 100) !== Math.round((Number(request.amount) || 0) * 100)) {
-        mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "deposit_ledger_amount_mismatch" });
+        mismatches.push({ requestId, playerId, status: request.status, issue: "duplicate_deposit_ledger_event", count: ledgerMatches.length });
+      } else {
+        const entry = ledgerMatches[0];
+        if (Math.round((Number(entry.amount) || 0) * 100) !== Math.round((Number(request.amount) || 0) * 100)) mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_ledger_amount_mismatch", expectedAmount: Number(request.amount) || 0, actualAmount: Number(entry.amount) || 0 });
+        if (entry.playerId && String(entry.playerId) !== playerId) mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_ledger_player_mismatch", actualPlayerId: String(entry.playerId) });
+        if (entry.reference && request.reference && String(entry.reference).trim() !== String(request.reference).trim()) mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_ledger_reference_mismatch" });
+        if (entry.method && request.method && String(entry.method) !== String(request.method)) mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_ledger_method_mismatch" });
+        if (Number.isFinite(Number(entry.balanceBefore)) && Number.isFinite(Number(entry.balanceAfter))) {
+          const delta = Math.round((Number(entry.balanceAfter) - Number(entry.balanceBefore)) * 100);
+          const expected = Math.round(Number(request.amount || 0) * 100);
+          if (delta !== expected) mismatches.push({ requestId, playerId, status: request.status, issue: "deposit_ledger_balance_delta_mismatch", expectedDelta: expected / 100, actualDelta: delta / 100 });
+        }
       }
     } else {
-      if (walletMatches.length) mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "unexpected_deposit_wallet_transaction", count: walletMatches.length });
-      if (ledgerMatches.length) mismatches.push({ requestId: request.id, playerId, status: request.status, issue: "unexpected_deposit_ledger_event", count: ledgerMatches.length });
+      if (globalWalletMatches.length) mismatches.push({ requestId, playerId, status: request.status, issue: "unexpected_deposit_wallet_transaction", count: globalWalletMatches.length });
+      if (ledgerMatches.length) mismatches.push({ requestId, playerId, status: request.status, issue: "unexpected_deposit_ledger_event", count: ledgerMatches.length });
     }
   }
-  return { checkedRequests, walletHistoryNotRetained, mismatchCount: mismatches.length, mismatches };
+  let orphanLedgerEvents = 0;
+  for (const entry of depositLedger) {
+    const requestId = String(entry?.requestId || "");
+    if (!requestId || !requestIds.has(requestId)) {
+      orphanLedgerEvents++;
+      mismatches.push({ requestId: requestId || null, playerId: String(entry?.playerId || ""), issue: "orphan_deposit_ledger_event", ledgerEntryId: String(entry?.id || "") });
+    }
+  }
+  return { checkedRequests, matchedRequests, walletHistoryNotRetained, orphanLedgerEvents, mismatchCount: mismatches.length, mismatches };
 }
 __name(reconcileDepositFinancialRecords, "reconcileDepositFinancialRecords");
 
