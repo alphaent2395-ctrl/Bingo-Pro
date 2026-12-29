@@ -377,6 +377,7 @@ async function appendAdminActivityInTransaction(txn, entry) {
   const archive = await txn.get(key) || [];
   archive.unshift(record);
   await txn.put(key, archive);
+  return record;
 }
 async function appendAdminActivity(storage, entry) {
   await storage.transaction(txn => appendAdminActivityInTransaction(txn, entry));
@@ -2945,6 +2946,9 @@ var BingoRoom = class {
         if (!linkedRequest && issue !== "orphan_deposit_ledger_event") return { error: "Deposit request not found." };
         const reviews = await txn.get("depositAuditReviews") || [];
         const record = { id: crypto.randomUUID(), requestId, playerId: String(linkedRequest?.playerId || body.playerId || ""), issue, note, resolution, reviewedBy: userId, reviewedByName: userName, reviewedAt: Date.now(), mode: "simulated", status: "reviewed" };
+        const activity = await appendAdminActivityInTransaction(txn, { adminId: userId, adminName: userName, action: "deposit_audit_reviewed", requestId, auditReviewId: record.id, auditIssue: issue, resolution, reason: note, reviewerRole: "admin", mode: "simulated" });
+        record.activityId = activity.id;
+        record.activityAt = activity.at;
         reviews.unshift(record);
         const overflow = reviews.slice(1000);
         if (overflow.length) {
@@ -2956,7 +2960,6 @@ var BingoRoom = class {
           await txn.put(archiveKey, archived);
         }
         await txn.put("depositAuditReviews", reviews.slice(0,1000));
-        await appendAdminActivityInTransaction(txn, { adminId: userId, adminName: userName, action: "deposit_audit_reviewed", requestId, auditIssue: issue, resolution, reason: note, reviewerRole: "admin", mode: "simulated" });
         return { ok: true, record };
       });
       return json(result, result.error ? 409 : 200);
