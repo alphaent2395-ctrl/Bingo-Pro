@@ -2643,7 +2643,7 @@ async function loadWalletStorageStatus(){
  if(!rows)return;
  rows.textContent="Wallet Storage በመፈተሽ ላይ...";
  try{
-  const d=await api("/admin-wallet-storage-status",{});
+  const d=await api("/admin-wallet-storage-status");
   if(!d||d.ok!==true||!Array.isArray(d.stores))throw new Error("Storage ሪፖርቱ ያልተሟላ ነው።");
   $("walletStorageLayout").textContent=String(d.storageLayout||"—");
   $("walletStorageSchema").textContent=String(d.schemaVersion??"—");
@@ -4549,7 +4549,7 @@ $("submitTelebirrProof")?.addEventListener("click",async()=>{
  b.disabled=true;m.textContent="Sending proof...";
  try{
   const imageBase64=await compressDepositProof(f);
-  const response=await fetch(API_BASE+"/deposit-proof",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({fullName,phone,amount,reference,mime:f.type,imageBase64})});
+  const response=await fetch(API_BASE+"/deposit-proof",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({fullName,phone,amount,reference,mime:"image/jpeg",imageBase64})});
   const data=await response.json().catch(()=>({error:"Invalid server response"}));if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
   m.textContent="Deposit request saved. Your screenshot is now available in Admin → Wallet → Deposit Requests for review.";$("telebirrScreenshot").value="";
  }catch(e){m.textContent="Error: "+e.message;}finally{b.disabled=false;}
@@ -4564,7 +4564,7 @@ async function sendBankDepositProof(prefix,method,recipient){
  b.disabled=true;m.textContent="ጥያቄው በመላክ ላይ...";
  try{
   const imageBase64=await compressDepositProof(file);
-  const response=await fetch(API_BASE+"/deposit-proof",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({fullName:"Alfa Tewele Tesfay",phone:recipient,amount,reference,mime:file.type,imageBase64,paymentMethod:method})});
+  const response=await fetch(API_BASE+"/deposit-proof",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:JSON.stringify({fullName:"Alfa Tewele Tesfay",phone:recipient,amount,reference,mime:"image/jpeg",imageBase64,paymentMethod:method})});
   const data=await response.json().catch(()=>({error:"Server response error"}));if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
   m.textContent="ጥያቄዎ ተመዝግቧል። ስክሪንሹቱ Admin → Wallet → Deposit Requests ውስጥ ይታያል። ማረጋገጫ ይጠብቁ።";f.value="";
  }catch(e){m.textContent="ስህተት፦ "+e.message;}finally{b.disabled=false;}

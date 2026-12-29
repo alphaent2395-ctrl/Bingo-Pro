@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BingoRoom, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, reconcileDepositFinancialRecords, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, calculatePrizePayouts } from "../worker.js";
+import { readFile } from "node:fs/promises";
+import { createHmac } from "node:crypto";
+import worker from "../worker.js";
+import { BingoRoom, walletRecordV2Key, getWalletRecord, putWalletRecord, persistWalletMap, saveDepositRequests, loadProofImages, writeLedgerMonth, readLedgerMonth, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, reconcileDepositFinancialRecords, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, calculatePrizePayouts } from "../worker.js";
 
 test("bingo prize pool is split exactly to cents with deterministic remainder handling", () => {
   const result = calculatePrizePayouts(10, [
@@ -985,7 +988,9 @@ function makeFinancialRoom(initial = {}, envOverrides = {}) {
       try {
         const txn = {
           get: async key => values.get(key),
-          put: async (key, value) => { values.set(key, value); }
+          put: async (key, value) => { values.set(key, value); },
+          list: async ({ prefix = "" } = {}) => new Map([...values.entries()].filter(([key]) => String(key).startsWith(prefix))),
+          delete: async key => values.delete(key)
         };
         return await callback(txn);
       } finally {
@@ -1071,12 +1076,18 @@ test("deposit proof attachment is single-write and cannot be changed after revie
   const second = await attach("c2Vjb25k");
   assert.equal(second.status, 409);
   assert.match(second.body.error, /already attached/i);
-  assert.equal(values.get("depositRequests")[0].proof.imageDataUrl, "data:image/jpeg;base64,Zmlyc3Q=");
+  const storedProof = values.get("depositRequests")[0].proof;
+  assert.equal(storedProof.imageDataUrl, null);
+  assert.equal(storedProof.parts, 1);
+  assert.equal(values.get("depositProof:deposit-proof-1:0"), "data:image/jpeg;base64,Zmlyc3Q=");
+  const [rehydrated] = await loadProofImages({ get: async key => values.get(key) }, values.get("depositRequests"));
+  assert.equal(rehydrated.proof.imageDataUrl, "data:image/jpeg;base64,Zmlyc3Q=");
 
   values.get("depositRequests")[0].status = "accepted";
   const afterReview = await attach("dGhpcmQ=");
   assert.equal(afterReview.status, 404);
-  assert.equal(values.get("depositRequests")[0].proof.imageDataUrl, "data:image/jpeg;base64,Zmlyc3Q=");
+  assert.equal(values.get("depositRequests")[0].proof.imageDataUrl, null);
+  assert.equal(values.get("depositProof:deposit-proof-1:0"), "data:image/jpeg;base64,Zmlyc3Q=");
 });
 
 
@@ -1222,4 +1233,245 @@ test("deposit reconciliation endpoint is admin-only and read-only", async () => 
   assert.equal(allowed.body.checkedRequests, 1);
   assert.equal(allowed.body.mismatchCount, 0);
   assert.equal(JSON.stringify([...values.entries()]), before, "audit endpoint must not mutate financial storage");
+});
+
+test("deposit proof images are stored in chunks and pending requests are prioritized", async () => {
+  const values = new Map();
+  const txn = {
+    put: async (key, value) => values.set(key, value),
+    get: async key => values.get(key)
+  };
+  const requests = Array.from({ length: 32 }, (_, index) => ({
+    id: "proof-" + index,
+    status: index === 31 ? "pending" : "accepted",
+    proof: { imageDataUrl: "data:image/jpeg;base64," + String(index).padStart(2, "0").repeat(60000) }
+  }));
+  await saveDepositRequests(txn, requests);
+  const stored = values.get("depositRequests");
+  assert.equal(stored[0].proof.imageDataUrl, null);
+  assert.equal(stored[0].proof.parts, 2);
+  assert.equal(values.has("depositProof:proof-0:0"), true);
+  assert.equal(values.has("depositProof:proof-0:1"), true);
+  const loaded = await loadProofImages({ get: async key => values.get(key) }, stored);
+  assert.equal(loaded[31].proof.imageDataUrl, requests[31].proof.imageDataUrl);
+  assert.equal(loaded[0].proof.imageDataUrl, requests[0].proof.imageDataUrl);
+  assert.equal(loaded[28].proof.imageDataUrl, requests[28].proof.imageDataUrl);
+  assert.equal(loaded[29].proof.imageDataUrl, null);
+  assert.equal(loaded[30].proof.imageDataUrl, null);
+});
+
+test("monthly ledger chunks are ordered and stale chunks are removed on rewrite", async () => {
+  const values = new Map();
+  const txn = {
+    get: async key => values.get(key),
+    put: async (key, value) => values.set(key, value),
+    list: async ({ prefix = "" } = {}) => new Map([...values.entries()].filter(([key]) => String(key).startsWith(prefix))),
+    delete: async key => values.delete(key)
+  };
+  const monthKey = "platformLedgerArchive:2026-12";
+  const large = Array.from({ length: 450 }, (_, index) => ({ id: "entry-" + index, createdAt: 450 - index }));
+  await writeLedgerMonth(txn, monthKey, large);
+  assert.equal(values.get(monthKey).length, 200);
+  assert.equal(values.get(monthKey + ":part-000001").length, 200);
+  assert.equal(values.get(monthKey + ":part-000002").length, 50);
+  assert.deepEqual(await readLedgerMonth(txn, monthKey), large);
+
+  const smaller = large.slice(0, 205);
+  await writeLedgerMonth(txn, monthKey, smaller);
+  assert.equal(values.get(monthKey + ":part-000001").length, 5);
+  assert.equal(values.has(monthKey + ":part-000002"), false);
+  assert.deepEqual(await readLedgerMonth(txn, monthKey), smaller);
+});
+
+
+test("v2 wallet keys are namespaced by store and player without a shared wallet map", async () => {
+  assert.equal(walletRecordV2Key("demoWallets", "1001"), "walletRecord:v2:demoWallets:1001");
+  assert.equal(walletRecordV2Key("wallets", "1001"), "walletRecord:v2:wallets:1001");
+  assert.throws(() => walletRecordV2Key("unknown", "1001"), /Invalid wallet store/);
+  assert.throws(() => walletRecordV2Key("demoWallets", ""), /Invalid wallet player ID/);
+  const records = new Map();
+  const txn = {
+    get: async key => records.get(key),
+    put: async (key, value) => { records.set(key, structuredClone(value)); }
+  };
+  const wallet = { balance: 125.5, withdrawableBalance: 25, transactions: [{ id: "tx-1", amount: 125.5 }] };
+  const key = await putWalletRecord(txn, "demoWallets", "1001", wallet);
+  assert.equal(key, "walletRecord:v2:demoWallets:1001");
+  assert.deepEqual(await getWalletRecord(txn, "demoWallets", "1001"), wallet);
+  assert.equal(await getWalletRecord(txn, "demoWallets", "1002"), null);
+  assert.equal(records.has("demoWallets"), false, "per-player write must not recreate the legacy whole-map key");
+  assert.equal(records.has("wallets"), false, "per-player write must not touch live wallet map");
+});
+
+test("v2 wallet writes reject malformed records before mutating storage", async () => {
+  const records = new Map();
+  const txn = { get: async key => records.get(key), put: async (key, value) => records.set(key, value) };
+  for (const invalid of [null, undefined, [], "bad"]) {
+    await assert.rejects(putWalletRecord(txn, "demoWallets", "1001", invalid), /Invalid wallet record/);
+  }
+  assert.equal(records.size, 0);
+});
+
+
+test("wallet map persistence shadow-writes only changed player records to v2", async () => {
+  const records = new Map();
+  const txn = {
+    get: async key => records.get(key),
+    put: async (key, value) => { records.set(key, structuredClone(value)); },
+    delete: async key => { records.delete(key); }
+  };
+  const wallets = {
+    "1001": { balance: 50, transactions: [{ id: "a", amount: 50 }] },
+    "1002": { balance: 80, transactions: [{ id: "b", amount: 80 }] }
+  };
+  await persistWalletMap(txn, "demoWallets", wallets, ["1001"]);
+  assert.deepEqual(records.get("walletRecord:v2:demoWallets:1001"), wallets["1001"]);
+  assert.equal(records.has("walletRecord:v2:demoWallets:1002"), false, "unchanged players are not copied by a write");
+  assert.deepEqual(records.get("demoWallets"), wallets, "legacy map remains authoritative during shadow phase");
+  assert.equal(records.has("walletRecord:v2:wallets:1001"), false, "demo and live namespaces remain isolated");
+});
+
+test("wallet map persistence mirrors a changed player's latest balance atomically", async () => {
+  const records = new Map();
+  const txn = {
+    get: async key => records.get(key),
+    put: async (key, value) => { records.set(key, structuredClone(value)); },
+    delete: async key => { records.delete(key); }
+  };
+  const first = { "1001": { balance: 40, transactions: [] } };
+  await persistWalletMap(txn, "demoWallets", first, ["1001"]);
+  const second = { "1001": { balance: 15, transactions: [{ id: "spend", amount: 25 }] } };
+  await persistWalletMap(txn, "demoWallets", second, ["1001"]);
+  assert.equal(records.get("walletRecord:v2:demoWallets:1001").balance, 15);
+  assert.equal(records.get("demoWallets")["1001"].balance, 15);
+});
+
+
+test("deposit proof requests label compressed canvas screenshots as JPEG", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /canvas\.toDataURL\("image\/jpeg",0\.76\)/);
+  assert.match(html, /mime:"image\/jpeg",imageBase64/);
+  assert.doesNotMatch(html, /mime:(?:f|file)\.type,imageBase64/);
+});
+
+
+async function makeDepositTestInitData(botToken, userId = "24681012") {
+  const params = new URLSearchParams({
+    auth_date: String(Math.floor(Date.now() / 1000)),
+    user: JSON.stringify({ id: Number(userId), first_name: "Deposit Test" })
+  });
+  const checkString = [...params.entries()]
+    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+    .map(([key, value]) => key + "=" + value)
+    .join("\n");
+  const secretKey = createHmac("sha256", "WebAppData").update(botToken).digest();
+  const hash = createHmac("sha256", secretKey).update(checkString).digest("hex");
+  params.set("hash", hash);
+  return params.toString();
+}
+
+function makeDepositTestEnv(onDurableObjectFetch, overrides = {}) {
+  const durableObject = {
+    fetch: onDurableObjectFetch
+  };
+  return {
+    TELEGRAM_BOT_TOKEN: "isolated-test-token",
+    ADMIN_TELEGRAM_ID: "7838251296",
+    BINGO_ROOM: {
+      idFromName(name) {
+        assert.equal(name, "bingo-pro-demo-room");
+        return { name };
+      },
+      get(id) {
+        assert.equal(id.name, "bingo-pro-demo-room");
+        return durableObject;
+      }
+    },
+    ...overrides
+  };
+}
+
+test("authenticated deposit proof is stored through the demo Durable Object route", async () => {
+  let forwardedRequest;
+  const env = makeDepositTestEnv(async request => {
+    forwardedRequest = request;
+    return new Response(JSON.stringify({ ok: true, request: { id: "deposit-test-1" } }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  });
+  const initData = await makeDepositTestInitData(env.TELEGRAM_BOT_TOKEN);
+  const response = await worker.fetch(new Request("https://zema-test.invalid/deposit-proof", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Telegram-Init-Data": initData
+    },
+    body: JSON.stringify({
+      fullName: "Deposit Test",
+      phone: "+251911123456",
+      paymentMethod: "Telebirr",
+      amount: 50,
+      reference: "TEST-REF-001",
+      mime: "image/jpeg",
+      imageBase64: "/9j/"
+    })
+  }), env);
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.ok, true);
+  assert.equal(result.queued, true);
+  assert.equal(result.requestId, "deposit-test-1");
+  assert.equal(result.proofStoredInAdmin, true);
+  assert.ok(forwardedRequest, "deposit request must reach the Durable Object");
+  assert.equal(new URL(forwardedRequest.url).pathname, "/deposit-request");
+  const forwarded = await forwardedRequest.json();
+  assert.equal(forwarded.method, "DEMO-TELEBIRR");
+  assert.equal(forwarded.amount, 50);
+  assert.equal(forwarded.reference, "TEST-REF-001");
+  assert.equal(forwarded.proofMime, "image/jpeg");
+  assert.equal(forwarded.proofImageBase64, "/9j/");
+});
+
+test("deposit proof rejects a screenshot whose bytes do not match its declared MIME", async () => {
+  let durableObjectCalled = false;
+  const env = makeDepositTestEnv(async () => {
+    durableObjectCalled = true;
+    return new Response(JSON.stringify({ ok: true, request: { id: "unexpected" } }), { status: 200 });
+  });
+  const initData = await makeDepositTestInitData(env.TELEGRAM_BOT_TOKEN);
+  const response = await worker.fetch(new Request("https://zema-test.invalid/deposit-proof", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Telegram-Init-Data": initData
+    },
+    body: JSON.stringify({
+      fullName: "Deposit Test",
+      phone: "+251911123456",
+      paymentMethod: "Telebirr",
+      amount: 50,
+      reference: "TEST-REF-002",
+      mime: "image/jpeg",
+      imageBase64: "aGVsbG8="
+    })
+  }), env);
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /JPG\/PNG\/WEBP/);
+  assert.equal(durableObjectCalled, false, "invalid proof must never be forwarded or stored");
+});
+
+test("deposit proof requires valid Telegram Mini App authentication", async () => {
+  let durableObjectCalled = false;
+  const env = makeDepositTestEnv(async () => {
+    durableObjectCalled = true;
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  });
+  const response = await worker.fetch(new Request("https://zema-test.invalid/deposit-proof", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ amount: 50 })
+  }), env);
+  assert.equal(response.status, 401);
+  assert.equal(durableObjectCalled, false);
 });

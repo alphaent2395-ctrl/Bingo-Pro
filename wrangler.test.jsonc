@@ -1,0 +1,31 @@
+{
+  "name": "zema-storage-test-worker",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "DRAW_INTERVAL_MS": "4000",
+    "DEMO_MODE": "true",
+    "LICENSE_APPROVED": "false",
+    "LIVE_MONEY_ENABLED": "false"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BINGO_ROOM",
+        "class_name": "BingoRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "BingoRoom"
+      ]
+    }
+  ]
+}

@@ -317,3 +317,24 @@ test("Worker blocks non-admin access to pause, resume, and reset routes", async 
     assert.equal(forwarded.length, 0, route + " must be blocked before Durable Object access");
   }
 });
+
+
+test("player wallet history GET endpoint is allowed through the request method guard", () => {
+  const guardStart = worker.indexOf("const getRoutes = [");
+  const guardEnd = worker.indexOf("];", guardStart);
+  assert.ok(guardStart >= 0 && guardEnd > guardStart);
+  const getRoutes = worker.slice(guardStart, guardEnd);
+  assert.ok(getRoutes.includes('"/wallet-history"'));
+  assert.match(worker, /if \(method === "GET" && url\.pathname === "\/wallet-history"\)/);
+});
+
+
+test("account deletion checks the active demo or live wallet store", () => {
+  const start = worker.indexOf('if (url.pathname === "/delete-account")');
+  const end = worker.indexOf('if (url.pathname === "/join")', start);
+  assert.ok(start >= 0 && end > start, "delete-account handler must exist");
+  const route = worker.slice(start, end);
+  assert.ok(route.includes('const walletStoreKey = demoMode ? "demoWallets" : "wallets"'));
+  assert.ok(route.includes("txn.get(walletStoreKey)"));
+  assert.ok(!route.includes('txn.get("wallets")'), "must not ignore demoWallets balance");
+});
