@@ -3054,7 +3054,7 @@ var BingoRoom = class {
         if (decision === "accept" && commissionFields.agentId && commissionFields.commissionAmount > 0) {
           await appendPlatformLedger(txn, { id: `agent-commission-accrued-${req.id}`, requestId: req.id, type: "agent_commission_accrued", playerId: req.playerId, agentId: commissionFields.agentId, amount: commissionFields.commissionAmount, createdAt: reviewedAt });
         }
-        requests[idx] = { ...req, ...commissionFields, status: decision === "accept" ? "accepted" : "rejected", reviewedAt, reviewedBy: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reviewReason: reason };
+        requests[idx] = { ...req, ...commissionFields, status: decision === "accept" ? "accepted" : "rejected", reviewedAt, reviewedBy: userId, reviewerName: userName, reviewerRole: isAdmin ? "admin" : "agent", reviewReason: reason, balanceBefore, balanceAfter, walletUpdated: decision === "accept" };
         const history = await txn.get("agentApprovalHistory") || [];
         const assignmentAtReview = (await txn.get("agentCustomers") || {})[String(req.playerId)] || {};
         const assignedAgentIdAtReview = String(req.reviewAgentId || req.agentId || assignmentAtReview.agentId || "");
