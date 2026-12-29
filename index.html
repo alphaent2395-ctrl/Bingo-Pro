@@ -4618,6 +4618,17 @@ setInterval(updateCountdownDisplay,250);
 setInterval(loadWallet,5000);
 window.addEventListener("focus",()=>{refresh();loadWallet();});
 window.addEventListener("pageshow",()=>{refresh();loadWallet();});
+// The server keeps the round running while this player is offline. Refresh the
+// same persisted round as soon as the browser reports that connectivity returns.
+window.addEventListener("offline",()=>{
+  say("⚠ Internet ተቋርጧል። ጨዋታው በServer ላይ ይቀጥላል፤ Internet ሲመለስ እንደገና እንገናኛለን።");
+});
+window.addEventListener("online",()=>{
+  say("✓ Internet ተመልሷል። ወደ ቀጥታ ዙሩ እንደገና እየተገናኘን ነው...");
+  refresh();
+  loadWallet();
+  loadMyHistory();
+});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh();loadWallet();}});
 
 /* Dark / Light appearance switch */
