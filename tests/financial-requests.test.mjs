@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BingoRoom, saveDepositRequests, loadProofImages, writeLedgerMonth, readLedgerMonth, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, reconcileDepositFinancialRecords, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, calculatePrizePayouts } from "../worker.js";
+import { BingoRoom, walletRecordV2Key, getWalletRecord, putWalletRecord, saveDepositRequests, loadProofImages, writeLedgerMonth, readLedgerMonth, retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, reconcileDepositFinancialRecords, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, calculatePrizePayouts } from "../worker.js";
 
 test("bingo prize pool is split exactly to cents with deterministic remainder handling", () => {
   const result = calculatePrizePayouts(10, [
@@ -1278,4 +1278,33 @@ test("monthly ledger chunks are ordered and stale chunks are removed on rewrite"
   assert.equal(values.get(monthKey + ":part-000001").length, 5);
   assert.equal(values.has(monthKey + ":part-000002"), false);
   assert.deepEqual(await readLedgerMonth(txn, monthKey), smaller);
+});
+
+
+test("v2 wallet keys are namespaced by store and player without a shared wallet map", async () => {
+  assert.equal(walletRecordV2Key("demoWallets", "1001"), "walletRecord:v2:demoWallets:1001");
+  assert.equal(walletRecordV2Key("wallets", "1001"), "walletRecord:v2:wallets:1001");
+  assert.throws(() => walletRecordV2Key("unknown", "1001"), /Invalid wallet store/);
+  assert.throws(() => walletRecordV2Key("demoWallets", ""), /Invalid wallet player ID/);
+  const records = new Map();
+  const txn = {
+    get: async key => records.get(key),
+    put: async (key, value) => { records.set(key, structuredClone(value)); }
+  };
+  const wallet = { balance: 125.5, withdrawableBalance: 25, transactions: [{ id: "tx-1", amount: 125.5 }] };
+  const key = await putWalletRecord(txn, "demoWallets", "1001", wallet);
+  assert.equal(key, "walletRecord:v2:demoWallets:1001");
+  assert.deepEqual(await getWalletRecord(txn, "demoWallets", "1001"), wallet);
+  assert.equal(await getWalletRecord(txn, "demoWallets", "1002"), null);
+  assert.equal(records.has("demoWallets"), false, "per-player write must not recreate the legacy whole-map key");
+  assert.equal(records.has("wallets"), false, "per-player write must not touch live wallet map");
+});
+
+test("v2 wallet writes reject malformed records before mutating storage", async () => {
+  const records = new Map();
+  const txn = { get: async key => records.get(key), put: async (key, value) => records.set(key, value) };
+  for (const invalid of [null, undefined, [], "bad"]) {
+    await assert.rejects(putWalletRecord(txn, "demoWallets", "1001", invalid), /Invalid wallet record/);
+  }
+  assert.equal(records.size, 0);
 });
