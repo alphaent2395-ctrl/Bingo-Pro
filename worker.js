@@ -817,6 +817,30 @@ async function removeLegacyOpeningCredit(txn, wallet, playerId) {
   });
   return true;
 }
+function walletRecordV2Key(storeKey, playerId) {
+  const store = String(storeKey || "");
+  const id = String(playerId || "");
+  if (!["demoWallets", "wallets"].includes(store)) throw new Error("Invalid wallet store.");
+  if (!id || id.length > 128) throw new Error("Invalid wallet player ID.");
+  return "walletRecord:v2:" + store + ":" + id;
+}
+async function getWalletRecord(txn, storeKey, playerId) {
+  const key = walletRecordV2Key(storeKey, playerId);
+  const wallet = await txn.get(key);
+  return wallet == null ? null : wallet;
+}
+async function putWalletRecord(txn, storeKey, playerId, wallet) {
+  if (!wallet || typeof wallet !== "object" || Array.isArray(wallet)) {
+    throw new Error("Invalid wallet record.");
+  }
+  const key = walletRecordV2Key(storeKey, playerId);
+  await txn.put(key, wallet);
+  return key;
+}
+__name(walletRecordV2Key, "walletRecordV2Key");
+__name(getWalletRecord, "getWalletRecord");
+__name(putWalletRecord, "putWalletRecord");
+
 async function persistWalletMap(txn, storeKey, wallets, changedPlayerIds = []) {
   await txn.put(storeKey, wallets);
   const migrationKey = "walletMigration:v1:" + storeKey;
