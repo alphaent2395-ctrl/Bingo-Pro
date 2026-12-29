@@ -1417,21 +1417,31 @@ async function loadWalletMap(storage, legacyKey) {
     // than treating one existing key as proof that migration is complete.
     const legacy = await storage.get(legacyKey) || {};
     let migrationComplete = true;
-    for (const [playerId, wallet] of Object.entries(legacy)) {
+    let migratedThisPass = 0;
+    const migrationBatchSize = 100;
+    for (const [playerId, wallet] of Object.entries(legacy).sort(([a], [b]) => a.localeCompare(b))) {
       if (!playerId || !wallet || typeof wallet !== "object" || Array.isArray(wallet)) {
         migrationComplete = false;
         continue;
       }
-      if (!stored.has(prefix + playerId)) {
-        await storage.put(prefix + playerId, wallet);
+      const key = prefix + playerId;
+      if (stored.has(key)) {
+        // A previously migrated wallet is authoritative: never replace a newer
+        // per-player balance with the stale copy retained in the legacy map.
+        values[playerId] = stored.get(key);
+      } else {
+        values[playerId] = wallet;
+        if (migratedThisPass < migrationBatchSize) {
+          await storage.put(key, wallet);
+          stored.set(key, wallet);
+          migratedThisPass++;
+        }
       }
-      values[playerId] = wallet;
     }
     if (migrationComplete && Object.keys(legacy).length) {
-      const migrated = await storage.list({ prefix });
       const allLegacyWalletsPresent = Object.entries(legacy).every(([playerId, wallet]) =>
         playerId && wallet && typeof wallet === "object" && !Array.isArray(wallet) &&
-        migrated.has(prefix + playerId)
+        stored.has(prefix + playerId)
       );
       if (allLegacyWalletsPresent) await storage.delete(legacyKey);
     }
