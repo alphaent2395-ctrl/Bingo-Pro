@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BingoRoom, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, HISTORY_LIMIT, retainHistory, prepareCardJoin } from "../worker.js";
+import { BingoRoom, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, HISTORY_LIMIT, retainHistory, prepareCardJoin, makeCardGrid } from "../worker.js";
 
 function makeRoom(initialGame, initialAlarm = null, initialRoundCounter = 0) {
   const data = new Map([["game", initialGame], ["roundCounter", initialRoundCounter]]);
@@ -470,4 +470,58 @@ test("state polling draws a due number when the durable object alarm was delayed
   assert.ok(state.currentNumber >= 1 && state.currentNumber <= 75);
   assert.ok(state.nextDrawAt > Date.now());
   assert.equal(mock.getStoredGame().calledNumbers.length, 1);
+});
+
+
+test("concurrent due alarms commit a winning round payout only once", async () => {
+  const grid = makeCardGrid(1);
+  const cardNumbers = grid.flat().filter(value => value !== "FREE");
+  const missingNumber = cardNumbers[0];
+  const calledNumbers = Array.from({ length: 75 }, (_, index) => index + 1)
+    .filter(number => number !== missingNumber);
+  const initialGame = {
+    phase: "playing", nextDrawAt: Date.now() - 1,
+    roundId: "NB-DOUBLE-PAYOUT-1", roundNumber: 9001,
+    startedAt: Date.now() - 60000,
+    cards: { "1": "player-1" },
+    players: { "player-1": { name: "Winner", cards: [1] } },
+    winners: [], winner: null, calledNumbers,
+    currentNumber: calledNumbers.at(-1), prizePool: 40
+  };
+  const data = new Map([
+    ["game", initialGame],
+    ["demoWallets", { "player-1": { balance: 5, totalBingoWinnings: 0, withdrawableBalance: 0, transactions: [] } }],
+    ["platformLedger", []],
+    ["platformLedgerArchiveBackfilled", true],
+    ["winnersHistory", []],
+    ["withdrawalRequests", []]
+  ]);
+  let transactionQueue = Promise.resolve();
+  let alarm = null;
+  const storage = {
+    async get(key) { return data.get(key); },
+    async put(key, value) { data.set(key, value); },
+    async getAlarm() { return alarm; },
+    async setAlarm(value) { alarm = value; },
+    async deleteAlarm() { alarm = null; },
+    async transaction(callback) {
+      const run = transactionQueue.then(() => callback({
+        get: async key => data.get(key),
+        put: async (key, value) => { data.set(key, value); },
+        list: async ({ prefix }) => new Map([...data.entries()].filter(([key]) => key.startsWith(prefix)))
+      }));
+      transactionQueue = run.then(() => undefined, () => undefined);
+      return run;
+    }
+  };
+  const room = new BingoRoom({ storage }, { DEMO_MODE: "true", DRAW_INTERVAL_MS: "4000" });
+  await Promise.all([room.alarm(), room.alarm()]);
+  const wallet = data.get("demoWallets")["player-1"];
+  assert.equal(wallet.balance, 45);
+  assert.equal(wallet.totalBingoWinnings, 40);
+  assert.equal(wallet.withdrawableBalance, 40);
+  assert.equal(wallet.transactions.filter(entry => entry.id === "bingo-prize-NB-DOUBLE-PAYOUT-1-player-1").length, 1);
+  assert.equal(data.get("platformLedger").filter(entry => entry.id === "bingo-prize-NB-DOUBLE-PAYOUT-1").length, 1);
+  assert.equal(data.get("winnersHistory").filter(entry => entry.roundId === "NB-DOUBLE-PAYOUT-1").length, 1);
+  assert.equal(data.get("game").phase, "finished");
 });
