@@ -3468,10 +3468,14 @@ async function sendWithdrawalRequest(prefix,method,buttonId){
 $("submitTelebirrWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("telebirrWithdraw","DEMO-TELEBIRR","submitTelebirrWithdrawal"));
 $("submitCbeBirrWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("cbeBirrWithdraw","DEMO-CBEBIRR","submitCbeBirrWithdrawal"));
 $("submitCbeBankWithdrawal")?.addEventListener("click",()=>sendWithdrawalRequest("cbeBankWithdraw","DEMO-CBE","submitCbeBankWithdrawal"));
+let adminWithdrawalsLoading=false;
 async function loadAdminWithdrawals(){
+  if(adminWithdrawalsLoading)return;
+  adminWithdrawalsLoading=true;
   const panel=$("adminWithdrawalRequests");
   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){
     if(panel)panel.textContent="Admin መለያ አልተረጋገጠም። በትክክለኛው Telegram Admin መለያ ይግቡ።";
+    adminWithdrawalsLoading=false;
     return;
   }
   try{
@@ -3499,6 +3503,7 @@ async function loadAdminWithdrawals(){
       ?"Server Admin ፈቃድ አልተረጋገጠም። Cloudflare Worker → Settings → Variables and Secrets → Production ውስጥ ADMIN_TELEGRAM_ID = 7838251296 መሆኑን ያረጋግጡ።"
       :"ጥያቄዎችን መጫን አልተቻለም፦ "+detail;
   }
+  finally{adminWithdrawalsLoading=false;}
 }
 $("adminWithdrawalRequests")?.addEventListener("click",async e=>{
   const btn=e.target.closest("[data-withdraw-review]");if(!btn)return;
@@ -3509,8 +3514,11 @@ $("adminWithdrawalRequests")?.addEventListener("click",async e=>{
   try{await api("/review-withdrawal",{id:btn.dataset.id,decision,reason});await Promise.all([loadAdminWithdrawals(),loadAdminHistory(),loadAdminPlatformLedger()]);say("✓ የWithdrawal ጥያቄው ተመልሷል።");}
   catch(e){alert("ማስተናገድ አልተቻለም፦ "+e.message);btn.disabled=false;}
 });
+let adminDepositsLoading=false;
 async function loadAdminDeposits(){
-  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){const panel=$("adminDepositRequests");if(panel)panel.textContent="Admin መለያ አልተረጋገጠም። Telegram ID እና Cloudflare ADMIN_TELEGRAM_ID መዛመዳቸውን ያረጋግጡ።";return;}
+  if(adminDepositsLoading)return;
+  adminDepositsLoading=true;
+  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID){const panel=$("adminDepositRequests");if(panel)panel.textContent="Admin መለያ አልተረጋገጠም። Telegram ID እና Cloudflare ADMIN_TELEGRAM_ID መዛመዳቸውን ያረጋግጡ።";adminDepositsLoading=false;return;}
   try{
     const data=await api("/admin-deposits");
     const list=Array.isArray(data.requests)?data.requests:[];
@@ -3519,6 +3527,7 @@ async function loadAdminDeposits(){
     $("adminDepositRequests").innerHTML=list.length?[...list].sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).map(r=>{const status=String(r.status||"pending");const action=status==="pending"?' <div class="notice" style="margin-top:10px;border-color:var(--warning,#d69e36)"><b>⚠ ከማጽደቅ በፊት ያረጋግጡ</b><br>1. በTelebirr/CBE ኦፊሴላዊ መተግበሪያ ወይም መለያ ውስጥ ግብይቱን ይፈልጉ።<br>2. በኦፊሴላዊ የክፍያ መዝገብ ውስጥ የገባውን መጠን፣ ተቀባይ፣ ላኪ እና ቀን ከስክሪንሹቱ ጋር ያመሳክሩ።<br>3. ግብይቱ መግባቱን ካላረጋገጡ Accept አይጫኑ።<br><span class="muted">ስክሪንሹት ብቻ የክፍያ እውነተኛነትን አያረጋግጥም።</span></div><div class="row admin-wallet-actions" style="margin-top:8px"><button data-review="accept" data-id="'+escapeHtml(r.id)+'" data-amount="'+Number(r.amount||0).toFixed(2)+'" data-reference="'+escapeHtml(r.reference||"")+'" class="success">✓ Accept / አጽድቅ · ብር ጨምር</button><button data-review="reject" data-id="'+escapeHtml(r.id)+'" class="danger">Reject</button></div>':"";return '<div class="notice"><b>'+escapeHtml(r.playerName||"Player")+'</b> · ID '+escapeHtml(r.playerId)+'<br>'+escapeHtml(methodLabel(r.method))+' · '+Number(r.amount||0).toFixed(2)+' ብር<br><b>ሁኔታ: '+escapeHtml(statusLabel[status]||status)+'</b><br>የጥያቄ መለያ: '+escapeHtml(r.id||"—")+'<br><b>የግብይት Reference:</b> '+escapeHtml(r.reference||"—")+(r.proof?.imageDataUrl?'<br><b>የክፍያ ማስረጃ</b><br><button type="button" data-proof-src="' + escapeHtml(r.proof.imageDataUrl) + '" aria-label="የክፍያ ማስረጃን በትልቅ ክፈት" style="display:block;padding:0;border:0;background:transparent;max-width:100%;margin:8px 0"><img src="' + escapeHtml(r.proof.imageDataUrl) + '" alt="Deposit proof — ለማስፋት ይጫኑ" loading="lazy" style="display:block;max-width:min(100%,420px);max-height:300px;object-fit:contain;border-radius:12px;border:1px solid var(--border)"><span class="muted">🔍 ፎቶውን በትልቅ ለማየት ይጫኑ</span></button>': '<br><span class="muted">ስክሪንሾት አልተያያዘም።</span>')+'<br><span class="muted">ከ'+escapeHtml(r.proof?.paymentMethod||methodLabel(r.method))+' · '+escapeHtml(r.proof?.payerName||r.playerName||"")+' · '+escapeHtml(r.proof?.payerPhone||"")+'</span><br><span class="muted">'+new Date(r.createdAt||0).toLocaleString()+'</span>'+(r.reviewedBy?'<br><b>የገመገመው:</b> '+escapeHtml(r.reviewerName||r.reviewedBy)+' · '+escapeHtml(r.reviewerRole||"")+(r.reviewedAt?' · '+new Date(r.reviewedAt).toLocaleString():""):'')+(r.reviewReason?'<br><span class="muted">ምክንያት: '+escapeHtml(r.reviewReason)+'</span>':'')+action+'</div>';}).join(""):"የDeposit ጥያቄዎች የሉም።";
     $("adminDepositRequests").classList.toggle("has-many",list.length>3);
   }catch(e){$("adminDepositRequests").textContent="ጥያቄዎችን መጫን አልተቻለም፦ "+e.message;}
+  finally{adminDepositsLoading=false;}
 }
 let depositReviewHistoryRows=[];
 function filteredDepositReviewRows(){
@@ -4632,6 +4641,16 @@ window.addEventListener("load",()=>{try{if(!document.querySelector("#cardGrid .t
 setTimeout(()=>{try{if(!document.querySelector("#cardGrid .tile"))addCards();}catch(cardError){console.error("Card picker retry failed:",cardError);}},500);
 refresh();loadWallet();loadMyHistory();loadPublicHistory();registerReferral();if(String(user?.id||"")===ADMIN_TELEGRAM_ID)loadAdminHistory();void detectAgentAccess();
 setInterval(refresh,2000);
+// Keep Admin Deposit and Withdrawal requests live: poll only for the verified Admin
+// while the app is visible, and never overlap a previous poll cycle.
+let adminFinancialPollBusy=false;
+setInterval(()=>{
+  if(document.visibilityState!=="visible"||String(user?.id||"")!==ADMIN_TELEGRAM_ID||adminFinancialPollBusy)return;
+  adminFinancialPollBusy=true;
+  Promise.all([loadAdminDeposits(),loadAdminWithdrawals()])
+    .catch(error=>console.warn("Admin financial request refresh failed:",error))
+    .finally(()=>{adminFinancialPollBusy=false;});
+},2000);
 // Refresh completed-round and personal history while the app stays open.
 setInterval(()=>{
   // Keep the player wallet and transaction history synchronized after an Admin/Agent deposit decision.
