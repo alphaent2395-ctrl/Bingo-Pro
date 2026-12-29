@@ -3110,7 +3110,7 @@ var BingoRoom = class {
             sourceIndex: 0, sourceCursor: "",
             sourceCountAtStart, copiedCount: 0, duplicateSourceCount: 0,
             verifySourceIndex: 0, verifySourceCursor: "",
-            checkedCount: 0, missingCount: 0, mismatchCount: 0,
+            checkedCount: 0, missingCount: 0, mismatchCount: 0, duplicateEntryCount: 0,
             startedAt: Date.now(), updatedAt: Date.now()
           };
           await txn.put(migrationKey, state);
@@ -3154,9 +3154,11 @@ var BingoRoom = class {
           let checkedCount = Number(state.checkedCount) || 0;
           let missingCount = Number(state.missingCount) || 0;
           let mismatchCount = Number(state.mismatchCount) || 0;
+          let duplicateEntryCount = Number(state.duplicateEntryCount) || 0;
           let batchCount = 0;
           while (batchCount < 50 && sourceIndex < state.sourceKeys.length) {
             const rows = await txn.get(state.sourceKeys[sourceIndex]);
+            if (!sourceCursor) duplicateEntryCount += Math.max(0, (Array.isArray(rows) ? rows.length : 0) - uniqueRows(rows).length);
             const candidates = uniqueRows(rows).filter(([identity]) => identity > sourceCursor);
             if (!candidates.length) { sourceIndex++; sourceCursor = ""; continue; }
             for (const [identity, entry] of candidates) {
@@ -3172,7 +3174,7 @@ var BingoRoom = class {
           const ok = !hasMore && missingCount === 0 && mismatchCount === 0;
           state = {
             ...state, verifySourceIndex: sourceIndex, verifySourceCursor: sourceCursor,
-            checkedCount, missingCount, mismatchCount,
+            checkedCount, missingCount, mismatchCount, duplicateEntryCount,
             status: hasMore ? "verifying" : ok ? "verified" : "needs_review",
             verifiedAt: hasMore ? null : Date.now(), updatedAt: Date.now()
           };
