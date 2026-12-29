@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // worker.js
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-wallet-storage-status", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation", "/admin-deposit-audit-review", "/admin-channel-post", "/admin-channel-post-record"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-wallet-storage-status", "/admin-wallet-migration", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation", "/admin-deposit-audit-review", "/admin-channel-post", "/admin-channel-post-record"]);
 function isAdminOnlyRouteAuthorized(pathname, userId, adminId) {
   const configuredAdminId = String(adminId || "").trim();
   return !ADMIN_ONLY_ROUTES.has(pathname) || (!!configuredAdminId && String(userId) === configuredAdminId);
@@ -814,6 +814,19 @@ async function removeLegacyOpeningCredit(txn, wallet, playerId) {
   });
   return true;
 }
+async function persistWalletMap(txn, storeKey, wallets, changedPlayerIds = []) {
+  await txn.put(storeKey, wallets);
+  const migrationKey = "walletMigration:v1:" + storeKey;
+  const migration = await txn.get(migrationKey);
+  if (!migration || !["running", "copied", "verified"].includes(migration.status)) return;
+  for (const playerId of [...new Set((changedPlayerIds || []).map(id => String(id || "")).filter(Boolean))]) {
+    if (Object.prototype.hasOwnProperty.call(wallets, playerId)) {
+      await txn.put("walletRecord:v1:" + storeKey + ":" + playerId, wallets[playerId]);
+    }
+  }
+}
+__name(persistWalletMap, "persistWalletMap");
+
 async function appendPlatformLedger(txn, item) {
   const ledger = await txn.get("platformLedger") || [];
   const idKey = item.id ? "platformLedgerIndex:id:" + String(item.id) : null;
@@ -2407,7 +2420,7 @@ var BingoRoom = class {
         const wallets = await txn.get(walletStoreKey) || {};
         if (!wallets[userId]) wallets[userId] = { balance: 0, transactions: [] };
         if (demoMode) await removeLegacyOpeningCredit(txn, wallets[userId], userId);
-        await txn.put(walletStoreKey, wallets);
+        await persistWalletMap(txn, walletStoreKey, wallets, [userId]);
         return wallets[userId];
       });
       const requests = await this.state.storage.get("depositRequests") || [];
@@ -2613,10 +2626,10 @@ var BingoRoom = class {
             referrals[userId] = { inviterId, registeredAt: Date.now(), reward: 20 };
             registered[userId].inviterId = inviterId;
             await txn.put("referrals", referrals);
-            await txn.put(walletStoreKey, wallets);
+            await persistWalletMap(txn, walletStoreKey, wallets, [userId, inviterId]);
             rewarded = true;
           }
-        await txn.put(walletStoreKey, wallets);
+        await persistWalletMap(txn, walletStoreKey, wallets, [userId, inviterId]);
         await txn.put("registeredUsers", registered);
         return { ok: true, alreadyRegistered: false, rewarded, signupBonusAwarded, signupBonus: signupBonusAwarded ? 10 : 0 };
       });
@@ -2982,6 +2995,61 @@ var BingoRoom = class {
       const integrity = await verifyWalletAdjustmentAudit(rows);
       return json({ ok: true, integrity, totalEntries: rows.length, checkedAt: Date.now() });
     }
+    if (url.pathname === "/admin-wallet-migration") {
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
+      const storeKey = String(body.store || "demoWallets");
+      if (!["wallets", "demoWallets"].includes(storeKey)) return json({ error: "Invalid wallet store." }, 400);
+      const migrationKey = "walletMigration:v1:" + storeKey;
+      const action = String(body.action || "status");
+      const result = await this.state.storage.transaction(async txn => {
+        let state = await txn.get(migrationKey);
+        if (action === "status") return { ok: true, store: storeKey, state: state || { status: "not_started" } };
+        if (action === "start") {
+          if (state && ["running", "copied", "verified"].includes(state.status)) return { ok: true, store: storeKey, state, resumed: true };
+          const wallets = await txn.get(storeKey) || {};
+          state = {
+            schemaVersion: 1, status: "running", cursor: "",
+            sourceCountAtStart: Object.keys(wallets).length,
+            copiedCount: 0, startedAt: Date.now(), updatedAt: Date.now()
+          };
+          await txn.put(migrationKey, state);
+          return { ok: true, store: storeKey, state, resumed: false };
+        }
+        if (action === "batch") {
+          if (!state || !["running", "copied"].includes(state.status)) return { error: "Migration has not been started." };
+          const wallets = await txn.get(storeKey) || {};
+          const ids = Object.keys(wallets).sort().filter(id => id > String(state.cursor || "")).slice(0, 50);
+          for (const id of ids) await txn.put("walletRecord:v1:" + storeKey + ":" + id, wallets[id]);
+          const nextCursor = ids.length ? ids[ids.length - 1] : String(state.cursor || "");
+          const hasMore = Object.keys(wallets).some(id => id > nextCursor);
+          state = {
+            ...state, cursor: nextCursor,
+            copiedCount: Number(state.copiedCount || 0) + ids.length,
+            status: hasMore ? "running" : "copied",
+            updatedAt: Date.now()
+          };
+          await txn.put(migrationKey, state);
+          return { ok: true, store: storeKey, batchCount: ids.length, hasMore, state };
+        }
+        if (action === "verify") {
+          if (!state || !["copied", "verified"].includes(state.status)) return { error: "Complete all copy batches before verification." };
+          const wallets = await txn.get(storeKey) || {};
+          let checkedCount = 0, missingCount = 0, mismatchCount = 0;
+          for (const [id, wallet] of Object.entries(wallets)) {
+            const mirrored = await txn.get("walletRecord:v1:" + storeKey + ":" + id);
+            checkedCount++;
+            if (mirrored === undefined) missingCount++;
+            else if (JSON.stringify(mirrored) !== JSON.stringify(wallet)) mismatchCount++;
+          }
+          const ok = missingCount === 0 && mismatchCount === 0 && checkedCount === Object.keys(wallets).length;
+          state = { ...state, status: ok ? "verified" : "needs_review", verifiedAt: Date.now(), checkedCount, missingCount, mismatchCount, updatedAt: Date.now() };
+          await txn.put(migrationKey, state);
+          return { ok, store: storeKey, state, readCutover: false };
+        }
+        return { error: "Unknown migration action." };
+      });
+      return json(result, result.error ? 409 : 200);
+    }
     if (url.pathname === "/admin-wallet-storage-status" && method === "GET") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const stores = [];
@@ -3131,7 +3199,7 @@ var BingoRoom = class {
           createdAt: now
         }, ...(wallet.transactions || [])].slice(0, 1000);
         wallets[targetId] = wallet;
-        await txn.put(walletStoreKey, wallets);
+        await persistWalletMap(txn, walletStoreKey, wallets, [targetId]);
         const ledgerEntry = {
           id: operationId,
           type: action === "add" ? "admin_wallet_credit" : "admin_wallet_debit",
@@ -3201,7 +3269,7 @@ var BingoRoom = class {
             reviewedAt, createdAt: reviewedAt, mode: demoMode ? "simulated" : "live"
           }, ...(wallet.transactions || [])].slice(0, 1000);
           wallets[req.playerId] = wallet;
-          await txn.put(walletStoreKey, wallets);
+          await persistWalletMap(txn, walletStoreKey, wallets, [req.playerId]);
           await appendPlatformLedger(txn, {
             id: "deposit-accepted-" + req.id, type: "deposit_accepted",
             mode: demoMode ? "simulated" : "live", playerId: req.playerId,
@@ -3287,7 +3355,7 @@ var BingoRoom = class {
         wallets[userId] = wallet;
         const assignments = await txn.get("agentCustomers") || {};
         const request = { id, playerId: userId, playerName: userName, method: methodName, amount, account, accountName, withdrawableDeducted: true, balanceAfterRequest: wallet.balance, agentId: assignments[userId]?.agentId || null, status: "pending", createdAt: Date.now() };
-        await txn.put(walletStoreKey, wallets);
+        await persistWalletMap(txn, walletStoreKey, wallets, [userId]);
         await txn.put("withdrawalRequests", retainFinancialRequests([request, ...requests]));
         await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_pending", mode: demoMode ? "simulated" : "live", playerId: userId, requestId: id, amount, method: methodName, createdAt: Date.now() });
         return { ok: true, request, balance: wallet.balance };
@@ -3342,7 +3410,7 @@ var BingoRoom = class {
             : [{ id: req.id, type: demoMode ? "withdraw" : "withdrawal_approved", amount: req.amount, note: demoMode ? "Withdrawal በDemo ተፈቅዷል፤ እውነተኛ ብር አይከፈልም።" : "Withdrawal ጸድቋል፤ የእጅ ክፍያ እስኪፈጸም ይጠብቁ።", reviewedBy: userId, reviewedAt, createdAt: req.createdAt || reviewedAt }, ...(wallet.transactions || [])].slice(0, 1000);
         }
         wallets[req.playerId] = wallet;
-        await txn.put(walletStoreKey, wallets);
+        await persistWalletMap(txn, walletStoreKey, wallets, [req.playerId]);
         if (decision === "reject") {
           await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_refunded", mode: demoMode ? "simulated" : "live", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, method: req.method, reviewedBy: userId, createdAt: reviewedAt });
         } else {
@@ -3523,7 +3591,7 @@ var BingoRoom = class {
           ? wallet.transactions.map(t => t.id === req.id ? { ...t, type: "withdraw", paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal ሂደት ተጠናቋል።" } : t).slice(0, 1000)
           : [{ id: req.id, type: "withdraw", amount: req.amount, paidBy: userId, paidByName: userName, paidAt, note: "Withdrawal ሂደት ተጠናቋል።", createdAt: paidAt }, ...(wallet.transactions || [])].slice(0, 100);
         wallets[req.playerId] = wallet;
-        await txn.put(walletStoreKey, wallets);
+        await persistWalletMap(txn, walletStoreKey, wallets, [req.playerId]);
         await txn.put("withdrawalRequests", requests);
         await appendPlatformLedger(txn, { id: crypto.randomUUID(), type: "withdrawal_accepted", mode: demoMode ? "simulated" : "live", playerId: req.playerId, requestId: req.id, amount: req.amount, pendingDelta: -req.amount, pendingAlreadyReleased: true, method: req.method, reviewedBy: req.reviewedBy || null, paidBy: userId, paidByName: userName, createdAt: paidAt });
         await appendAdminActivityInTransaction(txn, {
@@ -3606,10 +3674,10 @@ var BingoRoom = class {
             createdAt: Date.now()
           });
           if (!demoMode) {
-            await txn.put("wallets", wallets);
+            await persistWalletMap(txn, "wallets", wallets, [userId]);
           } else {
             wallets[userId] = wallet;
-            await txn.put("demoWallets", wallets);
+            await persistWalletMap(txn, "demoWallets", wallets, [userId]);
           }
         }
         g.players[userId] = { name: userName, cards: Object.keys(g.cards).filter(k => g.cards[k] === userId).map(Number) };
@@ -3674,10 +3742,10 @@ var BingoRoom = class {
             createdAt: Date.now()
           });
           if (!demoMode) {
-            await txn.put("wallets", wallets);
+            await persistWalletMap(txn, "wallets", wallets, [userId]);
           } else {
             wallets[userId] = wallet;
-            await txn.put("demoWallets", wallets);
+            await persistWalletMap(txn, "demoWallets", wallets, [userId]);
           }
         }
         const remaining = Object.keys(g.cards).filter((k) => g.cards[k] === userId).map(Number);
@@ -3966,7 +4034,7 @@ var BingoRoom = class {
           nextDrawAt: null,
           restartAt: Date.now() + 5e3
         };
-        await txn.put(demoMode ? "demoWallets" : "wallets", wallets);
+        await persistWalletMap(txn, demoMode ? "demoWallets" : "wallets", wallets, Object.keys(payout.payoutsByPlayer || {}));
         await txn.put("winnersHistory", combined);
         await txn.put("game", finishedGame);
         return finishedGame;
