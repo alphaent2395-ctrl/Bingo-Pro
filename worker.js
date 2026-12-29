@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // worker.js
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation", "/admin-channel-post", "/admin-channel-post-record"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation", "/admin-deposit-audit-review", "/admin-channel-post", "/admin-channel-post-record"]);
 function isAdminOnlyRouteAuthorized(pathname, userId, adminId) {
   const configuredAdminId = String(adminId || "").trim();
   return !ADMIN_ONLY_ROUTES.has(pathname) || (!!configuredAdminId && String(userId) === configuredAdminId);
@@ -1225,6 +1225,7 @@ var worker_default = {
       "/admin-withdrawal-reconciliation",
       "/admin-withdrawal-audit-review",
       "/admin-deposit-reconciliation",
+      "/admin-deposit-audit-review",
       "/admin-channel-post",
       "/admin-platform-ledger",
       "/admin-ledger-close",
@@ -2919,7 +2920,46 @@ var BingoRoom = class {
       const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
       const ledger = mergePlatformLedgerEntries(archivedLedger, recentLedger);
       const audit = reconcileDepositFinancialRecords(requests, wallets, ledger);
-      return json({ ok: true, ...audit, ledgerEntriesChecked: ledger.length, requestCount: requests.length, checkedAt: Date.now(), readOnly: true, demoMode: Boolean(demoMode), note: "Read-only comparison of internal simulated records. Wallet history may be capped; older missing wallet transactions are reported separately. This does not verify bank payment." });
+      const recentReviews = await this.state.storage.get("depositAuditReviews") || [];
+      const reviewArchiveMap = await this.state.storage.list({ prefix: "depositAuditReviewArchive:" });
+      const archivedReviews = [...reviewArchiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+      const reviewMap = new Map();
+      for (const review of [...archivedReviews, ...recentReviews]) {
+        const key = String(review?.id || [review?.requestId, review?.issue, review?.reviewedAt].join(":"));
+        if (!reviewMap.has(key)) reviewMap.set(key, review);
+      }
+      const auditReviews = [...reviewMap.values()].sort((a,b)=>Number(b.reviewedAt||0)-Number(a.reviewedAt||0));
+      return json({ ok: true, ...audit, ledgerEntriesChecked: ledger.length, requestCount: requests.length, auditReviews: auditReviews.slice(0,300), auditReviewsTotal: auditReviews.length, checkedAt: Date.now(), readOnly: true, demoMode: Boolean(demoMode), note: "Read-only comparison of internal simulated records. Wallet history may be capped; older missing wallet transactions are reported separately. This does not verify bank payment." });
+    }
+    if (url.pathname === "/admin-deposit-audit-review") {
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
+      const requestId = String(body.requestId || "").trim().slice(0, 240);
+      const issue = String(body.issue || "").trim().slice(0, 100);
+      const note = String(body.note || "").trim().slice(0, 500);
+      const resolution = String(body.resolution || "investigating").trim();
+      const allowedIssues = new Set(["duplicate_deposit_request_id","deposit_wallet_missing","deposit_wallet_player_mismatch","missing_deposit_wallet_transaction","duplicate_deposit_wallet_transaction","deposit_wallet_transaction_type_mismatch","deposit_wallet_transaction_amount_mismatch","deposit_wallet_balance_delta_mismatch","deposit_wallet_reference_mismatch","missing_deposit_ledger_event","duplicate_deposit_ledger_event","deposit_ledger_amount_mismatch","deposit_ledger_player_mismatch","deposit_ledger_reference_mismatch","deposit_ledger_method_mismatch","deposit_ledger_balance_delta_mismatch","unexpected_deposit_wallet_transaction","unexpected_deposit_ledger_event","orphan_deposit_ledger_event"]);
+      if (!requestId || !allowedIssues.has(issue) || !["investigating","resolved_no_change"].includes(resolution) || note.length < 5) return json({ error: "Request ID፣ Audit Issue፣ የመፍትሄ ሁኔታ እና ቢያንስ 5 ፊደል ማብራሪያ ያስገቡ።" }, 400);
+      const result = await this.state.storage.transaction(async txn => {
+        const requests = await txn.get("depositRequests") || [];
+        const linkedRequest = requests.find(item => String(item?.id || "") === requestId);
+        if (!linkedRequest && issue !== "orphan_deposit_ledger_event") return { error: "Deposit request not found." };
+        const reviews = await txn.get("depositAuditReviews") || [];
+        const record = { id: crypto.randomUUID(), requestId, playerId: String(linkedRequest?.playerId || body.playerId || ""), issue, note, resolution, reviewedBy: userId, reviewedByName: userName, reviewedAt: Date.now(), mode: "simulated", status: "reviewed" };
+        reviews.unshift(record);
+        const overflow = reviews.slice(1000);
+        if (overflow.length) {
+          const month = new Date(record.reviewedAt).toISOString().slice(0,7);
+          const archiveKey = "depositAuditReviewArchive:" + month;
+          const archived = await txn.get(archiveKey) || [];
+          const ids = new Set(archived.map(item => String(item?.id || "")));
+          for (const item of overflow) if (!ids.has(String(item?.id || ""))) archived.push(item);
+          await txn.put(archiveKey, archived);
+        }
+        await txn.put("depositAuditReviews", reviews.slice(0,1000));
+        await appendAdminActivityInTransaction(txn, { adminId: userId, adminName: userName, action: "deposit_audit_reviewed", requestId, auditIssue: issue, resolution, reason: note, reviewerRole: "admin", mode: "simulated" });
+        return { ok: true, record };
+      });
+      return json(result, result.error ? 409 : 200);
     }
     if (url.pathname === "/admin-wallet-audit-integrity") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
