@@ -580,6 +580,37 @@ test("state polling draws a due number when the durable object alarm was delayed
 });
 
 
+test("state polling starts the next clean round when a finished-round restart alarm was delayed", async () => {
+  const restartAt = Date.now() - 1;
+  const mock = makeRoom({
+    phase: "finished",
+    roundId: "NB-STATE-RESTART-1",
+    roundNumber: 103,
+    cards: { "7": "player-1" },
+    players: { "player-1": { name: "Player One", cards: [7] } },
+    winners: [{ playerId: "player-1", cardId: 7, prize: 5 }],
+    calledNumbers: [7, 19, 44],
+    currentNumber: 44,
+    restartAt,
+    historyRecorded: true
+  }, restartAt);
+
+  const response = await mock.room.fetch(new Request("https://bingo.test/state", {
+    headers: { "X-Verified-Telegram-Id": "player-1" }
+  }));
+  const state = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(state.phase, "waiting");
+  assert.equal(state.roundNumber, 104);
+  assert.equal(state.roundId, "NB-000104");
+  assert.deepEqual(state.calledNumbers, []);
+  assert.deepEqual(state.winners, []);
+  assert.deepEqual(state.myCards, []);
+  assert.equal(mock.getStoredGame().phase, "waiting");
+  assert.equal(mock.getStoredGame().roundNumber, 104);
+});
+
 test("concurrent due alarms commit a winning round payout only once", async () => {
   const grid = makeCardGrid(1);
   const cardNumbers = grid.flat().filter(value => value !== "FREE");
