@@ -1073,12 +1073,18 @@ test("deposit proof attachment is single-write and cannot be changed after revie
   const second = await attach("c2Vjb25k");
   assert.equal(second.status, 409);
   assert.match(second.body.error, /already attached/i);
-  assert.equal(values.get("depositRequests")[0].proof.imageDataUrl, "data:image/jpeg;base64,Zmlyc3Q=");
+  const storedProof = values.get("depositRequests")[0].proof;
+  assert.equal(storedProof.imageDataUrl, null);
+  assert.equal(storedProof.parts, 1);
+  assert.equal(values.get("depositProof:deposit-proof-1:0"), "data:image/jpeg;base64,Zmlyc3Q=");
+  const [rehydrated] = await loadProofImages({ get: async key => values.get(key) }, values.get("depositRequests"));
+  assert.equal(rehydrated.proof.imageDataUrl, "data:image/jpeg;base64,Zmlyc3Q=");
 
   values.get("depositRequests")[0].status = "accepted";
   const afterReview = await attach("dGhpcmQ=");
   assert.equal(afterReview.status, 404);
-  assert.equal(values.get("depositRequests")[0].proof.imageDataUrl, "data:image/jpeg;base64,Zmlyc3Q=");
+  assert.equal(values.get("depositRequests")[0].proof.imageDataUrl, null);
+  assert.equal(values.get("depositProof:deposit-proof-1:0"), "data:image/jpeg;base64,Zmlyc3Q=");
 });
 
 
