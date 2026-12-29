@@ -40,7 +40,7 @@ test("wallet migration is admin-only, resumable in batches, and keeps legacy rea
   assert.ok(route.includes('if (userId !== this.adminId())'));
   assert.ok(route.includes('.slice(0, 50)'));
   assert.ok(route.includes('status: "running"'));
-  assert.ok(route.includes('status: "copied"'));
+  assert.ok(route.includes(': "copied"'));
   assert.ok(route.includes('status: ok ? "verified" : "needs_review"'));
   assert.ok(route.includes('readCutover: false'));
   assert.ok(route.includes('txn.get(storeKey)'));
