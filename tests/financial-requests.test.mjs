@@ -1358,6 +1358,8 @@ test("Admin Deposit and Withdrawal request panels auto-refresh every two seconds
   assert.match(html, /if\(adminWithdrawalsLoading\)return;/);
   assert.match(html, /finally\{adminDepositsLoading=false;\}/);
   assert.match(html, /finally\{adminWithdrawalsLoading=false;\}/);
+  assert.match(html, /adminDepositsLoading=false;return;/);
+  assert.match(html, /adminWithdrawalsLoading=false;\s*return;/);
 });
 
 test("deposit proof requests label compressed canvas screenshots as JPEG", async () => {
