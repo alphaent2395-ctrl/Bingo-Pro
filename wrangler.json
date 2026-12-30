@@ -25,5 +25,21 @@
         "BingoRoom"
       ]
     }
-  ]
+  ],
+  "previews": {
+    "vars": {
+      "ADMIN_TELEGRAM_ID": "7838251296",
+      "TELEGRAM_CHANNEL_ID": "@ZemaOfficial23",
+      "DEMO_MODE": "true",
+      "DRAW_INTERVAL_MS": "4000"
+    },
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "BINGO_ROOM",
+          "class_name": "BingoRoom"
+        }
+      ]
+    }
+  }
 }
