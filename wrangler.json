@@ -10,6 +10,21 @@
     "DEMO_MODE": "true",
     "ADMIN_TELEGRAM_ID": "7838251296"
   },
+  "previews": {
+    "vars": {
+      "DRAW_INTERVAL_MS": "4000",
+      "DEMO_MODE": "true",
+      "ADMIN_TELEGRAM_ID": "7838251296"
+    },
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "BINGO_ROOM",
+          "class_name": "BingoRoom"
+        }
+      ]
+    }
+  },
   "durable_objects": {
     "bindings": [
       {
