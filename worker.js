@@ -3856,10 +3856,10 @@ var BingoRoom = class {
       const amount = Math.round(Number(body.amount) * 100) / 100;
       const account = String(body.account || "").trim().slice(0, 32);
       const accountName = String(body.accountName || "").trim().slice(0, 80);
-      const demoMethods = new Set(["DEMO-TELEBIRR", "DEMO-CBEBIRR", "DEMO-CBE", "Points"]);
+      const demoMethods = new Set(["DEMO-TELEBIRR", "DEMO-CBEBIRR", "DEMO-CBE", "TELEBIRR", "CBEBIRR", "CBE", "Points"]);
       const phoneAccount = /^\+?[0-9][0-9\s-]{7,19}$/;
       const bankAccount = /^[0-9]{8,24}$/;
-      const validAccount = methodName === "DEMO-CBE"
+      const validAccount = ["DEMO-CBE", "CBE"].includes(methodName)
         ? bankAccount.test(account.replace(/\s/g, ""))
         : phoneAccount.test(account);
       if (!demoMethods.has(methodName) || !isValidWithdrawalAmount(amount) || accountName.length < 2 || !validAccount) {
