@@ -2120,7 +2120,7 @@ let speechEnabled = false;
 let lastAnnouncedNumber = null;
 let lastAnnouncedCallCount = null;
 let myHistory = {winners:[],games:[]};
-const MAX_CARDS = 8;
+const MAX_CARDS = 6;
 const letters = ["B","I","N","G","O"];
 function say(msg){$("message").textContent=msg;const status=$("cardSelectionStatus");if(status){status.textContent=msg;status.hidden=false;}}
 function escapeHtml(value){
@@ -2502,7 +2502,7 @@ async function removeCard(id){
 async function choose(id){
   if(!["waiting","countdown"].includes(game.phase))return say(game.phase==="paused"?"ጨዋታው በAdmin ቆሟል፤ ካርድ መምረጥ አይቻልም።":game.phase==="finished"?"ዙሩ ተጠናቋል፤ Admin አዲስ ዙር እስኪጀምር ይጠብቁ።":"ጨዋታው ተጀምሯል፤ በሚቀጥለው ዙር ካርድ ይምረጡ።");
   if(selected.includes(id)||pendingSelected.has(id))return say("ይህን ካርድ አስቀድመው መርጠዋል።");
-  if(selected.length+pendingSelected.size>=MAX_CARDS)return say("ከፍተኛው 8 ካርዶች ብቻ ነው።");
+  if(selected.length+pendingSelected.size>=MAX_CARDS)return say("ከቦነስ ጋር ጠቅላላ 6 ካርቴላ ብቻ ይፈቀዳል።");
   // Paint immediately on tap; do not wait for the network round trip.
   pendingSelected.add(id);
   paintCards();
@@ -2522,7 +2522,7 @@ async function choose(id){
     await loadWallet();
     pendingSelected.delete(id);
     paintCards();
-    say("✓ ካርድ #"+id+" ተመዝግቧል። 10 የጨዋታ ክሬዲት ተቀንሷል። ቀሪ ሂሳብ: "+Number(joined.balance||0).toFixed(2));
+    say("✓ ካርድ #"+id+" ተመዝግቧል። 10 የጨዋታ ክሬዲት ተቀንሷል።"+(joined.bonusCardId?" 1 ካርቴላ #"+joined.bonusCardId+" በነፃ ተጨምሯል።":"")+" ቀሪ ሂሳብ: "+Number(joined.balance||0).toFixed(2));
   }catch(e){
     pendingSelected.delete(id);
     paintCards();
