@@ -673,7 +673,7 @@ test("scheduled free game is skipped when the immediately preceding normal round
   }, null, 300);
   mock.setStorageValue("scheduledFreeGameKeys", []);
   await mock.room.enqueueDueFreeGames(now);
-  assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 0);
+  assert.equal((mock.getStorageValue("scheduledFreeGameQueue") || []).length, 0);
   assert.ok((mock.getStorageValue("scheduledFreeGameKeys") || []).length > 0);
 
   const nextRound = mock.getStoredGame();
