@@ -4,7 +4,7 @@ var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
 // worker.js
-var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-wallet-storage-status", "/admin-wallet-migration", "/admin-ledger-migration", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation", "/admin-deposit-audit-review", "/admin-channel-post", "/admin-channel-post-record"]);
+var ADMIN_ONLY_ROUTES = new Set(["/reset", "/pause", "/resume", "/admin-history", "/admin-deposits", "/admin-bans", "/admin-wallet", "/admin-platform-ledger", "/admin-wallet-opening-preview", "/admin-ledger-close", "/admin-ledger-closes", "/admin-ban", "/admin-withdrawals", "/admin-agents", "/admin-agent", "/admin-agent-history", "/admin-agent-report", "/admin-agent-assign", "/admin-agent-transfer-all", "/admin-agent-commission-rate", "/admin-agent-commission-payout", "/admin-agent-commission-evidence", "/confirm-withdrawal-paid", "/admin-activity", "/admin-players", "/admin-analytics", "/admin-wallet-audit", "/admin-wallet-audit-integrity", "/admin-wallet-storage-status", "/admin-wallet-migration", "/admin-ledger-migration", "/admin-withdrawal-reconciliation", "/admin-withdrawal-audit-review", "/admin-withdrawal-audit-snapshot", "/admin-deposit-reconciliation", "/admin-deposit-audit-review", "/admin-channel-post", "/admin-channel-post-record"]);
 function isAdminOnlyRouteAuthorized(pathname, userId, adminId) {
   const configuredAdminId = String(adminId || "").trim();
   return !ADMIN_ONLY_ROUTES.has(pathname) || (!!configuredAdminId && String(userId) === configuredAdminId);
@@ -1398,6 +1398,7 @@ var worker_default = {
       "/admin-deposit-audit-review",
       "/admin-channel-post",
       "/admin-platform-ledger",
+      "/admin-wallet-opening-preview",
       "/admin-ledger-close",
       "/admin-ledger-closes",
       "/review-deposit",
@@ -3203,6 +3204,53 @@ var BingoRoom = class {
         totalEntries, lifetimeEntryCount: lifetimeEntries.length, latestLedgerEntryAt,
         ledgerStatus: lifetimeEntries.length ? "recorded" : "empty",
         truncated, archiveRangeLoaded: entries !== ledger
+      });
+    }
+    if (url.pathname === "/admin-wallet-opening-preview") {
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
+      const walletStoreKey = demoMode ? "demoWallets" : "wallets";
+      const legacyWalletStoreKey = demoMode ? "wallets" : "demoWallets";
+      const activeWallets = await this.state.storage.get(walletStoreKey) || {};
+      const legacyWallets = await this.state.storage.get(legacyWalletStoreKey) || {};
+      const recentLedger = await this.state.storage.get("platformLedger") || [];
+      const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
+      const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+      const lifetimeLedger = mergePlatformLedgerEntries(archivedLedger, recentLedger);
+      const ledgerByPlayer = aggregatePlayerWalletLedger(lifetimeLedger);
+      const ids = new Set([...Object.keys(activeWallets), ...Object.keys(legacyWallets), ...ledgerByPlayer.keys()]);
+      const rows = [];
+      let totalBalance = 0, candidateOpeningTotal = 0, existingCount = 0, invalidCount = 0;
+      let negativeBalanceCount = 0, overlapMismatchCount = 0, negativeOpeningCount = 0;
+      for (const playerId of ids) {
+        const hasActive = Object.prototype.hasOwnProperty.call(activeWallets, playerId);
+        const hasLegacy = Object.prototype.hasOwnProperty.call(legacyWallets, playerId);
+        const wallet = hasActive ? activeWallets[playerId] : legacyWallets[playerId];
+        const balance = Number(wallet?.balance);
+        const ledger = ledgerByPlayer.get(String(playerId)) || { credits: 0, debits: 0, entries: 0 };
+        const ledgerNet = Math.round((Number(ledger.credits || 0) - Number(ledger.debits || 0)) * 100) / 100;
+        const hasOpening = Number.isFinite(Number(wallet?.ledgerOpeningBalance));
+        const opening = hasOpening ? Math.round(Number(wallet.ledgerOpeningBalance) * 100) / 100 : null;
+        const candidate = Number.isFinite(balance) ? Math.round((balance - ledgerNet) * 100) / 100 : null;
+        let status = "ready";
+        if (!wallet || !Number.isFinite(balance)) { status = "invalid_wallet"; invalidCount++; }
+        else if (balance < -0.01) { status = "negative_wallet"; negativeBalanceCount++; }
+        else if (hasOpening) { status = "already_recorded"; existingCount++; }
+        else if (hasActive && hasLegacy && Number.isFinite(Number(legacyWallets[playerId]?.balance)) && Math.abs(balance - Number(legacyWallets[playerId].balance)) > 0.01) { status = "overlapping_wallet_mismatch"; overlapMismatchCount++; }
+        else if (candidate < -0.01) { status = "negative_opening_balance"; negativeOpeningCount++; }
+        if (Number.isFinite(balance)) totalBalance += balance;
+        if (candidate !== null && !hasOpening) candidateOpeningTotal += candidate;
+        rows.push({ playerId: String(playerId), balance: Number.isFinite(balance) ? Math.round(balance * 100) / 100 : null, ledgerNet, openingBalance: opening, candidateOpeningBalance: candidate, ledgerEntryCount: Number(ledger.entries || 0), status, store: hasActive ? walletStoreKey : legacyWalletStoreKey });
+      }
+      rows.sort((a,b)=>a.status.localeCompare(b.status)||a.playerId.localeCompare(b.playerId,undefined,{numeric:true}));
+      const blockers = invalidCount + negativeBalanceCount + overlapMismatchCount + negativeOpeningCount;
+      return json({
+        ok: true, readOnly: true, mode: "simulated", checkedAt: Date.now(),
+        walletCount: rows.length, totalBalance: Math.round(totalBalance * 100) / 100,
+        candidateOpeningTotal: Math.round(candidateOpeningTotal * 100) / 100,
+        existingCount, invalidCount, negativeBalanceCount, overlapMismatchCount, negativeOpeningCount,
+        readyCount: rows.filter(row => row.status === "ready").length,
+        blockerCount: blockers, rows,
+        note: "Preview only. No wallet values or opening balances were changed. Review every candidate before any baseline is recorded."
       });
     }
     if (url.pathname === "/admin-deposit-reconciliation") {
