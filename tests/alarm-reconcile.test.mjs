@@ -582,3 +582,21 @@ test("scheduled free games queue in order and reuse the immediately preceding no
   assert.deepEqual(second.cards, first.cards);
   assert.equal((mock.getStorageValue("scheduledFreeGameQueue") || []).length, 0);
 });
+
+
+test("waiting and paused rounds retain an alarm while free games are queued", async () => {
+  for (const phase of ["waiting", "paused"]) {
+    const mock = makeRoom({
+      phase, roundId: "NB-QUEUE-WAIT", roundNumber: 9,
+      cards: {}, players: {}, winners: []
+    });
+    mock.setStorageValue("scheduledFreeGameQueue", [{
+      key: "queued-slot", dateKey: "2026-12-31", slot: "morning",
+      ethiopianTime: "3:00", scheduledAt: Date.now() - 1000, prizeAmount: 2000
+    }]);
+    await mock.room.alarm();
+    assert.ok(mock.getAlarm() > Date.now(), phase + " phase must keep queue wake-up");
+    assert.equal(mock.getStoredGame().phase, phase);
+    assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 1);
+  }
+});
