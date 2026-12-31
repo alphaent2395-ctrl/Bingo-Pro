@@ -1128,6 +1128,67 @@ function auditPlatformLedgerIntegrity(...collections) {
 }
 __name(auditPlatformLedgerIntegrity, "auditPlatformLedgerIntegrity");
 
+function auditDuplicateWalletTransactions(wallets = {}) {
+  const byId = new Map();
+  const byRequest = new Map();
+  const duplicateIds = [];
+  const conflictingIds = [];
+  const duplicateRequests = [];
+  const examples = [];
+  let checkedTransactions = 0;
+  const requestTypes = new Set(["deposit","deposit_accepted","withdrawal","withdrawal_pending","withdrawal_refunded","bingo_prize","bingo_prize_paid"]);
+  for (const [playerId, wallet] of Object.entries(wallets || {})) {
+    for (const tx of Array.isArray(wallet?.transactions) ? wallet.transactions : []) {
+      if (!tx || typeof tx !== "object") continue;
+      checkedTransactions++;
+      const id = tx.id == null ? "" : String(tx.id);
+      const fingerprint = JSON.stringify({
+        playerId: String(playerId), type: tx.type || null,
+        amount: tx.amount ?? null, requestId: tx.requestId ?? null,
+        reference: tx.reference ?? tx.referenceId ?? null,
+        createdAt: Number(tx.createdAt) || 0
+      });
+      if (id) {
+        if (!byId.has(id)) byId.set(id, { fingerprint, playerId });
+        else {
+          const prior = byId.get(id);
+          const target = prior.fingerprint === fingerprint ? duplicateIds : conflictingIds;
+          if (!target.includes(id)) target.push(id);
+          if (examples.length < 20) examples.push({
+            kind: prior.fingerprint === fingerprint ? "duplicate_transaction_id" : "conflicting_transaction_id",
+            id, playerId: String(playerId)
+          });
+        }
+      }
+      const requestKey = tx.requestId ?? tx.request_id ?? tx.referenceId;
+      if (requestTypes.has(String(tx.type || "")) && requestKey != null && String(requestKey).trim()) {
+        const key = [String(playerId), String(tx.type), String(requestKey)].join("|");
+        if (!byRequest.has(key)) byRequest.set(key, { id, playerId: String(playerId), type: String(tx.type), requestId: String(requestKey) });
+        else {
+          const prior = byRequest.get(key);
+          const duplicateKey = key;
+          if (!duplicateRequests.some(item => item.key === duplicateKey)) {
+            duplicateRequests.push({ key: duplicateKey, playerId: String(playerId), type: String(tx.type), requestId: String(requestKey), transactionIds: [prior.id, id].filter(Boolean) });
+          }
+          if (examples.length < 20) examples.push({ kind: "duplicate_request_transaction", playerId: String(playerId), type: String(tx.type), requestId: String(requestKey) });
+        }
+      }
+    }
+  }
+  return {
+    checkedTransactions,
+    duplicateIdCount: duplicateIds.length,
+    conflictingIdCount: conflictingIds.length,
+    duplicateRequestCount: duplicateRequests.length,
+    duplicateIds: duplicateIds.slice(0, 20),
+    conflictingIds: conflictingIds.slice(0, 20),
+    duplicateRequests: duplicateRequests.slice(0, 20),
+    examples,
+    note: "Read-only wallet transaction scan. Identical archive/recent ledger overlap is not counted here; inspect duplicate request records before taking action."
+  };
+}
+__name(auditDuplicateWalletTransactions, "auditDuplicateWalletTransactions");
+
 function summarizePlatformLedger(ledger) {
   const totals = (Array.isArray(ledger) ? ledger : []).reduce((sum, item) => {
     const amount = Number(item.amount) || 0;
@@ -3162,6 +3223,7 @@ var BingoRoom = class {
       const ledgerCredits = Number(totals.walletLedgerCredits) || 0;
       const ledgerDebits = Number(totals.walletLedgerDebits) || 0;
       const ledgerNet = Math.round((ledgerCredits - ledgerDebits) * 100) / 100;
+      const duplicateWalletTransactions = auditDuplicateWalletTransactions({ ...legacyWallets, ...activeWallets });
       const ledgerByPlayer = aggregatePlayerWalletLedger(lifetimeEntries);
       const reconciliationIds = new Set([...playerIds, ...ledgerByPlayer.keys()]);
       const playerAudit = reconcilePlayerWalletLedger(reconciliationIds, activeWallets, legacyWallets, ledgerByPlayer);
@@ -3200,7 +3262,7 @@ var BingoRoom = class {
         note: "Read-only comparison. Opening balances and historical ledger entries before tracking may create a residual; this is not proof of a discrepancy."
       };
       return json({
-        ok: true, totals, walletAudit: { ...walletAudit, ledgerIntegrity }, entries: entries.slice(0, 20000),
+        ok: true, totals, walletAudit: { ...walletAudit, ledgerIntegrity, duplicateWalletTransactions }, entries: entries.slice(0, 20000),
         totalEntries, lifetimeEntryCount: lifetimeEntries.length, latestLedgerEntryAt,
         ledgerStatus: lifetimeEntries.length ? "recorded" : "empty",
         truncated, archiveRangeLoaded: entries !== ledger
@@ -4541,7 +4603,7 @@ var BingoRoom = class {
   }
 };
 
-export { ETHIOPIAN_FREE_GAME_SLOTS, getEthiopianFreeGameSlots, getRoundPrizePool, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, pickAvailableBonusCard, calculateCardRemovalRefund, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reconcileBingoPrizeRecords, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { ETHIOPIAN_FREE_GAME_SLOTS, getEthiopianFreeGameSlots, getRoundPrizePool, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, pickAvailableBonusCard, calculateCardRemovalRefund, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, auditDuplicateWalletTransactions, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reconcileBingoPrizeRecords, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
