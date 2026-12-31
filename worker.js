@@ -995,6 +995,72 @@ function aggregatePlayerWalletLedger(entries = []) {
 }
 __name(aggregatePlayerWalletLedger, "aggregatePlayerWalletLedger");
 
+function reconcileBingoPrizeRecords(gamesHistory = [], winnersHistory = [], platformLedger = [], wallets = {}) {
+  const games = Array.isArray(gamesHistory) ? gamesHistory : [];
+  const winners = Array.isArray(winnersHistory) ? winnersHistory : [];
+  const ledger = (Array.isArray(platformLedger) ? platformLedger : []).filter(item => item?.type === "bingo_prize_paid");
+  const roundIds = new Set([
+    ...games.map(game => String(game?.roundId || game?.id || "")),
+    ...winners.map(win => String(win?.roundId || "")),
+    ...ledger.map(item => String(item?.roundId || item?.requestId || ""))
+  ].filter(Boolean));
+  const rows = [];
+  for (const roundId of roundIds) {
+    const roundWinners = winners.filter(win => String(win?.roundId || "") === roundId);
+    const roundLedger = ledger.filter(item => String(item?.roundId || item?.requestId || "") === roundId);
+    const historyTotal = Math.round(roundWinners.reduce((sum, win) => sum + (Number(win?.prize) || 0), 0) * 100) / 100;
+    const ledgerTotal = Math.round(roundLedger.reduce((sum, item) => sum + (Number(item?.amount) || 0), 0) * 100) / 100;
+    const expectedByPlayer = new Map();
+    for (const win of roundWinners) {
+      const playerId = String(win?.playerId || "");
+      if (!playerId) continue;
+      expectedByPlayer.set(playerId, Math.round(((expectedByPlayer.get(playerId) || 0) + (Number(win?.prize) || 0)) * 100) / 100);
+    }
+    const actualByPlayer = new Map();
+    for (const item of roundLedger) {
+      for (const win of Array.isArray(item.winners) ? item.winners : []) {
+        const playerId = String(win?.playerId || "");
+        if (!playerId) continue;
+        actualByPlayer.set(playerId, Math.round(((actualByPlayer.get(playerId) || 0) + (Number(win?.prize) || 0)) * 100) / 100);
+      }
+    }
+    const playerIds = new Set([...expectedByPlayer.keys(), ...actualByPlayer.keys()]);
+    const walletMismatches = [];
+    for (const playerId of playerIds) {
+      const expected = expectedByPlayer.get(playerId) || 0;
+      const ledgerPlayerAmount = actualByPlayer.get(playerId) || 0;
+      const wallet = wallets?.[playerId];
+      const txId = `bingo-prize-${roundId}-${playerId}`;
+      const txs = (Array.isArray(wallet?.transactions) ? wallet.transactions : []).filter(tx =>
+        String(tx?.id || "") === txId && tx.type === "bingo_prize"
+      );
+      const walletAmount = Math.round(txs.reduce((sum, tx) => sum + (Number(tx?.amount) || 0), 0) * 100) / 100;
+      if (Math.abs(expected - ledgerPlayerAmount) > 0.01 || Math.abs(expected - walletAmount) > 0.01 || txs.length !== 1) {
+        walletMismatches.push({
+          playerId, expected, ledger: ledgerPlayerAmount, wallet: walletAmount,
+          walletTransactionCount: txs.length
+        });
+      }
+    }
+    const status = roundLedger.length === 0 || Math.abs(historyTotal - ledgerTotal) > 0.01 || walletMismatches.length
+      ? "mismatch" : "matched";
+    rows.push({
+      roundId, roundType: games.find(game => String(game?.roundId || game?.id || "") === roundId)?.roundType || null,
+      historyTotal, ledgerTotal, walletMismatches, status
+    });
+  }
+  rows.sort((a, b) => String(b.roundId).localeCompare(String(a.roundId), undefined, { numeric: true }));
+  return {
+    checkedRounds: rows.length,
+    matchedRounds: rows.filter(row => row.status === "matched").length,
+    mismatchCount: rows.filter(row => row.status !== "matched").length,
+    historyTotal: Math.round(rows.reduce((sum, row) => sum + row.historyTotal, 0) * 100) / 100,
+    ledgerTotal: Math.round(rows.reduce((sum, row) => sum + row.ledgerTotal, 0) * 100) / 100,
+    rows
+  };
+}
+__name(reconcileBingoPrizeRecords, "reconcileBingoPrizeRecords");
+
 function reconcilePlayerWalletLedger(playerIds, activeWallets = {}, legacyWallets = {}, ledgerByPlayer = new Map()) {
   const reconciliation = [];
   let reviewCount = 0;
@@ -2562,10 +2628,20 @@ var BingoRoom = class {
     if (bannedPlayers[userId] && userId !== this.adminId()) return json({ error: "የBINGO PRO መለያዎ በAdmin ታግዷል።" }, 403);
     if (method === "GET" && url.pathname === "/admin-history") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
+      const [winnersHistory, gamesHistory, recentLedger, archiveMap, wallets] = await Promise.all([
+        this.history(),
+        this.gamesHistory(),
+        this.state.storage.get("platformLedger"),
+        this.state.storage.list({ prefix: "platformLedgerArchive:" }),
+        this.state.storage.get(demoMode ? "demoWallets" : "wallets")
+      ]);
+      const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+      const allLedger = mergePlatformLedgerEntries(archivedLedger, recentLedger || []);
       return json({
         ok: true,
-        winnersHistory: await this.history(),
-        gamesHistory: await this.gamesHistory()
+        winnersHistory,
+        gamesHistory,
+        prizeReconciliation: reconcileBingoPrizeRecords(gamesHistory, winnersHistory, allLedger, wallets || {})
       });
     }
     if (method === "GET" && url.pathname === "/public-history") {
@@ -4416,7 +4492,7 @@ var BingoRoom = class {
   }
 };
 
-export { ETHIOPIAN_FREE_GAME_SLOTS, getEthiopianFreeGameSlots, getRoundPrizePool, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, pickAvailableBonusCard, calculateCardRemovalRefund, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { ETHIOPIAN_FREE_GAME_SLOTS, getEthiopianFreeGameSlots, getRoundPrizePool, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, pickAvailableBonusCard, calculateCardRemovalRefund, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reconcileBingoPrizeRecords, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
