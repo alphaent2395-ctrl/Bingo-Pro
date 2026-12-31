@@ -1693,15 +1693,17 @@ var BingoRoom = class {
       const startGraceMs = 60 * 1000;
       // A scheduled free game is valid only at its own time. If a normal/free
       // round is still running when the slot passes, mark that slot skipped.
-      const canStartNow = current?.phase === "finished";
+      const canStartNow = current?.phase === "finished" &&
+        current?.roundType !== "scheduled_free" &&
+        Object.keys(current?.cards || {}).length > 0;
       const eligibleSlots = dueSlots
         .filter(slot => now - slot.scheduledAt <= startGraceMs)
         .sort((a, b) => a.scheduledAt - b.scheduledAt);
       const currentSlot = eligibleSlots.length ? eligibleSlots[eligibleSlots.length - 1] : null;
-      const queue = pending.filter(item =>
+      const queue = canStartNow ? pending.filter(item =>
         Number.isFinite(Number(item.scheduledAt)) &&
         now - Number(item.scheduledAt) <= startGraceMs
-      );
+      ) : [];
       for (const slot of dueSlots) {
         const key = slot.dateKey + ":" + slot.key;
         if (seen.has(key)) continue;
@@ -1721,14 +1723,17 @@ var BingoRoom = class {
   }
   async startQueuedFreeGameInTransaction(txn, sourceGame, now = Date.now()) {
     const pending = await txn.get("scheduledFreeGameQueue") || [];
-    const queue = pending.filter(item =>
+    const validSource = sourceGame?.phase === "finished" &&
+      sourceGame?.roundType !== "scheduled_free" &&
+      Object.keys(sourceGame?.cards || {}).length > 0;
+    const queue = validSource ? pending.filter(item =>
       Number.isFinite(Number(item.scheduledAt)) &&
       now - Number(item.scheduledAt) <= 60 * 1000
-    );
+    ) : [];
     if (queue.length !== pending.length) await txn.put("scheduledFreeGameQueue", queue);
     if (!queue.length) return null;
     let snapshot = await txn.get("freeGameSourceSnapshot");
-    if (!snapshot && sourceGame?.roundType !== "scheduled_free") {
+    if (!snapshot) {
       snapshot = {
         sourceRoundId: sourceGame?.roundId || null,
         sourceRoundNumber: sourceGame?.roundNumber || null,
@@ -1736,7 +1741,10 @@ var BingoRoom = class {
         players: JSON.parse(JSON.stringify(sourceGame?.players || {}))
       };
     }
-    if (!snapshot || !Object.keys(snapshot.cards || {}).length) return null;
+    if (!Object.keys(snapshot.cards || {}).length) {
+      await txn.put("scheduledFreeGameQueue", []);
+      return null;
+    }
     const slot = queue.shift();
     const next = this.newGame(await this.nextRoundNumber(txn));
     next.roundType = "scheduled_free";
