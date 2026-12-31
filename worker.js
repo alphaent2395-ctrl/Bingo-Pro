@@ -1118,6 +1118,14 @@ function retainFinancialRequests(requests, limit = 300) {
 }
 __name(retainFinancialRequests, "retainFinancialRequests");
 
+function getRoundPrizePool(game) {
+  if (game?.roundType === "scheduled_free") {
+    const fixedPrize = Number(game.freePrizeAmount);
+    return Number.isFinite(fixedPrize) && fixedPrize > 0 ? fixedPrize : 0;
+  }
+  const pool = Number(game?.prizePool);
+  return Number.isFinite(pool) && pool > 0 ? pool : 0;
+}
 function calculatePrizePayouts(prizePool, winners) {
   const uniqueWinners = [];
   const seenCards = new Set();
@@ -4253,7 +4261,7 @@ var BingoRoom = class {
       g.winners = [...existingWinners, ...newlyWon];
       g.winner = g.winners[0] || null;
       // Calculate card-level shares in cents, then commit wallet, game and history atomically.
-      const payout = calculatePrizePayouts(g.prizePool, newlyWon);
+      const payout = calculatePrizePayouts(getRoundPrizePool(g), newlyWon);
       const committed = await this.state.storage.transaction(async txn => {
         const currentGame = await txn.get("game");
         if (!currentGame || currentGame.phase !== "playing" ||
@@ -4348,7 +4356,7 @@ var BingoRoom = class {
   }
 };
 
-export { ETHIOPIAN_FREE_GAME_SLOTS, getEthiopianFreeGameSlots, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, pickAvailableBonusCard, calculateCardRemovalRefund, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { ETHIOPIAN_FREE_GAME_SLOTS, getEthiopianFreeGameSlots, getRoundPrizePool, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, pickAvailableBonusCard, calculateCardRemovalRefund, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
