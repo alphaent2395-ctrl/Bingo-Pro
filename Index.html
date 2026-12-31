@@ -2271,10 +2271,18 @@ function playBingoSound(){
     osc.start(now);osc.stop(now+0.24);
   }catch(e){console.warn("BINGO sound unavailable",e);}
 }
+const calledNumberSpeechQueue=[];
+let calledNumberSpeechBusy=false;
+function speakNextCalledNumber(){
+  if(calledNumberSpeechBusy||!calledNumberSpeechQueue.length||!speechEnabled||!("speechSynthesis" in window))return;
+  const utterance=calledNumberSpeechQueue.shift();
+  calledNumberSpeechBusy=true;
+  utterance.onend=utterance.onerror=()=>{calledNumberSpeechBusy=false;speakNextCalledNumber();};
+  window.speechSynthesis.speak(utterance);
+}
 function announceCalledNumber(number){
   const value=Number(number);
   if(!Number.isInteger(value)||value<1||value>75)return;
-  // The short tone is attempted for every call; speech is enabled only after a user gesture.
   playBingoSound();
   if(!speechEnabled||!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined")return;
   const letterAmharic={B:"ቢ",I:"አይ",N:"ኤን",G:"ጂ",O:"ኦ"}[letters[Math.floor((value-1)/15)]];
@@ -2283,8 +2291,8 @@ function announceCalledNumber(number){
   const voices=window.speechSynthesis.getVoices?.()||[];
   const amharicVoice=voices.find(voice=>/^am([_-]|$)/i.test(voice.lang));
   if(amharicVoice)utterance.voice=amharicVoice;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
+  calledNumberSpeechQueue.push(utterance);
+  speakNextCalledNumber();
 }
 function announceWinners(winners){
   if(!winners.length)return;
