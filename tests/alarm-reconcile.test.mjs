@@ -213,7 +213,7 @@ test("finished round records history once and automatically starts a clean next 
     restartAt: Date.now() - 1,
     startedAt: 1000,
     cards: { "12": "player-1" },
-    players: { "player-1": { name: "One", cards: [12] } },
+    players: { "player-1": { name: "One", cards: [] } },
     winners: [{ playerId: "player-1", name: "One", cardId: 12, prize: 80 }],
     winner: { playerId: "player-1", name: "One", cardId: 12, prize: 80 },
     calledNumbers: [7, 19, 42],
@@ -240,6 +240,7 @@ test("finished round records history once and automatically starts a clean next 
   assert.equal(history[0].roundId, "NB-000103");
   assert.equal(history[0].calledCount, 3);
   assert.equal(history[0].winners[0].playerId, "player-1");
+  assert.equal(history[0].players[0].cards, 1, "history card count must come from the authoritative round card map");
 });
 
 test("finished round keeps its scheduled restart when the alarm arrives early", async () => {
