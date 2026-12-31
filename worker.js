@@ -1745,7 +1745,10 @@ var BingoRoom = class {
       await txn.put("scheduledFreeGameQueue", []);
       return null;
     }
-    const slot = queue.shift();
+    // If multiple valid slots are found together, only the latest slot may run.
+    // Older slots must never be replayed as a backlog.
+    const slot = queue[queue.length - 1];
+    queue.length = 0;
     const next = this.newGame(await this.nextRoundNumber(txn));
     next.roundType = "scheduled_free";
     next.scheduledSlot = slot.slot;
