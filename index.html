@@ -3537,6 +3537,10 @@ async function loadAdminPlatformLedger(){
     $("auditResidual").textContent=Number(audit.openingOrLegacyDifference||0).toFixed(2);
     $("auditCheckedAt").textContent=audit.checkedAt?new Date(audit.checkedAt).toLocaleString():"—";
     const auditFlags=[];
+    const duplicateAudit=audit.duplicateWalletTransactions||{};
+    if(Number(duplicateAudit.duplicateIdCount||0)>0)auditFlags.push("ተደጋጋሚ Wallet Transaction ID አለ");
+    if(Number(duplicateAudit.conflictingIdCount||0)>0)auditFlags.push("ተመሳሳይ Wallet Transaction ID ላይ የይዘት ግጭት አለ");
+    if(Number(duplicateAudit.duplicateRequestCount||0)>0)auditFlags.push("ተመሳሳይ Deposit/Withdrawal ጥያቄ በWallet ውስጥ ተደግሟል");
     if(Number(audit.negativeBalanceCount||0)>0)auditFlags.push("ከዜሮ በታች Wallet አለ");
     if(Number(audit.invalidBalanceCount||0)>0)auditFlags.push("የተሳሳተ የWallet መረጃ አለ");
     if(Number(integrity.missingIdCount||0)>0)auditFlags.push("ID የሌላቸው Wallet ግብይቶች አሉ");
