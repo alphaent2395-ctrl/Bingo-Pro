@@ -1620,6 +1620,8 @@ var BingoRoom = class {
   }
   async reconcileAlarm() {
     const reconcile = async () => {
+      const now = Date.now();
+      await this.enqueueDueFreeGames(now);
       const g = await this.game();
       let alarmAt = null;
       if (g.phase === "countdown" && Number.isFinite(Number(g.countdownEndsAt))) {
@@ -1630,8 +1632,15 @@ var BingoRoom = class {
         const dueAt = Number(g.nextDrawAt);
         alarmAt = Number.isFinite(dueAt) && dueAt > 0
           ? dueAt
-          : Date.now() + this.interval();
+          : now + this.interval();
       }
+      const queue = await this.state.storage.get("scheduledFreeGameQueue") || [];
+      const scheduleCandidates = [
+        ...getEthiopianFreeGameSlots(now),
+        ...getEthiopianFreeGameSlots(now + 24 * 60 * 60 * 1000)
+      ].map(slot => slot.scheduledAt).filter(at => at > now);
+      const nextSlotAt = queue.length ? now + 3e4 : (scheduleCandidates.length ? Math.min(...scheduleCandidates) : null);
+      if (nextSlotAt != null) alarmAt = alarmAt == null ? nextSlotAt : Math.min(alarmAt, nextSlotAt);
       if (alarmAt == null) await this.state.storage.deleteAlarm();
       else await this.state.storage.setAlarm(alarmAt);
     };
@@ -1665,6 +1674,60 @@ var BingoRoom = class {
       roundId: "NB-" + String(roundNumber).padStart(6, "0"),
       createdAt: Date.now()
     };
+  }
+  async enqueueDueFreeGames(now = Date.now()) {
+    const dueSlots = getEthiopianFreeGameSlots(now).filter(slot => slot.scheduledAt <= now);
+    if (!dueSlots.length) return;
+    await this.state.storage.transaction(async txn => {
+      const queue = await txn.get("scheduledFreeGameQueue") || [];
+      const seen = new Set(await txn.get("scheduledFreeGameKeys") || []);
+      for (const slot of dueSlots) {
+        const key = slot.dateKey + ":" + slot.key;
+        if (seen.has(key)) continue;
+        queue.push({
+          key, dateKey: slot.dateKey, slot: slot.key,
+          ethiopianTime: slot.ethiopianTime,
+          scheduledAt: slot.scheduledAt,
+          prizeAmount: slot.prizeAmount
+        });
+        seen.add(key);
+      }
+      queue.sort((a, b) => a.scheduledAt - b.scheduledAt);
+      await txn.put("scheduledFreeGameQueue", queue);
+      await txn.put("scheduledFreeGameKeys", [...seen].slice(-500));
+    });
+  }
+  async startQueuedFreeGameInTransaction(txn, sourceGame, now = Date.now()) {
+    const queue = await txn.get("scheduledFreeGameQueue") || [];
+    if (!queue.length) return null;
+    let snapshot = await txn.get("freeGameSourceSnapshot");
+    if (!snapshot && sourceGame?.roundType !== "scheduled_free") {
+      snapshot = {
+        sourceRoundId: sourceGame?.roundId || null,
+        sourceRoundNumber: sourceGame?.roundNumber || null,
+        cards: { ...(sourceGame?.cards || {}) },
+        players: JSON.parse(JSON.stringify(sourceGame?.players || {}))
+      };
+    }
+    if (!snapshot || !Object.keys(snapshot.cards || {}).length) return null;
+    const slot = queue.shift();
+    const next = this.newGame(await this.nextRoundNumber(txn));
+    next.roundType = "scheduled_free";
+    next.scheduledSlot = slot.slot;
+    next.scheduledDate = slot.dateKey;
+    next.scheduledAt = slot.scheduledAt;
+    next.freePrizeAmount = slot.prizeAmount;
+    next.prizePool = slot.prizeAmount;
+    next.sourceRoundId = snapshot.sourceRoundId;
+    next.sourceRoundNumber = snapshot.sourceRoundNumber;
+    next.cards = { ...snapshot.cards };
+    next.players = JSON.parse(JSON.stringify(snapshot.players || {}));
+    next.phase = "countdown";
+    next.countdownEndsAt = now + 3e4;
+    await txn.put("scheduledFreeGameQueue", queue);
+    await txn.put("freeGameSourceSnapshot", snapshot);
+    await txn.put("game", next);
+    return next;
   }
   async nextRoundNumber(txn) {
     const next = (Number(await txn.get("roundCounter")) || 0) + 1;
@@ -3834,6 +3897,7 @@ var BingoRoom = class {
       return json({ ...result, message: result.error ? undefined : "BINGO PRO account data deleted." }, result.error ? 409 : 200);
     }
     if (url.pathname === "/join") {
+      if (g.roundType === "scheduled_free") return json({ error: "Free-game cards are already registered for this round." }, 409);
       const result = await this.state.storage.transaction(async (txn) => {
         const g = await this.gameInTransaction(txn);
         const currentOwned = Object.keys(g.cards).filter(card => g.cards[card] === userId).map(Number);
@@ -4042,6 +4106,7 @@ var BingoRoom = class {
   }
 
   async alarm() {
+    await this.enqueueDueFreeGames();
     // alarm() runs independently from fetch(), so define the wallet mode in this scope too.
     const liveMoneyAuthorized = String(this.env.DEMO_MODE ?? "true").toLowerCase() === "false" &&
       String(this.env.LICENSE_APPROVED ?? "").toLowerCase() === "true" &&
@@ -4068,7 +4133,11 @@ var BingoRoom = class {
               playerId, name: p.name || "Player", cards: (p.cards || []).length
             })),
             calledCount: (current.calledNumbers || []).length,
-            winners: Array.isArray(current.winners) ? current.winners : (current.winner ? [current.winner] : [])
+            winners: Array.isArray(current.winners) ? current.winners : (current.winner ? [current.winner] : []),
+            roundType: current.roundType || "normal",
+            scheduledSlot: current.scheduledSlot || null,
+            freePrizeAmount: current.freePrizeAmount || 0,
+            sourceRoundId: current.sourceRoundId || null
           };
           await txn.put("gamesHistory", retainHistory([record, ...games]));
           current.historyRecorded = true;
@@ -4078,12 +4147,17 @@ var BingoRoom = class {
           await txn.put("game", current);
           return { restartAt: current.restartAt };
         }
+        const freeGame = await this.startQueuedFreeGameInTransaction(txn, current, now);
+        if (freeGame) return { next: true, freeGame: true };
+        if (current.roundType === "scheduled_free") {
+          await txn.delete("freeGameSourceSnapshot");
+        }
         const next = this.newGame(await this.nextRoundNumber(txn));
         await txn.put("game", next);
         return { next: true };
       });
       if (transition === "stale") return;
-      if (transition.restartAt) {
+      if (transition.restartAt || transition.next) {
         await this.reconcileAlarm();
       }
       return;
