@@ -21,7 +21,7 @@ test("Full House: every non-FREE cell called", () => assert.equal(evaluateWin(gr
 test("Configured line mode accepts a second line", () => assert.equal(evaluateWin(grid, called([[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,1],[1,2],[1,3],[1,4]]), "line"), "Single Line"));
 
 
-import { prepareCardJoin, calculatePrizePayouts } from "../worker.js";
+import { prepareCardJoin } from "../worker.js";
 
 test("join rejects missing, invalid, and out-of-range card IDs", () => {
   for (const ids of [[], [0], [1001], [1.5], ["not-a-card"]]) {
