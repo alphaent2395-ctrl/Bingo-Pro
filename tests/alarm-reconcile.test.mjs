@@ -600,3 +600,26 @@ test("waiting and paused rounds retain an alarm while free games are queued", as
     assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 1);
   }
 });
+
+
+test("Ethiopian free-game slots map to 09:00, 14:00 and 20:00 Addis time", () => {
+  // 2026-12-31 00:00 in Addis Ababa is 2026-12-30 21:00 UTC.
+  const localMidnight = Date.UTC(2026, 11, 30, 21, 0, 0);
+  const slots = getEthiopianFreeGameSlots(localMidnight);
+  assert.deepEqual(slots.map(slot => slot.key), ["morning", "day", "evening"]);
+  assert.deepEqual(slots.map(slot => slot.dateKey), ["2026-12-31", "2026-12-31", "2026-12-31"]);
+  assert.deepEqual(slots.map(slot => slot.scheduledAt), [
+    Date.UTC(2026, 11, 31, 6, 0, 0),
+    Date.UTC(2026, 11, 31, 11, 0, 0),
+    Date.UTC(2026, 11, 31, 17, 0, 0)
+  ]);
+  assert.deepEqual(slots.map(slot => slot.prizeAmount), [2000, 3000, 2000]);
+});
+
+test("Ethiopian free-game slot dates roll over at Addis midnight", () => {
+  const beforeMidnight = getEthiopianFreeGameSlots(Date.UTC(2026, 11, 31, 20, 59, 59));
+  const atMidnight = getEthiopianFreeGameSlots(Date.UTC(2026, 11, 31, 21, 0, 0));
+  assert.equal(beforeMidnight[0].dateKey, "2026-12-31");
+  assert.equal(atMidnight[0].dateKey, "2027-01-01");
+  assert.equal(atMidnight[0].scheduledAt, Date.UTC(2027, 0, 1, 6, 0, 0));
+});
