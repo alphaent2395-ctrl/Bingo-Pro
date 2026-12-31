@@ -3680,9 +3680,9 @@ $("exportPlatformLedgerCsv")?.addEventListener("click",async()=>{
   const end=to?new Date(to+"T23:59:59.999").getTime():Infinity;
   if(from&&to&&start>end){say("የቀን ክልሉ ትክክል አይደለም።");return;}
   const entries=(window.adminLedgerEntries||[]).filter(e=>Number(e.createdAt||0)>=start&&Number(e.createdAt||0)<=end);
-  const headers=["Date","Mode","Type","Amount ETB (ብር)","Gross ብር","Service Fee ብር","Prize Contribution ብር","Player ID","Admin ID","Method","Request ID","Round ID","Referred Player ID","Transaction ID","Reviewed By ID","Paid By ID","Paid By Name"];
-  const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
-  const rows=entries.map(e=>[new Date(e.createdAt||0).toISOString(),e.mode||"legacy",e.type,e.amount??"",e.grossAmount??"",e.serviceFee??"",e.prizeContribution??"",e.playerId??"",e.adminId??"",e.method??"",e.requestId??"",e.roundId??"",e.referredPlayerId??"",e.id??"",e.reviewedBy??"",e.paidBy??"",e.paidByName??""]);
+  const headers=["Date","Mode","Type","Amount ETB (ብር)","Gross ብር","Service Fee ብር","Prize Contribution ብር","Player ID","Admin ID","Method","Request ID","Round ID","Referred Player ID","Transaction ID","Reviewed By ID","Paid By ID","Paid By Name","Card IDs","Is Free","Note"];
+  const cell=v=>{let value=String(v??"");if(/^[=+@\\-\\t\\r]/.test(value))value="'"+value;return '"'+value.replace(/"/g,'""')+'"';};
+  const rows=entries.map(e=>[new Date(e.createdAt||0).toISOString(),e.mode||"legacy",e.type,e.amount??"",e.grossAmount??"",e.serviceFee??"",e.prizeContribution??"",e.playerId??"",e.adminId??"",e.method??"",e.requestId??"",e.roundId??"",e.referredPlayerId??"",e.id??"",e.reviewedBy??"",e.paidBy??"",e.paidByName??"",Array.isArray(e.cards)?e.cards.join("|"):"",e.isFree===true?"YES":e.isFree===false?"NO":"",e.note??""]);
   const csv="\uFEFF"+[headers,...rows].map(row=>row.map(cell).join(",")).join("\r\n");
   const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
   const url=URL.createObjectURL(blob);
