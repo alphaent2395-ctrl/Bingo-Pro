@@ -1737,6 +1737,21 @@ body.proof-viewer-open{overflow:hidden}.admin-proof-viewer{display:none;position
 .zema-home-logo{display:block;width:min(100%,560px);height:auto;max-height:190px;object-fit:contain}
 .zema-profile-brand{padding:10px!important}
 @media(max-width:480px){.zema-logo-image{width:min(190px,48vw);max-height:48px}.zema-home-logo{max-height:150px}}
+
+/* Home announcement bell */
+.home-announcement-trigger{position:absolute;z-index:8;top:10px;right:12px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;border:1px solid #5276a8;background:linear-gradient(145deg,#193b68,#0a1b35);color:#fff;font-size:22px;box-shadow:0 5px 14px #0005}
+.home-announcement-trigger:focus-visible,.home-announcement-close:focus-visible{outline:3px solid #ffdf8a;outline-offset:3px}
+.announcement-overlay{position:fixed;inset:0;z-index:2147482500;background:#020817d9;display:flex;align-items:center;justify-content:center;padding:16px}
+.announcement-overlay[hidden]{display:none!important}
+.announcement-dialog{position:relative;width:min(100%,520px);max-height:min(86vh,760px);overflow:auto;border:1px solid #5478a8;border-radius:22px;padding:22px 18px 18px;background:linear-gradient(160deg,#122d52,#07152b 72%);color:#f4f6fb;box-shadow:0 24px 70px #000b}
+.announcement-dialog h2{margin:0 42px 14px 0;text-align:left;color:#ffdf8a;font-size:20px}
+.announcement-dialog p{margin:9px 0;line-height:1.65;font-size:14px}
+.announcement-dialog .announcement-section{margin-top:13px;padding:11px 12px;border:1px solid #36577f;border-radius:14px;background:#071a32}
+.announcement-dialog .announcement-section strong{color:#ffdf8a}
+.announcement-dialog .announcement-follow{display:inline-block;margin-top:12px;color:#9fd1ff;font-weight:800;text-decoration:underline}
+.home-announcement-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border:1px solid #58759c;border-radius:50%;background:#203b60;color:#fff;font-size:22px}
+@media(max-width:480px){.announcement-overlay{padding:10px}.announcement-dialog{padding:20px 14px 16px;max-height:88vh}.announcement-dialog p{font-size:13px}}
+
 </style>
 </head>
 <body>
@@ -1771,6 +1786,22 @@ body.proof-viewer-open{overflow:hidden}.admin-proof-viewer{display:none;position
 </section>
 <section class="panel tab-page" id="homePage">
 <div class="home-zema-brand" aria-label="Zema Online Bingo"><img class="zema-home-logo" src="./assets/zema-online-bingo-logo.svg" alt="ZEMA ONLINE BINGO"></div>
+
+<button id="homeAnnouncementBell" class="home-announcement-trigger" type="button" aria-label="ማሳወቂያ ክፈት" aria-haspopup="dialog" aria-controls="homeAnnouncementDialog">🔔</button>
+<div id="homeAnnouncementDialog" class="announcement-overlay" hidden>
+  <section class="announcement-dialog" role="dialog" aria-modal="true" aria-labelledby="homeAnnouncementTitle">
+    <button id="homeAnnouncementClose" class="home-announcement-close" type="button" aria-label="ዝጋ">×</button>
+    <h2 id="homeAnnouncementTitle">🎉 ZEMA ONLINE BINGO</h2>
+    <p>📢 ውድ የZEMA ቤተሰቦች፣ ታላቁን የBINGO ጨዋታ በደስታ እንጠብቅ!</p>
+    <div class="announcement-section"><strong>🕑 የጨዋታ ሰዓት</strong><p>ከየቀኑ ጠዋት 2:00 እስከ ከሰዓት 4:00 (የኢትዮጵያ ሰዓት)።</p></div>
+    <div class="announcement-section"><strong>🎁 የአባልነት ቦነስ</strong><p>አዲስ ለሚመዘገብ ተጠቃሚ፦ 10 ብር።</p><p>ጓደኛዎን በመጋበዝ፦ ለጋባዥና ለተጋባዥ የታቀደ የሪፈራል ሽልማት 20 ብር።</p></div>
+    <div class="announcement-section"><strong>💰 የቦነስ ሰዓቶች</strong><p>🕑 2:00 — <strong>1,000 ብር ቦነስ</strong></p><p>🕒 3:00 — <strong>1,500 ብር ቦነስ</strong></p><p>🕗 8:00 — <strong>1,000 ብር ቦነስ</strong></p><p>🔥 የቦነስ ዕድልዎን አያምልጥዎ!</p></div>
+    <div class="announcement-section"><strong>🎯 የጨዋታ ጥቅሞች</strong><p>5 ካርቴላ ለሚገዛ 1 ካርቴላ በነፃ!</p><p>ግልጽ የጨዋታ ሂደት።</p><p>የተጠቃሚ ድጋፍና የቅሬታ ማቅረቢያ።</p></div>
+    <p>📲 ይከታተሉን፦ <a class="announcement-follow" href="https://t.me/ZemaOfficial23" target="_blank" rel="noopener noreferrer">@ZemaOfficial23</a></p>
+    <p>📢 <strong>ZEMA Official:</strong> @ZemaOfficial23</p>
+  </section>
+</div>
+
 <div id="homeBalancePanel" class="home-balance-only"><b id="homeBalance">0.00 ብር</b><button id="homeDepositPlus" class="home-deposit-plus" type="button" aria-label="Deposit" title="Deposit">+</button><span id="homeBalanceStatus" hidden></span><button id="refreshHomeBalance" type="button" hidden aria-hidden="true" tabindex="-1"></button></div>
 <div class="home-top-status"><div class="home-card-stats"><span>የእኔ ካርዶች፦ <b id="mine">0</b></span><span>🏆 ደራሽ፦ <b id="homeJackpot">0.00 ብር</b></span><span hidden id="timer">--</span></div><div class="home-countdown" id="homeCountdownStage" aria-live="polite"><span id="homeCountdownCaption">የጨዋታ መጀመሪያ ቆጠራ</span><strong id="homeCountdownNumber">30</strong><small id="homeCountdownSubtitle">ካርድ ሲመርጡ ይቆጥራል</small></div></div>
 <h2>🎟 ካርድ ምረጥ (1–1000)</h2><p class="muted">አንድ ካርድ 10 የጨዋታ ክሬዲት ነው።</p>
@@ -4544,4 +4575,20 @@ $("sendChannelAnnouncement")?.addEventListener("click",postChannelAnnouncement);
   else routeMenuSection();
 })();
 </script>
+
+<script>
+(function(){
+  const bell=document.getElementById("homeAnnouncementBell");
+  const overlay=document.getElementById("homeAnnouncementDialog");
+  const close=document.getElementById("homeAnnouncementClose");
+  if(!bell||!overlay||!close)return;
+  function openAnnouncement(){overlay.hidden=false;document.body.style.overflow="hidden";close.focus();}
+  function closeAnnouncement(){overlay.hidden=true;document.body.style.overflow="";bell.focus();}
+  bell.addEventListener("click",openAnnouncement);
+  close.addEventListener("click",closeAnnouncement);
+  overlay.addEventListener("click",event=>{if(event.target===overlay)closeAnnouncement();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!overlay.hidden)closeAnnouncement();});
+})();
+</script>
+
 </body></html>
