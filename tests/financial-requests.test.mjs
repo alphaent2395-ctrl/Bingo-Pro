@@ -447,7 +447,7 @@ test("player wallet reconciliation labels residuals as opening-balance review, n
 
 
 test("platform ledger integrity audit flags missing identifiers, invalid wallet rows, and conflicting duplicate IDs", async () => {
-  const { auditPlatformLedgerIntegrity } = await import("../worker.js");
+  const { auditPlatformLedgerIntegrity, auditDuplicateWalletTransactions } = await import("../worker.js");
   const audit = auditPlatformLedgerIntegrity(
     [
       { id: "same", type: "deposit_accepted", playerId: "1001", amount: 40, createdAt: 100 },
@@ -980,4 +980,33 @@ test("bingo prize reconciliation flags absent platform ledger records", () => {
   );
   assert.equal(result.mismatchCount, 1);
   assert.equal(result.rows[0].status, "mismatch");
+});
+
+
+test("duplicate wallet transaction audit flags repeated IDs and request references without mutating wallets", () => {
+  const wallets = {
+    "2001": { balance: 80, transactions: [
+      { id: "dep-1", type: "deposit", amount: 40, requestId: "request-1", createdAt: 100 },
+      { id: "dep-1", type: "deposit", amount: 40, requestId: "request-1", createdAt: 100 },
+      { id: "dep-2", type: "deposit", amount: 40, requestId: "request-1", createdAt: 101 },
+      { id: "withdraw-1", type: "withdrawal", amount: 10, requestId: "withdraw-1", createdAt: 102 }
+    ] }
+  };
+  const before = JSON.stringify(wallets);
+  const audit = auditDuplicateWalletTransactions(wallets);
+  assert.equal(audit.checkedTransactions, 4);
+  assert.equal(audit.duplicateIdCount, 1);
+  assert.equal(audit.conflictingIdCount, 0);
+  assert.equal(audit.duplicateRequestCount, 1);
+  assert.equal(JSON.stringify(wallets), before);
+});
+
+test("duplicate wallet transaction audit distinguishes conflicting IDs and isolates players", () => {
+  const audit = auditDuplicateWalletTransactions({
+    "2001": { transactions: [{ id: "shared", type: "deposit", amount: 10, createdAt: 1 }] },
+    "2002": { transactions: [{ id: "shared", type: "deposit", amount: 20, createdAt: 2 }] }
+  });
+  assert.equal(audit.duplicateIdCount, 0);
+  assert.equal(audit.conflictingIdCount, 1);
+  assert.equal(audit.duplicateRequestCount, 0);
 });
