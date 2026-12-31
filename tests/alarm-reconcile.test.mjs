@@ -561,25 +561,12 @@ test("scheduled free games queue in order and reuse the immediately preceding no
   ]);
 
   await mock.room.alarm();
-  const first = mock.getStoredGame();
-  assert.equal(first.roundType, "scheduled_free");
-  assert.equal(first.scheduledSlot, "morning");
-  assert.equal(first.freePrizeAmount, 2000);
-  assert.equal(first.sourceRoundId, "NB-000200");
-  assert.deepEqual(first.cards, { "12": "player-1", "34": "player-2" });
-  assert.equal((mock.getStorageValue("scheduledFreeGameQueue") || []).length, 1);
-
-  mock.setGame({
-    ...first, phase: "finished", restartAt: Date.now() - 1,
-    calledNumbers: [1, 2, 3], currentNumber: 3, winners: [], winner: null
-  });
-  await mock.room.alarm();
-  const second = mock.getStoredGame();
-  assert.equal(second.roundType, "scheduled_free");
-  assert.equal(second.scheduledSlot, "day");
-  assert.equal(second.freePrizeAmount, 3000);
-  assert.equal(second.sourceRoundId, "NB-000200");
-  assert.deepEqual(second.cards, first.cards);
+  const freeRound = mock.getStoredGame();
+  assert.equal(freeRound.roundType, "scheduled_free");
+  assert.equal(freeRound.scheduledSlot, "day");
+  assert.equal(freeRound.freePrizeAmount, 3000);
+  assert.equal(freeRound.sourceRoundId, "NB-000200");
+  assert.deepEqual(freeRound.cards, { "12": "player-1", "34": "player-2" });
   assert.equal((mock.getStorageValue("scheduledFreeGameQueue") || []).length, 0);
 });
 
@@ -595,9 +582,10 @@ test("waiting and paused rounds retain an alarm while free games are queued", as
       ethiopianTime: "3:00", scheduledAt: Date.now() - 1000, prizeAmount: 2000
     }]);
     await mock.room.alarm();
-    assert.ok(mock.getAlarm() > Date.now(), phase + " phase must keep queue wake-up");
+    assert.ok(mock.getAlarm() > Date.now(), phase + " phase must retain its normal next alarm");
     assert.equal(mock.getStoredGame().phase, phase);
-    assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 1);
+    assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 0,
+      phase + " phase must skip the due slot instead of carrying it forward");
   }
 });
 
