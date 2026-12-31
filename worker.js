@@ -1000,7 +1000,6 @@ function reconcileBingoPrizeRecords(gamesHistory = [], winnersHistory = [], plat
   const winners = Array.isArray(winnersHistory) ? winnersHistory : [];
   const ledger = (Array.isArray(platformLedger) ? platformLedger : []).filter(item => item?.type === "bingo_prize_paid");
   const roundIds = new Set([
-    ...games.map(game => String(game?.roundId || game?.id || "")),
     ...winners.map(win => String(win?.roundId || "")),
     ...ledger.map(item => String(item?.roundId || item?.requestId || ""))
   ].filter(Boolean));
