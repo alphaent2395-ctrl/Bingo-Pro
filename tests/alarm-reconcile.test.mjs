@@ -657,3 +657,48 @@ test("queued free game waits for the next completed normal round with registered
   assert.deepEqual(freeRound.cards, { "45": "player-9" });
   assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 0);
 });
+
+
+test("late morning free game is skipped and the current 8:00 slot keeps its 3000 prize", async () => {
+  // 2026-12-31 14:00:30 Addis time = 11:00:30 UTC.
+  const now = Date.UTC(2026, 11, 31, 11, 0, 30);
+  const mock = makeRoom({
+    phase: "finished", roundId: "NB-SKIP-MORNING", roundNumber: 400,
+    restartAt: now - 1,
+    cards: { "12": "player-1" },
+    players: { "player-1": { name: "One", cards: [12] } },
+    winners: [], calledNumbers: [], currentNumber: null
+  });
+  mock.setStorageValue("scheduledFreeGameKeys", []);
+
+  await mock.room.enqueueDueFreeGames(now);
+  const queue = mock.getStorageValue("scheduledFreeGameQueue") || [];
+  assert.equal(queue.length, 1);
+  assert.equal(queue[0].slot, "day");
+  assert.equal(queue[0].prizeAmount, 3000);
+  assert.ok((mock.getStorageValue("scheduledFreeGameKeys") || []).includes("2026-12-31:morning"));
+
+  await mock.room.state.storage.transaction(async txn => {
+    await mock.room.startQueuedFreeGameInTransaction(txn, mock.getStoredGame(), now);
+  });
+  const freeRound = mock.getStoredGame();
+  assert.equal(freeRound.scheduledSlot, "day");
+  assert.equal(freeRound.freePrizeAmount, 3000);
+});
+
+test("a scheduled free game is skipped when the normal round is still playing at its slot", async () => {
+  // 2026-12-31 14:00:30 Addis time = 11:00:30 UTC.
+  const now = Date.UTC(2026, 11, 31, 11, 0, 30);
+  const mock = makeRoom({
+    phase: "playing", roundId: "NB-STILL-PLAYING", roundNumber: 401,
+    nextDrawAt: now + 1000,
+    cards: { "12": "player-1" },
+    players: { "player-1": { name: "One", cards: [12] } },
+    winners: [], calledNumbers: [], currentNumber: null
+  });
+  mock.setStorageValue("scheduledFreeGameKeys", []);
+
+  await mock.room.enqueueDueFreeGames(now);
+  assert.equal((mock.getStorageValue("scheduledFreeGameQueue") || []).length, 0);
+  assert.ok((mock.getStorageValue("scheduledFreeGameKeys") || []).includes("2026-12-31:day"));
+});
