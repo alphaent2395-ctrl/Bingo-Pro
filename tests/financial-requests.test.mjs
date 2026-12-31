@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, reconcileDepositFinancialRecords, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots } from "../worker.js";
+import { retainFinancialRequests, isValidDepositAmount, isValidWithdrawalAmount, summarizePlatformLedger, mergePlatformLedgerEntries, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, calculateWithdrawalRefundBalances, findDuplicateActiveWithdrawals, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, reconcileWithdrawalAuditReviews, reconcileDepositFinancialRecords, reconcileBingoPrizeRecords, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots } from "../worker.js";
 
 test("wallet audit genesis entry verifies without an unknown prior-chain boundary", async () => {
   const entry = buildWalletAdjustmentAuditEntry({
@@ -923,4 +923,61 @@ test("withdrawal audit snapshots are built from stored reconciliation data and h
   values.set("withdrawalAuditSnapshotArchive:2026-12", [older, newer]);
   const history = await getWithdrawalAuditSnapshots(txn);
   assert.deepEqual(history.map(item => item.id), ["snapshot-new", "snapshot-old"]);
+});
+
+
+test("bingo prize reconciliation matches winner history, platform ledger, and each player's wallet transaction", () => {
+  const games = [{ id: "000230", roundId: "000230", roundType: "scheduled_free" }];
+  const winners = [
+    { id: "w1", roundId: "000230", playerId: "101", cardId: 1, prize: 1200 },
+    { id: "w2", roundId: "000230", playerId: "101", cardId: 2, prize: 800 },
+    { id: "w3", roundId: "000230", playerId: "202", cardId: 3, prize: 1000 }
+  ];
+  const ledger = [{
+    id: "bingo-prize-000230", type: "bingo_prize_paid", roundId: "000230", amount: 3000,
+    winners: [
+      { playerId: "101", cardId: 1, prize: 1200 },
+      { playerId: "101", cardId: 2, prize: 800 },
+      { playerId: "202", cardId: 3, prize: 1000 }
+    ]
+  }];
+  const wallets = {
+    "101": { transactions: [{ id: "bingo-prize-000230-101", type: "bingo_prize", amount: 2000 }] },
+    "202": { transactions: [{ id: "bingo-prize-000230-202", type: "bingo_prize", amount: 1000 }] }
+  };
+  const result = reconcileBingoPrizeRecords(games, winners, ledger, wallets);
+  assert.equal(result.checkedRounds, 1);
+  assert.equal(result.matchedRounds, 1);
+  assert.equal(result.mismatchCount, 0);
+  assert.equal(result.historyTotal, 3000);
+  assert.equal(result.ledgerTotal, 3000);
+  assert.equal(result.rows[0].status, "matched");
+});
+
+test("bingo prize reconciliation flags missing or inconsistent wallet payouts", () => {
+  const games = [{ id: "000231", roundId: "000231", roundType: "normal" }];
+  const winners = [{ id: "w1", roundId: "000231", playerId: "101", prize: 500 }];
+  const ledger = [{
+    id: "bingo-prize-000231", type: "bingo_prize_paid", roundId: "000231", amount: 500,
+    winners: [{ playerId: "101", prize: 500 }]
+  }];
+  const result = reconcileBingoPrizeRecords(games, winners, ledger, {
+    "101": { transactions: [{ id: "bingo-prize-000231-101", type: "bingo_prize", amount: 450 }] }
+  });
+  assert.equal(result.mismatchCount, 1);
+  assert.equal(result.rows[0].status, "mismatch");
+  assert.deepEqual(result.rows[0].walletMismatches[0], {
+    playerId: "101", expected: 500, ledger: 500, wallet: 450, walletTransactionCount: 1
+  });
+});
+
+test("bingo prize reconciliation flags absent platform ledger records", () => {
+  const result = reconcileBingoPrizeRecords(
+    [{ id: "000232", roundId: "000232" }],
+    [{ id: "w1", roundId: "000232", playerId: "101", prize: 100 }],
+    [],
+    { "101": { transactions: [{ id: "bingo-prize-000232-101", type: "bingo_prize", amount: 100 }] } }
+  );
+  assert.equal(result.mismatchCount, 1);
+  assert.equal(result.rows[0].status, "mismatch");
 });
