@@ -1747,15 +1747,14 @@ var BingoRoom = class {
     ) : [];
     if (queue.length !== pending.length) await txn.put("scheduledFreeGameQueue", queue);
     if (!queue.length) return null;
-    let snapshot = await txn.get("freeGameSourceSnapshot");
-    if (!snapshot) {
-      snapshot = {
-        sourceRoundId: sourceGame?.roundId || null,
-        sourceRoundNumber: sourceGame?.roundNumber || null,
-        cards: { ...(sourceGame?.cards || {}) },
-        players: JSON.parse(JSON.stringify(sourceGame?.players || {}))
-      };
-    }
+    // Always snapshot the exact finished normal round being handed off.
+    // Never reuse a stored snapshot: it may belong to an older round.
+    const snapshot = {
+      sourceRoundId: sourceGame?.roundId || null,
+      sourceRoundNumber: sourceGame?.roundNumber || null,
+      cards: JSON.parse(JSON.stringify(sourceGame?.cards || {})),
+      players: JSON.parse(JSON.stringify(sourceGame?.players || {}))
+    };
     if (!Object.keys(snapshot.cards || {}).length) {
       await txn.put("scheduledFreeGameQueue", []);
       return null;
