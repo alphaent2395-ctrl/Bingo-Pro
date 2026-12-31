@@ -4135,7 +4135,7 @@ var BingoRoom = class {
             endedByAdmin: true,
             phaseAtReset: previous.phase,
             players: Object.entries(previous.players || {}).map(([playerId, p]) => ({
-              playerId, name: p.name || "Player", cards: (p.cards || []).length
+              playerId, name: p.name || "Player", cards: Object.values(previous.cards || {}).filter(ownerId => String(ownerId) === String(playerId)).length
             })),
             calledCount: (previous.calledNumbers || []).length,
             winners: Array.isArray(previous.winners) ? previous.winners : (previous.winner ? [previous.winner] : []),
@@ -4189,7 +4189,7 @@ var BingoRoom = class {
             startedAt: current.startedAt || null,
             finishedAt: now,
             players: Object.entries(current.players || {}).map(([playerId, p]) => ({
-              playerId, name: p.name || "Player", cards: (p.cards || []).length
+              playerId, name: p.name || "Player", cards: Object.values(previous.cards || {}).filter(ownerId => String(ownerId) === String(playerId)).length
             })),
             calledCount: (current.calledNumbers || []).length,
             winners: Array.isArray(current.winners) ? current.winners : (current.winner ? [current.winner] : []),
