@@ -3531,6 +3531,9 @@ async function loadAdminPlatformLedger(){
     if(Number(integrity.conflictingIdCount||0)>0)auditFlags.push("ተመሳሳይ Transaction ID ላይ የይዘት ግጭት አለ");
     if(Number(integrity.missingPlayerIdCount||0)>0)auditFlags.push("Player ID የሌላቸው Wallet ግብይቶች አሉ");
     if(Number(audit.overlappingBalanceMismatchCount||0)>0)auditFlags.push("በሁለቱ Wallet ማከማቻዎች የቀሪ ሂሳብ ልዩነት አለ");
+    if(Number(audit.playerMismatchCount||0)>0)auditFlags.push("በPlayer ደረጃ የተረጋገጠ Wallet/Ledger ልዩነት አለ");
+    if(Number(audit.playerMissingWalletCount||0)>0)auditFlags.push("Ledger ያላቸው ተጫዋቾች ውስጥ Wallet የሌላቸው አሉ");
+    if(Number(audit.playerReviewCount||0)>0)auditFlags.push("የተጫዋች መነሻ/ታሪካዊ መዝገብ በእጅ መመርመር ይፈልጋል");
     if(Math.abs(Number(audit.openingOrLegacyDifference||0))>0.01)auditFlags.push("የመነሻ/ታሪካዊ ልዩነት አለ — በእጅ ይመርምሩ");
     $("walletAuditStatus").textContent=auditFlags.length?"⚠ ምርመራ ያስፈልጋል፦ "+auditFlags.join("፤ "):"✓ በአሁኑ ምርመራ የተገኘ ግልጽ የWallet ማስጠንቀቂያ የለም።";
     $("ledgerCardSalesDebits").textContent=Number(t.cardSalesDebits||0).toFixed(2);
