@@ -1001,6 +1001,19 @@ test("duplicate wallet transaction audit flags repeated IDs and request referenc
   assert.equal(JSON.stringify(wallets), before);
 });
 
+test("duplicate wallet request audit recognizes production deposit and withdrawal transaction shapes", () => {
+  const audit = auditDuplicateWalletTransactions({
+    "3001": { transactions: [
+      { id: "deposit-request-7", type: "deposit", amount: 25, createdAt: 10 },
+      { id: "deposit-request-7", type: "deposit", amount: 25, createdAt: 10 },
+      { id: "withdraw-request-9", type: "withdrawal_pending", amount: 5, createdAt: 11 },
+      { id: "withdraw-request-9", type: "withdrawal_refund", amount: 5, createdAt: 12 }
+    ] }
+  });
+  assert.equal(audit.duplicateRequestCount, 2);
+  assert.equal(audit.duplicateRequests.length, 2);
+});
+
 test("duplicate wallet transaction audit distinguishes conflicting IDs and isolates players", () => {
   const audit = auditDuplicateWalletTransactions({
     "2001": { transactions: [{ id: "shared", type: "deposit", amount: 10, createdAt: 1 }] },
