@@ -3894,22 +3894,50 @@ async function loadPublicHistory(){
   }
 }
 async function loadAdminHistory(){
-  if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
-  try{
-    const data=await api("/admin-history");
-    const pastGames=Array.isArray(data.gamesHistory)?data.gamesHistory:[];
-    const pastWinners=Array.isArray(data.winnersHistory)?data.winnersHistory:[];
-    $("gamesHistory").classList.toggle("has-many",pastGames.length>3);
-    $("gamesHistory").innerHTML=pastGames.length
-      ? '<div class="winner-list">'+pastGames.map(g=>'<div class="notice"><b>ዙር '+escapeHtml(g.id||"—")+'</b>'+(g.roundType==="scheduled_free"?' <span class="pill">ነፃ ሽልማት ዙር</span>':'')+'<br>ተጫዋቾች፦ '+escapeHtml(g.playersCount??(g.players||[]).length)+' · ካርዶች፦ '+escapeHtml((g.players||[]).reduce((n,p)=>n+Number(p.cards||0),0))+' · ጥሪዎች፦ '+escapeHtml(g.calledCount??0)+' · አሸናፊዎች፦ '+escapeHtml((g.winners||[]).length)+(g.roundType==="scheduled_free"?' · ሰዓት፦ '+({morning:"3:00 ጠዋት",day:"8:00 ቀን",evening:"2:00 ማታ"}[g.scheduledSlot]||"—")+' · ቀን፦ '+escapeHtml(g.scheduledDate||"—")+' · የተወሰነ ሽልማት፦ '+Number(g.freePrizeAmount||0).toFixed(2)+' ብር · ከዙር '+escapeHtml(g.sourceRoundId||"—")+' የመጡ ካርዶች':'')+(g.endedByAdmin?' · Admin Reset':'')+'</div>').join("")+'</div>'
-      : "ገና የተጠናቀቀ ዙር የለም።";
-    $("winnersHistory").classList.toggle("has-many",pastWinners.length>3);
-    $("winnersHistory").innerHTML=pastWinners.length
-      ? '<div class="winner-list">'+pastWinners.map(w=>'<div class="winner-item"><b>'+escapeHtml(w.name||"Player")+'</b><br>ዙር '+escapeHtml(w.roundId||"—")+' · ካርድ #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+' · '+escapeHtml(w.callsCount??"—")+' ጥሪ · '+Number(w.prize||0).toFixed(2)+' ብር</div>').join("")+'</div>'
-      : "ገና የአሸናፊ ታሪክ የለም።";
-  }catch(e){$("gamesHistory").textContent="የAdmin ታሪክ መጫን አልተቻለም። "+e.message;}
-}
-async function loadAdminAgents(){
+   if(String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+   try{
+     const data=await api("/admin-history");
+     const pastGames=Array.isArray(data.gamesHistory)?data.gamesHistory:[];
+     const pastWinners=Array.isArray(data.winnersHistory)?data.winnersHistory:[];
+     const slotLabels={morning:"3:00 ጠዋት",day:"8:00 ቀን",evening:"2:00 ማታ"};
+     const formatHistoryDate=value=>{
+       const stamp=Number(value)||0;
+       return stamp?new Date(stamp).toLocaleString():"—";
+     };
+     $("gamesHistory").classList.toggle("has-many",pastGames.length>3);
+     $("gamesHistory").innerHTML=pastGames.length
+       ? '<div class="winner-list">'+pastGames.map(g=>{
+         const players=Array.isArray(g.players)?g.players:[];
+         const winners=Array.isArray(g.winners)?g.winners:[];
+         const totalCards=players.reduce((sum,p)=>sum+Math.max(0,Number(p.cards)||0),0);
+         const playerRows=players.length
+           ? players.map(p=>'<div class="notice" style="margin:5px 0;padding:7px">👤 '+escapeHtml(p.name||"Player")+' · ID '+escapeHtml(p.playerId||"—")+' · ካርዶች፦ '+escapeHtml(Math.max(0,Number(p.cards)||0))+'</div>').join("")
+           : '<div class="muted">የተጫዋች ዝርዝር የለም።</div>';
+         const winnerRows=winners.length
+           ? winners.map(w=>'<div class="winner-item" style="margin:5px 0">🏆 '+escapeHtml(w.name||"Player")+' · ID '+escapeHtml(w.playerId||"—")+' · ካርድ #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+' · '+Number(w.prize||0).toFixed(2)+' ብር</div>').join("")
+           : '<div class="muted">በዚህ ዙር አሸናፊ አልተመዘገበም።</div>';
+         const freeDetails=g.roundType==="scheduled_free"
+           ? '<br><b>ነፃ ጨዋታ</b> · ሰዓት፦ '+escapeHtml(slotLabels[g.scheduledSlot]||"—")+' · ቀን፦ '+escapeHtml(g.scheduledDate||"—")+
+             '<br>ቋሚ ሽልማት፦ <b>'+Number(g.freePrizeAmount||0).toFixed(2)+' ብር</b> · የመነሻ መደበኛ ዙር፦ <b>'+escapeHtml(g.sourceRoundId||"—")+'</b>'
+           : '';
+         return '<article class="notice" style="margin:7px 0"><b>ዙር '+escapeHtml(g.id||g.roundId||"—")+'</b>'+
+           (g.roundType==="scheduled_free"?' <span class="pill">ነፃ ሽልማት ዙር</span>':'')+
+           '<br>ተጫዋቾች፦ '+escapeHtml(g.playersCount??players.length)+' · ካርዶች፦ '+escapeHtml(totalCards)+
+           ' · ጥሪዎች፦ '+escapeHtml(g.calledCount??0)+' · አሸናፊዎች፦ '+escapeHtml(winners.length)+
+           freeDetails+
+           '<br>የተጀመረበት፦ '+escapeHtml(formatHistoryDate(g.startedAt))+' · የተጠናቀቀበት፦ '+escapeHtml(formatHistoryDate(g.finishedAt))+
+           (g.endedByAdmin?'<br><span class="muted">Admin Reset</span>':'')+
+           '<details style="margin-top:9px"><summary>የተጫዋቾችና የካርዶች ዝርዝር ('+players.length+')</summary>'+playerRows+'</details>'+
+           '<details style="margin-top:6px"><summary>የዚህ ዙር አሸናፊዎች ('+winners.length+')</summary>'+winnerRows+'</details></article>';
+       }).join("")+'</div>'
+       : "ገና የተጠናቀቀ ዙር የለም።";
+     $("winnersHistory").classList.toggle("has-many",pastWinners.length>3);
+     $("winnersHistory").innerHTML=pastWinners.length
+       ? '<div class="winner-list">'+pastWinners.map(w=>'<div class="winner-item"><b>'+escapeHtml(w.name||"Player")+'</b><br>ዙር '+escapeHtml(w.roundId||"—")+' · Player ID '+escapeHtml(w.playerId||"—")+' · ካርድ #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+' · '+escapeHtml(w.callsCount??"—")+' ጥሪ · '+Number(w.prize||0).toFixed(2)+' ብር · '+escapeHtml(formatHistoryDate(w.createdAt||w.at))+'</div>').join("")+'</div>'
+       : "ገና የአሸናፊ ታሪክ የለም።";
+   }catch(e){$("gamesHistory").textContent="የAdmin ታሪክ መጫን አልተቻለም። "+e.message;}
+ }
+ async function loadAdminAgents(){
  const methodLabel=m=>({"TELEBIRR":"Telebirr","CBEBIRR":"CBE Birr","CBE":"CBE Bank","Points":"ብር"})[String(m||"")]||"ብር";
  try{
  const d=await api("/admin-agents");const a=d.agents||[];
