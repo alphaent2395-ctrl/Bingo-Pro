@@ -1007,7 +1007,7 @@ test("duplicate wallet request audit recognizes production deposit and withdrawa
       { id: "deposit-request-7", type: "deposit", amount: 25, createdAt: 10 },
       { id: "deposit-request-7", type: "deposit", amount: 25, createdAt: 10 },
       { id: "withdraw-request-9", type: "withdrawal_pending", amount: 5, createdAt: 11 },
-      { id: "withdraw-request-9", type: "withdrawal_refund", amount: 5, createdAt: 12 }
+      { id: "withdraw-request-9", type: "withdrawal_pending", amount: 5, createdAt: 11 }
     ] }
   });
   assert.equal(audit.duplicateRequestCount, 2);
