@@ -1687,18 +1687,32 @@ var BingoRoom = class {
     const dueSlots = getEthiopianFreeGameSlots(now).filter(slot => slot.scheduledAt <= now);
     if (!dueSlots.length) return;
     await this.state.storage.transaction(async txn => {
-      const queue = await txn.get("scheduledFreeGameQueue") || [];
+      const pending = await txn.get("scheduledFreeGameQueue") || [];
       const seen = new Set(await txn.get("scheduledFreeGameKeys") || []);
+      const current = await txn.get("game");
+      const startGraceMs = 60 * 1000;
+      // A scheduled free game is valid only at its own time. If a normal/free
+      // round is still running when the slot passes, mark that slot skipped.
+      const canStartNow = current?.phase === "finished";
+      const eligibleSlots = dueSlots
+        .filter(slot => now - slot.scheduledAt <= startGraceMs)
+        .sort((a, b) => a.scheduledAt - b.scheduledAt);
+      const currentSlot = eligibleSlots.length ? eligibleSlots[eligibleSlots.length - 1] : null;
+      const queue = pending.filter(item =>
+        Number.isFinite(Number(item.scheduledAt)) &&
+        now - Number(item.scheduledAt) <= startGraceMs
+      );
       for (const slot of dueSlots) {
         const key = slot.dateKey + ":" + slot.key;
         if (seen.has(key)) continue;
+        seen.add(key);
+        if (!canStartNow || !currentSlot || slot.key !== currentSlot.key || slot.dateKey !== currentSlot.dateKey) continue;
         queue.push({
           key, dateKey: slot.dateKey, slot: slot.key,
           ethiopianTime: slot.ethiopianTime,
           scheduledAt: slot.scheduledAt,
           prizeAmount: slot.prizeAmount
         });
-        seen.add(key);
       }
       queue.sort((a, b) => a.scheduledAt - b.scheduledAt);
       await txn.put("scheduledFreeGameQueue", queue);
@@ -1706,7 +1720,12 @@ var BingoRoom = class {
     });
   }
   async startQueuedFreeGameInTransaction(txn, sourceGame, now = Date.now()) {
-    const queue = await txn.get("scheduledFreeGameQueue") || [];
+    const pending = await txn.get("scheduledFreeGameQueue") || [];
+    const queue = pending.filter(item =>
+      Number.isFinite(Number(item.scheduledAt)) &&
+      now - Number(item.scheduledAt) <= 60 * 1000
+    );
+    if (queue.length !== pending.length) await txn.put("scheduledFreeGameQueue", queue);
     if (!queue.length) return null;
     let snapshot = await txn.get("freeGameSourceSnapshot");
     if (!snapshot && sourceGame?.roundType !== "scheduled_free") {
