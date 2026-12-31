@@ -665,27 +665,33 @@ test("Ethiopian free-game slot dates roll over at Addis midnight", () => {
 
 
 test("scheduled free game is skipped when the immediately preceding normal round has no cards", async () => {
-  const now = Date.now();
-  const mock = makeRoom({
-    phase: "finished", roundId: "NB-000300", roundNumber: 300,
-    restartAt: now - 1, cards: {}, players: {}, winners: [],
-    calledNumbers: [], currentNumber: null, prizePool: 0
-  }, null, 300);
-  mock.setStorageValue("scheduledFreeGameKeys", []);
-  await mock.room.enqueueDueFreeGames(now);
-  assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 0);
-  assert.ok((mock.getStorageValue("scheduledFreeGameKeys") || []).length > 0);
+  const originalNow = Date.now;
+  const now = Date.UTC(2026, 11, 31, 6, 0, 30); // 3:00:30 AM Addis time
+  Date.now = () => now;
+  try {
+    const mock = makeRoom({
+      phase: "finished", roundId: "NB-000300", roundNumber: 300,
+      restartAt: now - 1, cards: {}, players: {}, winners: [],
+      calledNumbers: [], currentNumber: null, prizePool: 0
+    }, null, 300);
+    mock.setStorageValue("scheduledFreeGameKeys", []);
+    await mock.room.enqueueDueFreeGames(now);
+    assert.equal((mock.getStorageValue("scheduledFreeGameQueue") || []).length, 0);
+    assert.ok((mock.getStorageValue("scheduledFreeGameKeys") || []).includes("2026-12-31:morning"));
 
-  const nextRound = mock.getStoredGame();
-  mock.setGame({
-    ...nextRound,
-    phase: "finished", restartAt: Date.now() - 1,
-    cards: { "45": "player-9" },
-    players: { "player-9": { name: "Nine", cards: [45] } }
-  });
-  await mock.room.alarm();
-  assert.notEqual(mock.getStoredGame().roundType, "scheduled_free");
-  assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 0);
+    const nextRound = mock.getStoredGame();
+    mock.setGame({
+      ...nextRound,
+      phase: "finished", restartAt: Date.now() - 1,
+      cards: { "45": "player-9" },
+      players: { "player-9": { name: "Nine", cards: [45] } }
+    });
+    await mock.room.alarm();
+    assert.notEqual(mock.getStoredGame().roundType, "scheduled_free");
+    assert.equal((mock.getStorageValue("scheduledFreeGameQueue") || []).length, 0);
+  } finally {
+    Date.now = originalNow;
+  }
 });
 
 
