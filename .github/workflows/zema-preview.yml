@@ -1,0 +1,39 @@
+name: ZEMA Home Preview
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "assets/**"
+      - ".github/workflows/zema-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  package-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pull request branch
+        uses: actions/checkout@v4
+      - name: Package static Home preview
+        run: |
+          mkdir -p zema-home-preview
+          cp index.html zema-home-preview/
+          if [ -d assets ]; then cp -R assets zema-home-preview/; fi
+          cat > zema-home-preview/README.txt <<'EOF'
+          ZEMA Home announcement preview
+          Open index.html in a desktop or mobile browser.
+          This is a static visual preview only. Telegram authentication and live game/server functions may not work outside Telegram.
+          No production deployment is performed by this workflow.
+          EOF
+      - name: Upload preview package
+        uses: actions/upload-artifact@v4
+        with:
+          name: zema-home-announcement-preview
+          path: zema-home-preview/
+          if-no-files-found: error
+          retention-days: 7
