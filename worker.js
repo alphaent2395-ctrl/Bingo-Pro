@@ -4094,7 +4094,11 @@ var BingoRoom = class {
               playerId, name: p.name || "Player", cards: (p.cards || []).length
             })),
             calledCount: (previous.calledNumbers || []).length,
-            winners: Array.isArray(previous.winners) ? previous.winners : (previous.winner ? [previous.winner] : [])
+            winners: Array.isArray(previous.winners) ? previous.winners : (previous.winner ? [previous.winner] : []),
+            roundType: previous.roundType || "normal",
+            scheduledSlot: previous.scheduledSlot || null,
+            freePrizeAmount: previous.freePrizeAmount || 0,
+            sourceRoundId: previous.sourceRoundId || null
           };
           await txn.put("gamesHistory", retainHistory([record, ...games]));
         }
