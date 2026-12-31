@@ -301,7 +301,7 @@ test("server-verified bingo prize payouts are included in platform lifetime tota
 });
 
 
-import { makeCardGrid } from "../worker.js";
+import { makeCardGrid, pickAvailableBonusCard } from "../worker.js";
 
 function frontendWinnerCardGrid(id) {
   const seeded = s => {
@@ -323,6 +323,13 @@ function frontendWinnerCardGrid(id) {
   grid[2][2] = "FREE";
   return grid;
 }
+
+test("bonus card replacement is random among unoccupied IDs and never duplicates an occupied card", () => {
+  const occupied = [1, 2, 3, 4, 5, 6, 493, 650];
+  assert.equal(pickAvailableBonusCard(occupied, () => 0), 7);
+  assert.equal(pickAvailableBonusCard(occupied, () => 0.999999), 1000);
+  assert.equal(pickAvailableBonusCard(Array.from({ length: 1000 }, (_, i) => i + 1), () => 0), null);
+});
 
 test("winner spotlight card numbers exactly match the server card for all 1000 cards", () => {
   for (let id = 1; id <= 1000; id++) {
