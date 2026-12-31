@@ -4116,6 +4116,8 @@ var BingoRoom = class {
             winners: Array.isArray(previous.winners) ? previous.winners : (previous.winner ? [previous.winner] : []),
             roundType: previous.roundType || "normal",
             scheduledSlot: previous.scheduledSlot || null,
+            scheduledDate: previous.scheduledDate || null,
+            scheduledAt: previous.scheduledAt || null,
             freePrizeAmount: previous.freePrizeAmount || 0,
             sourceRoundId: previous.sourceRoundId || null
           };
@@ -4168,6 +4170,8 @@ var BingoRoom = class {
             winners: Array.isArray(current.winners) ? current.winners : (current.winner ? [current.winner] : []),
             roundType: current.roundType || "normal",
             scheduledSlot: current.scheduledSlot || null,
+            scheduledDate: current.scheduledDate || null,
+            scheduledAt: current.scheduledAt || null,
             freePrizeAmount: current.freePrizeAmount || 0,
             sourceRoundId: current.sourceRoundId || null
           };
