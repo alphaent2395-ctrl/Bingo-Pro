@@ -570,6 +570,32 @@ __name(evaluateWin, "evaluateWin");
 function checkWin(cardId, calledNumbers, mode = "any") { return evaluateWin(makeCardGrid(cardId), calledNumbers, mode); }
 __name(checkWin, "checkWin");
 
+const ETHIOPIAN_FREE_GAME_SLOTS = Object.freeze([
+  Object.freeze({ key: "morning", ethiopianTime: "3:00", hour24: 9, prizeAmount: 2000 }),
+  Object.freeze({ key: "day", ethiopianTime: "8:00", hour24: 14, prizeAmount: 3000 }),
+  Object.freeze({ key: "evening", ethiopianTime: "2:00", hour24: 20, prizeAmount: 2000 })
+]);
+
+function getEthiopianFreeGameSlots(nowMs = Date.now()) {
+  const date = new Date(Number(nowMs));
+  if (!Number.isFinite(date.getTime())) throw new TypeError("Invalid schedule timestamp");
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Africa/Addis_Ababa", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.filter(part => part.type !== "literal").map(part => [part.type, part.value]));
+  const year = Number(values.year);
+  const month = Number(values.month);
+  const day = Number(values.day);
+  const dateKey = `${values.year}-${values.month}-${values.day}`;
+  return ETHIOPIAN_FREE_GAME_SLOTS.map(slot => ({
+    ...slot,
+    dateKey,
+    // Ethiopia is UTC+3; convert the displayed local 24-hour time to UTC.
+    scheduledAt: Date.UTC(year, month - 1, day, slot.hour24 - 3, 0, 0, 0)
+  }));
+}
+__name(getEthiopianFreeGameSlots, "getEthiopianFreeGameSlots");
+
 function prepareCardJoin(cardIds, ownedCardIds, cardOwners, phase, userId, paidCardIds = null) {
   const ids = Array.isArray(cardIds) ? [...new Set(cardIds.map(Number))] : [];
   if (!ids.length || ids.some(n => !Number.isInteger(n) || n < 1 || n > 1000)) return { error: "Choose one or more valid cards (1–1000).", status: 400 };
@@ -4247,7 +4273,7 @@ var BingoRoom = class {
   }
 };
 
-export { buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, pickAvailableBonusCard, calculateCardRemovalRefund, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { ETHIOPIAN_FREE_GAME_SLOTS, getEthiopianFreeGameSlots, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, pickAvailableBonusCard, calculateCardRemovalRefund, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
