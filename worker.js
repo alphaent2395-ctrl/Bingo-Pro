@@ -1335,6 +1335,31 @@ var worker_default = {
       });
     }
     const url = new URL(request.url);
+    // Authenticated, read-only connectivity probe to the isolated ZEMA Python service.
+    if (url.pathname === "/internal/python-service/ping") {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405, headers: { Allow: "GET" } });
+      }
+      const configuredToken = String(env.ZEMA_SERVICE_TOKEN || "");
+      const suppliedAuthorization = request.headers.get("Authorization") || "";
+      if (!configuredToken || suppliedAuthorization !== "Bearer " + configuredToken) {
+        return new Response("Unauthorized", { status: 401, headers: { "WWW-Authenticate": "Bearer" } });
+      }
+      try {
+        const upstream = await fetch("https://zema-python-service.onrender.com/v1/ping", {
+          method: "GET",
+          headers: { Authorization: "Bearer " + configuredToken },
+          signal: AbortSignal.timeout(10000)
+        });
+        const body = await upstream.text();
+        return new Response(body, {
+          status: upstream.status,
+          headers: { "Content-Type": upstream.headers.get("Content-Type") || "application/json", "Cache-Control": "no-store" }
+        });
+      } catch {
+        return Response.json({ error: "Python service unavailable" }, { status: 502, headers: { "Cache-Control": "no-store" } });
+      }
+    }
     // Telegram webhook: accept updates only when Telegram's secret header matches.
     if (url.pathname === "/telegram-webhook") {
       if (request.method !== "POST" || !env.TELEGRAM_WEBHOOK_SECRET ||
