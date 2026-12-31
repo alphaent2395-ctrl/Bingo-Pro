@@ -138,21 +138,29 @@ test("join allows adding another card during countdown and charges only the new 
   assert.equal(result.charge, 10);
 });
 
-test("join allows a player to add cards up to exactly eight during countdown", () => {
-  const result = prepareCardJoin([8], [1, 2, 3, 4, 5, 6, 7], {
-    "1": "p1", "2": "p1", "3": "p1", "4": "p1", "5": "p1", "6": "p1", "7": "p1"
+test("join allows adding the fifth paid card during countdown", () => {
+  const result = prepareCardJoin([5], [1, 2, 3, 4], {
+    "1": "p1", "2": "p1", "3": "p1", "4": "p1"
   }, "countdown", "p1");
   assert.equal(result.error, undefined);
-  assert.deepEqual(result.newCards, [8]);
+  assert.deepEqual(result.newCards, [5]);
   assert.equal(result.charge, 10);
 });
 
-test("join prevents adding a ninth card during countdown", () => {
-  const result = prepareCardJoin([9], [1, 2, 3, 4, 5, 6, 7, 8], {
-    "1": "p1", "2": "p1", "3": "p1", "4": "p1", "5": "p1", "6": "p1", "7": "p1", "8": "p1"
+test("join prevents buying a sixth paid card during countdown", () => {
+  const result = prepareCardJoin([6], [1, 2, 3, 4, 5], {
+    "1": "p1", "2": "p1", "3": "p1", "4": "p1", "5": "p1"
   }, "countdown", "p1");
   assert.equal(result.status, 409);
-  assert.match(result.error, /maximum of 8 cards/);
+  assert.match(result.error, /5/);
+});
+
+test("join prevents adding a seventh total card when five paid and one bonus are owned", () => {
+  const result = prepareCardJoin([7], [1, 2, 3, 4, 5, 6], {
+    "1": "p1", "2": "p1", "3": "p1", "4": "p1", "5": "p1", "6": "p1"
+  }, "countdown", "p1", [1, 2, 3, 4, 5]);
+  assert.equal(result.status, 409);
+  assert.ok(result.error);
 });
 
 test("join prevents selecting another player's card during countdown", () => {
