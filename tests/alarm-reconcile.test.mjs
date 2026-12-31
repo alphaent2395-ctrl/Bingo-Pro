@@ -2,6 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BingoRoom, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, HISTORY_LIMIT, retainHistory, prepareCardJoin, makeCardGrid, getEthiopianFreeGameSlots } from "../worker.js";
 
+async function duringOpenGameHours(callback) {
+  const originalNow = Date.now;
+  Date.now = () => Date.UTC(2026, 11, 31, 12, 0);
+  try {
+    return await callback();
+  } finally {
+    Date.now = originalNow;
+  }
+}
+
 function makeRoom(initialGame, initialAlarm = null, initialRoundCounter = 0) {
   const todayKeys = getEthiopianFreeGameSlots().map(slot => slot.dateKey + ":" + slot.key);
   const data = new Map([["game", initialGame], ["roundCounter", initialRoundCounter], ["scheduledFreeGameKeys", todayKeys]]);
@@ -192,7 +202,7 @@ test("alarm refuses to draw when its snapshot deadline is stale", async () => {
 });
 
 
-test("alarm refuses to start countdown when its snapshot deadline is stale", async () => {
+test("alarm refuses to start countdown when its snapshot deadline is stale", async () => duringOpenGameHours(async () => {
   const observedDeadline = Date.now() - 1000;
   const extendedDeadline = Date.now() + 60000;
   const storedGame = {
@@ -209,7 +219,7 @@ test("alarm refuses to start countdown when its snapshot deadline is stale", asy
   assert.equal(mock.getStoredGame().phase, "countdown");
   assert.equal(mock.getStoredGame().countdownEndsAt, extendedDeadline);
   assert.equal(mock.getAlarm(), null);
-});
+}));
 
 test("finished round records history once and automatically starts a clean next round", async () => {
   const mock = makeRoom({
@@ -271,7 +281,7 @@ test("finished round keeps its scheduled restart when the alarm arrives early", 
   assert.equal((await mock.room.gamesHistory()).length, 1);
 });
 
-test("expired countdown transitions to playing and schedules first draw after the configured interval", async () => {
+test("expired countdown transitions to playing and schedules first draw after the configured interval", async () => duringOpenGameHours(async () => {
   const mock = makeRoom({
     phase: "countdown",
     countdownEndsAt: Date.now() - 1,
@@ -293,7 +303,7 @@ test("expired countdown transitions to playing and schedules first draw after th
   assert.ok(saved.startedAt >= 0);
   assert.ok(saved.nextDrawAt >= Date.now() + 3900);
   assert.equal(mock.getAlarm(), saved.nextDrawAt);
-});
+}));
 
 
 test("due playing alarm draws exactly one uncalled number and schedules the next draw", async () => {
@@ -448,7 +458,7 @@ test("card registration charges only new cards and enforces ownership and limits
 });
 
 
-test("state polling advances an expired countdown even if the alarm was delayed", async () => {
+test("state polling advances an expired countdown even if the alarm was delayed", async () => duringOpenGameHours(async () => {
   const mock = makeRoom({
     phase: "countdown",
     countdownEndsAt: Date.now() - 1,
@@ -472,7 +482,7 @@ test("state polling advances an expired countdown even if the alarm was delayed"
   assert.equal(state.calledNumbers.length, 0);
   assert.ok(state.nextDrawAt >= Date.now() + 3900);
   assert.equal(mock.getStoredGame().phase, "playing");
-});
+}));
 
 test("state polling draws a due number when the durable object alarm was delayed", async () => {
   const mock = makeRoom({
