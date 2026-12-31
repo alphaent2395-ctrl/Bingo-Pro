@@ -47,7 +47,9 @@ test("alarm reconciliation deletes alarm for waiting or paused games", async () 
     cards: {}, players: {}, winners: []
   }, Date.now() + 5000);
   await mock.room.reconcileAlarm();
-  assert.ok(mock.getAlarm() > Date.now());
+  const nextScheduleAlarm = Math.min(...getEthiopianFreeGameSlots()
+    .map(slot => slot.scheduledAt).filter(at => at > Date.now()));
+  assert.equal(mock.getAlarm(), nextScheduleAlarm);
   mock.setGame({
     phase: "waiting", roundId: "r3", roundNumber: 3,
     cards: {}, players: {}, winners: []
@@ -68,7 +70,9 @@ test("concurrent reconciliations serialize and leave alarm matching latest game"
   });
   const second = mock.room.reconcileAlarm();
   await Promise.all([first, second]);
-  assert.ok(mock.getAlarm() > Date.now());
+  const nextScheduleAlarm = Math.min(...getEthiopianFreeGameSlots()
+    .map(slot => slot.scheduledAt).filter(at => at > Date.now()));
+  assert.equal(mock.getAlarm(), nextScheduleAlarm);
 });
 
 test("playing alarm uses persisted next draw deadline instead of stale alarm", async () => {
