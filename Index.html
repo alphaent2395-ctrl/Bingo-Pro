@@ -3904,8 +3904,16 @@ async function loadAdminHistory(){
        const stamp=Number(value)||0;
        return stamp?new Date(stamp).toLocaleString():"—";
      };
+     const prizeAudit=data.prizeReconciliation||{};
+     const auditRows=Array.isArray(prizeAudit.rows)?prizeAudit.rows:[];
+     const auditHtml='<section class="notice" style="margin-bottom:10px"><b>🏦 የሽልማት Wallet / Ledger ማስታረቅ</b>'+
+       '<br>የተፈተሹ ዙሮች፦ '+Number(prizeAudit.checkedRounds||0)+' · ተመሳሳይ፦ '+Number(prizeAudit.matchedRounds||0)+' · ልዩነት፦ '+Number(prizeAudit.mismatchCount||0)+
+       '<br>የአሸናፊ ታሪክ፦ '+Number(prizeAudit.historyTotal||0).toFixed(2)+' ብር · Platform Ledger፦ '+Number(prizeAudit.ledgerTotal||0).toFixed(2)+' ብር'+
+       (auditRows.some(row=>row.status!=="matched")
+         ? '<details style="margin-top:7px"><summary>የልዩነት ዝርዝር አሳይ</summary>'+auditRows.filter(row=>row.status!=="matched").map(row=>'<div class="notice" style="margin:5px 0">ዙር '+escapeHtml(row.roundId)+' · ታሪክ፦ '+Number(row.historyTotal||0).toFixed(2)+' · Ledger፦ '+Number(row.ledgerTotal||0).toFixed(2)+'<br>'+((row.walletMismatches||[]).map(item=>'Player '+escapeHtml(item.playerId)+': የሚጠበቅ '+Number(item.expected||0).toFixed(2)+' / Ledger '+Number(item.ledger||0).toFixed(2)+' / Wallet '+Number(item.wallet||0).toFixed(2)).join("<br>")||"Ledger መዝገብ ወይም የአሸናፊ መጠን አልተዛመደም።")+'</div>').join("")+'</details>'
+         : '<br><span class="muted">የተመዘገቡ የሽልማት ክፍያዎች ተዛምደዋል።</span>')+'</section>';
      $("gamesHistory").classList.toggle("has-many",pastGames.length>3);
-     $("gamesHistory").innerHTML=pastGames.length
+     $("gamesHistory").innerHTML=auditHtml+(pastGames.length
        ? '<div class="winner-list">'+pastGames.map(g=>{
          const players=Array.isArray(g.players)?g.players:[];
          const winners=Array.isArray(g.winners)?g.winners:[];
@@ -3930,7 +3938,7 @@ async function loadAdminHistory(){
            '<details style="margin-top:9px"><summary>የተጫዋቾችና የካርዶች ዝርዝር ('+players.length+')</summary>'+playerRows+'</details>'+
            '<details style="margin-top:6px"><summary>የዚህ ዙር አሸናፊዎች ('+winners.length+')</summary>'+winnerRows+'</details></article>';
        }).join("")+'</div>'
-       : "ገና የተጠናቀቀ ዙር የለም።";
+       : "ገና የተጠናቀቀ ዙር የለም።");
      $("winnersHistory").classList.toggle("has-many",pastWinners.length>3);
      $("winnersHistory").innerHTML=pastWinners.length
        ? '<div class="winner-list">'+pastWinners.map(w=>'<div class="winner-item"><b>'+escapeHtml(w.name||"Player")+'</b><br>ዙር '+escapeHtml(w.roundId||"—")+' · Player ID '+escapeHtml(w.playerId||"—")+' · ካርድ #'+escapeHtml(w.cardId??"—")+' · '+escapeHtml(w.pattern||"BINGO")+' · '+escapeHtml(w.callsCount??"—")+' ጥሪ · '+Number(w.prize||0).toFixed(2)+' ብር · '+escapeHtml(formatHistoryDate(w.createdAt||w.at))+'</div>').join("")+'</div>'
