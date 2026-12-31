@@ -3827,7 +3827,17 @@ var BingoRoom = class {
           for (let candidate = 1; candidate <= 1000; candidate++) {
             if (!g.cards[String(candidate)]) { bonusCardId = candidate; break; }
           }
-          if (bonusCardId !== null) { g.cards[String(bonusCardId)] = userId; bonusCardIds.push(bonusCardId); }
+          if (bonusCardId !== null) {
+            g.cards[String(bonusCardId)] = userId;
+            bonusCardIds.push(bonusCardId);
+            // Record the free reward for Admin reporting without creating a wallet debit.
+            await appendPlatformLedger(txn, {
+              id: crypto.randomUUID(), type: "bonus_card_awarded", playerId: userId,
+              cards: [bonusCardId], grossAmount: 0, prizeContribution: 0, serviceFee: 0,
+              mode: demoMode ? "simulated" : "live", isFree: true,
+              createdAt: Date.now(), note: "Free bonus card awarded after five paid cards"
+            });
+          }
         }
         g.players[userId] = {
           ...currentPlayer, name: userName,
