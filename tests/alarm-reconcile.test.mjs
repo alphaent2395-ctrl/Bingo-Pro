@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BingoRoom, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, HISTORY_LIMIT, retainHistory, prepareCardJoin, makeCardGrid } from "../worker.js";
+import { BingoRoom, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, HISTORY_LIMIT, retainHistory, prepareCardJoin, makeCardGrid, getEthiopianFreeGameSlots } from "../worker.js";
 
 function makeRoom(initialGame, initialAlarm = null, initialRoundCounter = 0) {
-  const data = new Map([["game", initialGame], ["roundCounter", initialRoundCounter]]);
+  const todayKeys = getEthiopianFreeGameSlots().map(slot => slot.dateKey + ":" + slot.key);
+  const data = new Map([["game", initialGame], ["roundCounter", initialRoundCounter], ["scheduledFreeGameKeys", todayKeys]]);
   let alarm = initialAlarm;
   const storage = {
     async get(key) { return data.get(key); },
@@ -14,7 +15,8 @@ function makeRoom(initialGame, initialAlarm = null, initialRoundCounter = 0) {
     async transaction(callback) {
       const txn = {
         get: async key => data.get(key),
-        put: async (key, value) => { data.set(key, value); }
+        put: async (key, value) => { data.set(key, value); },
+        delete: async key => { data.delete(key); }
       };
       return callback(txn);
     }
@@ -23,7 +25,9 @@ function makeRoom(initialGame, initialAlarm = null, initialRoundCounter = 0) {
     room: new BingoRoom({ storage }, { DRAW_INTERVAL_MS: "4000" }),
     getAlarm: () => alarm,
     getStoredGame: () => data.get("game"),
-    setGame: game => data.set("game", game)
+    setGame: game => data.set("game", game),
+    setStorageValue: (key, value) => data.set(key, value),
+    getStorageValue: key => data.get(key)
   };
 }
 
@@ -43,7 +47,7 @@ test("alarm reconciliation deletes alarm for waiting or paused games", async () 
     cards: {}, players: {}, winners: []
   }, Date.now() + 5000);
   await mock.room.reconcileAlarm();
-  assert.equal(mock.getAlarm(), null);
+  assert.ok(mock.getAlarm() > Date.now());
   mock.setGame({
     phase: "waiting", roundId: "r3", roundNumber: 3,
     cards: {}, players: {}, winners: []
@@ -532,4 +536,45 @@ test("concurrent due alarms commit a winning round payout only once", async () =
   assert.equal(data.get("platformLedger").filter(entry => entry.id === "bingo-prize-NB-DOUBLE-PAYOUT-1").length, 1);
   assert.equal(data.get("winnersHistory").filter(entry => entry.roundId === "NB-DOUBLE-PAYOUT-1").length, 1);
   assert.equal(data.get("game").phase, "finished");
+});
+
+
+test("scheduled free games queue in order and reuse the immediately preceding normal-round card snapshot", async () => {
+  const now = Date.now();
+  const mock = makeRoom({
+    phase: "finished", roundId: "NB-000200", roundNumber: 200,
+    restartAt: now - 1, startedAt: now - 60000,
+    cards: { "12": "player-1", "34": "player-2" },
+    players: {
+      "player-1": { name: "One", cards: [12], paidCardIds: [12], bonusCardIds: [] },
+      "player-2": { name: "Two", cards: [34], paidCardIds: [34], bonusCardIds: [] }
+    },
+    winners: [], winner: null, calledNumbers: [], currentNumber: null, prizePool: 0
+  }, null, 200);
+  mock.setStorageValue("scheduledFreeGameQueue", [
+    { key: "2026-12-31:morning", dateKey: "2026-12-31", slot: "morning", ethiopianTime: "3:00", scheduledAt: now - 5000, prizeAmount: 2000 },
+    { key: "2026-12-31:day", dateKey: "2026-12-31", slot: "day", ethiopianTime: "8:00", scheduledAt: now - 4000, prizeAmount: 3000 }
+  ]);
+
+  await mock.room.alarm();
+  const first = mock.getStoredGame();
+  assert.equal(first.roundType, "scheduled_free");
+  assert.equal(first.scheduledSlot, "morning");
+  assert.equal(first.freePrizeAmount, 2000);
+  assert.equal(first.sourceRoundId, "NB-000200");
+  assert.deepEqual(first.cards, { "12": "player-1", "34": "player-2" });
+  assert.equal((mock.getStorageValue("scheduledFreeGameQueue") || []).length, 1);
+
+  mock.setGame({
+    ...first, phase: "finished", restartAt: Date.now() - 1,
+    calledNumbers: [1, 2, 3], currentNumber: 3, winners: [], winner: null
+  });
+  await mock.room.alarm();
+  const second = mock.getStoredGame();
+  assert.equal(second.roundType, "scheduled_free");
+  assert.equal(second.scheduledSlot, "day");
+  assert.equal(second.freePrizeAmount, 3000);
+  assert.equal(second.sourceRoundId, "NB-000200");
+  assert.deepEqual(second.cards, first.cards);
+  assert.equal((mock.getStorageValue("scheduledFreeGameQueue") || []).length, 0);
 });
