@@ -4203,8 +4203,16 @@ var BingoRoom = class {
       return;
     }
 
-    if (g.phase === "paused") return;
-    if (g.phase !== "playing") return;
+    // Keep polling while a scheduled free game is queued behind a waiting or paused round.
+    // The normal round must finish first; the queue must not lose its wake-up alarm.
+    if (g.phase === "paused" || g.phase === "waiting") {
+      await this.reconcileAlarm();
+      return;
+    }
+    if (g.phase !== "playing") {
+      await this.reconcileAlarm();
+      return;
+    }
     const scheduledDrawAt = Number(g.nextDrawAt);
     if (Number.isFinite(scheduledDrawAt) && scheduledDrawAt > Date.now()) {
       await this.reconcileAlarm();
