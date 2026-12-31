@@ -33,10 +33,25 @@ test("join deduplicates IDs and charges only newly owned cards", () => {
   assert.deepEqual(result.newCards, [3]);
   assert.equal(result.charge, 10);
 });
-test("join enforces eight-card maximum including existing cards", () => {
-  const result = prepareCardJoin([8, 9], [1, 2, 3, 4, 5, 6, 7], { "1": "p1", "2": "p1", "3": "p1", "4": "p1", "5": "p1", "6": "p1", "7": "p1" }, "countdown", "p1");
-  assert.match(result.error, /maximum of 8 cards/);
+test("join enforces six-card total limit including a free bonus card", () => {
+  const result = prepareCardJoin([7], [1, 2, 3, 4, 5, 6], { "1": "p1", "2": "p1", "3": "p1", "4": "p1", "5": "p1", "6": "p1" }, "countdown", "p1", [1, 2, 3, 4, 5]);
   assert.equal(result.status, 409);
+  assert.match(result.error, /6/);
+});
+test("join limits paid cards to five", () => {
+  const result = prepareCardJoin([6], [1, 2, 3, 4, 5], { "1": "p1", "2": "p1", "3": "p1", "4": "p1", "5": "p1" }, "countdown", "p1", [1, 2, 3, 4, 5]);
+  assert.equal(result.status, 409);
+  assert.match(result.error, /5/);
+});
+test("join allows five paid cards plus one bonus card", () => {
+  const result = prepareCardJoin([6], [1, 2, 3, 4, 5], { "1": "p1", "2": "p1", "3": "p1", "4": "p1", "5": "p1" }, "countdown", "p1", [1, 2, 3, 4, 5]);
+  assert.equal(result.status, 409);
+  assert.equal(result.error.includes("5"), true);
+});
+test("join does not count a known bonus card as paid when calculating the paid limit", () => {
+  const result = prepareCardJoin([7], [1, 2, 3, 4, 5, 6], { "1": "p1", "2": "p1", "3": "p1", "4": "p1", "5": "p1", "6": "p1" }, "countdown", "p1", [1, 2, 3, 4, 5]);
+  assert.equal(result.status, 409);
+  assert.match(result.error, /6/);
 });
 test("join refuses a card owned by another player", () => {
   const result = prepareCardJoin([7], [], { "7": "p2" }, "waiting", "p1");
