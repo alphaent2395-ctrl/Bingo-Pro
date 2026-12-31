@@ -359,6 +359,26 @@ function reconcileWithdrawalLedgerRecords(requests = [], ledgerEntries = []) {
       }
     }
   }
+  // Attach read-only evidence so Admin can distinguish legacy requests from
+  // genuinely missing ledger events without changing wallet or ledger records.
+  for (const mismatch of mismatches) {
+    const request = rows.find(item => String(item?.id || "") === String(mismatch.requestId || ""));
+    if (!request) continue;
+    const related = ledger.filter(entry => String(entry?.requestId || "") === String(request.id));
+    mismatch.requestCreatedAt = Number(request.createdAt) || null;
+    mismatch.requestReviewedAt = Number(request.reviewedAt) || null;
+    mismatch.requestAmount = Number(request.amount) || 0;
+    mismatch.ledgerEvidence = related
+      .filter(entry => knownTypes.has(entry.type))
+      .map(entry => ({
+        id: String(entry.id || ""),
+        type: String(entry.type || ""),
+        amount: Number(entry.amount) || 0,
+        createdAt: Number(entry.createdAt) || null,
+        pendingDelta: Number(entry.pendingDelta) || 0
+      }))
+      .sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+  }
   return { checkedRequests, ledgerEntriesChecked: ledger.length, mismatchCount: mismatches.length, mismatches };
 }
 __name(reconcileWithdrawalLedgerRecords, "reconcileWithdrawalLedgerRecords");
