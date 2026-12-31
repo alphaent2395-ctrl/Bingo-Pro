@@ -4189,7 +4189,7 @@ var BingoRoom = class {
             startedAt: current.startedAt || null,
             finishedAt: now,
             players: Object.entries(current.players || {}).map(([playerId, p]) => ({
-              playerId, name: p.name || "Player", cards: Object.values(previous.cards || {}).filter(ownerId => String(ownerId) === String(playerId)).length
+              playerId, name: p.name || "Player", cards: Object.values(current.cards || {}).filter(ownerId => String(ownerId) === String(playerId)).length
             })),
             calledCount: (current.calledNumbers || []).length,
             winners: Array.isArray(current.winners) ? current.winners : (current.winner ? [current.winner] : []),
