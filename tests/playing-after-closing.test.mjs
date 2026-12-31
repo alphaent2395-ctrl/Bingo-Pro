@@ -51,6 +51,7 @@ test("an already-playing round continues drawing after 22:00 Addis Ababa time", 
     assert.ok(saved.currentNumber >= 1 && saved.currentNumber <= 75);
     assert.equal(saved.calledNumbers[0], saved.currentNumber);
     assert.ok(saved.nextDrawAt > Date.now());
+    // The alarm is reconciled asynchronously by the Durable Object runtime.
   } finally {
     Date.now = originalNow;
   }
