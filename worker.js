@@ -409,6 +409,15 @@ function pickNextNumber(calledNumbers, random = Math.random) {
   const bounded = Number.isFinite(sample) ? Math.min(Math.max(sample, 0), 0.999999999999) : 0;
   return remaining[Math.floor(bounded * remaining.length)];
 }
+function pickAvailableBonusCard(occupiedCardIds, random = Math.random) {
+  const occupied = new Set((Array.isArray(occupiedCardIds) ? occupiedCardIds : []).map(Number));
+  const available = Array.from({ length: 1000 }, (_, index) => index + 1)
+    .filter(cardId => !occupied.has(cardId));
+  if (!available.length) return null;
+  const sample = Number(random());
+  const bounded = Number.isFinite(sample) ? Math.min(Math.max(sample, 0), 0.999999999999) : 0;
+  return available[Math.floor(bounded * available.length)];
+}
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -3824,14 +3833,7 @@ var BingoRoom = class {
         const bonusCardIds = Array.isArray(currentPlayer.bonusCardIds) ? currentPlayer.bonusCardIds.map(Number).filter(n => g.cards[String(n)] === userId) : [];
         let bonusCardId = null;
         if (paidCardIds.length === 5 && bonusCardIds.length === 0) {
-          const availableBonusCards = [];
-          for (let candidate = 1; candidate <= 1000; candidate++) {
-            if (!g.cards[String(candidate)]) availableBonusCards.push(candidate);
-          }
-          if (availableBonusCards.length > 0) {
-            const randomIndex = Math.floor(Math.random() * availableBonusCards.length);
-            bonusCardId = availableBonusCards[randomIndex];
-          }
+          bonusCardId = pickAvailableBonusCard(Object.keys(g.cards).map(Number));
           if (bonusCardId !== null) {
             g.cards[String(bonusCardId)] = userId;
             bonusCardIds.push(bonusCardId);
@@ -3900,8 +3902,10 @@ var BingoRoom = class {
           for (const card of bonusRemaining) delete g.cards[String(card)];
           bonusRemaining = [];
         } else if (!bonusRemaining.length) {
-          for (let candidate = 1; candidate <= 1000; candidate++) {
-            if (!g.cards[String(candidate)]) { g.cards[String(candidate)] = userId; bonusRemaining.push(candidate); break; }
+          const replacementBonusCard = pickAvailableBonusCard(Object.keys(g.cards).map(Number));
+          if (replacementBonusCard !== null) {
+            g.cards[String(replacementBonusCard)] = userId;
+            bonusRemaining.push(replacementBonusCard);
           }
         }
         if (removedPaid.length) {
@@ -4237,7 +4241,7 @@ var BingoRoom = class {
   }
 };
 
-export { buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, pickAvailableBonusCard, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
