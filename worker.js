@@ -1136,7 +1136,8 @@ function auditDuplicateWalletTransactions(wallets = {}) {
   const duplicateRequests = [];
   const examples = [];
   let checkedTransactions = 0;
-  const requestTypes = new Set(["deposit","deposit_accepted","withdrawal","withdrawal_pending","withdrawal_refunded","bingo_prize","bingo_prize_paid"]);
+  const requestTypes = new Set(["deposit","deposit_accepted","withdrawal","withdrawal_pending","withdrawal_refunded","withdrawal_refund","withdraw","withdrawal_approved","bingo_prize","bingo_prize_paid"]);
+  const requestLinkedTypes = new Set(["deposit","deposit_accepted","withdrawal","withdrawal_pending","withdrawal_refunded","withdrawal_refund","withdraw","withdrawal_approved"]);
   for (const [playerId, wallet] of Object.entries(wallets || {})) {
     for (const tx of Array.isArray(wallet?.transactions) ? wallet.transactions : []) {
       if (!tx || typeof tx !== "object") continue;
@@ -1160,7 +1161,9 @@ function auditDuplicateWalletTransactions(wallets = {}) {
           });
         }
       }
-      const requestKey = tx.requestId ?? tx.request_id ?? tx.referenceId;
+      // Wallet deposit/withdrawal transactions use the request ID as their transaction ID.
+      const requestKey = tx.requestId ?? tx.request_id ?? tx.referenceId ??
+        (requestLinkedTypes.has(String(tx.type || "")) ? tx.id : null);
       if (requestTypes.has(String(tx.type || "")) && requestKey != null && String(requestKey).trim()) {
         const key = [String(playerId), String(tx.type), String(requestKey)].join("|");
         if (!byRequest.has(key)) byRequest.set(key, { id, playerId: String(playerId), type: String(tx.type), requestId: String(requestKey) });
