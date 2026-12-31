@@ -3984,6 +3984,7 @@ var BingoRoom = class {
       const ids = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(Number))] : [];
       const result = await this.state.storage.transaction(async (txn) => {
         const g = await this.gameInTransaction(txn);
+        if (g.roundType === "scheduled_free") return { error: "Free-game cards cannot be removed during this round." };
         if (!["waiting", "countdown"].includes(g.phase)) return { error: "Cards cannot be removed after the game starts." };
         const currentPlayer = g.players?.[userId] || {};
         const owned = Object.keys(g.cards).filter(card => g.cards[card] === userId).map(Number);
