@@ -259,6 +259,34 @@ test("Referral protection: bonus is awarded only once to a new invitee with an e
   assert.equal(shouldAwardReferralBonus({ ...base, inviterId: "654321" }), false);
 });
 
+test("free bonus card ledger entry has zero wallet, fee, and prize-pool impact", () => {
+  const before = summarizePlatformLedger([
+    { type: "card_sale", grossAmount: 50, prizeContribution: 40, serviceFee: 10, amount: 0 }
+  ]);
+  const bonus = {
+    type: "bonus_card_awarded",
+    grossAmount: 0,
+    prizeContribution: 0,
+    serviceFee: 0,
+    amount: 0,
+    isFree: true,
+    cards: [493],
+    playerId: "p1",
+    note: "Free bonus card awarded after five paid cards"
+  };
+  const after = addPlatformLedgerEntry(before, bonus);
+  assert.equal(after.grossAmount, before.grossAmount);
+  assert.equal(after.prizeContribution, before.prizeContribution);
+  assert.equal(after.serviceFee, before.serviceFee);
+  assert.equal(after.walletLedgerCredits, before.walletLedgerCredits);
+  assert.equal(after.walletLedgerDebits, before.walletLedgerDebits);
+  assert.equal(after.walletLedgerNet, before.walletLedgerNet);
+  assert.equal(summarizePlatformLedger([
+    { type: "card_sale", grossAmount: 50, prizeContribution: 40, serviceFee: 10, amount: 0 },
+    bonus
+  ]).walletLedgerNet, before.walletLedgerNet);
+});
+
 test("server-verified bingo prize payouts are included in platform lifetime totals", () => {
   const ledger = [
     { type: "card_sale", grossAmount: 20, prizeContribution: 16, serviceFee: 4 },
