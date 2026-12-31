@@ -1457,6 +1457,7 @@ var worker_default = {
       "/admin-wallet-audit",
       "/admin-wallet-audit-integrity",
       "/admin-withdrawal-reconciliation",
+      "/admin-withdrawal-audit-snapshot",
       "/admin-withdrawal-audit-review",
       "/admin-deposit-reconciliation",
       "/admin-deposit-audit-review",
