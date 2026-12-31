@@ -3897,9 +3897,9 @@ var BingoRoom = class {
       return json({ ...result, message: result.error ? undefined : "BINGO PRO account data deleted." }, result.error ? 409 : 200);
     }
     if (url.pathname === "/join") {
-      if (g.roundType === "scheduled_free") return json({ error: "Free-game cards are already registered for this round." }, 409);
       const result = await this.state.storage.transaction(async (txn) => {
         const g = await this.gameInTransaction(txn);
+        if (g.roundType === "scheduled_free") return { error: "Free-game cards are already registered for this round." };
         const currentOwned = Object.keys(g.cards).filter(card => g.cards[card] === userId).map(Number);
         const currentPlayer = g.players?.[userId] || {};
         const plan = prepareCardJoin(body.cardIds, currentOwned, g.cards, g.phase, userId, currentPlayer.paidCardIds);
