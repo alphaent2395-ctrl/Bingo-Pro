@@ -3824,8 +3824,13 @@ var BingoRoom = class {
         const bonusCardIds = Array.isArray(currentPlayer.bonusCardIds) ? currentPlayer.bonusCardIds.map(Number).filter(n => g.cards[String(n)] === userId) : [];
         let bonusCardId = null;
         if (paidCardIds.length === 5 && bonusCardIds.length === 0) {
+          const availableBonusCards = [];
           for (let candidate = 1; candidate <= 1000; candidate++) {
-            if (!g.cards[String(candidate)]) { bonusCardId = candidate; break; }
+            if (!g.cards[String(candidate)]) availableBonusCards.push(candidate);
+          }
+          if (availableBonusCards.length > 0) {
+            const randomIndex = Math.floor(Math.random() * availableBonusCards.length);
+            bonusCardId = availableBonusCards[randomIndex];
           }
           if (bonusCardId !== null) {
             g.cards[String(bonusCardId)] = userId;
