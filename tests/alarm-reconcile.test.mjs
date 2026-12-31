@@ -31,6 +31,21 @@ function makeRoom(initialGame, initialAlarm = null, initialRoundCounter = 0) {
   };
 }
 
+test("reconcileAlarm removes expired queued free games instead of polling every 30 seconds", async () => {
+  const mock = makeRoom({
+    phase: "finished", restartAt: Date.now() + 60000,
+    roundId: "r-expired-queue", roundNumber: 10,
+    cards: { "12": "player-1" }, players: {}, winners: []
+  });
+  mock.setStorageValue("scheduledFreeGameQueue", [{
+    key: "expired-slot", dateKey: "2026-12-31", slot: "morning",
+    ethiopianTime: "3:00", scheduledAt: Date.now() - 120000, prizeAmount: 2000
+  }]);
+  await mock.room.reconcileAlarm();
+  assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 0);
+  assert.equal(mock.getAlarm(), mock.getStoredGame().restartAt);
+});
+
 test("alarm reconciliation follows latest countdown state", async () => {
   const countdownEndsAt = Date.now() + 30000;
   const mock = makeRoom({
