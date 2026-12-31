@@ -555,18 +555,20 @@ __name(evaluateWin, "evaluateWin");
 function checkWin(cardId, calledNumbers, mode = "any") { return evaluateWin(makeCardGrid(cardId), calledNumbers, mode); }
 __name(checkWin, "checkWin");
 
-function prepareCardJoin(cardIds, ownedCardIds, cardOwners, phase, userId) {
+function prepareCardJoin(cardIds, ownedCardIds, cardOwners, phase, userId, paidCardIds = null) {
   const ids = Array.isArray(cardIds) ? [...new Set(cardIds.map(Number))] : [];
   if (!ids.length || ids.some(n => !Number.isInteger(n) || n < 1 || n > 1000)) return { error: "Choose one or more valid cards (1–1000).", status: 400 };
   if (!["waiting", "countdown"].includes(phase)) return { error: "The round has already started.", status: 409 };
   const alreadyOwned = ownedCardIds.map(Number);
-  if (new Set([...alreadyOwned, ...ids]).size > 8) return { error: "You can select a maximum of 8 cards per player.", status: 409 };
+  const paidOwned = Array.isArray(paidCardIds) ? paidCardIds.map(Number).filter(n => alreadyOwned.includes(n)) : alreadyOwned;
   for (const card of ids) {
     const owner = cardOwners[String(card)];
     if (owner && owner !== userId) return { error: `Card ${card} is already taken.`, status: 409 };
   }
   const newCards = ids.filter(card => !alreadyOwned.includes(card));
-  return { ids, alreadyOwned, newCards, charge: newCards.length * 10 };
+  if (paidOwned.length + newCards.length > 5) return { error: "በገንዘብ መግዛት የሚቻለው ከፍተኛ 5 ካርቴላ ብቻ ነው።", status: 409 };
+  if (alreadyOwned.length + newCards.length > 6) return { error: "ከቦነስ ጋር ጠቅላላ 6 ካርቴላ ብቻ ይፈቀዳል።", status: 409 };
+  return { ids, alreadyOwned, paidOwned, newCards, charge: newCards.length * 10 };
 }
 __name(prepareCardJoin, "prepareCardJoin");
 
@@ -3793,12 +3795,12 @@ var BingoRoom = class {
     if (url.pathname === "/join") {
       const result = await this.state.storage.transaction(async (txn) => {
         const g = await this.gameInTransaction(txn);
-        const plan = prepareCardJoin(body.cardIds, Object.keys(g.cards).filter(card => g.cards[card] === userId), g.cards, g.phase, userId);
+        const currentOwned = Object.keys(g.cards).filter(card => g.cards[card] === userId).map(Number);
+        const currentPlayer = g.players?.[userId] || {};
+        const plan = prepareCardJoin(body.cardIds, currentOwned, g.cards, g.phase, userId, currentPlayer.paidCardIds);
         if (plan.error) return plan;
         const { newCards, charge } = plan;
-        const wallets = demoMode
-          ? (await txn.get("demoWallets") || {})
-          : (await txn.get("wallets") || {});
+        const wallets = demoMode ? (await txn.get("demoWallets") || {}) : (await txn.get("wallets") || {});
         const wallet = wallets[userId] || { balance: 0, transactions: [] };
         if (demoMode) await removeLegacyOpeningCredit(txn, wallet, userId);
         const balance = Math.round((Number(wallet.balance) || 0) * 100) / 100;
@@ -3815,17 +3817,26 @@ var BingoRoom = class {
             serviceFee: newCards.length * 2, mode: demoMode ? "simulated" : "live",
             createdAt: Date.now()
           });
-          if (!demoMode) {
-            await persistWalletMap(txn, "wallets", wallets, [userId]);
-          } else {
-            wallets[userId] = wallet;
-            await persistWalletMap(txn, "demoWallets", wallets, [userId]);
-          }
+          if (!demoMode) await persistWalletMap(txn, "wallets", wallets, [userId]);
+          else await persistWalletMap(txn, "demoWallets", wallets, [userId]);
         }
-        g.players[userId] = { name: userName, cards: Object.keys(g.cards).filter(k => g.cards[k] === userId).map(Number) };
+        const paidCardIds = [...new Set([...(plan.paidOwned || []), ...newCards])];
+        const bonusCardIds = Array.isArray(currentPlayer.bonusCardIds) ? currentPlayer.bonusCardIds.map(Number).filter(n => g.cards[String(n)] === userId) : [];
+        let bonusCardId = null;
+        if (paidCardIds.length === 5 && bonusCardIds.length === 0) {
+          for (let candidate = 1; candidate <= 1000; candidate++) {
+            if (!g.cards[String(candidate)]) { bonusCardId = candidate; break; }
+          }
+          if (bonusCardId !== null) { g.cards[String(bonusCardId)] = userId; bonusCardIds.push(bonusCardId); }
+        }
+        g.players[userId] = {
+          ...currentPlayer, name: userName,
+          cards: Object.keys(g.cards).filter(k => g.cards[k] === userId).map(Number),
+          paidCardIds, bonusCardIds
+        };
         if (g.phase === "waiting") { g.phase = "countdown"; g.countdownEndsAt = Date.now() + 3e4; }
         await txn.put("game", g);
-        return { ok: true, game: g, charged: charge, balance: wallet.balance ?? balance };
+        return { ok: true, game: g, charged: charge, balance: wallet.balance ?? balance, bonusCardId };
       });
       if (result.error) return json(result, result.status || 409);
       await this.reconcileAlarm();
@@ -3860,52 +3871,47 @@ var BingoRoom = class {
       const ids = Array.isArray(body.cardIds) ? [...new Set(body.cardIds.map(Number))] : [];
       const result = await this.state.storage.transaction(async (txn) => {
         const g = await this.gameInTransaction(txn);
-        if (!["waiting", "countdown"].includes(g.phase)) {
-          return {
-            error: "Cards cannot be removed after the game starts."
-          };
-        }
-        const removed = ids.filter(card => g.cards[String(card)] === userId);
+        if (!["waiting", "countdown"].includes(g.phase)) return { error: "Cards cannot be removed after the game starts." };
+        const currentPlayer = g.players?.[userId] || {};
+        const owned = Object.keys(g.cards).filter(card => g.cards[card] === userId).map(Number);
+        const paidBefore = Array.isArray(currentPlayer.paidCardIds) ? currentPlayer.paidCardIds.map(Number) : owned;
+        const bonusBefore = Array.isArray(currentPlayer.bonusCardIds) ? currentPlayer.bonusCardIds.map(Number) : [];
+        const removed = ids.filter(card => owned.includes(card));
+        const removedPaid = removed.filter(card => paidBefore.includes(card));
         for (const card of removed) delete g.cards[String(card)];
-        if (removed.length) {
-          const wallets = demoMode
-            ? (await txn.get("demoWallets") || {})
-            : (await txn.get("wallets") || {});
-          const wallet = wallets[userId] || { balance: 0, transactions: [] };
-          const refund = removed.length * 10;
-          wallet.balance = Math.round(((Number(wallet.balance) || 0) + refund) * 100) / 100;
-          wallet.transactions = [{ id: crypto.randomUUID(), type: demoMode ? "demo_card_refund" : "card_refund", amount: refund, note: demoMode ? "DEMO card refund; test credits only" : `Bingo card removal refund: ${removed.length} × 10 ETB`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 1000);
-          wallets[userId] = wallet;
-          g.prizePool = Math.max(0, Math.round(((Number(g.prizePool) || 0) - removed.length * 8) * 100) / 100);
-          await appendPlatformLedger(txn, {
-            id: crypto.randomUUID(), type: "card_refund", playerId: userId, cards: removed,
-            grossAmount: -(removed.length * 10), prizeContribution: -(removed.length * 8),
-            serviceFee: -(removed.length * 2), mode: demoMode ? "simulated" : "live",
-            createdAt: Date.now()
-          });
-          if (!demoMode) {
-            await persistWalletMap(txn, "wallets", wallets, [userId]);
-          } else {
-            wallets[userId] = wallet;
-            await persistWalletMap(txn, "demoWallets", wallets, [userId]);
+        const paidRemaining = paidBefore.filter(card => !removedPaid.includes(card) && g.cards[String(card)] === userId);
+        let bonusRemaining = bonusBefore.filter(card => !removed.includes(card) && g.cards[String(card)] === userId);
+        if (paidRemaining.length < 5) {
+          for (const card of bonusRemaining) delete g.cards[String(card)];
+          bonusRemaining = [];
+        } else if (!bonusRemaining.length) {
+          for (let candidate = 1; candidate <= 1000; candidate++) {
+            if (!g.cards[String(candidate)]) { g.cards[String(candidate)] = userId; bonusRemaining.push(candidate); break; }
           }
         }
-        const remaining = Object.keys(g.cards).filter((k) => g.cards[k] === userId).map(Number);
-        if (remaining.length) {
-          g.players[userId] = {
-            ...g.players[userId] || {},
-            name: userName,
-            cards: remaining
-          };
-        } else {
-          delete g.players[userId];
+        if (removedPaid.length) {
+          const wallets = demoMode ? (await txn.get("demoWallets") || {}) : (await txn.get("wallets") || {});
+          const wallet = wallets[userId] || { balance: 0, transactions: [] };
+          const refund = removedPaid.length * 10;
+          wallet.balance = Math.round(((Number(wallet.balance) || 0) + refund) * 100) / 100;
+          wallet.transactions = [{ id: crypto.randomUUID(), type: demoMode ? "demo_card_refund" : "card_refund", amount: refund, note: demoMode ? "DEMO card refund; test credits only" : `Bingo card removal refund: ${removedPaid.length} × 10 ETB`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 1000);
+          wallets[userId] = wallet;
+          g.prizePool = Math.max(0, Math.round(((Number(g.prizePool) || 0) - removedPaid.length * 8) * 100) / 100);
+          await appendPlatformLedger(txn, {
+            id: crypto.randomUUID(), type: "card_refund", playerId: userId, cards: removedPaid,
+            grossAmount: -(removedPaid.length * 10), prizeContribution: -(removedPaid.length * 8),
+            serviceFee: -(removedPaid.length * 2), mode: demoMode ? "simulated" : "live",
+            createdAt: Date.now()
+          });
+          if (!demoMode) await persistWalletMap(txn, "wallets", wallets, [userId]);
+          else await persistWalletMap(txn, "demoWallets", wallets, [userId]);
         }
-        if (!Object.keys(g.cards).length) {
-          g.phase = "waiting";
-          g.countdownEndsAt = null;
-        }
+        const remaining = Object.keys(g.cards).filter(k => g.cards[k] === userId).map(Number);
+        if (remaining.length) g.players[userId] = { ...currentPlayer, name: userName, cards: remaining, paidCardIds: paidRemaining, bonusCardIds: bonusRemaining };
+        else delete g.players[userId];
+        if (!Object.keys(g.cards).length) { g.phase = "waiting"; g.countdownEndsAt = null; }
         await txn.put("game", g);
-        return { ok: true, game: g };
+        return { ok: true, game: g, refundedPaidCards: removedPaid.length };
       });
       if (result.error) return json(result, 409);
       await this.reconcileAlarm();
