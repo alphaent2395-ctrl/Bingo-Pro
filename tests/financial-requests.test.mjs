@@ -1023,3 +1023,43 @@ test("duplicate wallet transaction audit distinguishes conflicting IDs and isola
   assert.equal(audit.conflictingIdCount, 1);
   assert.equal(audit.duplicateRequestCount, 0);
 });
+
+
+test("withdrawal ledger mismatches include read-only request and ledger evidence", async () => {
+  const { reconcileWithdrawalLedgerRecords } = await import("../worker.js");
+  const requestCreatedAt = 1798732800000;
+  const requestReviewedAt = 1798736400000;
+  const result = reconcileWithdrawalLedgerRecords(
+    [{
+      id: "evidence-rejected",
+      playerId: "8521839805",
+      status: "rejected",
+      amount: 125,
+      createdAt: requestCreatedAt,
+      reviewedAt: requestReviewedAt
+    }],
+    [{
+      id: "refund-event-1",
+      requestId: "evidence-rejected",
+      type: "withdrawal_refunded",
+      amount: 125,
+      pendingDelta: -125,
+      createdAt: requestReviewedAt
+    }]
+  );
+  const missingPending = result.mismatches.find(item =>
+    item.issue === "missing_withdrawal_ledger_event" &&
+    item.eventType === "withdrawal_pending"
+  );
+  assert.ok(missingPending);
+  assert.equal(missingPending.requestCreatedAt, requestCreatedAt);
+  assert.equal(missingPending.requestReviewedAt, requestReviewedAt);
+  assert.equal(missingPending.requestAmount, 125);
+  assert.deepEqual(missingPending.ledgerEvidence, [{
+    id: "refund-event-1",
+    type: "withdrawal_refunded",
+    amount: 125,
+    createdAt: requestReviewedAt,
+    pendingDelta: -125
+  }]);
+});
