@@ -615,6 +615,24 @@ function getEthiopianFreeGameSlots(nowMs = Date.now()) {
   }));
 }
 __name(getEthiopianFreeGameSlots, "getEthiopianFreeGameSlots");
+function getAddisAbabaGameHours(nowMs = Date.now()) {
+  const date = new Date(Number(nowMs));
+  if (!Number.isFinite(date.getTime())) throw new TypeError("Invalid game-hours timestamp");
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Africa/Addis_Ababa", year: "numeric", month: "2-digit",
+    day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.filter(part => part.type !== "literal").map(part => [part.type, part.value]));
+  const year = Number(values.year), month = Number(values.month), day = Number(values.day);
+  const hour = Number(values.hour), minute = Number(values.minute);
+  const minuteOfDay = hour * 60 + minute;
+  const isOpen = minuteOfDay >= 8 * 60 && minuteOfDay < 22 * 60;
+  let nextOpenAt = Date.UTC(year, month - 1, day, 5, 0, 0, 0);
+  if (minuteOfDay >= 22 * 60) nextOpenAt += 24 * 60 * 60 * 1000;
+  return { isOpen, localTime: String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0"), opensAt: "08:00", closesAt: "22:00", nextOpenAt };
+}
+__name(getAddisAbabaGameHours, "getAddisAbabaGameHours");
+
 
 function prepareCardJoin(cardIds, ownedCardIds, cardOwners, phase, userId, paidCardIds = null) {
   const ids = Array.isArray(cardIds) ? [...new Set(cardIds.map(Number))] : [];
@@ -4160,6 +4178,8 @@ var BingoRoom = class {
       return json({ ...result, message: result.error ? undefined : "BINGO PRO account data deleted." }, result.error ? 409 : 200);
     }
     if (url.pathname === "/join") {
+      const gameHours = getAddisAbabaGameHours(Date.now());
+      if (!gameHours.isOpen) return json({ error: "የጨዋታ ሰዓት አሁን ተዘግቷል። በየቀኑ ከጠዋቱ 2:00 እስከ ከሰዓቱ 4:00 ይከፈታል።", gameHours: { opensAt: gameHours.opensAt, closesAt: gameHours.closesAt, nextOpenAt: gameHours.nextOpenAt } }, 423);
       const result = await this.state.storage.transaction(async (txn) => {
         const g = await this.gameInTransaction(txn);
         if (g.roundType === "scheduled_free") return { error: "Free-game cards are already registered for this round." };
@@ -4222,6 +4242,8 @@ var BingoRoom = class {
       });
     }
     if (url.pathname === "/start") {
+      const gameHours = getAddisAbabaGameHours(Date.now());
+      if (!gameHours.isOpen) return json({ error: "የጨዋታ ሰዓት ተዘግቷል። ዙሩ በሚቀጥለው የመክፈቻ ሰዓት ይቀጥላል።", gameHours: { opensAt: gameHours.opensAt, closesAt: gameHours.closesAt, nextOpenAt: gameHours.nextOpenAt } }, 423);
       const result = await this.state.storage.transaction(async (txn) => {
         const g = await this.gameInTransaction(txn);
         if (g.phase === "playing") {
@@ -4435,8 +4457,15 @@ var BingoRoom = class {
       return;
     }
 
+    // A countdown that reaches closing time waits until the next opening.
+    // An already-playing round is allowed to finish after closing.
     // የመጀመሪያ ቆጠራ
     if (g.phase === "countdown") {
+      const countdownHours = getAddisAbabaGameHours(Date.now());
+      if (!countdownHours.isOpen) {
+        await this.state.storage.setAlarm(countdownHours.nextOpenAt);
+        return;
+      }
       const remaining2 = Number(g.countdownEndsAt) - Date.now();
 
       if (remaining2 > 0) {
@@ -4627,7 +4656,7 @@ var BingoRoom = class {
   }
 };
 
-export { ETHIOPIAN_FREE_GAME_SLOTS, getEthiopianFreeGameSlots, getRoundPrizePool, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, pickAvailableBonusCard, calculateCardRemovalRefund, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, auditDuplicateWalletTransactions, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reconcileBingoPrizeRecords, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { ETHIOPIAN_FREE_GAME_SLOTS, getEthiopianFreeGameSlots, getAddisAbabaGameHours, getRoundPrizePool, buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, pickAvailableBonusCard, calculateCardRemovalRefund, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, auditDuplicateWalletTransactions, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reconcileBingoPrizeRecords, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
