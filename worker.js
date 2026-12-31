@@ -409,6 +409,12 @@ function pickNextNumber(calledNumbers, random = Math.random) {
   const bounded = Number.isFinite(sample) ? Math.min(Math.max(sample, 0), 0.999999999999) : 0;
   return remaining[Math.floor(bounded * remaining.length)];
 }
+function calculateCardRemovalRefund(removedPaidCardIds, cardPrice = 10) {
+  const count = Array.isArray(removedPaidCardIds) ? new Set(removedPaidCardIds.map(Number)).size : 0;
+  const price = Number(cardPrice);
+  if (!Number.isFinite(price) || price < 0) return 0;
+  return Math.round(count * price * 100) / 100;
+}
 function pickAvailableBonusCard(occupiedCardIds, random = Math.random) {
   const occupied = new Set((Array.isArray(occupiedCardIds) ? occupiedCardIds : []).map(Number));
   const available = Array.from({ length: 1000 }, (_, index) => index + 1)
@@ -3911,7 +3917,7 @@ var BingoRoom = class {
         if (removedPaid.length) {
           const wallets = demoMode ? (await txn.get("demoWallets") || {}) : (await txn.get("wallets") || {});
           const wallet = wallets[userId] || { balance: 0, transactions: [] };
-          const refund = removedPaid.length * 10;
+          const refund = calculateCardRemovalRefund(removedPaid);
           wallet.balance = Math.round(((Number(wallet.balance) || 0) + refund) * 100) / 100;
           wallet.transactions = [{ id: crypto.randomUUID(), type: demoMode ? "demo_card_refund" : "card_refund", amount: refund, note: demoMode ? "DEMO card refund; test credits only" : `Bingo card removal refund: ${removedPaid.length} × 10 ETB`, createdAt: Date.now() }, ...(wallet.transactions || [])].slice(0, 1000);
           wallets[userId] = wallet;
@@ -4241,7 +4247,7 @@ var BingoRoom = class {
   }
 };
 
-export { buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, pickAvailableBonusCard, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
+export { buildWithdrawalReconciliationInTransaction, getWithdrawalAuditSnapshots, authenticate, parseReferralInviterId, shouldAwardReferralBonus, BingoRoom, evaluateWin, makeCardGrid, checkWin, prepareCardJoin, calculatePrizePayouts, pickNextNumber, pickAvailableBonusCard, calculateCardRemovalRefund, remainingDrawDelay, nextDrawDeadline, sameDrawDeadline, retainFinancialRequests, summarizePlatformLedger, mergePlatformLedgerEntries, auditPlatformLedgerIntegrity, aggregatePlayerWalletLedger, buildWalletAdjustmentAuditEntry, createWalletAuditHash, verifyWalletAdjustmentAudit, verifyWithdrawalAuditAdjustmentLink, addPlatformLedgerEntry, isAdminOnlyRouteAuthorized, isDemoMoneyRouteBlocked, isValidDepositAmount, isValidWithdrawalAmount, getWithdrawableBalance, calculateWithdrawalRefundBalances, financeReviewAuthorizationError, hasUnresolvedFinancialRequest, canTransitionWithdrawal, findDuplicateActiveWithdrawals, reconcileDepositFinancialRecords, reconcileWithdrawalWalletRecords, reconcileWithdrawalActivityRecords, reconcileWithdrawalLedgerRecords, reconcileWithdrawalAuditReviews, filterAgentAcceptedWithdrawals, reconcilePlayerWalletLedger, reroutePendingAgentRequests, HISTORY_LIMIT, retainHistory, worker_default as default };
 
 
 
