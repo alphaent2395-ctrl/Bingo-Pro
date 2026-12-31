@@ -3547,7 +3547,7 @@ async function loadAdminPlatformLedger(){
         "ተደጋጋሚ Request፦ "+Number(duplicateAudit.duplicateRequestCount||0)+(Array.isArray(duplicateAudit.duplicateRequests)&&duplicateAudit.duplicateRequests.length?" ("+duplicateAudit.duplicateRequests.map(item=>String(item.type||"")+" / "+String(item.requestId||"")+" / Player "+String(item.playerId||"")).join("; ")+")":""),
         String(duplicateAudit.note||"Read-only ምርመራ።")
       ];
-      duplicateAuditDetails.textContent=duplicateLines.join("\\n");
+      duplicateAuditDetails.textContent=duplicateLines.join("\n");
     }
     if(Number(duplicateAudit.duplicateIdCount||0)>0)auditFlags.push("ተደጋጋሚ Wallet Transaction ID አለ");
     if(Number(duplicateAudit.conflictingIdCount||0)>0)auditFlags.push("ተመሳሳይ Wallet Transaction ID ላይ የይዘት ግጭት አለ");
