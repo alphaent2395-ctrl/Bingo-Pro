@@ -301,7 +301,7 @@ test("server-verified bingo prize payouts are included in platform lifetime tota
 });
 
 
-import { makeCardGrid, pickAvailableBonusCard } from "../worker.js";
+import { makeCardGrid, pickAvailableBonusCard, calculateCardRemovalRefund } from "../worker.js";
 
 function frontendWinnerCardGrid(id) {
   const seeded = s => {
@@ -323,6 +323,13 @@ function frontendWinnerCardGrid(id) {
   grid[2][2] = "FREE";
   return grid;
 }
+
+test("removing a free bonus card creates no refund; removing paid cards refunds only paid cards", () => {
+  assert.equal(calculateCardRemovalRefund([]), 0);
+  assert.equal(calculateCardRemovalRefund([650]), 10);
+  assert.equal(calculateCardRemovalRefund([1, 2, 3]), 30);
+  assert.equal(calculateCardRemovalRefund([1, 1, 2]), 20);
+});
 
 test("bonus card replacement is random among unoccupied IDs and never duplicates an occupied card", () => {
   const occupied = [1, 2, 3, 4, 5, 6, 493, 650];
