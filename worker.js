@@ -2631,7 +2631,9 @@ var BingoRoom = class {
         this.history(),
         this.gamesHistory(),
         this.state.storage.get("platformLedger"),
-        this.state.storage.list({ prefix: "platformLedgerArchive:" }),
+        typeof this.state.storage.list === "function"
+          ? this.state.storage.list({ prefix: "platformLedgerArchive:" })
+          : Promise.resolve(new Map()),
         this.state.storage.get(demoMode ? "demoWallets" : "wallets")
       ]);
       const archivedLedger = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
