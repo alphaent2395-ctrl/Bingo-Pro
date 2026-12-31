@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateWin, pickNextNumber, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, parseReferralInviterId, shouldAwardReferralBonus, addPlatformLedgerEntry, summarizePlatformLedger } from "../worker.js";
+import { evaluateWin, pickNextNumber, isValidDepositAmount, isValidWithdrawalAmount, financeReviewAuthorizationError, parseReferralInviterId, shouldAwardReferralBonus, addPlatformLedgerEntry, summarizePlatformLedger, getRoundPrizePool, calculatePrizePayouts } from "../worker.js";
 
 const grid = Array.from({ length: 5 }, (_, r) =>
   Array.from({ length: 5 }, (_, c) => r * 5 + c + 1)
@@ -359,4 +359,22 @@ test("daily free-game schedule uses Ethiopia time and the three configured prize
     "2026-12-31T17:00:00.000Z"
   ]);
   assert.ok(slots.every(slot => slot.dateKey === "2026-12-31"));
+});
+
+
+test("scheduled free-game payout uses the fixed scheduled prize, not normal card pool", () => {
+  const game = { roundType: "scheduled_free", freePrizeAmount: 2000, prizePool: 0 };
+  assert.equal(getRoundPrizePool(game), 2000);
+  const payout = calculatePrizePayouts(getRoundPrizePool(game), [
+    { id: "w1", playerId: "p1", cardId: 10 },
+    { id: "w2", playerId: "p2", cardId: 20 }
+  ]);
+  assert.deepEqual(payout.paidWinners.map(w => w.prize), [1000, 1000]);
+  assert.deepEqual(payout.payoutsByPlayer, { p1: 100000, p2: 100000 });
+});
+
+test("scheduled free-game prize rejects missing or invalid fixed amounts", () => {
+  assert.equal(getRoundPrizePool({ roundType: "scheduled_free", freePrizeAmount: 0, prizePool: 800 }), 0);
+  assert.equal(getRoundPrizePool({ roundType: "scheduled_free", freePrizeAmount: "invalid", prizePool: 800 }), 0);
+  assert.equal(getRoundPrizePool({ roundType: "normal", prizePool: 80 }), 80);
 });
