@@ -1642,7 +1642,22 @@ var BingoRoom = class {
           ? dueAt
           : now + this.interval();
       }
-      const queue = await this.state.storage.get("scheduledFreeGameQueue") || [];
+      let queue = await this.state.storage.get("scheduledFreeGameQueue") || [];
+      // A due slot cannot wait behind a waiting, paused, countdown, or playing
+      // round. Clear stale entries so they cannot create endless 30-second alarms.
+      if (g.phase !== "finished") {
+        if (queue.length) await this.state.storage.put("scheduledFreeGameQueue", []);
+        queue = [];
+      } else {
+        const validQueue = queue.filter(item =>
+          Number.isFinite(Number(item.scheduledAt)) &&
+          now - Number(item.scheduledAt) <= 60 * 1000
+        );
+        if (validQueue.length !== queue.length) {
+          await this.state.storage.put("scheduledFreeGameQueue", validQueue);
+        }
+        queue = validQueue;
+      }
       const scheduleCandidates = [
         ...getEthiopianFreeGameSlots(now),
         ...getEthiopianFreeGameSlots(now + 24 * 60 * 60 * 1000)
@@ -4237,8 +4252,8 @@ var BingoRoom = class {
       return;
     }
 
-    // Keep polling while a scheduled free game is queued behind a waiting or paused round.
-    // The normal round must finish first; the queue must not lose its wake-up alarm.
+    // Waiting and paused rounds do not hold expired scheduled free-game slots.
+    // Their due slots are skipped; the next daily slot is scheduled normally.
     if (g.phase === "paused" || g.phase === "waiting") {
       await this.reconcileAlarm();
       return;
