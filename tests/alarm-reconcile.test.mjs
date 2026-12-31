@@ -625,36 +625,27 @@ test("Ethiopian free-game slot dates roll over at Addis midnight", () => {
 });
 
 
-test("queued free game waits for the next completed normal round with registered cards", async () => {
+test("scheduled free game is skipped when the immediately preceding normal round has no cards", async () => {
   const now = Date.now();
   const mock = makeRoom({
     phase: "finished", roundId: "NB-000300", roundNumber: 300,
     restartAt: now - 1, cards: {}, players: {}, winners: [],
     calledNumbers: [], currentNumber: null, prizePool: 0
   }, null, 300);
-  mock.setStorageValue("scheduledFreeGameQueue", [{
-    key: "2026-12-31:morning", dateKey: "2026-12-31", slot: "morning",
-    ethiopianTime: "3:00", scheduledAt: now - 10000, prizeAmount: 2000
-  }]);
+  mock.setStorageValue("scheduledFreeGameKeys", []);
+  await mock.room.enqueueDueFreeGames(now);
+  assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 0);
+  assert.ok((mock.getStorageValue("scheduledFreeGameKeys") || []).length > 0);
 
-  await mock.room.alarm();
-  const emptyNextRound = mock.getStoredGame();
-  assert.equal(emptyNextRound.phase, "waiting");
-  assert.equal(emptyNextRound.roundType || "normal", "normal");
-  assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 1);
-  assert.equal(mock.getStorageValue("freeGameSourceSnapshot"), undefined);
-
+  const nextRound = mock.getStoredGame();
   mock.setGame({
-    ...emptyNextRound,
+    ...nextRound,
     phase: "finished", restartAt: Date.now() - 1,
     cards: { "45": "player-9" },
     players: { "player-9": { name: "Nine", cards: [45] } }
   });
   await mock.room.alarm();
-  const freeRound = mock.getStoredGame();
-  assert.equal(freeRound.roundType, "scheduled_free");
-  assert.equal(freeRound.sourceRoundId, emptyNextRound.roundId);
-  assert.deepEqual(freeRound.cards, { "45": "player-9" });
+  assert.notEqual(mock.getStoredGame().roundType, "scheduled_free");
   assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 0);
 });
 
