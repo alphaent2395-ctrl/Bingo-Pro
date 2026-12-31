@@ -685,7 +685,7 @@ test("scheduled free game is skipped when the immediately preceding normal round
   });
   await mock.room.alarm();
   assert.notEqual(mock.getStoredGame().roundType, "scheduled_free");
-  assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 0);
+  assert.equal((mock.getStorageValue("scheduledFreeGameQueue") || []).length, 0);
 });
 
 
