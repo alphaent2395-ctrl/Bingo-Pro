@@ -343,3 +343,20 @@ test("winner spotlight card numbers exactly match the server card for all 1000 c
     assert.deepEqual(frontendWinnerCardGrid(id), makeCardGrid(id), `winner card #${id} must match server card`);
   }
 });
+
+import { getEthiopianFreeGameSlots } from "../worker.js";
+
+test("daily free-game schedule uses Ethiopia time and the three configured prizes", () => {
+  const slots = getEthiopianFreeGameSlots(Date.UTC(2026, 11, 31, 0, 0, 0));
+  assert.deepEqual(slots.map(slot => [slot.key, slot.ethiopianTime, slot.hour24, slot.prizeAmount]), [
+    ["morning", "3:00", 9, 2000],
+    ["day", "8:00", 14, 3000],
+    ["evening", "2:00", 20, 2000]
+  ]);
+  assert.deepEqual(slots.map(slot => new Date(slot.scheduledAt).toISOString()), [
+    "2026-12-31T06:00:00.000Z",
+    "2026-12-31T11:00:00.000Z",
+    "2026-12-31T17:00:00.000Z"
+  ]);
+  assert.ok(slots.every(slot => slot.dateKey === "2026-12-31"));
+});
