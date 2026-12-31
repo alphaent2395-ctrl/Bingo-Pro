@@ -574,6 +574,11 @@ test("scheduled free games queue in order and reuse the immediately preceding no
     { key: "2026-12-31:morning", dateKey: "2026-12-31", slot: "morning", ethiopianTime: "3:00", scheduledAt: now - 5000, prizeAmount: 2000 },
     { key: "2026-12-31:day", dateKey: "2026-12-31", slot: "day", ethiopianTime: "8:00", scheduledAt: now - 4000, prizeAmount: 3000 }
   ]);
+  mock.setStorageValue("freeGameSourceSnapshot", {
+    sourceRoundId: "NB-OLD-SNAPSHOT", sourceRoundNumber: 199,
+    cards: { "99": "old-player" },
+    players: { "old-player": { name: "Old", cards: [99] } }
+  });
 
   await mock.room.alarm();
   const freeRound = mock.getStoredGame();
@@ -581,7 +586,21 @@ test("scheduled free games queue in order and reuse the immediately preceding no
   assert.equal(freeRound.scheduledSlot, "day");
   assert.equal(freeRound.freePrizeAmount, 3000);
   assert.equal(freeRound.sourceRoundId, "NB-000200");
+  assert.equal(freeRound.sourceRoundNumber, 200);
   assert.deepEqual(freeRound.cards, { "12": "player-1", "34": "player-2" });
+  assert.deepEqual(freeRound.players, {
+    "player-1": { name: "One", cards: [12], paidCardIds: [12], bonusCardIds: [] },
+    "player-2": { name: "Two", cards: [34], paidCardIds: [34], bonusCardIds: [] }
+  });
+  assert.deepEqual(mock.getStorageValue("freeGameSourceSnapshot"), {
+    sourceRoundId: "NB-000200",
+    sourceRoundNumber: 200,
+    cards: { "12": "player-1", "34": "player-2" },
+    players: {
+      "player-1": { name: "One", cards: [12], paidCardIds: [12], bonusCardIds: [] },
+      "player-2": { name: "Two", cards: [34], paidCardIds: [34], bonusCardIds: [] }
+    }
+  });
   assert.equal((mock.getStorageValue("scheduledFreeGameQueue") || []).length, 0);
 });
 
