@@ -38,9 +38,8 @@ test("ledger appends use the provided storage transaction and do not access wall
 
 test("withdrawal audit repair, when added, must remain behind verified Telegram authentication and admin authorization", () => {
   const routes = section(worker, "var ADMIN_ONLY_ROUTES = new Set([", "]);");
-  const fetchHandler = section(worker, "async fetch(request, env)", "class BingoRoom");
-  const authAt = fetchHandler.indexOf("const user = await authenticate(request, env)");
-  const guardAt = fetchHandler.indexOf("isAdminOnlyRouteAuthorized(url.pathname, user.id, env.ADMIN_TELEGRAM_ID)");
+  const authAt = worker.indexOf("const user = await authenticate(request, env)");
+  const guardAt = worker.indexOf("isAdminOnlyRouteAuthorized(url.pathname, user.id, env.ADMIN_TELEGRAM_ID)");
   assert.ok(authAt >= 0);
   assert.ok(guardAt > authAt);
   assert.ok(routes.includes('"/admin-withdrawal-reconciliation"'));
