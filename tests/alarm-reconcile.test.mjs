@@ -623,3 +623,37 @@ test("Ethiopian free-game slot dates roll over at Addis midnight", () => {
   assert.equal(atMidnight[0].dateKey, "2027-01-01");
   assert.equal(atMidnight[0].scheduledAt, Date.UTC(2027, 0, 1, 6, 0, 0));
 });
+
+
+test("queued free game waits for the next completed normal round with registered cards", async () => {
+  const now = Date.now();
+  const mock = makeRoom({
+    phase: "finished", roundId: "NB-000300", roundNumber: 300,
+    restartAt: now - 1, cards: {}, players: {}, winners: [],
+    calledNumbers: [], currentNumber: null, prizePool: 0
+  }, null, 300);
+  mock.setStorageValue("scheduledFreeGameQueue", [{
+    key: "2026-12-31:morning", dateKey: "2026-12-31", slot: "morning",
+    ethiopianTime: "3:00", scheduledAt: now - 10000, prizeAmount: 2000
+  }]);
+
+  await mock.room.alarm();
+  const emptyNextRound = mock.getStoredGame();
+  assert.equal(emptyNextRound.phase, "waiting");
+  assert.equal(emptyNextRound.roundType || "normal", "normal");
+  assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 1);
+  assert.equal(mock.getStorageValue("freeGameSourceSnapshot"), undefined);
+
+  mock.setGame({
+    ...emptyNextRound,
+    phase: "finished", restartAt: Date.now() - 1,
+    cards: { "45": "player-9" },
+    players: { "player-9": { name: "Nine", cards: [45] } }
+  });
+  await mock.room.alarm();
+  const freeRound = mock.getStoredGame();
+  assert.equal(freeRound.roundType, "scheduled_free");
+  assert.equal(freeRound.sourceRoundId, emptyNextRound.roundId);
+  assert.deepEqual(freeRound.cards, { "45": "player-9" });
+  assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 0);
+});
