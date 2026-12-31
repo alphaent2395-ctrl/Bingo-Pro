@@ -2491,7 +2491,7 @@ async function removeCard(id){
     pendingRemoved.delete(id);
     paintGame();
     await loadWallet();
-    say("✓ ካርድ #"+id+" ተወግዷል፤ 10 የጨዋታ ክሬዲት ወደ ሂሳብ ተመልሷል።");
+    say("✓ ካርድ #"+id+" ተወግዷል። የተገዛ ካርቴላ ከሆነ ክፍያው ተመልሷል፤ የቦነስ ካርቴላ ከሆነ በነፃ ነው።");
   }catch(e){
     pendingRemoved.delete(id);
     await refresh();
