@@ -24,6 +24,13 @@ test("privileged admin endpoints are protected by the Worker ADMIN_TELEGRAM_ID g
   ]) assert.ok(routes.includes(JSON.stringify(route)), route + " must be admin-only");
 });
 
+test("admin analytics endpoint is included in the Worker route allowlist", () => {
+  const allowlistStart = worker.indexOf("if (!([");
+  const allowlistEnd = worker.indexOf("].includes(url.pathname))", allowlistStart);
+  assert.ok(allowlistStart >= 0 && allowlistEnd > allowlistStart, "Worker route allowlist must exist");
+  assert.ok(worker.slice(allowlistStart, allowlistEnd).includes('"/admin-analytics"'), "admin analytics must reach the Durable Object router");
+});
+
 test("wallet migration is admin-only, resumable in batches, and keeps legacy reads active", () => {
   const routesStart = worker.indexOf("var ADMIN_ONLY_ROUTES = new Set([");
   const routesEnd = worker.indexOf("]);", routesStart);
