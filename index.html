@@ -3566,7 +3566,7 @@ async function loadAdminPlatformLedger(){
   if(ledgerStatus)ledgerStatus.textContent="የብር ሪፖርት ከServer በመጫን ላይ…";
   if(walletStatus)walletStatus.textContent="የWallet ሂሳብ መረጃ በመጫን ላይ…";
   try{
-    const data=await api("/admin-platform-ledger");
+    const data=await api("/admin-platform-ledger",{});
     if(!data || data.ok!==true || !data.walletAudit || typeof data.walletAudit!=="object"){
       throw new Error("የAdmin Wallet ምርመራ መረጃ ከServer አልተገኘም።");
     }
