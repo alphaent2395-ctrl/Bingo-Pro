@@ -1025,6 +1025,26 @@ test("duplicate wallet transaction audit distinguishes conflicting IDs and isola
 });
 
 
+test("withdrawal ledger reconciliation detects player and method mismatches without mutating records", async () => {
+  const { reconcileWithdrawalLedgerRecords } = await import("../worker.js");
+  const request = { id: "identity-check", playerId: "1001", status: "accepted", amount: 25, method: "TELEBIRR" };
+  const ledger = [
+    { id: "pending", requestId: request.id, playerId: "1001", type: "withdrawal_pending", amount: 25, method: "TELEBIRR" },
+    { id: "accepted", requestId: request.id, playerId: "9999", type: "withdrawal_accepted", amount: 25, method: "CBE" }
+  ];
+  const before = JSON.stringify(ledger);
+  const result = reconcileWithdrawalLedgerRecords([request], ledger);
+  assert.deepEqual(result.mismatches.map(item => item.issue), [
+    "ledger_player_mismatch",
+    "ledger_method_mismatch"
+  ]);
+  assert.equal(result.mismatches[0].actualPlayerId, "9999");
+  assert.equal(result.mismatches[1].expectedMethod, "TELEBIRR");
+  assert.equal(result.mismatches[1].actualMethod, "CBE");
+  assert.equal(JSON.stringify(ledger), before);
+});
+
+
 test("withdrawal ledger mismatches include read-only request and ledger evidence", async () => {
   const { reconcileWithdrawalLedgerRecords } = await import("../worker.js");
   const requestCreatedAt = 1798732800000;
