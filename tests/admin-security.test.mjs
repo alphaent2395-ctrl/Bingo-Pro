@@ -25,7 +25,7 @@ test("privileged admin endpoints are protected by the Worker ADMIN_TELEGRAM_ID g
 });
 
 test("admin analytics endpoint is included in the Worker route allowlist", () => {
-  const allowlistStart = worker.indexOf("if (!([");
+  const allowlistStart = worker.indexOf("if (![");
   const allowlistEnd = worker.indexOf("].includes(url.pathname))", allowlistStart);
   assert.ok(allowlistStart >= 0 && allowlistEnd > allowlistStart, "Worker route allowlist must exist");
   assert.ok(worker.slice(allowlistStart, allowlistEnd).includes('"/admin-analytics"'), "admin analytics must reach the Durable Object router");
