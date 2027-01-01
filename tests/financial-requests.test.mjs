@@ -685,6 +685,18 @@ test("withdrawal wallet reconciliation checks request status, transaction identi
   ]);
 });
 
+test("withdrawal wallet reconciliation reports evicted wallet history separately", async () => {
+  const { reconcileWithdrawalWalletRecords } = await import("../worker.js");
+  const result = reconcileWithdrawalWalletRecords(
+    [{ id: "old-withdrawal", playerId: "1020", status: "paid", amount: 30, createdAt: 100 }],
+    { "1020": { transactions: [{ id: "newer", type: "card_sale", amount: 10, createdAt: 200 }] } }
+  );
+  assert.equal(result.checkedRequests, 1);
+  assert.equal(result.walletHistoryNotRetained, 1);
+  assert.equal(result.mismatchCount, 0);
+  assert.deepEqual(result.mismatches, []);
+});
+
 test("withdrawal wallet reconciliation counts only supported request statuses", async () => {
   const { reconcileWithdrawalWalletRecords } = await import("../worker.js");
   const result = reconcileWithdrawalWalletRecords(
