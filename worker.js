@@ -1842,6 +1842,7 @@ async function buildWithdrawalReconciliationInTransaction(txn, demoMode, adminId
     ledgerMismatchCount: ledgerAudit.mismatchCount,
     ledgerMismatches: ledgerAudit.mismatches.slice(0, 200),
     walletTransactionsChecked: walletAudit.checkedRequests,
+    walletHistoryNotRetained: walletAudit.walletHistoryNotRetained,
     walletMismatchCount: walletAudit.mismatchCount,
     walletMismatches: walletAudit.mismatches.slice(0, 200),
     activityRequestsChecked: activityAudit.checkedRequests,
