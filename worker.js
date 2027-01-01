@@ -1842,6 +1842,7 @@ async function buildWithdrawalReconciliationInTransaction(txn, demoMode, adminId
     ledgerMismatchCount: ledgerAudit.mismatchCount,
     ledgerMismatches: ledgerAudit.mismatches.slice(0, 200),
     walletTransactionsChecked: walletAudit.checkedRequests,
+    walletHistoryNotRetained: walletAudit.walletHistoryNotRetained,
     walletMismatchCount: walletAudit.mismatchCount,
     walletMismatches: walletAudit.mismatches.slice(0, 200),
     activityRequestsChecked: activityAudit.checkedRequests,
@@ -4097,7 +4098,7 @@ var BingoRoom = class {
         const snapshot = {
           id: crypto.randomUUID(), checkedAt: audit.checkedAt, checkedBy: userId,
           checkedByName: userName, mode: "simulated", checkedRequests: audit.checkedRequests,
-          ledgerEntriesChecked: audit.ledgerEntriesChecked, mismatchCount: audit.mismatchCount,
+          ledgerEntriesChecked: audit.ledgerEntriesChecked, walletHistoryNotRetained: audit.walletHistoryNotRetained, mismatchCount: audit.mismatchCount,
           ledgerMismatchCount: audit.ledgerMismatchCount, walletMismatchCount: audit.walletMismatchCount,
           activityMismatchCount: audit.activityMismatchCount, auditReviewMismatchCount: audit.auditReviewMismatchCount,
           truncated: audit.truncated, mismatches: audit.mismatches
