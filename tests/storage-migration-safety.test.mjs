@@ -34,7 +34,7 @@ test("wallet writes are mirrored only while the migration is active", () => {
 
 test("platform ledger migration reads archive sources and keeps cutover disabled", () => {
   const start = worker.indexOf('if (url.pathname === "/admin-ledger-migration")');
-  const end = worker.indexOf('if (url.pathname === "/admin-wallet-storage-status" && method === "GET")', start);
+  const end = worker.indexOf('if (url.pathname === "/admin-wallet-audit")', start);
   assert.ok(start >= 0 && end > start);
   const route = worker.slice(start, end);
   assert.match(route, /platformLedgerArchive:/);
