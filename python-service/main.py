@@ -7,16 +7,19 @@ app = FastAPI(
     title="ZEMA Python Service",
     version="0.2.0",
     description="Isolated auxiliary service for ZEMA. It does not modify wallet, game, or admin state.",
+    # Disable interactive API documentation and schema endpoints in production.
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
 
 
 @app.get("/health")
 async def health():
-    # Public liveness check. Do not expose secrets or business data here.
+    # Public liveness check only. Do not imply that an upstream integration is checked here.
     return {
         "service": "zema-python-service",
         "status": "ok",
-        "integration": "not-connected",
     }
 
 
