@@ -12,7 +12,7 @@ This directory contains an isolated FastAPI service used for an authenticated, r
 
 ## Endpoints
 
-- `GET /health`: public liveness check; returns service status only.
+- `GET /health`: public liveness check; returns service status only. It does not test Worker connectivity.
 - `GET /v1/ping`: requires `Authorization: Bearer <token>`; returns an authenticated, read-only status.
 - Interactive API documentation and schema endpoints (`/docs`, `/redoc`, `/openapi.json`) are disabled in this service configuration.
 
