@@ -4636,3 +4636,24 @@ $("sendChannelAnnouncement")?.addEventListener("click",postChannelAnnouncement);
 </script>
 
 </body></html>
+
+
+/* Admin Wallet requests need the full desktop grid width. */
+@media (min-width: 900px) {
+  #adminPage #adminWalletRequestsSection {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+  }
+  #adminPage #adminWalletRequestsSection .winner-list,
+  #adminPage #adminWalletRequestsSection #walletStorageStatusResult {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #adminPage #adminWalletRequestsSection .admin-deposit-scroll,
+  #adminPage #adminWalletRequestsSection .admin-withdrawal-scroll,
+  #adminPage #adminWalletRequestsSection .history-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
