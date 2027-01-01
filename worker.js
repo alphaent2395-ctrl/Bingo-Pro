@@ -2993,20 +2993,32 @@ var BingoRoom = class {
         });
       }
       const recentLedger = await this.state.storage.get("platformLedger") || [];
+      const recentEntries = Array.isArray(recentLedger) ? recentLedger : [];
       const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
       const archivedEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
-      const ledgerEntries = [...archivedEntries, ...(Array.isArray(recentLedger) ? recentLedger : [])];
-      const ledgerIdentities = new Set();
-      let duplicateLedgerCount = 0;
-      for (const entry of ledgerEntries) {
-        const identity = entry?.id
-          ? "id:" + String(entry.id)
-          : entry?.requestId
-            ? "request:" + String(entry.requestId) + ":" + String(entry.type || "")
-            : [entry?.type, entry?.playerId, entry?.createdAt, entry?.amount].join(":");
-        if (ledgerIdentities.has(identity)) duplicateLedgerCount++;
-        else ledgerIdentities.add(identity);
-      }
+      // Recent rows are intentionally also present in monthly archives. Count
+      // duplicates within each store separately from expected cross-store overlap.
+      const ledgerIdentity = entry => entry?.id
+        ? "id:" + String(entry.id)
+        : entry?.requestId
+          ? "request:" + String(entry.requestId) + ":" + String(entry.type || "")
+          : [entry?.type, entry?.playerId, entry?.createdAt, entry?.amount].join(":");
+      const collectLedgerIdentities = entries => {
+        const identities = new Set();
+        let duplicateCount = 0;
+        for (const entry of entries) {
+          const identity = ledgerIdentity(entry);
+          if (identities.has(identity)) duplicateCount++;
+          else identities.add(identity);
+        }
+        return { identities, duplicateCount };
+      };
+      const archiveStats = collectLedgerIdentities(archivedEntries);
+      const recentStats = collectLedgerIdentities(recentEntries);
+      const ledgerIdentities = new Set([...archiveStats.identities, ...recentStats.identities]);
+      const overlapEntryCount = [...recentStats.identities].filter(identity => archiveStats.identities.has(identity)).length;
+      const duplicateLedgerCount = archiveStats.duplicateCount + recentStats.duplicateCount;
+      const ledgerEntries = [...archivedEntries, ...recentEntries];
       let largestArchiveBytes = 0;
       for (const value of archiveMap.values()) {
         const bytes = new TextEncoder().encode(JSON.stringify(value)).byteLength;
@@ -3018,6 +3030,9 @@ var BingoRoom = class {
         archivedEntryCount: archivedEntries.length,
         uniqueEntryCount: ledgerIdentities.size,
         duplicateEntryCount: duplicateLedgerCount,
+        archivedDuplicateEntryCount: archiveStats.duplicateCount,
+        recentDuplicateEntryCount: recentStats.duplicateCount,
+        overlapEntryCount,
         archiveMonthCount: archiveMap.size,
         estimatedBytes: ledgerEstimatedBytes,
         largestArchiveBytes,
