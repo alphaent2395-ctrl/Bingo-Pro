@@ -934,6 +934,7 @@ test("withdrawal audit snapshots are built from stored reconciliation data and h
   assert.equal(audit.mode, "simulated");
   assert.equal(audit.checkedRequests, 0);
   assert.equal(audit.mismatchCount, 0);
+  assert.equal(audit.walletHistoryNotRetained, 0);
   const older = { id: "snapshot-old", checkedAt: 100, mismatchCount: 2 };
   const newer = { id: "snapshot-new", checkedAt: 200, mismatchCount: 0 };
   values.set("withdrawalAuditSnapshots", [newer]);
