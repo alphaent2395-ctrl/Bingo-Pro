@@ -1,40 +1,57 @@
 # ZEMA Python Service
 
-This directory contains an isolated FastAPI service used for an authenticated, read-only connectivity check.
+Isolated FastAPI service for read-only source analysis. It does not modify wallet balances, deposits, withdrawals, bingo rounds, Durable Object storage, or production code.
 
-## Safety boundary
+## Safety boundaries
 
-- The Cloudflare Worker has a fixed, authenticated route to this service: `GET /internal/python-service/ping`.
-- The service does not read or write wallet balances, deposits, withdrawals, bingo rounds, or Durable Object storage.
-- It does not contain production secrets. Configure `ZEMA_SERVICE_TOKEN` only in the hosting platform's secret/environment settings.
-- Keep real-money functionality locked until the required legal approval is obtained.
-- The authenticated endpoint is only a connectivity check; it returns no user, wallet, game, or admin data.
+- Repository and source paths are fixed allowlists; arbitrary URLs and file paths are rejected.
+- Source is fetched from the public GitHub repository at the fixed `main` ref.
+- Known secret-like strings are redacted before source is sent to Claude. This is defense in depth, not a substitute for never committing secrets.
+- Only source files are sent. No player records, wallet ledgers, runtime logs, environment files, or production database contents are requested.
+- Claude is instructed to review only. The service has no code-writing, deployment, shell, or wallet mutation tools.
+- The report is a source review, not a penetration test or proof that the application is secure.
+- Keep real-money functionality locked until legal approval is obtained.
 
 ## Endpoints
 
-- `GET /health`: public liveness check; returns service status only. It does not test Worker connectivity.
-- `GET /v1/ping`: requires `Authorization: Bearer <token>`; returns an authenticated, read-only status.
-- Interactive API documentation and schema endpoints (`/docs`, `/redoc`, `/openapi.json`) are disabled in this service configuration.
+- `GET /health`: public liveness check only.
+- `GET /v1/ping`: authenticated connectivity check.
+- `POST /v1/analyze/repository`: authenticated, read-only Claude source analysis.
+- `/docs`, `/redoc`, and `/openapi.json` are disabled.
+
+## Render environment variables
+
+Set these in Render service Environment settings. Never put values in GitHub or chat.
+
+- `ZEMA_SERVICE_TOKEN`: existing strong shared secret used by the Worker and this service.
+- `ANTHROPIC_API_KEY`: Claude Console Developer API key.
+- `ANTHROPIC_MODEL`: optional model identifier; defaults to `claude-opus-5-6`.
+
+After saving variables, redeploy the Render service. A successful `/v1/ping` still proves connectivity only; a successful `POST /v1/analyze/repository` response with a report proves that Claude analysis ran.
+
+## Request example
+
+```json
+{
+  "category": "full",
+  "files": [
+    "worker.js",
+    "Index.html",
+    "python-service/main.py",
+    "python-service/requirements.txt"
+  ]
+}
+```
+
+Send this to `POST /v1/analyze/repository` with `Authorization: Bearer <ZEMA_SERVICE_TOKEN>` and `Content-Type: application/json`.
+
+Allowed categories: `security`, `reliability`, `performance`, `code_quality`, `full`.
+
+Allowed files are fixed in `main.py`. Each file and the total request are size-limited. The endpoint returns the report and reviewed file names. It does not make changes.
 
 ## Local development
 
 ```bash
-python -m venv .venv
-# Windows PowerShell:
-.venv\\Scripts\\Activate.ps1
-# macOS/Linux:
-# source .venv/bin/activate
-
-pip install -r requirements.txt
+pip install -r python-service/requirements.txt
 uvicorn main:app --app-dir python-service --reload
 ```
-
-## Render environment variable
-
-Configure the same strong random secret in Render and Cloudflare as `ZEMA_SERVICE_TOKEN`. Do not commit it to GitHub or send it in chat. Do not reuse a Telegram bot token, Cloudflare API token, or any other existing credential.
-
-The Worker forwards the configured token only to the fixed Render endpoint. The ping route has a 10-second timeout and returns a generic error if the upstream service is unavailable.
-
-## Scope
-
-This service remains isolated from ZEMA wallet, deposit, withdrawal, bingo game, admin, and Durable Object state. Do not add financial or game mutation endpoints without a separate security and legal review.
