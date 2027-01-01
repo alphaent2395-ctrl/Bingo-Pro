@@ -1501,6 +1501,7 @@ var worker_default = {
       "/state",
       "/admin-history",
       "/admin-activity",
+      "/admin-analytics",
       "/my-history",
       "/winners",
       "/join",
