@@ -4098,7 +4098,7 @@ var BingoRoom = class {
         const snapshot = {
           id: crypto.randomUUID(), checkedAt: audit.checkedAt, checkedBy: userId,
           checkedByName: userName, mode: "simulated", checkedRequests: audit.checkedRequests,
-          ledgerEntriesChecked: audit.ledgerEntriesChecked, mismatchCount: audit.mismatchCount,
+          ledgerEntriesChecked: audit.ledgerEntriesChecked, walletHistoryNotRetained: audit.walletHistoryNotRetained, mismatchCount: audit.mismatchCount,
           ledgerMismatchCount: audit.ledgerMismatchCount, walletMismatchCount: audit.walletMismatchCount,
           activityMismatchCount: audit.activityMismatchCount, auditReviewMismatchCount: audit.auditReviewMismatchCount,
           truncated: audit.truncated, mismatches: audit.mismatches
