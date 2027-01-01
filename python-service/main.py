@@ -16,11 +16,10 @@ app = FastAPI(
 
 @app.get("/health")
 async def health():
-    # Public liveness check. Do not expose secrets or business data here.
+    # Public liveness check only. Do not imply that an upstream integration is checked here.
     return {
         "service": "zema-python-service",
         "status": "ok",
-        "integration": "worker-connected",
     }
 
 
