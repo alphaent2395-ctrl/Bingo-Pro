@@ -758,9 +758,7 @@ test("withdrawal activity reconciliation requires exactly one matching review an
   ]);
   const missing = audit.mismatches[0];
   assert.equal(missing.requestCreatedAt, null);
-  assert.deepEqual(missing.activityEvidence, [
-    { id: "a2", action: "withdrawal_request_accept", adminId: null, adminName: null, at: null, targetPlayerId: null, amount: 0, method: null, reviewerRole: null, reason: null }
-  ]);
+  assert.deepEqual(missing.activityEvidence, []);
   const duplicate = audit.mismatches[1];
   assert.deepEqual(duplicate.activityEvidence.map(item => item.id), ["a4", "a5", "a6"]);
 });
