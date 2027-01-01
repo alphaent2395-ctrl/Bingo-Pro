@@ -203,6 +203,7 @@ function reconcileWithdrawalWalletRecords(requests = [], wallets = {}) {
   }
   const mismatches = [];
   let checkedRequests = 0;
+  let walletHistoryNotRetained = 0;
   for (const [playerId, playerRequests] of byPlayer) {
     const wallet = wallets?.[playerId];
     if (!wallet) {
@@ -218,7 +219,12 @@ function reconcileWithdrawalWalletRecords(requests = [], wallets = {}) {
       checkedRequests++;
       const matches = transactions.filter(item => String(item?.id || "") === String(request.id));
       if (matches.length === 0) {
-        mismatches.push({ playerId, requestId: request.id, status: request.status, issue: "missing_wallet_transaction" });
+        const oldestRetainedAt = transactions.reduce((oldest, item) => Math.min(oldest, Number(item?.createdAt) || Infinity), Infinity);
+        if (transactions.length && Number(request.createdAt) > 0 && Number.isFinite(oldestRetainedAt) && Number(request.createdAt) < oldestRetainedAt) {
+          walletHistoryNotRetained++;
+        } else {
+          mismatches.push({ playerId, requestId: request.id, status: request.status, issue: "missing_wallet_transaction" });
+        }
         continue;
       }
       if (matches.length > 1) {
@@ -241,7 +247,7 @@ function reconcileWithdrawalWalletRecords(requests = [], wallets = {}) {
       }
     }
   }
-  return { checkedRequests, mismatchCount: mismatches.length, mismatches };
+  return { checkedRequests, walletHistoryNotRetained, mismatchCount: mismatches.length, mismatches };
 }
 __name(reconcileWithdrawalWalletRecords, "reconcileWithdrawalWalletRecords");
 
