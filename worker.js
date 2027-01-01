@@ -292,6 +292,32 @@ function reconcileWithdrawalActivityRecords(requests = [], activityRecords = [])
       });
     }
   }
+  // Attach read-only request and activity evidence to each mismatch.
+  // This makes missing/duplicate actions diagnosable without changing records.
+  const rows = Array.isArray(requests) ? requests : [];
+  for (const mismatch of mismatches) {
+    const request = rows.find(item => String(item?.id || "") === String(mismatch.requestId || ""));
+    if (!request) continue;
+    const related = events.filter(event => String(event?.requestId || "") === String(request.id));
+    mismatch.requestCreatedAt = Number(request.createdAt) || null;
+    mismatch.requestReviewedAt = Number(request.reviewedAt) || null;
+    mismatch.requestAmount = Number(request.amount) || 0;
+    mismatch.activityEvidence = related
+      .filter(event => ["withdrawal_request_accept", "withdrawal_request_reject", "withdrawal_marked_paid"].includes(event.action))
+      .map(event => ({
+        id: String(event.id || ""),
+        action: String(event.action || ""),
+        adminId: event.adminId == null ? null : String(event.adminId),
+        adminName: event.adminName == null ? null : String(event.adminName),
+        at: Number(event.at) || null,
+        targetPlayerId: event.targetPlayerId == null ? null : String(event.targetPlayerId),
+        amount: Number(event.amount) || 0,
+        method: event.method == null ? null : String(event.method),
+        reviewerRole: event.reviewerRole == null ? null : String(event.reviewerRole),
+        reason: event.reason == null ? null : String(event.reason)
+      }))
+      .sort((a, b) => Number(a.at || 0) - Number(b.at || 0));
+  }
   return { checkedRequests, mismatchCount: mismatches.length, mismatches };
 }
 __name(reconcileWithdrawalActivityRecords, "reconcileWithdrawalActivityRecords");

@@ -756,6 +756,11 @@ test("withdrawal activity reconciliation requires exactly one matching review an
     "missing_admin_activity",
     "duplicate_admin_activity"
   ]);
+  const missing = audit.mismatches[0];
+  assert.equal(missing.requestCreatedAt, null);
+  assert.deepEqual(missing.activityEvidence, []);
+  const duplicate = audit.mismatches[1];
+  assert.deepEqual(duplicate.activityEvidence.map(item => item.id), ["a4", "a5", "a6"]);
 });
 
 
