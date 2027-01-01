@@ -52,7 +52,7 @@ test("reconcileAlarm removes expired queued free games instead of polling every 
     ethiopianTime: "3:00", scheduledAt: Date.now() - 120000, prizeAmount: 2000
   }]);
   await mock.room.reconcileAlarm();
-  assert.equal(mock.getStorageValue("scheduledFreeGameQueue").length, 0);
+  assert.equal((mock.getStorageValue("scheduledFreeGameQueue") || []).length, 0);
   assert.equal(mock.getAlarm(), mock.getStoredGame().restartAt);
 });
 
