@@ -396,6 +396,8 @@ function reconcileWithdrawalLedgerRecords(requests = [], ledgerEntries = []) {
         id: String(entry.id || ""),
         type: String(entry.type || ""),
         amount: Number(entry.amount) || 0,
+        playerId: entry.playerId == null ? null : String(entry.playerId),
+        method: entry.method == null ? null : String(entry.method),
         createdAt: Number(entry.createdAt) || null,
         pendingDelta: Number(entry.pendingDelta) || 0
       }))

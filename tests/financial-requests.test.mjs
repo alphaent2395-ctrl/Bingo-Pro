@@ -1041,6 +1041,9 @@ test("withdrawal ledger reconciliation detects player and method mismatches with
   assert.equal(result.mismatches[0].actualPlayerId, "9999");
   assert.equal(result.mismatches[1].expectedMethod, "TELEBIRR");
   assert.equal(result.mismatches[1].actualMethod, "CBE");
+  const acceptedEvidence = result.mismatches[0].ledgerEvidence.find(item => item.id === "accepted");
+  assert.equal(acceptedEvidence.playerId, "9999");
+  assert.equal(acceptedEvidence.method, "CBE");
   assert.equal(JSON.stringify(ledger), before);
 });
 
@@ -1055,6 +1058,7 @@ test("withdrawal ledger mismatches include read-only request and ledger evidence
       playerId: "8521839805",
       status: "rejected",
       amount: 125,
+      method: "TELEBIRR",
       createdAt: requestCreatedAt,
       reviewedAt: requestReviewedAt
     }],
@@ -1079,6 +1083,8 @@ test("withdrawal ledger mismatches include read-only request and ledger evidence
     id: "refund-event-1",
     type: "withdrawal_refunded",
     amount: 125,
+    playerId: null,
+    method: null,
     createdAt: requestReviewedAt,
     pendingDelta: -125
   }]);
