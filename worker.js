@@ -334,6 +334,28 @@ function reconcileWithdrawalLedgerRecords(requests = [], ledgerEntries = []) {
       Math.round((Number(entry.amount) || 0) * 100) !== amountCents)) {
       mismatches.push({ requestId: request.id, playerId: request.playerId, status: request.status, issue: "ledger_amount_mismatch" });
     }
+    const playerMismatch = related.filter(entry =>
+      knownTypes.has(entry.type) && entry.playerId &&
+      String(entry.playerId) !== String(request.playerId || "")
+    );
+    for (const entry of playerMismatch) {
+      mismatches.push({
+        requestId: request.id, playerId: request.playerId, status: request.status,
+        issue: "ledger_player_mismatch", ledgerEntryId: String(entry.id || ""),
+        actualPlayerId: String(entry.playerId)
+      });
+    }
+    const methodMismatch = related.filter(entry =>
+      knownTypes.has(entry.type) && entry.method && request.method &&
+      String(entry.method) !== String(request.method)
+    );
+    for (const entry of methodMismatch) {
+      mismatches.push({
+        requestId: request.id, playerId: request.playerId, status: request.status,
+        issue: "ledger_method_mismatch", ledgerEntryId: String(entry.id || ""),
+        expectedMethod: String(request.method), actualMethod: String(entry.method)
+      });
+    }
   }
   for (const duplicate of findDuplicateActiveWithdrawals(rows)) {
     mismatches.push({
