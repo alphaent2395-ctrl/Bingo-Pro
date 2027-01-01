@@ -2952,6 +2952,85 @@ var BingoRoom = class {
         winnersHistory: allWinners.filter(w => String(w.playerId) === userId)
       });
     }
+    if (url.pathname === "/admin-wallet-storage-status" && method === "GET") {
+      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
+      const stores = [];
+      for (const storeKey of ["demoWallets", "wallets"]) {
+        const wallets = await this.state.storage.get(storeKey) || {};
+        const walletRows = Object.entries(wallets);
+        let transactionCount = 0;
+        let invalidWalletCount = 0;
+        let totalBalance = 0;
+        let largestWalletBytes = 0;
+        let largestWalletSuffix = "";
+        for (const [playerId, wallet] of walletRows) {
+          if (!wallet || typeof wallet !== "object" || Array.isArray(wallet)) {
+            invalidWalletCount++;
+            continue;
+          }
+          const rows = Array.isArray(wallet.transactions) ? wallet.transactions : [];
+          transactionCount += rows.length;
+          const balance = Number(wallet.balance);
+          if (Number.isFinite(balance)) totalBalance += balance;
+          else invalidWalletCount++;
+          const walletBytes = new TextEncoder().encode(JSON.stringify(wallet)).byteLength;
+          if (walletBytes > largestWalletBytes) {
+            largestWalletBytes = walletBytes;
+            largestWalletSuffix = String(playerId).slice(-4);
+          }
+        }
+        stores.push({
+          store: storeKey,
+          walletCount: walletRows.length,
+          transactionCount,
+          invalidWalletCount,
+          totalBalance: Math.round(totalBalance * 100) / 100,
+          estimatedBytes: new TextEncoder().encode(JSON.stringify(wallets)).byteLength,
+          largestWalletBytes,
+          largestWalletSuffix: largestWalletBytes ? "••••" + largestWalletSuffix : null
+        });
+      }
+      const recentLedger = await this.state.storage.get("platformLedger") || [];
+      const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
+      const archivedEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
+      const ledgerEntries = [...archivedEntries, ...(Array.isArray(recentLedger) ? recentLedger : [])];
+      const ledgerIdentities = new Set();
+      let duplicateLedgerCount = 0;
+      for (const entry of ledgerEntries) {
+        const identity = entry?.id
+          ? "id:" + String(entry.id)
+          : entry?.requestId
+            ? "request:" + String(entry.requestId) + ":" + String(entry.type || "")
+            : [entry?.type, entry?.playerId, entry?.createdAt, entry?.amount].join(":");
+        if (ledgerIdentities.has(identity)) duplicateLedgerCount++;
+        else ledgerIdentities.add(identity);
+      }
+      let largestArchiveBytes = 0;
+      for (const value of archiveMap.values()) {
+        const bytes = new TextEncoder().encode(JSON.stringify(value)).byteLength;
+        if (bytes > largestArchiveBytes) largestArchiveBytes = bytes;
+      }
+      const ledgerEstimatedBytes = new TextEncoder().encode(JSON.stringify(ledgerEntries)).byteLength;
+      const ledger = {
+        recentEntryCount: Array.isArray(recentLedger) ? recentLedger.length : 0,
+        archivedEntryCount: archivedEntries.length,
+        uniqueEntryCount: ledgerIdentities.size,
+        duplicateEntryCount: duplicateLedgerCount,
+        archiveMonthCount: archiveMap.size,
+        estimatedBytes: ledgerEstimatedBytes,
+        largestArchiveBytes,
+        archiveBackfilled: (await this.state.storage.get("platformLedgerArchiveBackfilled")) === true
+      };
+      return json({
+        ok: true,
+        readOnly: true,
+        storageLayout: "legacy-map",
+        schemaVersion: 6,
+        checkedAt: Date.now(),
+        ledger,
+        stores
+      });
+    }
     if (method !== "POST") {
       return json({ error: "Method not allowed" }, 405);
     }
@@ -3629,85 +3708,7 @@ var BingoRoom = class {
       });
       return json(result, result.error ? 409 : 200);
     }
-    if (url.pathname === "/admin-wallet-storage-status" && method === "GET") {
-      if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
-      const stores = [];
-      for (const storeKey of ["demoWallets", "wallets"]) {
-        const wallets = await this.state.storage.get(storeKey) || {};
-        const walletRows = Object.entries(wallets);
-        let transactionCount = 0;
-        let invalidWalletCount = 0;
-        let totalBalance = 0;
-        let largestWalletBytes = 0;
-        let largestWalletSuffix = "";
-        for (const [playerId, wallet] of walletRows) {
-          if (!wallet || typeof wallet !== "object" || Array.isArray(wallet)) {
-            invalidWalletCount++;
-            continue;
-          }
-          const rows = Array.isArray(wallet.transactions) ? wallet.transactions : [];
-          transactionCount += rows.length;
-          const balance = Number(wallet.balance);
-          if (Number.isFinite(balance)) totalBalance += balance;
-          else invalidWalletCount++;
-          const walletBytes = new TextEncoder().encode(JSON.stringify(wallet)).byteLength;
-          if (walletBytes > largestWalletBytes) {
-            largestWalletBytes = walletBytes;
-            largestWalletSuffix = String(playerId).slice(-4);
-          }
-        }
-        stores.push({
-          store: storeKey,
-          walletCount: walletRows.length,
-          transactionCount,
-          invalidWalletCount,
-          totalBalance: Math.round(totalBalance * 100) / 100,
-          estimatedBytes: new TextEncoder().encode(JSON.stringify(wallets)).byteLength,
-          largestWalletBytes,
-          largestWalletSuffix: largestWalletBytes ? "••••" + largestWalletSuffix : null
-        });
-      }
-      const recentLedger = await this.state.storage.get("platformLedger") || [];
-      const archiveMap = await this.state.storage.list({ prefix: "platformLedgerArchive:" });
-      const archivedEntries = [...archiveMap.values()].flatMap(value => Array.isArray(value) ? value : []);
-      const ledgerEntries = [...archivedEntries, ...(Array.isArray(recentLedger) ? recentLedger : [])];
-      const ledgerIdentities = new Set();
-      let duplicateLedgerCount = 0;
-      for (const entry of ledgerEntries) {
-        const identity = entry?.id
-          ? "id:" + String(entry.id)
-          : entry?.requestId
-            ? "request:" + String(entry.requestId) + ":" + String(entry.type || "")
-            : [entry?.type, entry?.playerId, entry?.createdAt, entry?.amount].join(":");
-        if (ledgerIdentities.has(identity)) duplicateLedgerCount++;
-        else ledgerIdentities.add(identity);
-      }
-      let largestArchiveBytes = 0;
-      for (const value of archiveMap.values()) {
-        const bytes = new TextEncoder().encode(JSON.stringify(value)).byteLength;
-        if (bytes > largestArchiveBytes) largestArchiveBytes = bytes;
-      }
-      const ledgerEstimatedBytes = new TextEncoder().encode(JSON.stringify(ledgerEntries)).byteLength;
-      const ledger = {
-        recentEntryCount: Array.isArray(recentLedger) ? recentLedger.length : 0,
-        archivedEntryCount: archivedEntries.length,
-        uniqueEntryCount: ledgerIdentities.size,
-        duplicateEntryCount: duplicateLedgerCount,
-        archiveMonthCount: archiveMap.size,
-        estimatedBytes: ledgerEstimatedBytes,
-        largestArchiveBytes,
-        archiveBackfilled: (await this.state.storage.get("platformLedgerArchiveBackfilled")) === true
-      };
-      return json({
-        ok: true,
-        readOnly: true,
-        storageLayout: "legacy-map",
-        schemaVersion: 6,
-        checkedAt: Date.now(),
-        ledger,
-        stores
-      });
-    }
+
     if (url.pathname === "/admin-wallet-audit") {
       if (userId !== this.adminId()) return json({ error: "Admin access required." }, 403);
       const adminId = String(body.adminId || "").trim().toLowerCase();
