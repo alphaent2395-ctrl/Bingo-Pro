@@ -102,6 +102,11 @@ test("wallet storage diagnostics are admin-only and expose aggregate metadata on
   assert.ok(route.includes("schemaVersion: 6"));
   assert.ok(route.includes("archivedEntryCount"));
   assert.ok(route.includes("duplicateEntryCount"));
+  assert.ok(route.includes("archivedDuplicateEntryCount"));
+  assert.ok(route.includes("recentDuplicateEntryCount"));
+  assert.ok(route.includes("overlapEntryCount"));
+  assert.ok(route.includes("collectLedgerIdentities"));
+  assert.ok(route.includes("archiveStats.identities.has(identity)"));
   assert.ok(route.includes("archiveMonthCount"));
   assert.ok(route.includes("archiveBackfilled"));
   assert.ok(route.includes("largestArchiveBytes"));
