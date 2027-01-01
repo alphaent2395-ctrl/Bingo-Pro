@@ -3381,6 +3381,7 @@ async function loadAdminWithdrawalReconciliation(){
   if(summary)summary.innerHTML=[
    ["የተፈተሹ Withdrawal",Number(data.checkedRequests||0)],
    ["የWallet ልዩነቶች",Number(data.walletMismatchCount??walletItems.length)],
+   ["በWallet ታሪክ ገደብ የተወገዱ",Number(data.walletHistoryNotRetained||0)],
    ["የLedger ልዩነቶች",ledgerItems.length],
    ["የAdmin Activity ልዩነቶች",Number(data.activityMismatchCount??activityItems.length)],
    ["የAudit Review ልዩነቶች",Number(data.auditReviewMismatchCount??auditReviewItems.length)],
