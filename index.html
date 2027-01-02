@@ -2073,6 +2073,12 @@ body.proof-viewer-open{overflow:hidden}.admin-proof-viewer{display:none;position
  <p class="muted">ይህ ሪፖርት የWallet እና Ledger የተቀመጡ መዝገቦችን ብቻ ያነባል። ምንም መረጃ አይቀይርም እና Migration አያስጀምርም።</p>
  <div id="walletStorageStatusResult" role="status" aria-live="polite">ሁኔታውን ለማየት “ሁኔታን አድስ” ይጫኑ።</div>
 </div>
+<div class="notice" id="ledgerMigrationPanel" style="margin:12px 0;border-left:4px solid #2563eb">
+ <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>📚 Platform Ledger Shadow Migration</b><button id="ledgerMigrationStatus" class="secondary" type="button">↻ Status አድስ</button></div>
+ <p class="muted">የቀድሞ Platform Ledger መዝገቦችን ወደ ተለየ Shadow Store በቡድን ይቀዳል። ይህ ሂደት የWallet ሂሳብን አይቀይርም፣ የቀድሞ መዝገቦችን አያጠፋም እና Read Cutover አያደርግም።</p>
+ <div class="row" style="gap:8px;flex-wrap:wrap"><button id="ledgerMigrationStart" class="secondary" type="button">Start / Resume</button><button id="ledgerMigrationBatch" class="secondary" type="button">Copy Batch (50)</button><button id="ledgerMigrationVerify" class="secondary" type="button">Verify Batch (50)</button></div>
+ <div id="ledgerMigrationResult" role="status" aria-live="polite" style="margin-top:10px">Status ለማየት ይጫኑ።</div>
+</div>
 <h4>📥 Deposit ጥያቄዎች</h4><button id="refreshAdminDeposits" class="secondary" type="button">↻ Deposit ጥያቄዎችን አድስ</button><div id="adminDepositRequests" class="winner-list admin-deposit-scroll"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 <h4>🧾 Deposit የግምገማ ታሪክ</h4><button id="refreshDepositReviewHistory" class="secondary" type="button">↻ ታሪክ አድስ</button><div id="adminDepositReviewHistory" class="winner-list history-scroll"><div class="notice">የግምገማ ታሪክ በመጫን ላይ...</div></div>
 <h4>💸 Withdrawal ጥያቄዎች — Admin ቁጥጥር</h4><div id="adminWithdrawalRequests" class="winner-list admin-withdrawal-scroll"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
@@ -2614,6 +2620,30 @@ $("adminRefresh")?.addEventListener("click",async()=>{
     say("✓ Admin Dashboard ታድሷል።");
   }finally{btn.disabled=false;}
 });
+function renderLedgerMigrationState(state){
+ const s=state||{},status=String(s.status||"not_started");
+ const labels={not_started:"አልተጀመረም",running:"በCopy ሂደት ላይ",copied:"Copy ተጠናቋል",verifying:"በVerification ላይ",verified:"Verification ተሳክቷል",needs_review:"ልዩነት ተገኝቷል — Review ያስፈልጋል"};
+ const panel=$("ledgerMigrationResult");if(!panel)return;
+ panel.innerHTML='<b>ሁኔታ፦ '+escapeHtml(labels[status]||status)+'</b><br>Source rows at start: '+Number(s.sourceCountAtStart||0).toLocaleString()+' · Copied: '+Number(s.copiedCount||0).toLocaleString()+' · Duplicate source: '+Number(s.duplicateSourceCount||0).toLocaleString()+'<br>Verified checked: '+Number(s.checkedCount||0).toLocaleString()+' · Missing: '+Number(s.missingCount||0).toLocaleString()+' · Mismatch: '+Number(s.mismatchCount||0).toLocaleString()+' · Duplicate source rows: '+Number(s.duplicateEntryCount||0).toLocaleString()+'<br><span class="muted">Read cutover: No · የመጨረሻ ማሻሻያ: '+(s.updatedAt?new Date(s.updatedAt).toLocaleString():"—")+'</span>';
+}
+async function runLedgerMigration(action){
+ const ids=["ledgerMigrationStatus","ledgerMigrationStart","ledgerMigrationBatch","ledgerMigrationVerify"];
+ const buttons=ids.map(id=>$(id)).filter(Boolean);buttons.forEach(b=>b.disabled=true);
+ const panel=$("ledgerMigrationResult");if(panel)panel.textContent="Ledger Migration ሁኔታ በመጠየቅ ላይ...";
+ try{
+  const result=action==="status"?await api("/admin-ledger-migration"):await api("/admin-ledger-migration",{action});
+  if(result.state)renderLedgerMigrationState(result.state);
+  if(action!=="status"&&result.state){
+   const note=action==="start"?(result.resumed?"Migration ቀድሞ ተጀምሯል፤ ቀጥሏል።":"Migration ተጀምሯል።"):action==="batch"?"የCopy Batch ተጠናቋል።":"የVerification Batch ተጠናቋል።";
+   panel.insertAdjacentHTML("afterbegin",'<div class="muted">'+escapeHtml(note)+(result.hasMore===true?" ተጨማሪ Batch ይቀራል።":result.hasMore===false?" ተጨማሪ Batch የለም።":"")+'</div>');
+  }
+ }catch(e){if(panel)panel.textContent="Migration ማስኬድ አልተቻለም፦ "+String(e.message||e);}
+ finally{buttons.forEach(b=>b.disabled=false);}
+}
+$("ledgerMigrationStatus")?.addEventListener("click",()=>runLedgerMigration("status"));
+$("ledgerMigrationStart")?.addEventListener("click",()=>runLedgerMigration("start"));
+$("ledgerMigrationBatch")?.addEventListener("click",()=>runLedgerMigration("batch"));
+$("ledgerMigrationVerify")?.addEventListener("click",()=>runLedgerMigration("verify"));
 async function loadWalletStorageStatus(){
  const panel=$("walletStorageStatusResult"),button=$("walletStorageStatusRefresh");
  if(!panel||String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
