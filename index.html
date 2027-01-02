@@ -2079,6 +2079,11 @@ body.proof-viewer-open{overflow:hidden}.admin-proof-viewer{display:none;position
  <div class="row" style="gap:8px;flex-wrap:wrap"><button id="ledgerMigrationStart" class="secondary" type="button">Start / Resume</button><button id="ledgerMigrationBatch" class="secondary" type="button">Copy Batch (50)</button><button id="ledgerMigrationVerify" class="secondary" type="button">Verify Batch (50)</button></div>
  <div id="ledgerMigrationResult" role="status" aria-live="polite" style="margin-top:10px">Status ለማየት ይጫኑ።</div>
 </div>
+<div class="notice" id="walletMigrationStatusPanel" style="margin:12px 0;border-left:4px solid #2563eb">
+ <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>👛 Wallet Migration Status (Read-only)</b><button id="walletMigrationStatusRefresh" class="secondary" type="button">↻ Status አድስ</button></div>
+ <p class="muted">ይህ ክፍል demoWallets እና wallets የMigration ሁኔታን ብቻ ያነባል። Start, Copy, Verify ወይም Read Cutover አያከናውንም።</p>
+ <div id="walletMigrationStatusResult" role="status" aria-live="polite">Status ለማየት ይጫኑ።</div>
+</div>
 <h4>📥 Deposit ጥያቄዎች</h4><button id="refreshAdminDeposits" class="secondary" type="button">↻ Deposit ጥያቄዎችን አድስ</button><div id="adminDepositRequests" class="winner-list admin-deposit-scroll"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
 <h4>🧾 Deposit የግምገማ ታሪክ</h4><button id="refreshDepositReviewHistory" class="secondary" type="button">↻ ታሪክ አድስ</button><div id="adminDepositReviewHistory" class="winner-list history-scroll"><div class="notice">የግምገማ ታሪክ በመጫን ላይ...</div></div>
 <h4>💸 Withdrawal ጥያቄዎች — Admin ቁጥጥር</h4><div id="adminWithdrawalRequests" class="winner-list admin-withdrawal-scroll"><div class="notice">ጥያቄዎችን በመጫን ላይ...</div></div>
@@ -2644,6 +2649,31 @@ $("ledgerMigrationStatus")?.addEventListener("click",()=>runLedgerMigration("sta
 $("ledgerMigrationStart")?.addEventListener("click",()=>runLedgerMigration("start"));
 $("ledgerMigrationBatch")?.addEventListener("click",()=>runLedgerMigration("batch"));
 $("ledgerMigrationVerify")?.addEventListener("click",()=>runLedgerMigration("verify"));
+async function loadWalletMigrationStatus(){
+ const panel=$("walletMigrationStatusResult"),button=$("walletMigrationStatusRefresh");
+ if(!panel||String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
+ if(button)button.disabled=true;
+ panel.textContent="Wallet Migration Status በማንበብ ላይ...";
+ try{
+  const stores=["demoWallets","wallets"];
+  const results=await Promise.all(stores.map(store=>api("/admin-wallet-migration",{action:"status",store})));
+  const render=(result,store)=>{
+   const s=result.state||{status:"not_started"};
+   const num=v=>Number.isFinite(Number(v))?Number(v).toLocaleString():"—";
+   const status=String(s.status||"not_started");
+   const checked=s.checkedCount===undefined?"—":num(s.checkedCount);
+   const verified=status==="verified"?"✓ Verification Passed":status==="needs_review"?"⚠ Needs Review":"Not verified";
+   return '<div class="notice" style="margin:8px 0"><b>'+escapeHtml(store)+'</b><br>Status: '+escapeHtml(status)+' · '+verified+
+    '<br>Source Wallets: '+num(s.sourceCountAtStart)+' · Copied: '+num(s.copiedCount)+
+    '<br>Verified Checked: '+checked+' · Missing: '+num(s.missingCount)+' · Mismatch: '+num(s.mismatchCount)+
+    '<br><span class="muted">Read Cutover: No · Updated: '+(s.updatedAt?new Date(Number(s.updatedAt)).toLocaleString():"—")+'</span></div>';
+  };
+  panel.innerHTML=results.map((result,index)=>render(result,stores[index])).join("")+
+   '<div class="notice">Read-only report. No wallet records or migration state were changed.</div>';
+ }catch(e){panel.textContent="Wallet Migration Status ማንበብ አልተቻለም፦ "+String(e.message||e);}
+ finally{if(button)button.disabled=false;}
+}
+$("walletMigrationStatusRefresh")?.addEventListener("click",loadWalletMigrationStatus);
 async function loadWalletStorageStatus(){
  const panel=$("walletStorageStatusResult"),button=$("walletStorageStatusRefresh");
  if(!panel||String(user?.id||"")!==ADMIN_TELEGRAM_ID)return;
