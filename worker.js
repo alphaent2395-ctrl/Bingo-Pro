@@ -3083,14 +3083,20 @@ var BingoRoom = class {
         stores
       });
     }
-    if (method !== "POST") {
+    // The ledger migration status endpoint is read-only and accepts GET.
+    // All other Durable Object routes remain POST-only.
+    const isLedgerMigrationStatusGet =
+      method === "GET" && url.pathname === "/admin-ledger-migration";
+    if (method !== "POST" && !isLedgerMigrationStatusGet) {
       return json({ error: "Method not allowed" }, 405);
     }
     let body = {};
-    try {
-      body = await request.json();
-    } catch {
-      return json({ error: "Invalid JSON" }, 400);
+    if (method === "POST") {
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "Invalid JSON" }, 400);
+      }
     }
     if (url.pathname === "/register") {
       // Registration rewards are simulated in demo mode; live money routes remain blocked until licensed.
