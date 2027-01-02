@@ -85,6 +85,16 @@ test("platform ledger shadow migration is admin-only, resumable, and batch verif
   assert.ok(route.includes('platformLedgerArchive:'));
 });
 
+test("platform ledger archive backfill preserves distinct lifecycle events for one withdrawal request", () => {
+  const appendStart = worker.indexOf("async function appendPlatformLedger");
+  const appendEnd = worker.indexOf("__name(appendPlatformLedger", appendStart);
+  const append = worker.slice(appendStart, appendEnd);
+  assert.ok(append.includes('[entry.requestId, entry.type || "unknown"].join(":")'),
+    "archive backfill identity must include both requestId and event type");
+  assert.ok(!append.includes("entry.id || entry.requestId || [entry.type, entry.playerId"),
+    "requestId alone must not collapse distinct lifecycle events");
+});
+
 test("wallet storage diagnostics are admin-only and expose aggregate metadata only", () => {
   const routesStart = worker.indexOf("var ADMIN_ONLY_ROUTES = new Set([");
   const routesEnd = worker.indexOf("]);", routesStart);
