@@ -1022,7 +1022,9 @@ async function appendPlatformLedger(txn, item) {
       const existing = await txn.get(key) || [];
       const byIdentity = new Map();
       for (const entry of [...existing, ...entries]) {
-        const identity = entry.id || entry.requestId || [entry.type, entry.playerId, entry.createdAt, entry.amount].join(":");
+        const identity = entry.id || (entry.requestId
+          ? [entry.requestId, entry.type || "unknown"].join(":")
+          : [entry.type, entry.playerId, entry.createdAt, entry.amount].join(":"));
         if (!byIdentity.has(identity)) byIdentity.set(identity, entry);
       }
       await txn.put(key, [...byIdentity.values()].sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)));
