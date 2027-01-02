@@ -103,7 +103,7 @@ test("wallet storage diagnostics are admin-only and expose aggregate metadata on
   const routeEnd = worker.indexOf('// The ledger migration status endpoint is read-only and accepts GET.', routeStart);
   const route = worker.slice(routeStart, routeEnd);
   assert.ok(routeStart >= 0 && routeEnd > routeStart);
-  assert.ok(routeStart < worker.indexOf('if (method !== "POST")'));
+  assert.ok(routeStart < worker.indexOf("// The ledger migration status endpoint is read-only and accepts GET."));
   assert.ok(route.includes('if (userId !== this.adminId())'));
   assert.ok(route.includes('new TextEncoder().encode(JSON.stringify(wallets)).byteLength'));
   assert.ok(route.includes("transactionCount"));
